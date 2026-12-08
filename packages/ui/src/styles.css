@@ -1,43 +1,14 @@
 /*
- * BARFF umumiy uslublar — yagona manba: design/tokens.css.
- * B02 da Tailwind v4 @theme va komponent uslublari qo'shiladi.
+ * BARFF dizayn tizimi — 4 ilova va portal uchun yagona uslub kirish nuqtasi.
+ * Rang/soya/radius qiymatlarining yagona manbai — design/tokens.css.
+ * Bu fayl ularni Tailwind v4 utility'lariga aylantiradi: bg-surface, text-2, shadow-md,
+ * rounded-lg, text-st-way, bg-st-way-bg ...
  */
+@import 'tailwindcss';
+@import './styles/fonts.css';
 @import '../../../design/tokens.css';
+@import './styles/theme.css';
+@import './styles/base.css';
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-html {
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
-
-body {
-  margin: 0;
-  min-height: 100dvh;
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--font-body);
-  font-size: var(--fs-md);
-  line-height: var(--lh-md);
-  -webkit-font-smoothing: antialiased;
-  padding: var(--safe-top) env(safe-area-inset-right, 0px) var(--safe-bottom)
-    env(safe-area-inset-left, 0px);
-}
-
-:focus-visible {
-  outline: none;
-  box-shadow: var(--ring);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
-}
+/* packages/ui komponentlaridagi klasslar ham skanerlanadi. */
+@source './';

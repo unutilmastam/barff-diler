@@ -1,0 +1,70 @@
+import { ToggleGroup } from 'radix-ui';
+import type { ReactNode } from 'react';
+import { cn } from '../lib/cn';
+
+export interface SegmentedItem {
+  value: string;
+  label: string;
+  icon?: ReactNode;
+  disabled?: boolean;
+}
+
+export interface SegmentedControlProps {
+  items: readonly SegmentedItem[];
+  value: string;
+  onValueChange: (value: string) => void;
+  'aria-label': string;
+  /** Faqat ikonka (label — aria-label sifatida). */
+  iconOnly?: boolean;
+  fullWidth?: boolean;
+  className?: string;
+}
+
+/** Bir nechta variantdan bittasini tanlash (vaqt oralig'i, tema, ko'rinish). */
+export function SegmentedControl({
+  items,
+  value,
+  onValueChange,
+  iconOnly = false,
+  fullWidth = false,
+  className,
+  ...aria
+}: SegmentedControlProps) {
+  return (
+    <ToggleGroup.Root
+      type="single"
+      value={value}
+      onValueChange={(v) => {
+        // bo'sh qiymatga yo'l qo'yilmaydi — doim bittasi tanlangan
+        if (v) onValueChange(v);
+      }}
+      aria-label={aria['aria-label']}
+      className={cn(
+        'inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-surface-2 p-1 [scrollbar-width:none]',
+        fullWidth && 'flex w-full',
+        className,
+      )}
+    >
+      {items.map((it) => (
+        <ToggleGroup.Item
+          key={it.value}
+          value={it.value}
+          disabled={it.disabled}
+          aria-label={iconOnly ? it.label : undefined}
+          title={iconOnly ? it.label : undefined}
+          className={cn(
+            'inline-flex h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-semibold text-2',
+            'transition-[background-color,color,box-shadow] duration-(--dur) ease-out',
+            'hover:text-1 disabled:opacity-50',
+            'data-[state=on]:bg-surface data-[state=on]:text-1 data-[state=on]:shadow-sm',
+            fullWidth && 'flex-1',
+            iconOnly && 'px-0',
+          )}
+        >
+          {it.icon}
+          {iconOnly ? null : it.label}
+        </ToggleGroup.Item>
+      ))}
+    </ToggleGroup.Root>
+  );
+}

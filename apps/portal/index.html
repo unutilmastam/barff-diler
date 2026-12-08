@@ -3,21 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#F5F7F3" />
+    <meta name="theme-color" content="#F5F7F3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#070F0A" media="(prefers-color-scheme: dark)" />
     <meta name="description" content="BARFF dilerlar tizimi — ilovalarga kirish" />
     <title>BARFF Diler tizimi</title>
     <link rel="stylesheet" href="/src/portal.css" />
+    <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <main class="portal">
-      <h1 class="portal__title">BARFF</h1>
-      <p class="portal__text">Ilovani tanlang</p>
-      <nav class="portal__list" aria-label="Ilovalar">
-        <a class="portal__link" href="/mijoz/">BARFF Diler</a>
-        <a class="portal__link" href="/admin/">BARFF Admin</a>
-        <a class="portal__link" href="/ombor/">BARFF Ombor</a>
-        <a class="portal__link" href="/kuryer/">BARFF Kuryer</a>
-      </nav>
+    <main class="grid min-h-dvh place-items-center px-5 pt-safe pb-safe">
+      <div class="flex w-full max-w-sm flex-col items-center gap-4 text-center">
+        <h1 class="font-heading text-4xl text-primary-press">BARFF</h1>
+        <p class="text-2">Ilovani tanlang</p>
+        <nav class="grid w-full gap-3" aria-label="Ilovalar">
+          <a class="portal-link" href="/mijoz/">BARFF Diler</a>
+          <a class="portal-link" href="/admin/">BARFF Admin</a>
+          <a class="portal-link" href="/ombor/">BARFF Ombor</a>
+          <a class="portal-link" href="/kuryer/">BARFF Kuryer</a>
+        </nav>
+      </div>
     </main>
   </body>
 </html>

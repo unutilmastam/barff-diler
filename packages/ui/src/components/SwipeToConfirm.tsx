@@ -1,0 +1,117 @@
+import { ChevronsRight } from 'lucide-react';
+import { animate, motion, useMotionValue, useTransform } from 'motion/react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { haptic } from '../lib/haptic';
+import { cn } from '../lib/cn';
+import { SPRING } from '../lib/motion';
+import { Spinner } from './Spinner';
+
+export interface SwipeToConfirmProps {
+  label: string;
+  /** Kichik izoh ("Yandex Navigator ochiladi"). */
+  hint?: string;
+  icon?: ReactNode;
+  onConfirm: () => void | Promise<void>;
+  disabled?: boolean;
+  loading?: boolean;
+  className?: string;
+}
+
+const KNOB = 48;
+const PAD = 6;
+const THRESHOLD = 0.85;
+
+/**
+ * Surib tasdiqlash (kuryer "Qabul qilish", "Topshirdim") — tasodifiy bosishdan himoya.
+ * Klaviaturada: tugmaga fokus + Enter.
+ */
+export function SwipeToConfirm({
+  label,
+  hint,
+  icon = <ChevronsRight aria-hidden />,
+  onConfirm,
+  disabled = false,
+  loading = false,
+  className,
+}: SwipeToConfirmProps) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [max, setMax] = useState(0);
+  const [done, setDone] = useState(false);
+  const x = useMotionValue(0);
+  const textOpacity = useTransform(x, [0, Math.max(max * 0.6, 1)], [1, 0]);
+
+  useLayoutEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const measure = () => {
+      setMax(Math.max(0, el.clientWidth - KNOB - PAD * 2));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+    };
+  }, []);
+
+  const busy = loading || done;
+
+  const confirm = async () => {
+    if (disabled || busy) return;
+    setDone(true);
+    haptic();
+    void animate(x, max, SPRING);
+    try {
+      await onConfirm();
+    } finally {
+      setDone(false);
+      void animate(x, 0, SPRING);
+    }
+  };
+
+  return (
+    <div
+      ref={trackRef}
+      className={cn(
+        'relative flex h-15 items-center rounded-xl bg-primary p-1.5 text-on-primary shadow-primary select-none',
+        disabled && 'opacity-50',
+        className,
+      )}
+    >
+      <motion.div
+        style={{ opacity: textOpacity }}
+        className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pl-12 text-center"
+      >
+        <span className="text-md font-bold">{label}</span>
+        {hint ? <span className="text-xs opacity-85">{hint}</span> : null}
+      </motion.div>
+      <motion.button
+        type="button"
+        aria-label={hint ? `${label}. ${hint}` : label}
+        disabled={disabled || busy}
+        drag={disabled || busy ? false : 'x'}
+        dragConstraints={{ left: 0, right: max }}
+        dragElastic={0}
+        dragMomentum={false}
+        style={{ x }}
+        onDragEnd={() => {
+          if (x.get() >= max * THRESHOLD) void confirm();
+          else void animate(x, 0, SPRING);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            void confirm();
+          }
+        }}
+        onClick={(e) => {
+          e.preventDefault();
+        }}
+        className="relative z-1 grid size-12 cursor-grab touch-none place-items-center rounded-lg bg-fg-inverse text-primary-press shadow-md active:cursor-grabbing [&_svg]:size-6"
+      >
+        {busy ? <Spinner size={24} /> : icon}
+      </motion.button>
+    </div>
+  );
+}

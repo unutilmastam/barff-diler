@@ -40,8 +40,13 @@ export default tseslint.config(
   },
   {
     files: ['apps/{mijoz,admin,ombor,kuryer}/src/**/*.tsx', 'packages/ui/src/**/*.tsx'],
-    extends: [reactHooks.configs.flat['recommended-latest'], reactRefresh.configs.vite],
+    extends: [reactHooks.configs.flat['recommended-latest']],
     languageOptions: { globals: globals.browser },
+  },
+  {
+    files: ['apps/{mijoz,admin,ombor,kuryer}/src/**/*.tsx'],
+    ignores: ['**/src/main.tsx', '**/*.test.tsx'],
+    extends: [reactRefresh.configs.vite],
   },
   {
     // Ilovalar bir-biridan import qilmaydi — umumiy kod faqat packages/* da (CLAUDE.md §0).
