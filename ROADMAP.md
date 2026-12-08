@@ -19,7 +19,7 @@ Har bir bosqich oxirida Claude Code `docs/PROGRESS.md` ni yangilaydi.
 | B12 | Dispetcher: kuryerga berish | xarita + drag & drop |
 | B13 | Kuryer ilovasi | qabul → Yandex → topshirish |
 | B14 | Jonli GPS kuzatuv | admin jonli xarita, diler kuryerni ko'radi, mashina GPS qurilmasi |
-| B15 | Bildirishnomalar | push, Telegram, cron |
+| B15 | Bildirishnomalar + Telegram bot | push, admin ilovasidan ulanadigan Telegram bot, cron |
 | B16 | To'liq Moliya bo'limi | to'lovlar, qarzdorlar, kassa, xarajatlar, foyda, akt-sverka |
 | B17 | Dashboard, Mijozlar xaritasi, boshqaruv | KPI, xarita, Excel, dilerlar, xodimlar, audit |
 | B18 | PWA sayqal | offline, 3 til, tema, animatsiya, Lighthouse |
@@ -190,14 +190,21 @@ docs/11-JONLI-KUZATUV-GPS.md ni to'liq o'qi. B14:
 Faqat B14. Commit: "B14: jonli GPS kuzatuv".
 ```
 
-## B15 — Bildirishnomalar
+## B15 — Bildirishnomalar + Telegram bot
 ```
-B15: docs/01 §8 matritsa.
-- notifications navbati (jadval), web-push (VAPID), Telegram Bot API (admin va ombor guruhlari), ilova ichidagi qo'ng'iroqcha + /notifications.
+B15: docs/01 §8 matritsa va docs/12-TELEGRAM-BOT.md ni to'liq o'qi.
+- notifications navbati (jadval), web-push (VAPID), ilova ichidagi qo'ng'iroqcha + /notifications.
+- Telegram bot (grammY, webhook): token **Admin ilovasi → Sozlamalar → Telegram bot** dan kiritiladi (getMe, setWebhook + secret_token, setMyCommands); token AES-256-GCM shifrlangan (SETTINGS_ENCRYPTION_KEY); qadam-baqadam ulash ekrani, holat paneli, sinov xabari, uzish.
+- Guruhlarni ulash (Adminlar, Ombor, Kuryerlar, Moliya) bir martalik kod bilan (/ulash KOD); hodisa → guruh sozlamasi.
+- Har bir ilovada Profil → "Telegram'ni ulash" (deep link, 10 daqiqalik kod), uzish.
+- Bot buyruqlari va xabarlari rolga qarab (docs/12 §3); admin yangi buyurtmani botdan Tasdiqlash/Rad etish (RBAC + order-machine, bir martalik nonce, xabar tahrirlanadi); kuryer botdan "Qabul qilish"; kunlik hisobotlar (20:00 admin, 08:00 ombor).
+- telegram_outbox: cheklovlarga rioya (1/s chat, 20/daq guruh, 429 retry_after), 403 da chat uziladi.
+- VENDOR obuna xabarlari alohida VENDOR_BOT_TOKEN orqali (zavod botiga bog'liq emas).
 - Service worker: push → bildirishnoma, bosilganda tegishli buyurtma ochiladi.
 - iPhone uchun: push faqat o'rnatilgan PWA'da — /install sahifasiga yo'naltirish.
 - Cron: /api/v1/cron/tick (X-Cron-Key) — navbat yuborish, eslatmalar (30 daq NEW, 15 daq ASSIGNED), qoldiq ogohlantirishi; docs/DEPLOY.md ga cPanel cron qatori.
-Faqat B15. Commit: "B15: bildirishnomalar".
+- Testlar: webhook secret, token shifrlash (bazada ochiq ko'rinmasligi), inline tasdiqlash ruxsati (diler yoki begona Telegram hisobi tasdiqlay olmasligi), nonce ikki marta ishlamasligi, outbox qayta urinish.
+Faqat B15. Commit: "B15: bildirishnomalar va Telegram bot".
 ```
 
 ## B16 — To'liq Moliya bo'limi
@@ -240,6 +247,7 @@ Faqat B18. Commit: "B18: PWA sayqal".
 B19:
 - Playwright E2E to'liq oqim: diler buyurtma → admin tasdiq → ombor tayyor → admin kuryerga → kuryer qabul/topshirdi → diler "Yetkazildi" ko'radi, balans to'g'ri.
 - Xavfsizlik tekshiruvi: har bir endpoint uchun rol testlari (boshqa dilerning buyurtmasini ko'ra olmaslik va h.k.).
+- Telegram E2E (Bot API mock): token ulash → yangi buyurtma guruhga keladi → botdan tasdiqlash → ilovada CONFIRMED.
 - GPS E2E: soxta qurilma nuqtalari → admin xaritasida kuryer harakatlanadi → diler buyurtmasida masofa kamayadi → "Yetib keldi" push.
 - Obuna E2E: muddat tugashi → banner → GRACE → SUSPENDED (4 ilovada SuspendedScreen) → VENDOR uzaytiradi → hammasi ishlaydi, ma'lumotlar joyida.
 - Zaxira nusxa skripti + cron, tiklash yo'riqnomasi.

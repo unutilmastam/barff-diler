@@ -12,6 +12,7 @@
 | Fayllar | MIME + magic bytes tekshiruvi, ≤ 3 MB, tasodifiy nom, `public_html` dan tashqarida saqlanadi, API orqali ruxsat bilan beriladi |
 | Sarlavhalar | `@fastify/helmet`: CSP (Yandex domenlari ruxsat ro'yxatida), HSTS, `X-Frame-Options: DENY` |
 | Audit | narx, limit, rol, majburiy holat o'zgarishlari `audit_logs` ga |
+| Telegram token | Admin ilovasidan kiritiladi, bazada AES-256-GCM shifrlangan, qayta ko'rsatilmaydi (docs/12 §4) |
 | Maxfiy kalitlar | serverda `.env` (cPanel Node.js App → Environment variables), repoda faqat `.env.example` |
 | Zaxira nusxa | cPanel cron: har kecha `mysqldump` → gzip → 14 kun saqlash; haftada bir — Telegram'ga yopiq kanalga |
 | Qonun | shaxsiy ma'lumotlar O'zbekistondagi serverda (hostmaster.uz); maxfiylik siyosati sahifasi |
@@ -31,9 +32,9 @@ UPLOAD_DIR=/home/<cpanel_user>/barff-diler-uploads
 VAPID_PUBLIC_KEY=
 VAPID_PRIVATE_KEY=
 VAPID_SUBJECT=mailto:admin@barff.uz
-TELEGRAM_BOT_TOKEN=
-TELEGRAM_ADMIN_CHAT_ID=
-TELEGRAM_WAREHOUSE_CHAT_ID=
+# Zavod Telegram boti .env da EMAS — Admin ilovasidan ulanadi (docs/12)
+SETTINGS_ENCRYPTION_KEY=      # 32 bayt, base64 — bazadagi token va maxfiy sozlamalarni shifrlash
+VENDOR_BOT_TOKEN=             # ITcoDe boti — faqat obuna xabarlari
 ESKIZ_EMAIL=
 ESKIZ_PASSWORD=
 ```

@@ -33,3 +33,4 @@
 **Ochiq savollar:** `docs/SAVOLLAR.md` #14–15.
 
 > 2026-12-08: B14 Jonli GPS kuzatuv qo'shildi (docs/11). B14 dan keyingi bosqichlar raqami bittaga surildi (jami 19).
+> 2026-12-08: Telegram bot (docs/12) B15 ichiga qo'shildi — token Admin ilovasidan ulanadi. Bosqich raqamlari o'zgarmadi.

@@ -29,6 +29,7 @@ Diler buyurtma beradi → Admin tekshiradi va tasdiqlaydi → Ombor yig'adi va "
 | [`docs/09-OBUNA-LITSENZIYA.md`](docs/09-OBUNA-LITSENZIYA.md) | Oylik obuna: muddat tugasa tizim to'xtaydi |
 | [`docs/10-MOLIYA-VA-XARITA.md`](docs/10-MOLIYA-VA-XARITA.md) | To'liq Moliya bo'limi va Mijozlar xaritasi |
 | [`docs/11-JONLI-KUZATUV-GPS.md`](docs/11-JONLI-KUZATUV-GPS.md) | Kuryerlarni jonli kuzatish: GPS qurilma + telefon |
+| [`docs/12-TELEGRAM-BOT.md`](docs/12-TELEGRAM-BOT.md) | Telegram bot: admin ilovasidan token bilan ulanadi |
 | [`design/preview.html`](design/preview.html) | **Vizual namuna** — brauzerda oching |
 | [`design/tokens.css`](design/tokens.css) | Dizayn tokenlari |
 | [`design/icons/`](design/icons) | BARFF maxsus SVG ikonkalari (21 ta) |

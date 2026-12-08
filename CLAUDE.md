@@ -13,7 +13,8 @@ Bu fayl har bir sessiyada birinchi o'qiladi. Kod yozishdan oldin quyidagilarni o
 9. `docs/09-OBUNA-LITSENZIYA.md` — oylik obuna: muddat tugasa tizim to'xtaydi
 10. `docs/10-MOLIYA-VA-XARITA.md` — admin Moliya bo'limi va Mijozlar xaritasi
 11. `docs/11-JONLI-KUZATUV-GPS.md` — kuryerlarni jonli kuzatish: mashina GPS qurilmasi + telefon
-12. `ROADMAP.md` — bosqichlar. **Faqat foydalanuvchi aytgan bosqichni bajar.**
+12. `docs/12-TELEGRAM-BOT.md` — Telegram bot: token admin ilovasidan ulanadi
+13. `ROADMAP.md` — bosqichlar. **Faqat foydalanuvchi aytgan bosqichni bajar.**
 
 ## Ish tartibi
 

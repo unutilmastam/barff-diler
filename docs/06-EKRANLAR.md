@@ -11,7 +11,7 @@ Marshrutlar ilova ichida (masalan Mijoz ilovasida `/login` = `diler.barff.uz/mij
 | `/adminpply` | "Diler bo'lish" arizasi: kompaniya, ism, telefon, viloyat/tuman, izoh |
 | `/install` | PWA o'rnatish yo'riqnomasi: Android (tugma) / iPhone (Ulashish → Bosh ekranga, rasmli 3 qadam) |
 | `/notifications` | Bildirishnomalar ro'yxati, "hammasini o'qilgan" |
-| `/settings` | Til, tema (yorug'/qorong'i/tizim), push yoqish, parol o'zgartirish, chiqish |
+| `/settings` | Til, tema (yorug'/qorong'i/tizim), push yoqish, **Telegram'ni ulash**, parol o'zgartirish, chiqish |
 
 ## 1. Mijoz ilovasi — BARFF Diler (`/mijoz/`) — telefon birinchi
 Pastki tab bar: **Katalog · Buyurtmalar · Balans · Profil**
@@ -47,7 +47,7 @@ To'liq Moliya bo'limi va Mijozlar xaritasi — `docs/10-MOLIYA-VA-XARITA.md`. Ob
 | `/admin/couriers` | Kuryerlar, bugungi reys, kassa topshirish |
 | `/admin/payments` | To'lovlar jurnali, qarzdorlar ro'yxati (eskirish bo'yicha) |
 | `/admin/reports` | Savdo (sana/diler/mahsulot/hudud), kuryer samaradorligi (o'rtacha yetkazish vaqti), qarzlar; Excel eksport |
-| `/admin/users`, `/admin/settings`, `/admin/audit` | Xodimlar va rollar; sozlamalar (vaqt oraliqlari, minimal summa, qabul tugash vaqti, rekvizitlar, Telegram); audit jurnali |
+| `/admin/users`, `/admin/settings`, `/admin/audit` | Xodimlar va rollar; sozlamalar (vaqt oraliqlari, minimal summa, qabul tugash vaqti, rekvizitlar, **Telegram bot — token kiritib ulash**, docs/12); audit jurnali |
 
 ## 3. Ombor ilovasi — BARFF Ombor (`/ombor/`) — planshet birinchi
 | Marshrut | Tarkib |

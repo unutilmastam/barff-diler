@@ -58,7 +58,7 @@ Holat **hisoblanadi**, alohida saqlanmaydi. Uni `paid_until`, `grace_days`, `man
 | tizim to'xtadi (SUSPENDED) | ADMIN, OWNER, VENDOR | push + Telegram |
 | to'lov qayd etildi | ADMIN, OWNER | push + Telegram: "Obuna 08.02.2027 gacha uzaytirildi" |
 
-VENDOR uchun Telegram chat ID `.env` da: `VENDOR_TELEGRAM_CHAT_ID`.
+VENDOR xabarlari ITcoDe'ning alohida boti orqali: `.env` da `VENDOR_BOT_TOKEN` va `VENDOR_TELEGRAM_CHAT_ID`. Zavod admini/direktori obuna xabarlarini zavod botidan (ulangan bo'lsa) va push orqali oladi (docs/12 §4).
 
 ## 5. Ma'lumotlar bazasi
 
