@@ -1,0 +1,75 @@
+// @ts-check
+import js from '@eslint/js';
+import prettier from 'eslint-config-prettier';
+import reactHooks from 'eslint-plugin-react-hooks';
+import reactRefresh from 'eslint-plugin-react-refresh';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+
+export default tseslint.config(
+  {
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/dev-dist/**',
+      '**/coverage/**',
+      '**/.turbo/**',
+      'design/**',
+      'assets/**',
+    ],
+  },
+  js.configs.recommended,
+  {
+    files: ['**/*.{js,mjs,cjs}'],
+    languageOptions: { globals: globals.node },
+  },
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/consistent-type-imports': 'error',
+      '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+    },
+  },
+  {
+    files: ['apps/{mijoz,admin,ombor,kuryer}/src/**/*.tsx', 'packages/ui/src/**/*.tsx'],
+    extends: [reactHooks.configs.flat['recommended-latest'], reactRefresh.configs.vite],
+    languageOptions: { globals: globals.browser },
+  },
+  {
+    // Ilovalar bir-biridan import qilmaydi — umumiy kod faqat packages/* da (CLAUDE.md §0).
+    files: ['apps/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@barff/mijoz',
+                '@barff/admin',
+                '@barff/ombor',
+                '@barff/kuryer',
+                '@barff/api',
+              ],
+              message:
+                "Ilovalar bir-biridan import qilmaydi — umumiy kodni packages/* ga ko'chiring.",
+            },
+            {
+              group: ['**/apps/**', '../../*/src/**'],
+              message: 'Boshqa ilova fayllarini import qilish taqiqlangan.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  prettier,
+);

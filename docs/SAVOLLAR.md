@@ -15,3 +15,5 @@
 | 11 | Domen: `diler.barff.uz` mi yoki `partner.barff.uz`? | ochiq |
 | 12 | Hisob-faktura rekvizitlari (INN, bank, manzil) | ochiq |
 | 13 | Direktorning asosiy maqsadi nima — faqat buyurtma tizimimi yoki keyin ishlab chiqarish/ombor nazorati ham? (oldingi loyihadan saboq) | ochiq |
+| 14 | hostmaster.uz cPanel'dagi Node.js versiyasi qaysi? Node 20 2026-aprelda EOL bo'lgan; API bundle hozir `node20` ga mo'ljallangan, CI esa Node 22 da. Iloji bo'lsa cPanel'da Node 22 tanlansin | ochiq — default: node20 target |
+| 15 | cPanel Passenger `Application URL = /api` bo'lganda so'rov yo'li API'ga `/api/v1/...` ko'rinishida yetib keladimi yoki prefiks kesiladimi? | ochiq — B05 deployda tekshiriladi; default: to'liq yo'l `/api/v1` |

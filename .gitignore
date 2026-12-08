@@ -1,7 +1,22 @@
+# bog'liqliklar
 node_modules/
+
+# build natijalari
 dist/
+dev-dist/
+coverage/
+.turbo/
+*.tsbuildinfo
+
+# maxfiy ma'lumotlar — faqat .env.example repoga tushadi
 .env
 .env.*
 !.env.example
+
+# tizim / muharrir
 .DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
 __pycache__/

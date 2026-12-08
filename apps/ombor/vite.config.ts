@@ -1,0 +1,49 @@
+/// <reference types="vitest/config" />
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
+
+// Ilova o'z papkasida ishlaydi: diler.barff.uz/ombor/ — service worker faqat shu scope'ni boshqaradi.
+const BASE = '/ombor/';
+
+export default defineConfig({
+  base: BASE,
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      injectRegister: 'auto',
+      scope: BASE,
+      base: BASE,
+      // Ikonkalar (PNG, @vite-pwa/assets-generator) — B16; docs/08 §2.
+      includeManifestIcons: false,
+      manifest: {
+        id: BASE,
+        name: 'BARFF Ombor',
+        short_name: 'BARFF Ombor',
+        start_url: `${BASE}?source=pwa`,
+        scope: BASE,
+        display: 'standalone',
+        orientation: 'any',
+        background_color: '#F5F7F3',
+        theme_color: '#2EB66A',
+        lang: 'uz',
+        icons: [],
+      },
+      workbox: {
+        navigateFallback: `${BASE}index.html`,
+        navigateFallbackDenylist: [/^\/api\//],
+      },
+    }),
+  ],
+  server: {
+    port: 5175,
+    strictPort: true,
+    proxy: {
+      '/api': 'http://localhost:3000',
+    },
+  },
+  test: {
+    environment: 'jsdom',
+  },
+});
