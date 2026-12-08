@@ -31,11 +31,11 @@ Ilhom manbalari: Uzum Market / Yandex Lavka ilovalarining tezligi + Linear / Str
 - **Faqat SVG.** Uslub: 24×24, `stroke-width: 1.75`, `round` uchlar, `currentColor`.
 - Umumiy: **lucide-react** (shu uslubda).
 - BARFF maxsus to'plami — `design/icons/` (21 ta): `juice-bottle`, `juice-crate`, `delivery-truck`, `warehouse`, `pick-list`, `order-new`, `order-ready`, `order-timeline`, `route-navigate`, `map-pin-store`, `cash-collect`, `payment-paid`, `credit-debt`, `signature`, `proof-photo`, `time-slot`, `dealer-shop`, `stock-level`, `factory`, `courier`, `failed-delivery`.
-- B02 da SVGR orqali React komponentga aylantiriladi: `<Icon.JuiceCrate size={20} />`.
+- B02 da SVGR orqali `packages/ui/src/icons` ga React komponent sifatida aylantiriladi: `<Icon.JuiceCrate size={20} />`.
 - O'lchamlar: 16 (matn ichida), 20 (tugma), 24 (tab bar), 28–32 (KPI), 48–64 (bo'sh holat).
-- PWA ikonkalari (manifest): logo asosida 192, 512, maskable 512, Apple 180 — `assets/brand` dan generatsiya.
+- PWA ikonkalari — **har bir ilovaga alohida**: BARFF logo + ilova belgisi (Diler — butilka, Admin — doska, Ombor — yashik, Kuryer — yuk mashinasi) yashil gradient fonda. O'lchamlar: 192, 512, maskable 512, Apple 180, iPhone splash ekranlari (`docs/08`).
 
-## 4. Komponentlar ro'yxati (`apps/web/src/components/ui`)
+## 4. Komponentlar ro'yxati (`packages/ui` — 4 ilovada umumiy)
 
 | Komponent | Variantlar / izoh |
 |---|---|

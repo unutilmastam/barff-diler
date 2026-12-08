@@ -9,7 +9,8 @@ Bu fayl har bir sessiyada birinchi o'qiladi. Kod yozishdan oldin quyidagilarni o
 5. `docs/05-DIZAYN-TIZIMI.md` + `design/tokens.css` + `design/preview.html` — vizual til
 6. `docs/06-EKRANLAR.md` — har bir rol ekranlari
 7. `docs/07-XAVFSIZLIK-DEPLOY.md` — xavfsizlik, deploy
-8. `ROADMAP.md` — bosqichlar. **Faqat foydalanuvchi aytgan bosqichni bajar.**
+8. `docs/08-PWA-IPHONE.md` — iPhone bosh ekranida mukammal ishlash talablari
+9. `ROADMAP.md` — bosqichlar. **Faqat foydalanuvchi aytgan bosqichni bajar.**
 
 ## Ish tartibi
 
@@ -22,6 +23,8 @@ Bu fayl har bir sessiyada birinchi o'qiladi. Kod yozishdan oldin quyidagilarni o
 
 ## Qat'iy qoidalar
 
+0. **4 ta alohida PWA ilova** (`apps/mijoz`, `apps/admin`, `apps/ombor`, `apps/kuryer`) + bitta API. Umumiy kod faqat `packages/ui`, `packages/core`, `packages/shared` da — ilovalar bir-biridan import qilmaydi.
+
 1. **Til:** interfeys — o'zbek (lotin) asosiy, rus va o'zbek (kirill) qo'shimcha. Kod, o'zgaruvchi, jadval nomlari — ingliz tilida.
 2. **TypeScript strict.** `any` taqiqlangan. Barcha kirish ma'lumotlari Zod bilan tekshiriladi.
 3. **Umumiy sxema:** Zod sxemalari, turlar, holat mashinasi, konstantalar faqat `packages/shared` da. Frontend va backend ikkalasi shu yerdan import qiladi.
@@ -32,11 +35,12 @@ Bu fayl har bir sessiyada birinchi o'qiladi. Kod yozishdan oldin quyidagilarni o
 8. **Ikonkalar:** faqat SVG. `lucide-react` + `design/icons/` dagi maxsus BARFF ikonkalari. Emoji ikonka sifatida ishlatilmaydi. PNG ikonka taqiqlangan.
 9. **Rang/o'lcham qiymatlari** kod ichida qattiq yozilmaydi — faqat `design/tokens.css` dagi CSS o'zgaruvchilari va Tailwind tokenlari.
 10. **Har bir ekran** 4 holatga ega bo'lishi shart: yuklanmoqda (skeleton), bo'sh (empty state + ikonka), xato (qayta urinish tugmasi), ma'lumot bor.
-11. **Moslashuvchanlik:** 360px (Android), 390px (iPhone), 768/1024px (iPad), 1280px+ (kompyuter). iPhone `safe-area-inset` hisobga olinadi. Bosiladigan element ≥ 44×44px.
-12. **Kirish imkoniyati:** kontrast WCAG AA, `focus-visible` halqa, `aria-label`, `prefers-reduced-motion`.
-13. **Native modul yo'q** (sharp, argon2, bcrypt, Prisma engine) — hosting cPanel shared. Faqat sof JS kutubxonalar: `bcryptjs`, `mysql2`, `drizzle-orm`.
-14. **Haqiqiy faktlarni o'ylab topma:** narxlar, mahsulot assortimenti, manzillar, rekvizitlar — seed ma'lumotlarda `MOCK` deb belgilanadi.
-15. **Maxfiy ma'lumotlar** (`.env`, kalitlar) repoga tushmaydi. Faqat `.env.example`.
+11. **iPhone PWA:** har bir ekran `docs/08-PWA-IPHONE.md` talablariga mos (standalone, safe-area, 16px input, `100dvh`).
+12. **Moslashuvchanlik:** 360px (Android), 390px (iPhone), 768/1024px (iPad), 1280px+ (kompyuter). iPhone `safe-area-inset` hisobga olinadi. Bosiladigan element ≥ 44×44px.
+13. **Kirish imkoniyati:** kontrast WCAG AA, `focus-visible` halqa, `aria-label`, `prefers-reduced-motion`.
+14. **Native modul yo'q** (sharp, argon2, bcrypt, Prisma engine) — hosting cPanel shared. Faqat sof JS kutubxonalar: `bcryptjs`, `mysql2`, `drizzle-orm`.
+15. **Haqiqiy faktlarni o'ylab topma:** narxlar, mahsulot assortimenti, manzillar, rekvizitlar — seed ma'lumotlarda `MOCK` deb belgilanadi.
+16. **Maxfiy ma'lumotlar** (`.env`, kalitlar) repoga tushmaydi. Faqat `.env.example`.
 
 ## Brend aktivlari
 

@@ -29,12 +29,12 @@ Har bir bosqich oxirida Claude Code `docs/PROGRESS.md` ni yangilaydi.
 ## B01 — Monorepo skeleti + CI
 ```
 CLAUDE.md va docs/01-ARXITEKTURA.md ni o'qi. B01 bosqichini bajar:
-- pnpm workspaces + Turborepo: apps/web (React 19 + Vite + TS), apps/api (Fastify + TS), packages/shared.
+- pnpm workspaces + Turborepo: apps/mijoz, apps/admin, apps/ombor, apps/kuryer (har biri React 19 + Vite + TS, base va PWA scope o'z papkasi: /mijoz/, /admin/, /ombor/, /kuryer/), apps/portal (kichik statik sahifa), apps/api (Fastify + TS), packages/shared, packages/ui, packages/core.
 - TypeScript strict, ESLint (flat config), Prettier, Vitest; tsconfig.base.json.
 - Root skriptlar: dev, build, lint, typecheck, test.
 - packages/shared: Role va OrderStatus enumlari (docs/02 §1-2), bo'sh index.
 - apps/api: GET /api/v1/health → {status:"ok"}; esbuild bilan bitta dist/server.js ga bundle.
-- apps/web: bitta "BARFF Diler" sahifa.
+- Har bir ilova: o'z nomi bilan bitta sahifa (BARFF Diler / Admin / Ombor / Kuryer).
 - .github/workflows/ci.yml: install → lint → typecheck → test → build (pnpm cache).
 - .gitignore, .env.example fayllar, docs/PROGRESS.md, docs/SAVOLLAR.md.
 Faqat B01. Oxirida hamma skript yashil bo'lsin, commit: "B01: monorepo skeleti".
@@ -43,12 +43,12 @@ Faqat B01. Oxirida hamma skript yashil bo'lsin, commit: "B01: monorepo skeleti".
 ## B02 — Dizayn tizimi va UI komponentlar
 ```
 CLAUDE.md, docs/05-DIZAYN-TIZIMI.md, design/tokens.css va design/preview.html ni o'qi. B02:
-- design/tokens.css ni apps/web/src/styles ga ula, Tailwind v4 @theme orqali tokenlarni utility'ga aylantir (bg-surface, text-2, shadow-md, rounded-lg, text-st-way ...).
+- Hammasi packages/ui da: design/tokens.css ni ula, Tailwind v4 @theme orqali tokenlarni utility'ga aylantir (bg-surface, text-2, shadow-md, rounded-lg, text-st-way ...).
 - Shriftlar: @fontsource/inter va @fontsource/manrope (lotin + kirill).
-- design/icons/*.svg → SVGR orqali components/icons (JuiceCrate, DeliveryTruck ...) + lucide-react.
+- design/icons/*.svg → SVGR orqali packages/ui/icons (JuiceCrate, DeliveryTruck ...) + lucide-react.
 - docs/05 §4 dagi barcha UI komponentlar (Radix asosida), Motion bilan mikro-animatsiyalar, yorug'/qorong'i tema (data-theme, tizimni kuzatish, saqlash).
 - StatusBadge va PaymentBadge holat xaritasini packages/shared dan olsin.
-- /dev/ui sahifa: barcha komponentlar va holatlar (preview.html ga vizual mos bo'lishi shart), faqat dev rejimda.
+- 4 ilova ham packages/ui ni ishlatsin. Admin ilovasida /dev/ui sahifa: barcha komponentlar va holatlar (preview.html ga vizual mos bo'lishi shart), faqat dev rejimda.
 - Komponentlar uchun Vitest + Testing Library testlari (asosiylari).
 Faqat B02. Commit: "B02: dizayn tizimi".
 ```
@@ -69,9 +69,9 @@ Faqat B03. Commit: "B03: backend asos va baza".
 ```
 docs/07 §1 va docs/06 "Umumiy" ni o'qi. B04:
 - API: /auth/login, refresh (rotation), logout, me, change-password; bcryptjs; rate limit; requireRole va ma'lumot darajasidagi filtrlar.
-- Web: TanStack Router, lazy rol chunklari (/d, /a, /w, /k), himoyalangan marshrutlar, avtomatik refresh, 401 da login'ga.
-- /login ekrani (premium: mesh gradient, mahsulotlar kollaji, logo), /apply ariza formasi.
-- Layoutlar: telefon — BottomTabBar (shisha effekt, safe-area), planshet — rail, kompyuter — Sidebar (preview.html dagi qorong'i yashil sidebar). Har bir rol uchun menyu docs/06 dan.
+- packages/core: api client, auth (avtomatik refresh, 401 da login), TanStack Router yordamchilari. Har bir ilova o'z /login sahifasi va faqat o'z rollarini kiritadi (boshqa rol kirsa — to'g'ri ilovaga havola).
+- /login ekrani (premium: mesh gradient, mahsulotlar kollaji, logo, ilova nomi), portal sahifasida /apply ariza formasi.
+- Layoutlar (packages/ui): telefon — BottomTabBar (shisha effekt, safe-area), planshet — rail, kompyuter — Sidebar (preview.html dagi qorong'i yashil sidebar). Har bir rol uchun menyu docs/06 dan.
 - /settings: til, tema, parol, chiqish.
 - i18next: uz asosiy; ru va uz-Cyrl uchun kalitlar tayyor (tarjima B16 da).
 Faqat B04. Commit: "B04: auth va layoutlar".
@@ -80,7 +80,7 @@ Faqat B04. Commit: "B04: auth va layoutlar".
 ## B05 — Avtomatik deploy
 ```
 docs/07 §3-4 ni o'qi. B05:
-- .github/workflows/deploy.yml: CI yashil bo'lgach main'dan → web/dist va api/dist ni rsync (SSH) bilan cPanel'ga, migrate, touch tmp/restart.txt, health tekshiruvi; xato bo'lsa workflow qizil.
+- .github/workflows/deploy.yml: CI yashil bo'lgach main'dan → 4 ilova + portal dist va api/dist ni rsync (SSH) bilan cPanel'ga, migrate, touch tmp/restart.txt, health tekshiruvi; xato bo'lsa workflow qizil.
 - public/.htaccess (SPA fallback + kesh).
 - apps/api uchun cPanel Passenger'ga mos ishga tushirish (PORT env).
 - docs/DEPLOY.md: cPanel'da Node.js App, MySQL baza, subdomen, SSH kalit, GitHub Secrets ni qadam-baqadam (telefondan bajariladigan qilib) yoz.
@@ -113,7 +113,7 @@ Faqat B07. Commit: "B07: buyurtma berish".
 ```
 B08: docs/06 /d/orders, /d/orders/:id; docs/01 §6.
 - API: GET /orders (diler filtri), GET /orders/:id (events bilan), /orders/:id/repeat, GET /sync?since= (kursor).
-- web/lib/realtime.ts: aqlli polling (faol 10 s, fonda to'xtaydi), TanStack Query keshini yangilash.
+- packages/core/realtime.ts: aqlli polling (faol 10 s, fonda to'xtaydi), TanStack Query keshini yangilash.
 - Buyurtma sahifasi: holat hero kartasi, Timeline (joriy bosqich pulsatsiya), kuryer kartasi, tarkib, NEW bo'lsa bekor qilish. preview.html "Buyurtmani kuzatish" ga mos.
 Faqat B08. Commit: "B08: diler kuzatish".
 ```
@@ -187,8 +187,9 @@ Faqat B15. Commit: "B15: dashboard va boshqaruv".
 ## B16 — PWA sayqal
 ```
 B16:
-- vite-plugin-pwa: manifest (BARFF ikonkalari 192/512/maskable/apple 180, theme_color tema bo'yicha), offline shell, katalog keshi, internet yo'q banneri, kuryer harakatlari offline navbati (internet qaytganda yuboriladi).
-- /install sahifa (Android tugma, iPhone 3 qadam rasm bilan).
+- docs/08-PWA-IPHONE.md dagi BARCHA talablarni 4 ilovada bajar va §6 tekshiruv ro'yxatini o'tkaz.
+- vite-plugin-pwa har bir ilovada: o'z manifesti (nom, ikonka, scope), offline shell, katalog keshi, internet yo'q banneri, kuryer harakatlari offline navbati (internet qaytganda yuboriladi).
+- Har bir ilovada /install sahifa (Android tugma, iPhone 3 qadam rasm bilan).
 - To'liq tarjima: ru va uz-Cyrl.
 - Animatsiyalar sayqali (sahifa o'tishlari, ro'yxat paydo bo'lishi), prefers-reduced-motion.
 - Kirish imkoniyati: kontrast, focus, aria; Lighthouse: Performance, Accessibility, Best Practices, PWA ≥ 90 (telefon rejimida).

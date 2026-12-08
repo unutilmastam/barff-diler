@@ -8,8 +8,8 @@ Diler buyurtma beradi → Admin tekshiradi va tasdiqlaydi → Ombor yig'adi va "
                     ↑ Diler butun jarayonni o'z panelida real vaqtda kuzatadi ↑
 ```
 
-- **Bitta PWA** — Android, iPhone, iPad, kompyuter. Brauzerdan ochiladi, bosh ekranga ilova sifatida o'rnatiladi.
-- **4 rol ilovasi:** Diler · Admin · Ombor · Kuryer (+ Direktor ko'rish rejimi)
+- **4 ta PWA ilova**, bitta backendga ulangan: **BARFF Diler** (mijoz) · **BARFF Admin** · **BARFF Ombor** · **BARFF Kuryer**
+- Android, iPhone, iPad, kompyuter — brauzerdan ochiladi, bosh ekranga alohida ilova sifatida o'rnatiladi; iPhone'da to'liq ekran, haqiqiy ilova kabi.
 - **Dizayn:** "Fresh Premium" — BARFF yashil + mahsulot ta'mlari ranglari, qatlamli soyalar, SVG ikonkalar, yorug'/qorong'i tema.
 
 ## Hujjatlar
@@ -25,6 +25,7 @@ Diler buyurtma beradi → Admin tekshiradi va tasdiqlaydi → Ombor yig'adi va "
 | [`docs/05-DIZAYN-TIZIMI.md`](docs/05-DIZAYN-TIZIMI.md) | Ranglar, soyalar, ikonkalar, komponentlar, moslashuvchanlik |
 | [`docs/06-EKRANLAR.md`](docs/06-EKRANLAR.md) | Har bir rol ekranlari |
 | [`docs/07-XAVFSIZLIK-DEPLOY.md`](docs/07-XAVFSIZLIK-DEPLOY.md) | Xavfsizlik, cPanel, GitHub Actions |
+| [`docs/08-PWA-IPHONE.md`](docs/08-PWA-IPHONE.md) | iPhone/iPad bosh ekranida mukammal ishlash talablari |
 | [`design/preview.html`](design/preview.html) | **Vizual namuna** — brauzerda oching |
 | [`design/tokens.css`](design/tokens.css) | Dizayn tokenlari |
 | [`design/icons/`](design/icons) | BARFF maxsus SVG ikonkalari (21 ta) |

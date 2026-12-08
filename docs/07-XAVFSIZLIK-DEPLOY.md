@@ -35,15 +35,19 @@ TELEGRAM_WAREHOUSE_CHAT_ID=
 ESKIZ_EMAIL=
 ESKIZ_PASSWORD=
 ```
-Frontend (`apps/web/.env.example`): `VITE_YANDEX_MAPS_KEY=`, `VITE_VAPID_PUBLIC_KEY=`
+Frontend (`packages/core/.env.example`, 4 ilova uchun umumiy): `VITE_YANDEX_MAPS_KEY=`, `VITE_VAPID_PUBLIC_KEY=`
 
 ## 3. Hosting tuzilishi (hostmaster.uz cPanel)
 
 ```
 /home/<user>/
-├── public_html/diler/            ← diler.barff.uz hujjat ildizi (SPA build)
-│   ├── index.html, assets/, sw.js, manifest.webmanifest
-│   └── .htaccess                 ← SPA fallback + kesh sarlavhalari
+├── public_html/diler/            ← diler.barff.uz hujjat ildizi
+│   ├── index.html                ← portal (4 ilovaga havola)
+│   ├── .htaccess                 ← har bir ilova uchun SPA fallback + kesh
+│   ├── mijoz/   index.html, assets/, sw.js, manifest.webmanifest, icons/
+│   ├── admin/   ...
+│   ├── ombor/   ...
+│   └── kuryer/  ...
 ├── barff-diler-api/              ← cPanel "Setup Node.js App" ildizi
 │   ├── server.js                 ← esbuild bundle (bitta fayl)
 │   ├── migrations/
@@ -58,6 +62,7 @@ RewriteEngine On
 RewriteCond %{REQUEST_URI} ^/api/ [OR]
 RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule ^ - [L]
+RewriteRule ^(mijoz|admin|ombor|kuryer)/ /$1/index.html [L]
 RewriteRule ^ /index.html [L]
 <FilesMatch "\.(js|css|woff2|webp|svg)$">
   Header set Cache-Control "public, max-age=31536000, immutable"
@@ -75,7 +80,7 @@ cPanel Node.js App: Node 20, Application root `barff-diler-api`, Application URL
 flowchart LR
   P["git push main\n(Claude Code)"] --> CI["ci.yml\nlint · typecheck · test · build"]
   CI -->|yashil| DEP["deploy.yml"]
-  DEP --> W["rsync web/dist →\npublic_html/diler"]
+  DEP --> W["rsync mijoz, admin,\nombor, kuryer, portal →\npublic_html/diler/*"]
   DEP --> A["rsync api/dist →\nbarff-diler-api"]
   A --> M["ssh: node server.js migrate"]
   M --> R["ssh: touch tmp/restart.txt"]

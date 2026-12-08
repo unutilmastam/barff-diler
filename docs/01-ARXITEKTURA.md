@@ -4,21 +4,32 @@
 
 BARFF sok mevali sharbatlar zavodi uchun **dilerlar buyurtma tizimi**: diler ilovadan buyurtma beradi → admin tekshirib tasdiqlaydi → ombor yig'ib "tayyor" deydi → admin kuryerga beradi → kuryer qabul qilib Yandex xarita orqali yetkazadi → diler butun jarayonni real vaqtda kuzatadi.
 
-Bitta **PWA** (Progressive Web App) — Android, iPhone, iPad va kompyuterda brauzerdan ochiladi va "Bosh ekranga qo'shish" orqali haqiqiy ilova kabi o'rnatiladi. App Store / Play Market shart emas (keyinchalik Capacitor bilan o'rash mumkin — B16).
+**4 ta alohida PWA ilova**, bitta umumiy backend va bazaga ulangan:
+
+| Ilova | Bosh ekrandagi nomi | Manzil | Kim uchun | Asosiy qurilma |
+|---|---|---|---|---|
+| **Mijoz** | BARFF Diler | `diler.barff.uz/mijoz/` | dilerlar | telefon (iPhone, Android) |
+| **Admin** | BARFF Admin | `diler.barff.uz/admin/` | admin, menejer, direktor | kompyuter, iPad |
+| **Ombor** | BARFF Ombor | `diler.barff.uz/ombor/` | omborchilar | planshet |
+| **Kuryer** | BARFF Kuryer | `diler.barff.uz/kuryer/` | kuryerlar | telefon |
+
+Har birining o'z ikonkasi, nomi, manifesti, service worker'i va kirish sahifasi bor — telefonda alohida ilova bo'lib turadi. Hammasi bitta API orqali real vaqtda bog'langan: diler buyurtma bersa — Admin'da paydo bo'ladi, admin tasdiqlasa — Ombor'da, ombor "tayyor" desa — Admin'da, admin kuryerga bersa — Kuryer'da, kuryer harakati — Mijoz ilovasida.
+
+Brauzerdan ochiladi va "Bosh ekranga qo'shish" orqali haqiqiy ilova kabi o'rnatiladi; iPhone'dagi talablar — `docs/08-PWA-IPHONE.md`. App Store / Play Market shart emas (keyinchalik Capacitor — B18+).
 
 ## 2. Umumiy sxema
 
 ```mermaid
 flowchart LR
-  subgraph Qurilmalar["Qurilmalar (PWA)"]
-    D["Diler\nAndroid / iPhone"]
-    A["Admin\nKompyuter / iPad"]
-    W["Ombor\nPlanshet"]
-    K["Kuryer\nTelefon"]
+  subgraph Qurilmalar["4 ta PWA ilova"]
+    D["BARFF Diler\n/mijoz/\niPhone / Android"]
+    A["BARFF Admin\n/admin/\nKompyuter / iPad"]
+    W["BARFF Ombor\n/ombor/\nPlanshet"]
+    K["BARFF Kuryer\n/kuryer/\nTelefon"]
   end
 
   subgraph Hosting["hostmaster.uz — cPanel"]
-    S["Statik SPA\npublic_html\n(diler.barff.uz)"]
+    S["4 ta statik PWA\npublic_html/diler\n/mijoz /admin /ombor /kuryer"]
     API["Node.js API\nFastify — /api\n(Passenger)"]
     DB[("MySQL / MariaDB")]
     F["/uploads\nrasm, imzo, PDF"]
@@ -50,7 +61,7 @@ flowchart LR
 | Qatlam | Tanlov | Nega |
 |---|---|---|
 | Monorepo | **pnpm workspaces** + Turborepo | frontend va backend bitta sxemadan foydalanadi |
-| Frontend | **React 19 + Vite + TypeScript** | tez build, statik fayl → cPanel'ga oddiy yuklanadi |
+| Frontend | **React 19 + Vite + TypeScript** — 4 ta ilova | tez build, statik fayl → cPanel'ga oddiy yuklanadi |
 | Stil | **Tailwind CSS v4** + `design/tokens.css` | tokenlar bitta joyda |
 | UI primitivlar | **Radix UI** (shadcn/ui uslubida, o'zimizniki) | kirish imkoniyati tayyor, dizayn to'liq bizniki |
 | Animatsiya | **Motion** (framer-motion) | sahifa o'tishlari, holat o'zgarishi animatsiyasi |
@@ -81,23 +92,14 @@ flowchart LR
 ```
 barff-diler/
 ├── apps/
-│   ├── web/                 # React PWA — barcha rollar bitta ilovada
-│   │   ├── src/
-│   │   │   ├── app/         # router, providerlar, layoutlar
-│   │   │   ├── roles/
-│   │   │   │   ├── dealer/      # diler ekranlari (lazy chunk)
-│   │   │   │   ├── admin/       # admin ekranlari (lazy chunk)
-│   │   │   │   ├── warehouse/   # ombor ekranlari (lazy chunk)
-│   │   │   │   └── courier/     # kuryer ekranlari (lazy chunk)
-│   │   │   ├── components/
-│   │   │   │   ├── ui/          # Button, Card, Sheet, Dialog, Badge ...
-│   │   │   │   ├── order/       # OrderCard, StatusTimeline, StatusBadge
-│   │   │   │   ├── map/         # YandexMap, AddressPicker, NavigateButton
-│   │   │   │   └── icons/       # BARFF SVG ikonkalar (SVGR)
-│   │   │   ├── lib/             # api client, auth, format, push, i18n
-│   │   │   └── styles/          # tokens.css importi
-│   │   └── public/              # logo, manifest ikonkalari
-│   └── api/                 # Fastify backend
+│   ├── mijoz/               # PWA "BARFF Diler"  → /mijoz/
+│   ├── admin/               # PWA "BARFF Admin"  → /admin/
+│   ├── ombor/               # PWA "BARFF Ombor"  → /ombor/
+│   ├── kuryer/              # PWA "BARFF Kuryer" → /kuryer/
+│   │   (har birida: src/routes, src/screens, public/ — o'z ikonkalari va manifesti,
+│   │    vite.config.ts — base: '/<ilova>/', vite-plugin-pwa scope: '/<ilova>/')
+│   ├── portal/              # diler.barff.uz/ — kichik sahifa: 4 ilovaga havola + /apply ariza
+│   └── api/                 # Fastify backend → /api
 │       └── src/
 │           ├── modules/
 │           │   ├── auth/  users/  dealers/  addresses/
@@ -109,26 +111,31 @@ barff-diler/
 │           ├── plugins/         # auth, rbac, rate-limit, error handler
 │           └── server.ts
 ├── packages/
-│   └── shared/              # Zod sxemalar, turlar, order-machine, konstantalar, i18n kalitlari
+│   ├── shared/              # Zod sxemalar, turlar, order-machine, konstantalar
+│   ├── ui/                  # dizayn tizimi: tokens, komponentlar, BARFF SVG ikonkalar, layoutlar
+│   └── core/                # api client, auth, realtime (sync), push, i18n, PWA/iOS yordamchilari, Yandex
 ├── design/                  # tokens.css, icons/, preview.html
 ├── assets/                  # BARFF logo va mahsulot rasmlari (manba)
 ├── docs/
 └── .github/workflows/       # ci.yml, deploy.yml
 ```
 
-**Nega bitta ilova:** bitta manzil, bitta o'rnatish, bitta yangilanish. Login qilgach foydalanuvchi o'z roli bo'limiga yo'naltiriladi. Har bir rol kodi alohida lazy chunk — kuryer telefoni admin kodini yuklab olmaydi.
+**Nega 4 ta alohida ilova:** har bir xodim telefonida faqat o'z ilovasi — o'z ikonkasi va nomi bilan. Kuryer telefoniga admin kodi tushmaydi, yengil va tez. Dizayn, komponentlar va mantiq `packages/` da umumiy — bir marta yoziladi, 4 joyda ishlaydi.
+Har bir ilova faqat o'z rollarini kiritadi (masalan Kuryer ilovasiga diler login qilsa — "Bu ilova kuryerlar uchun" va to'g'ri ilovaga havola).
 
 ## 5. Domen va marshrutlash
 
 | Manzil | Nima |
 |---|---|
-| `https://diler.barff.uz/` | SPA (public_html/diler) |
+| `https://diler.barff.uz/` | portal — 4 ilovaga kirish sahifasi |
+| `https://diler.barff.uz/mijoz/` | Mijoz PWA (public_html/diler/mijoz) |
+| `https://diler.barff.uz/admin/` | Admin PWA |
+| `https://diler.barff.uz/ombor/` | Ombor PWA |
+| `https://diler.barff.uz/kuryer/` | Kuryer PWA |
 | `https://diler.barff.uz/api/*` | Node.js ilova (cPanel "Setup Node.js App", Application URL = `/api`) |
 | `https://diler.barff.uz/uploads/*` | himoyalangan fayllar — API orqali beriladi (to'g'ridan-to'g'ri emas) |
 
-Bir xil domen → CORS kerak emas, cookie xavfsiz (`SameSite=Strict`).
-
-Rol bo'yicha SPA marshrutlari: `/d/*` diler, `/a/*` admin, `/w/*` ombor, `/k/*` kuryer.
+Bir xil domen → CORS kerak emas, cookie xavfsiz (`SameSite=Strict`). Har bir ilovaning service worker'i faqat o'z papkasini boshqaradi (scope), bir-biriga xalaqit bermaydi.
 
 ## 6. Real vaqt yangilanishi
 
@@ -138,7 +145,7 @@ Shared hostingda (Passenger) WebSocket ishonchsiz. Shuning uchun uch qatlamli yo
 2. **Aqlli polling** — TanStack Query: faol ekranda 10 s, fonda to'xtaydi; `GET /api/sync?since=<cursor>` faqat o'zgarganlarni qaytaradi (yengil).
 3. **Telegram bot** — admin va ombor guruhlariga xabar (zaxira kanal).
 
-`packages/web/src/lib/realtime.ts` da abstraksiya: keyinchalik VPS'ga o'tilsa, faqat shu faylda SSE/WebSocket'ga almashtiriladi.
+`packages/core/src/realtime.ts` da abstraksiya: keyinchalik VPS'ga o'tilsa, faqat shu faylda SSE/WebSocket'ga almashtiriladi.
 
 ## 7. Yandex xarita integratsiyasi
 
@@ -150,7 +157,7 @@ Shared hostingda (Passenger) WebSocket ishonchsiz. Shuning uchun uch qatlamli yo
 | Kuryer — qabul qilish | **Qabul qilish bosilishi bilan** Yandex Navigator avtomatik ochiladi |
 | Diler — kuzatish | Kuryer yo'lda bo'lsa, oxirgi ma'lum joylashuv (ixtiyoriy, B12) |
 
-Kuryer navigatsiyasi (`components/map/NavigateButton.tsx`):
+Kuryer navigatsiyasi (`packages/ui/src/map/NavigateButton.tsx`):
 
 ```ts
 // 1-urinish: Yandex Navigator ilovasi
