@@ -8,7 +8,7 @@ Boshqaruvchi — **ITcoDe.Uz** (yetkazib beruvchi). Mijoz (zavod admini) obunani
 
 | Rol | Kim | Nimani ko'radi |
 |---|---|---|
-| `VENDOR` | ITcoDe.Uz (Bakhrullo) | Admin ilovasida faqat **Litsenziya** bo'limi: muddat, to'lovlar, uzaytirish, bloklash, foydalanish statistikasi |
+| `VENDOR` | ITcoDe.Uz (Bakhrullo) | **Alohida SMY ilovasi** (`/smy/`, v2): muddat, to'lovlar, uzaytirish, bloklash, foydalanish statistikasi |
 | `ADMIN`, `OWNER` | zavod | obuna holati, qolgan kun, ogohlantirishlar, to'lov tarixi (faqat ko'rish) |
 | boshqalar | diler, ombor, kuryer, buxgalter | hech narsa — faqat to'xtatilganda umumiy ekran |
 
@@ -47,7 +47,7 @@ Holat **hisoblanadi**, alohida saqlanmaydi. Uni `paid_until`, `grace_days`, `man
 4. Cron ishlari (bildirishnomalar, eslatmalar) `SUSPENDED` holatda to'xtaydi. Faqat obuna eslatmalari ishlayveradi.
 5. Frontend: `packages/core` dagi API client `402 SUBSCRIPTION_EXPIRED` ni ushlaydi va 4 ilovada ham `SuspendedScreen` ni ko'rsatadi. `GET /license/status` ilova ochilganda va har 5 daqiqada chaqiriladi.
 
-> Server ITcoDe'ning hostmaster.uz hostingida turadi. Mijozda server va `.env` ga kirish yo'q, shuning uchun himoya ishonchli. Agar kelajakda tizim mijozning o'z serveriga o'rnatilsa, qo'shimcha ravishda masofaviy tekshiruv (`license.itcode.uz`) qo'shiladi — B20+.
+> Server ITcoDe'ning hostmaster.uz hostingida turadi. Mijozda server va `.env` ga kirish yo'q, shuning uchun himoya ishonchli. Agar kelajakda tizim mijozning o'z serveriga o'rnatilsa, qo'shimcha ravishda masofaviy tekshiruv (`license.itcode.uz`) qo'shiladi — B21+.
 
 ## 4. Eslatmalar
 
@@ -98,7 +98,7 @@ VENDOR xabarlari ITcoDe'ning alohida boti orqali: `.env` da `VENDOR_BOT_TOKEN` v
 
 ## 7. Ekranlar
 
-**Admin ilovasi → Litsenziya (faqat VENDOR):**
+**SMY ilovasi (`/smy/`, faqat VENDOR)** — o'z brendi "SMY TECHNOLOGY", qorong'i minimal dizayn. Bosh ekran:
 - Katta karta: holat badge, "08.02.2027 gacha", qolgan kunlar progress bar, oylik summa.
 - "Uzaytirish" (Sheet): oylar (1 / 3 / 6 / 12 chiplari), summa avtomatik (oylar × oylik summa, tahrirlanadi), usul, sana, izoh. Natija: yangi muddat oldindan ko'rsatiladi.
 - To'lovlar tarixi + kvitansiya PDF.

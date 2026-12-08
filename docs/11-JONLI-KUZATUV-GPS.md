@@ -1,5 +1,7 @@
 # 11 — Kuryerlarni jonli kuzatish (GPS)
 
+> **v2:** bu hujjatda "diler/mijoz o'zi buyurtma beradi" deb yozilgan joylar eskirgan. Diler — savdo agenti (`AGENT`), mijoz — magazin (`shops`, login yo'q). Zid kelsa `docs/00-V2-OZGARISHLAR.md` ustun.
+
 Maqsad:
 - **Admin** barcha kuryerlar hozir qayerda ketayotganini xaritada jonli ko'radi.
 - **Diler** o'z buyurtmasi "Yo'lda" bo'lganda kuryer qayerda ekanini, qancha qolganini va yetib kelganini ko'radi.
@@ -54,7 +56,7 @@ API uchala variantni ham qabul qiladi. Ichkarida hammasi bitta formatga keltiril
 - Ruxsat so'rash faqat "Ishdaman" bosilganda. Rad etilsa — ogohlantirish banneri.
 - "Dam" holatida yoki smena tugaganda **kuzatuv to'xtaydi** (shaxsiy hayot).
 - Ekran o'chmasligi uchun `navigator.wakeLock` (qo'llansa) — faqat "Yo'lda" holatida.
-- Fonda ishlash (ilova yopiq) — faqat B20+ dagi Capacitor ilovada mumkin. Shuning uchun asosiy manba — GPS qurilma.
+- Fonda ishlash (ilova yopiq) — faqat B21+ dagi Capacitor ilovada mumkin. Shuning uchun asosiy manba — GPS qurilma.
 
 ## 4. Admin: jonli xarita (`/admin/kuzatuv`)
 - To'liq ekran Yandex xarita. **Har bir kuryer — o'q shaklidagi marker** harakat yo'nalishiga buriladi. Rangi:

@@ -5,28 +5,29 @@ Har bir bosqich oxirida Claude Code `docs/PROGRESS.md` ni yangilaydi.
 
 | # | Bosqich | Natija |
 |---|---|---|
-| B01 | Monorepo skeleti + CI | bo'sh, lekin build bo'ladigan loyiha |
-| B02 | Dizayn tizimi va UI komponentlar | `/dev/ui` sahifasida barcha komponentlar |
-| B03 | Backend asos + baza | jadvallar, migratsiya, seed, health |
-| B04 | Auth, rollar, layoutlar | login → har bir rol o'z bo'limiga |
-| B05 | Avtomatik deploy | push → diler.barff.uz da yangilanadi |
-| B06 | Oylik obuna (litsenziya) | muddat tugasa tizim to'xtaydi, VENDOR paneli |
-| B07 | Katalog va narxlar | diler katalogi, admin mahsulot/narx |
-| B08 | Savat, manzil, buyurtma berish | birinchi haqiqiy buyurtma |
-| B09 | Diler: buyurtmalarim va kuzatish | timeline, polling |
-| B10 | Admin: tekshirish va tasdiqlash | Kanban, tafsilot, bandlash |
-| B11 | Ombor: yig'ish va tayyor | yig'ish varag'i, kamomad, nakladnoy |
-| B12 | Dispetcher: kuryerga berish | xarita + drag & drop |
-| B13 | Kuryer ilovasi | qabul → Yandex → topshirish |
-| B14 | Jonli GPS kuzatuv | admin jonli xarita, diler kuryerni ko'radi, mashina GPS qurilmasi |
-| B15 | Bildirishnomalar + Telegram bot | push, admin ilovasidan ulanadigan Telegram bot, cron |
-| B16 | To'liq Moliya bo'limi | to'lovlar, qarzdorlar, kassa, xarajatlar, foyda, akt-sverka |
-| B17 | Dashboard, Mijozlar xaritasi, boshqaruv | KPI, xarita, Excel, dilerlar, xodimlar, audit |
-| B18 | PWA sayqal | offline, 3 til, tema, animatsiya, Lighthouse |
-| B19 | Sinov va ishga tushirish | E2E, xavfsizlik, zaxira, real ma'lumot |
-| B20+ | Kengaytmalar | Click/Payme, Play Market/App Store, shtrix-kod |
+| B01 | Monorepo skeleti + CI | ✅ |
+| B02 | Dizayn tizimi va UI komponentlar | ✅ |
+| B03 | Backend asos + baza | ✅ |
+| B04 | Auth, rollar, layoutlar | ✅ |
+| B05 | Avtomatik deploy | ✅ |
+| B06 | **v2 qayta tuzilish** | mijoz → **diler** ilovasi, magazinlar, 5-ilova **SMY**, yangi holat mashinasi, SMY belgisi |
+| B07 | Oylik obuna (SMY ilovasi) | muddat tugasa tizim to'xtaydi |
+| B08 | Katalog va narxlar | premium mahsulot kartalari, admin mahsulot/narx |
+| B09 | Magazinlar va xarita | Yandex v3, "Denov, Amir Temur ko'chasi, 11-uy", magazinlar ro'yxati/xaritasi |
+| B10 | **Diler: buyurtma olish** | savat → magazin → omborga yuborish, offline, chek, buyurtmalarim |
+| B11 | Admin: nazorat va tasdiqlash | Kanban, tahrir, majburiy tuzatish (ixtiyoriy tasdiq) |
+| B12 | Ombor: qabul, yig'ish, kuryerga berish | admin kutilmaydi |
+| B13 | Admin dispetcher | xarita + drag & drop |
+| B14 | Kuryer ilovasi + yetkazish cheki | qabul → Yandex → topshirish → chek |
+| B15 | Jonli GPS kuzatuv | admin va diler kuryerni jonli ko'radi |
+| B16 | Bildirishnomalar + Telegram bot | push, bot (token admin ilovasidan) |
+| B17 | To'liq Moliya bo'limi | to'lovlar, qarzdorlar, kassa, xarajatlar, foyda |
+| B18 | Dashboard, xarita, **Faoliyat hisoboti** | "bugun kim nima qildi", magazinlar xaritasi |
+| B19 | PWA sayqal + tezlik | offline, 3 til, Lighthouse, bundle nazorati |
+| B20 | Sinov va ishga tushirish | E2E, xavfsizlik, zaxira |
+| B21+ | Kengaytmalar | magazin o'zi buyurtma beradigan ilova, Click/Payme, App Store |
 
----
+> **v2 (2026-12-08):** mijoz talabi bilan jarayon o'zgardi — avval `docs/00-V2-OZGARISHLAR.md` ni o'qing. B06 dan boshlab raqamlar yangilandi.
 
 ## B01 — Monorepo skeleti + CI
 ```
@@ -90,93 +91,117 @@ Faqat B05. Commit: "B05: avtomatik deploy".
 ```
 > B05 dan keyin siz: cPanel'da subdomen + baza + Node.js App yaratasiz, GitHub Secrets qo'shasiz (docs/DEPLOY.md bo'yicha).
 
-## B06 — Oylik obuna (litsenziya)
+## B06 — v2 qayta tuzilish
 ```
-docs/09-OBUNA-LITSENZIYA.md ni to'liq o'qi. B06:
-- packages/shared: Role ga VENDOR va ACCOUNTANT qo'sh; subscription.ts — getSubscriptionState(now, sub) (ACTIVE / EXPIRING / GRACE / SUSPENDED) + to'liq unit testlar (chegaraviy sanalar, Asia/Tashkent, manual_lock).
+docs/00-V2-OZGARISHLAR.md ni to'liq o'qi (u boshqa hujjatlardan ustun), keyin docs/13 §11, docs/15 §B. B06:
+- apps/mijoz → apps/diler (base /diler/, PWA scope /diler/, nomi "BARFF Diler", ikonkasi butilka); packages/shared/apps.ts, portal, deploy.yml, testlar — hammasida yangilansin. Eski /mijoz/ manzili /diler/ ga 301 (.htaccess).
+- Rollar: DEALER → AGENT; VENDOR va ACCOUNTANT qo'shilsin (shared, baza enum, seed, auth testlari). Har bir ilova faqat o'z rollarini kiritadi (Diler — AGENT; SMY — VENDOR).
+- Baza migratsiyasi (docs/00 §6): dealers → shops (yangi ustunlar), orders.shop_id/agent_id/source/created_lat/created_lng/created_distance_m/offline_created_at/receipt_code, ledger_entries.shop_id, dealer_members va dealer_applications olib tashlanadi; settings kalitlari; seed yangilanadi (MOCK magazinlar Denov/Termiz koordinatalari bilan).
+- order-machine v2 (docs/00 §5) + require_admin_confirmation sozlamasi + NEW→PICKING da avtomatik CONFIRMED hodisasi; to'liq unit testlar (har bir rol × har bir o'tish, sozlama yoqilgan/o'chirilgan).
+- apps/smy — 5-ilova skeleti: /smy/, "SMY Control", faqat VENDOR, o'z manifesti; portalda ko'rinmaydi. `node server.js vendor:create --phone ...` CLI.
+- packages/ui/brand/SmyMark.tsx (docs/15 §B) — 4 ilovaning hammasiga (tab bar ichida o'ng pastda / sidebar pastida / login pastida) ulansin; Playwright skrinshot testi: belgi hech narsani to'smaydi (360/390/768/1280).
+- /apply (diler arizasi) sahifasi olib tashlanadi.
+- docs/06 dagi Mijoz bo'limi docs/13 ga havola bilan almashtirilsin.
+Faqat B06. Commit: "B06: v2 qayta tuzilish".
+```
+
+## B07 — Oylik obuna (litsenziya)
+```
+docs/09-OBUNA-LITSENZIYA.md ni to'liq o'qi. B07:
+- packages/shared/subscription.ts — getSubscriptionState(now, sub) (ACTIVE / EXPIRING / GRACE / SUSPENDED) + to'liq unit testlar (chegaraviy sanalar, Asia/Tashkent, manual_lock).
 - Baza: subscription, subscription_payments, subscription_events (migratsiya); seed: 30 kunlik ACTIVE (MOCK).
 - HMAC imzo (LICENSE_SECRET), imzo buzilsa → SUSPENDED + TAMPER_DETECTED + VENDOR'ga Telegram.
-- `node server.js vendor:create --phone ...` CLI buyrug'i; VENDOR xodimlar ro'yxatida ko'rinmaydi, o'zgartirib bo'lmaydi.
+- VENDOR xodimlar ro'yxatida ko'rinmaydi, o'zgartirib bo'lmaydi (CLI B06 da).
 - Global middleware: SUSPENDED da 402 SUBSCRIPTION_EXPIRED (istisnolar §3), 60 s kesh.
 - API: /license/status, /license/payments, /vendor/* (docs/09 §6), kvitansiya PDF.
 - packages/core: 402 ni ushlash, /license/status ni ochilishda va 5 daqiqada tekshirish; packages/ui: SubscriptionBanner (EXPIRING sariq, GRACE qizil — faqat ADMIN/OWNER), SuspendedScreen (rolga qarab matn) — 4 ilovaga ulansin.
-- Admin ilovasi: Litsenziya bo'limi (faqat VENDOR) va Sozlamalar → Obuna (ADMIN/OWNER, faqat ko'rish).
+- **SMY ilovasi (apps/smy)**: obuna holati kartasi, uzaytirish, to'lovlar va kvitansiya, sozlamalar, bloklash, foydalanish statistikasi, tizim salomatligi (versiya, oxirgi deploy, xatolar soni) — docs/09 §7 dizayni SMY ilovasida. Admin ilovasida faqat Sozlamalar → Obuna (ADMIN/OWNER, ko'rish).
 - Cron: 7/3/1 kun, GRACE, SUSPENDED eslatmalari (push + Telegram; B15 tayyor bo'lmaguncha — navbatga yoziladi).
 - .env.example ga LICENSE_SECRET, VENDOR_TELEGRAM_CHAT_ID.
 - Testlar: har bir holatda API javobi, istisno endpointlar ishlashi, imzo buzilishi, uzaytirish muddati to'g'ri hisoblanishi (muddati o'tgan bo'lsa bugundan, o'tmagan bo'lsa paid_until dan).
-Faqat B06. Commit: "B06: oylik obuna".
+Faqat B07. Commit: "B07: oylik obuna".
 ```
 
-## B07 — Katalog va narxlar
+## B08 — Katalog va narxlar
 ```
-B07: docs/06 Diler Katalog, /mijoz/product/:id va Admin /admin/products, /admin/price-lists.
-- API: products, categories (diler o'z narx turidagi narxni ko'radi, qoldiq faqat IN_STOCK/LOW/OUT), admin CRUD, narx jadvali ommaviy tahrir, rasm yuklash (/files, brauzerda siqish).
-- Web diler: qidiruv, ta'm chiplari, 2/3/4 ustunli karta to'ri, Stepper (yashik → dona hisob), skeleton, bo'sh holat. Karta dizayni preview.html "Diler · Katalog" ga mos.
-- Savat holati Zustand'da (persist), suzuvchi savat paneli.
-- Web admin: mahsulot jadvali (DataTable), forma, narx turlari tahrirlanadigan jadval.
-Faqat B07. Commit: "B07: katalog va narxlar".
-```
-
-## B08 — Savat, manzil, buyurtma berish
-```
-B08: docs/02 §4.1, §6 va docs/06 /mijoz/cart, /mijoz/checkout, /mijoz/success, /mijoz/addresses.
-- Yandex Maps JS API v3: MapView, AddressPicker (pin sudrash, geokoder qidiruv, "Mening joyim").
-- API: /me/addresses CRUD; POST /orders (Idempotency-Key, narx muzlatish, address_snapshot, minimal summa, qarz limiti tekshiruvi, raqam BRF-YYMMDD-NNNN, qabul vaqti tugagach sana ertangi kunga).
-- order_events ga birinchi yozuv; yaratish faqat order-machine orqali.
-- Web: savat, rasmiylashtirish 4 qadami, muvaffaqiyat animatsiyasi.
-- Testlar: limit, minimal summa, idempotentlik.
-Faqat B08. Commit: "B08: buyurtma berish".
+docs/13 §3-4, docs/05 va design/preview.html ni o'qi. B08:
+- API: products, categories (AGENT narxi magazinning price_list'i bo'yicha `?shopId=`, magazin tanlanmagan bo'lsa standart narx turi; qoldiq faqat IN_STOCK/LOW/OUT), admin CRUD, narx turlari ommaviy tahrir, rasm yuklash (/files; build paytida 200/400/800 WebP).
+- Diler ilovasi: Katalog (docs/13 §3) — premium kartalar (ta'm rangli fon + dog', soya, "Kam qoldi"/"Tugagan"), qidiruv (150 ms), chiplar, + → Stepper (spring), raqam klaviaturasi Sheet'i, mahsulot Sheet'i, virtualizatsiya; savat (§4) Zustand + persist, suzuvchi savat paneli, Undo; planshetda 2 ustun (katalog + savat).
+- Ombor/Admin uchun katalog keshini IndexedDB'ga saqlash (packages/core/offline) — B10 offline uchun asos.
+- Admin: mahsulotlar jadvali, forma, narx turlari jadvali.
+- Bundle hajmi va INP talablari (docs/15 §C) — size-limit CI'ga qo'shilsin.
+Faqat B08. Commit: "B08: katalog va narxlar".
 ```
 
-## B09 — Diler: buyurtmalarim va kuzatish
+## B09 — Magazinlar va xarita
 ```
-B09: docs/06 /mijoz/orders, /mijoz/orders/:id; docs/01 §6.
-- API: GET /orders (diler filtri), GET /orders/:id (events bilan), /orders/:id/repeat, GET /sync?since= (kursor).
-- packages/core/realtime.ts: aqlli polling (faol 10 s, fonda to'xtaydi), TanStack Query keshini yangilash.
-- Buyurtma sahifasi: holat hero kartasi, Timeline (joriy bosqich pulsatsiya), kuryer kartasi, tarkib, NEW bo'lsa bekor qilish. preview.html "Buyurtmani kuzatish" ga mos.
-Faqat B09. Commit: "B09: diler kuzatish".
+docs/13 §5.1, §6, §7, §11 ni to'liq o'qi. B09:
+- packages/ui/map: loadYmaps (Yandex JS API v3, ymaps3 + @yandex/ymaps3-reactify + @yandex/ymaps3-types, dinamik bir martalik yuklash), MapView (o'z stil — yorug'/qorong'i customization, shisha boshqaruvlar), SVG markerlar, klasterlash, NavigateButton.
+- AddressPicker: markazda qotgan pin (ko'tarilish/tushish animatsiyasi), to'xtagandan 500 ms keyin teskari geokodlash (AbortController, kesh), qidiruv/suggest, "Mening joyim" (aniqlik ogohlantirishi), uy raqami topilmasa qo'lda kiritish, geo_precision.
+- packages/shared/address-format.ts: Yandex (lang=ru_RU) komponentlari → "Denov, Amir Temur ko'chasi, 11-uy" (kirill→lotin, ko'cha turlari, uy/bino) + ≥40 haqiqiy namuna testi.
+- API: /geo/reverse, /geo/suggest (server proksi, kalit brauzerga chiqmaydi, kesh, rate limit); /shops CRUD, /shops/sync, dublikat tekshiruvi (50 m + nom/telefon o'xshashligi → 409 SHOP_DUPLICATE_SUSPECT), shop_change_requests.
+- Diler ilovasi: Magazinlar (ro'yxat ⇄ xarita, filtrlar, yaqinlik), magazin sahifasi, "Yangi magazin" Sheet'i (docs/13 §5.1 B).
+- Xarita yorliqlari uchun uz_UZ qo'llab-quvvatlanishini tekshir, natijani docs/SAVOLLAR.md ga yoz.
+Faqat B09. Commit: "B09: magazinlar va xarita".
 ```
 
-## B10 — Admin: tekshirish va tasdiqlash
+## B10 — Diler: buyurtma olish
 ```
-B10: docs/02 §4.2 va docs/06 /admin/orders, /admin/orders/:id.
+docs/13 (to'liq), docs/14, docs/00 §5 ni o'qi. B10:
+- Bosh ekran (§2), A va B oqimlar, Rasmiylashtirish bitta ekranda 4 blok (§5): magazin (saqlangan/yangi), yetkazish, to'lov (qarz limiti), izoh; SwipeToConfirm "Omborga yuborish"; muvaffaqiyat ekrani.
+- API: POST /orders (Idempotency-Key, narx muzlatish, minimal summa, qarz limiti, raqam BRF-YYMMDD-NNNN, GPS tamg'asi + created_distance_m, offline_created_at, order_events + activity_log); /agent/home, /agent/orders, /agent/stats; GET /orders/:id (events); GET /sync?since=.
+- Offline-first (§9): IndexedDB kesh (katalog, narx, magazinlar), outbox (buyurtma + yangi magazin, client_id almashtirish), Background Sync / online hodisasi, "Yuborilmaganlar" ekrani, narx farqi qoidasi.
+- Buyurtmalarim (§8): tablar, timeline, PICK_ISSUE kartasi (Diler davom ettira oladi), NEW da tahrir/bekor qilish.
+- packages/core/realtime.ts: aqlli polling (faol 10 s, fonda to'xtaydi).
+- Buyurtma cheki (docs/14): Receipt komponenti (ekran/PNG/ESC-POS), ulashish (Web Share), havola/QR + portal'da /c/:code sahifasi, Bluetooth printer (faqat Android, iOS'da yashirin), PDF; receipts jadvali va API; admin sozlamalari.
+- docs/13 §12 sifat mezonlarining hammasi Playwright bilan tekshirilsin.
+Faqat B10. Commit: "B10: diler buyurtma olish".
+```
+
+## B11 — Admin: nazorat va tasdiqlash
+```
+B11: docs/00 §4-5, docs/02 §4.2 va docs/06 /admin/orders, /admin/orders/:id. Admin — to'liq nazorat: ko'radi, xohlasa tasdiqlaydi/tahrirlaydi; tasdig'i majburiy emas (require_admin_confirmation sozlamasi).
 - API: POST /orders/:id/transition (yagona yo'l, If-Match version, tranzaksiya: status + order_events + stock bandlash FOR UPDATE), PATCH /orders/:id (NEW/PICK_ISSUE da tahrir).
-- Web: Kanban ⇄ Jadval, filtrlar, qidiruv, yangi buyurtma ovozi; tafsilot: diler qarz/limit, xaritada manzil, qator bo'yicha qoldiq, Tasdiqlash / Tahrirlash / Rad etish (sabab), klaviatura yorliqlari. Telefonda Kanban → tablar.
+- Web: Kanban ⇄ Jadval, filtrlar, qidiruv, yangi buyurtma ovozi; tafsilot: magazin kartasi (qarz/limit), buyurtmani olgan diler, "magazindan uzoqda" belgisi, xaritada manzil, qator bo'yicha qoldiq, Tasdiqlash / Tahrirlash / Rad etish (sabab), klaviatura yorliqlari. Telefonda Kanban → tablar.
+- Majburiy holat tuzatish (sabab, audit), istalgan faol buyurtmani tahrirlash; Kanban'da kim harakat qilganini ko'rsatish ("Ombor qabul qildi — Bobur, 09:31").
 - Testlar: bir vaqtda ikki tasdiqlash (409), yetarli bo'lmagan qoldiq.
-Faqat B10. Commit: "B10: admin tasdiqlash".
+Faqat B11. Commit: "B11: admin tasdiqlash".
 ```
 
-## B11 — Ombor: yig'ish va tayyor
+## B12 — Ombor: qabul, yig'ish, kuryerga berish
 ```
-B11: docs/02 §4.3 va docs/06 Ombor.
+B12: docs/00 §4-5, docs/02 §4.3 va docs/06 Ombor. Ombor admin kutmasdan ishlaydi.
+- Navbatga NEW buyurtmalar ham keladi: "Qabul qilib yig'ish" (NEW→PICKING, avtomatik CONFIRMED, qoldiq band qilinadi); require_admin_confirmation yoqilgan bo'lsa faqat CONFIRMED lar.
+- Ombordan kuryerga berish: READY → ASSIGNED (bo'sh kuryerlar ro'yxati, yuklamasi bilan), kuryerni almashtirish, FAILED → READY.
 - API: /warehouse/queue, /warehouse/pick-list, PICKING / PICK_ISSUE / READY o'tishlari (picked_qty), /stock, /stock/movements.
 - Web planshet: navbat, kunlik jami, yig'ish ekrani (preview.html "Ombor planshet"), kamomad oqimi, "Tayyor" faqat hammasi belgilanganda, tayyor yuk rasmi (ixtiyoriy).
 - Nakladnoy PDF (pdfmake, BARFF logo, rekvizitlar settings'dan).
-Faqat B11. Commit: "B11: ombor".
+Faqat B12. Commit: "B12: ombor".
 ```
 
-## B12 — Dispetcher: kuryerga berish
+## B13 — Admin dispetcher
 ```
-B12: docs/02 §4.4 va docs/06 /admin/dispatch.
+B13: docs/02 §4.4 va docs/06 /admin/dispatch.
 - API: /admin/couriers (holat, yuklama), POST /orders/:id/assign, delivery_trips (bir nechta buyurtma bitta reysga), kuryer almashtirish.
 - Web: 3 panelli dispetcher (Tayyor ro'yxat · Yandex xarita nuqtalari · kuryerlar), drag & drop (dnd-kit) va belgilab biriktirish; planshetda ham ishlasin.
-Faqat B12. Commit: "B12: dispetcher".
+Faqat B13. Commit: "B13: dispetcher".
 ```
 
-## B13 — Kuryer ilovasi
+## B14 — Kuryer ilovasi + yetkazish cheki
 ```
-B13: docs/02 §4.5, docs/01 §7 va docs/06 Kuryer.
+B14: docs/02 §4.5, docs/01 §7 va docs/06 Kuryer.
 - API: /courier/orders, ACCEPTED / ON_THE_WAY / DELIVERED / FAILED o'tishlari (geolokatsiya bilan), naqd summa, dalil fayllari, /courier/cash, /courier/status, /courier/location.
 - Web: topshiriq kartasi (preview.html "Kuryer" ga mos: xarita, masofa, yuk, vaqt, KATTA to'lov bloki), SwipeToConfirm.
 - "Qabul qilish" → NavigateButton: yandexnavi:// → 1.5 s da ochilmasa yandex.uz/maps rtext; sozlamada Navigator/Yandex Maps/Google tanlovi.
 - Topshirish: naqd kiritish, PhotoCapture, SignaturePad; Yetkazilmadi sabablari; Kassa ekrani.
 - Haptic (navigator.vibrate) va ovoz.
-Faqat B13. Commit: "B13: kuryer ilovasi".
+- Yetkazish cheki (docs/14): "Topshirdim" dan keyin ixtiyoriy chek — haqiqiy topshirilgan miqdorlar, olingan naqd, qarz qoldig'i, imzo; B10 dagi Receipt komponenti va usullari qayta ishlatiladi.
+Faqat B14. Commit: "B14: kuryer ilovasi".
 ```
 
-## B14 — Jonli GPS kuzatuv
+## B15 — Jonli GPS kuzatuv
 ```
-docs/11-JONLI-KUZATUV-GPS.md ni to'liq o'qi. B14:
+docs/11-JONLI-KUZATUV-GPS.md ni to'liq o'qi. B15:
 - packages/shared/tracking.ts: pickPosition() (qurilma ≤60 s → telefon ≤60 s → oxirgi ma'lum), haversine, geofence, sakrash filtri + unit testlar.
 - Baza: gps_devices, positions, courier_live, tracking_alerts, order_tracking (migratsiya); positions uchun 90 kunlik tozalash (cron).
 - API: /gps/ingest (ESP32, X-Device-Key, paket), /gps/osmand, /gps/traccar, /courier/location, /admin/tracking/live, /admin/tracking/:id/trail, /admin/tracking/report, /admin/gps-devices CRUD, /orders/:id/tracking (faqat ON_THE_WAY va faqat buyurtma egasiga).
@@ -184,15 +209,15 @@ docs/11-JONLI-KUZATUV-GPS.md ni to'liq o'qi. B14:
 - Ogohlantirishlar: signal yo'qoldi, uzoq to'xtash, tezlik oshishi, quvvat uzildi.
 - Kuryer ilovasi: "Ishdaman" → roziligi oynasi → watchPosition (10 s / 30 m), wakeLock, "Dam" da to'xtaydi; GPS holati indikatori.
 - Admin ilovasi /admin/kuzatuv: jonli xarita (5 s, silliq interpolatsiya, yo'nalishli markerlar, ranglar), kuryerlar paneli, "kuzatib borish", marshrut, bugungi iz, tarix pleyeri (×10/×30), hisobot (km, vaqt); /admin/kuzatuv/qurilmalar.
-- Mijoz ilovasi /mijoz/orders/:id: ON_THE_WAY da jonli xarita kartasi, masofa + ETA (Yandex multiRouter, 30 s), "Yaqinlashmoqda"/"Yetib keldi", to'liq ekran rejimi, "Sizdan oldin N ta yetkazish".
+- Diler ilovasi /diler/orders/:id (buyurtmani olgan diler) va ommaviy chek sahifasi /c/:code (magazin egasi): ON_THE_WAY da jonli xarita kartasi, masofa + ETA (Yandex multiRouter, 30 s), "Yaqinlashmoqda"/"Yetib keldi", to'liq ekran rejimi, "Sizdan oldin N ta yetkazish".
 - firmware/gps-tracker/: ESP32 + GPS + A7670E (4G) PlatformIO loyihasi (docs/11 §2.1): HTTPS POST, offline bufer, dinamik interval, ACC kirishi, quvvat uzilishi; README — ulanish sxemasi va qism ro'yxati. CI da `pio run` bilan build.
-- Testlar: ingest autentifikatsiyasi, manba tanlash, geofence bir martaligi, diler boshqa buyurtmani kuzata olmasligi, "Dam" da telefon nuqtasi qabul qilinmasligi.
-Faqat B14. Commit: "B14: jonli GPS kuzatuv".
+- Testlar: ingest autentifikatsiyasi, manba tanlash, geofence bir martaligi, diler faqat o'z buyurtmasini kuzatishi, /c/:code faqat o'sha buyurtmani ko'rsatishi, "Dam" da telefon nuqtasi qabul qilinmasligi.
+Faqat B15. Commit: "B15: jonli GPS kuzatuv".
 ```
 
-## B15 — Bildirishnomalar + Telegram bot
+## B16 — Bildirishnomalar + Telegram bot
 ```
-B15: docs/01 §8 matritsa va docs/12-TELEGRAM-BOT.md ni to'liq o'qi.
+B16: docs/01 §8 matritsa va docs/12-TELEGRAM-BOT.md ni to'liq o'qi.
 - notifications navbati (jadval), web-push (VAPID), ilova ichidagi qo'ng'iroqcha + /notifications.
 - Telegram bot (grammY, webhook): token **Admin ilovasi → Sozlamalar → Telegram bot** dan kiritiladi (getMe, setWebhook + secret_token, setMyCommands); token AES-256-GCM shifrlangan (SETTINGS_ENCRYPTION_KEY); qadam-baqadam ulash ekrani, holat paneli, sinov xabari, uzish.
 - Guruhlarni ulash (Adminlar, Ombor, Kuryerlar, Moliya) bir martalik kod bilan (/ulash KOD); hodisa → guruh sozlamasi.
@@ -204,60 +229,65 @@ B15: docs/01 §8 matritsa va docs/12-TELEGRAM-BOT.md ni to'liq o'qi.
 - iPhone uchun: push faqat o'rnatilgan PWA'da — /install sahifasiga yo'naltirish.
 - Cron: /api/v1/cron/tick (X-Cron-Key) — navbat yuborish, eslatmalar (30 daq NEW, 15 daq ASSIGNED), qoldiq ogohlantirishi; docs/DEPLOY.md ga cPanel cron qatori.
 - Testlar: webhook secret, token shifrlash (bazada ochiq ko'rinmasligi), inline tasdiqlash ruxsati (diler yoki begona Telegram hisobi tasdiqlay olmasligi), nonce ikki marta ishlamasligi, outbox qayta urinish.
-Faqat B15. Commit: "B15: bildirishnomalar va Telegram bot".
+- Diler roli uchun bot xabarlari: o'z buyurtmalari holati, PICK_ISSUE, "yetkazildi"; magazin egasiga Telegram/SMS faqat B21+.
+Faqat B16. Commit: "B16: bildirishnomalar va Telegram bot".
 ```
 
-## B16 — To'liq Moliya bo'limi
+## B17 — To'liq Moliya bo'limi
 ```
-docs/10-MOLIYA-VA-XARITA.md §A, docs/03 ledger_entries va docs/02 §6 ni o'qi. B16:
+docs/10-MOLIYA-VA-XARITA.md §A, docs/03 ledger_entries (v2: shop_id) va docs/02 §6 ni o'qi. B17:
 - Baza: cash_accounts, cash_movements, expense_categories, expenses, payment_allocations, cash_closings, products.cost_price, ledger_entries.cash_account_id va reversal_of_id (migratsiya); ACCOUNTANT rolining ruxsatlari (docs/10 ruxsatlar jadvali).
 - DELIVERED da ORDER_DEBIT + PAYMENT_CASH (kuryer kassasi orqali); dealers.balance keshi tranzaksiyada; qarz limiti; N kundan eski qarz → "Qarzga" yopiladi (sozlama).
 - Admin /admin/moliya tablari: Umumiy (KPI, grafik, qarz eskirishi), To'lovlar (FIFO/qo'lda taqsimlash, storno, kvitansiya), Qarzdorlar (eslatma yuborish), Kassa (kuryerdan qabul, o'tkazma, Z-hisobot), Xarajatlar (chek rasmi), Foyda (tannarx bo'lmasa — taxmin qilinmaydi), Akt-sverka (PDF/Excel), Hisobotlar.
-- Mijoz ilovasi /mijoz/balance: balans, limit progress, harakatlar, akt-sverka PDF.
+- Diler ilovasida magazin sahifasida: qarz, limit, harakatlar, akt-sverka PDF (magazin egasiga ulashish).
 - Har bir ekran telefonda ham ishlasin (jadval → kartalar).
 - Testlar: balans = SUM(ledger), kassa qoldig'i = SUM(movements), FIFO taqsimlash, storno, limit chegarasi, rol ruxsatlari.
-Faqat B16. Commit: "B16: to'liq moliya".
+Faqat B17. Commit: "B17: to'liq moliya".
 ```
 
-## B17 — Dashboard, hisobotlar, boshqaruv
+## B18 — Dashboard, xarita, Faoliyat hisoboti, boshqaruv
 ```
-B17: docs/06 Admin qolgan ekranlari va docs/10 §B (kuryerlar qatlami — courier_live dan, B14).
+B18: docs/06 Admin qolgan ekranlari va docs/10 §B (kuryerlar qatlami — courier_live dan, B14).
 - /admin dashboard: KPI, savdo grafigi (Recharts, ta'm ranglari), top dilerlar/mahsulotlar, "Diqqat talab", mini-xarita.
-- **Mijozlar xaritasi /admin/xarita** (docs/10 §B): barcha dilerlar Yandex xaritada, holat ranglari, aylanma bo'yicha o'lcham, klasterlash, qatlamlar (dilerlar, bugungi buyurtmalar, kuryerlar, zavod, issiqlik xaritasi), filtrlar, diler kartasi va tugmalari, joylashuvi yo'q dilerlar ro'yxati, Excel eksport; GET /admin/dealers/map (yengil GeoJSON).
+- **Faoliyat hisoboti /admin/faoliyat** (docs/15 §A): "bugun kim nima qildi" — jami, xodim kartalari (diler/ombor/kuryer/admin ko'rsatkichlari), xodim kuni sahifasi (timeline + xarita), jonli lenta, reyting, PDF/Excel, Telegram 20:00; activity_log + daily_user_stats.
+- **Magazinlar xaritasi /admin/xarita** (docs/10 §B, v2: magazinlar; qaysi diler qo'shgani filtri): barcha magazinlar Yandex xaritada, holat ranglari, aylanma bo'yicha o'lcham, klasterlash, qatlamlar (dilerlar, bugungi buyurtmalar, kuryerlar, zavod, issiqlik xaritasi), filtrlar, diler kartasi va tugmalari, joylashuvi yo'q dilerlar ro'yxati, Excel eksport; GET /admin/dealers/map (yengil GeoJSON).
 - Hisobotlar: savdo, mahsulot, diler, kuryer samaradorligi, qarzlar + Excel eksport (exceljs).
-- Dilerlar profili, arizalarni tasdiqlash (login yaratish, Telegram/SMS orqali parol), kuryerlar, xodimlar, sozlamalar, audit jurnali, OWNER faqat-ko'rish rejimi.
-Faqat B17. Commit: "B17: dashboard, xarita va boshqaruv".
+- Magazinlar profili va o'zgartirish so'rovlarini tasdiqlash, dilerlar (agentlar), kuryerlar, xodimlar, sozlamalar, audit jurnali, OWNER faqat-ko'rish rejimi.
+Faqat B18. Commit: "B18: dashboard, xarita va boshqaruv".
 ```
 
-## B18 — PWA sayqal
+## B19 — PWA sayqal + tezlik
 ```
-B18:
-- docs/08-PWA-IPHONE.md dagi BARCHA talablarni 4 ilovada bajar va §6 tekshiruv ro'yxatini o'tkaz.
+B19: docs/08 va docs/15 §C.
+- docs/08-PWA-IPHONE.md dagi BARCHA talablarni 5 ilovada bajar va §6 tekshiruv ro'yxatini o'tkaz.
 - vite-plugin-pwa har bir ilovada: o'z manifesti (nom, ikonka, scope), offline shell, katalog keshi, internet yo'q banneri, kuryer harakatlari offline navbati (internet qaytganda yuboriladi).
 - Har bir ilovada /install sahifa (Android tugma, iPhone 3 qadam rasm bilan).
 - To'liq tarjima: ru va uz-Cyrl.
 - Animatsiyalar sayqali (sahifa o'tishlari, ro'yxat paydo bo'lishi), prefers-reduced-motion.
 - Kirish imkoniyati: kontrast, focus, aria; Lighthouse: Performance, Accessibility, Best Practices, PWA ≥ 90 (telefon rejimida).
+- Tezlik (docs/15 §C): Lighthouse CI, size-limit, CPU ×4 Playwright stsenariylari — Diler ilovasi birinchi navbatda.
 - 360 / 390 / 768 / 1024 / 1280 kengliklarda Playwright skrinshot testlari.
-Faqat B18. Commit: "B18: PWA sayqal".
+Faqat B19. Commit: "B19: PWA sayqal".
 ```
 
-## B19 — Sinov va ishga tushirish
+## B20 — Sinov va ishga tushirish
 ```
-B19:
-- Playwright E2E to'liq oqim: diler buyurtma → admin tasdiq → ombor tayyor → admin kuryerga → kuryer qabul/topshirdi → diler "Yetkazildi" ko'radi, balans to'g'ri.
-- Xavfsizlik tekshiruvi: har bir endpoint uchun rol testlari (boshqa dilerning buyurtmasini ko'ra olmaslik va h.k.).
+B20:
+- Playwright E2E to'liq oqim: diler magazinda buyurtma oladi (yangi magazin + xarita) → ombor admin kutmasdan qabul qiladi va yig'adi → ombor kuryerga beradi → kuryer qabul/topshirdi + chek → diler "Yetkazildi" ko'radi, magazin balansi to'g'ri, faoliyat hisobotida hamma harakat bor. Ikkinchi oqim: require_admin_confirmation yoqilgan.
+- Xavfsizlik tekshiruvi: har bir endpoint uchun rol testlari (VENDOR zavod ma'lumotini ko'ra olmasligi, kuryer boshqa buyurtmani ko'ra olmasligi, /c/:code faqat bitta chek va h.k.).
 - Telegram E2E (Bot API mock): token ulash → yangi buyurtma guruhga keladi → botdan tasdiqlash → ilovada CONFIRMED.
-- GPS E2E: soxta qurilma nuqtalari → admin xaritasida kuryer harakatlanadi → diler buyurtmasida masofa kamayadi → "Yetib keldi" push.
-- Obuna E2E: muddat tugashi → banner → GRACE → SUSPENDED (4 ilovada SuspendedScreen) → VENDOR uzaytiradi → hammasi ishlaydi, ma'lumotlar joyida.
+- GPS E2E: soxta qurilma nuqtalari → admin xaritasida kuryer harakatlanadi → diler buyurtmasida va /c/:code da masofa kamayadi → "Yetib keldi" push.
+- Obuna E2E: muddat tugashi → banner → GRACE → SUSPENDED (5 ilovada SuspendedScreen) → VENDOR uzaytiradi → hammasi ishlaydi, ma'lumotlar joyida.
 - Zaxira nusxa skripti + cron, tiklash yo'riqnomasi.
-- MOCK ma'lumotlarni tozalash skripti, haqiqiy mahsulot/diler importi (Excel shablon).
+- MOCK ma'lumotlarni tozalash skripti, haqiqiy mahsulot va magazinlar importi (Excel shablon).
 - docs/QOLLANMA.md: har bir rol uchun qisqa foydalanish qo'llanmasi.
-Faqat B19. Commit: "B19: ishga tushirishga tayyor".
+Faqat B20. Commit: "B20: ishga tushirishga tayyor".
 ```
 
-## B20+ — Kengaytmalar (keyin)
-- Click / Payme onlayn to'lov (diler oldindan to'laydi → `payment_status=PAID`)
+## B21+ — Kengaytmalar (keyin)
+- **Magazin ilovasi** (eski "Mijoz ilovasi"): magazin egasi o'zi buyurtma beradi — ixtiyoriy, diler o'rnatib beradi
+- Fiskal chek (onlayn-KKM / OFD) integratsiyasi
+- Click / Payme onlayn to'lov (magazin oldindan to'laydi → `payment_status=PAID`)
 - Capacitor: Play Market va App Store ilovasi (native push, fon geolokatsiya)
 - Ombor shtrix-kod skaneri (kamera)
 - Bitta reysda marshrut optimallashtirish

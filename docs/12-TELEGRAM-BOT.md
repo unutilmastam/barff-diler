@@ -1,5 +1,7 @@
 # 12 — Telegram bot (admin ilovasidan ulanadi)
 
+> **v2:** bu hujjatda "diler/mijoz o'zi buyurtma beradi" deb yozilgan joylar eskirgan. Diler — savdo agenti (`AGENT`), mijoz — magazin (`shops`, login yo'q). Zid kelsa `docs/00-V2-OZGARISHLAR.md` ustun.
+
 Zavod o'z Telegram botini **@BotFather** da yaratadi va tokenini **Admin ilovasi → Sozlamalar → Telegram bot** bo'limiga qo'yadi. Serverga kirish, `.env` yoki dasturchi kerak emas.
 
 ## 1. Ulash jarayoni (Admin ilovasida)

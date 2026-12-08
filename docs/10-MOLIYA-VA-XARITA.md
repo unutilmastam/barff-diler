@@ -1,5 +1,7 @@
 # 10 — Admin: to'liq Moliya bo'limi va Mijozlar xaritasi
 
+> **v2:** bu hujjatda "diler/mijoz o'zi buyurtma beradi" deb yozilgan joylar eskirgan. Diler — savdo agenti (`AGENT`), mijoz — magazin (`shops`, login yo'q). Zid kelsa `docs/00-V2-OZGARISHLAR.md` ustun.
+
 ## A. MOLIYA BO'LIMI (`/admin/moliya`)
 
 Kimlar uchun: `ADMIN` (hammasi), yangi rol **`ACCOUNTANT` (Buxgalter)** (faqat Moliya va hisobotlar), `OWNER` (faqat ko'rish), `MANAGER` (to'lov qabul qilish, qarzdorlar).
@@ -27,7 +29,7 @@ Ichki tablar: **Umumiy · To'lovlar · Qarzdorlar · Kassa · Xarajatlar · Foyd
 - Avtomatik qoida (sozlanadi): qarz N kundan oshsa, "Qarzga" to'lov usuli yopiladi.
 
 ### A4. Kassa
-- Kassalar (`cash_accounts`): **Asosiy naqd kassa**, **Bank hisob raqami**, **Click/Payme** (B20+); qo'shimcha kassa qo'shish mumkin.
+- Kassalar (`cash_accounts`): **Asosiy naqd kassa**, **Bank hisob raqami**, **Click/Payme** (B21+); qo'shimcha kassa qo'shish mumkin.
 - Har bir kassa: joriy qoldiq, kirim/chiqim harakatlari.
 - **Kuryerdan qabul:** reys bo'yicha kutilgan va haqiqiy summa, farq bo'lsa izoh majburiy.
 - **Kassalar orasida o'tkazma:** masalan naqddan bankka topshirish.
@@ -78,7 +80,7 @@ Kunlik kassa · Oylik tushum · Diler bo'yicha savdo va to'lov · Qarz eskirishi
 
 ---
 
-## B. MIJOZLAR XARITASI (`/admin/xarita`)
+## B. MAGAZINLAR XARITASI (`/admin/xarita`) — v2: dilerlar ro'yxatdan o'tkazgan magazinlar; qo'shimcha filtr "qaysi diler qo'shgan"
 
 Ro'yxatdan o'tgan barcha dilerlar Yandex xaritada ko'rinadi.
 

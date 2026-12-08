@@ -184,3 +184,5 @@
 
 > 2026-12-08: B14 Jonli GPS kuzatuv qo'shildi (docs/11). B14 dan keyingi bosqichlar raqami bittaga surildi (jami 19).
 > 2026-12-08: Telegram bot (docs/12) B15 ichiga qo'shildi — token Admin ilovasidan ulanadi. Bosqich raqamlari o'zgarmadi.
+
+> **2026-12-08 — v2 (mijoz talabi):** Mijoz ilovasi bekor qilindi → **Diler (savdo agenti) ilovasi** asosiy ilova; ombor admin kutmasdan qabul qiladi va kuryerga beradi; 5-ilova **SMY**; cheklar; faoliyat hisoboti; SMY belgisi; tezlik talablari. ROADMAP qayta raqamlandi (B06 — v2 qayta tuzilish, jami 20 bosqich). Avval `docs/00-V2-OZGARISHLAR.md` ni o'qing.

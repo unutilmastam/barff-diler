@@ -1,5 +1,7 @@
 # 04 — REST API (`/api/v1`)
 
+> **v2:** bu hujjatda "diler/mijoz o'zi buyurtma beradi" deb yozilgan joylar eskirgan. Diler — savdo agenti (`AGENT`), mijoz — magazin (`shops`, login yo'q). Zid kelsa `docs/00-V2-OZGARISHLAR.md` ustun.
+
 - Format: JSON. Xato: `{ "error": { "code": "STOCK_NOT_ENOUGH", "message": "...", "details": {...} } }`
 - Auth: `Authorization: Bearer <access>`; refresh — httpOnly cookie `brf_rt`.
 - Ro'yxatlar: `?page=1&limit=20&sort=-created_at&q=...` → `{ items, total, page }`

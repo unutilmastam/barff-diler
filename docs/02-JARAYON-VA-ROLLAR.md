@@ -1,5 +1,7 @@
 # 02 — Buyurtma jarayoni va rollar
 
+> **v2:** bu hujjatda "diler/mijoz o'zi buyurtma beradi" deb yozilgan joylar eskirgan. Diler — savdo agenti (`AGENT`), mijoz — magazin (`shops`, login yo'q). Zid kelsa `docs/00-V2-OZGARISHLAR.md` ustun.
+
 ## 1. Rollar
 
 | Rol | Kod | Qurilma | Vazifasi |
@@ -86,7 +88,7 @@ Har bir o'tish **bitta tranzaksiyada**: `orders.status` yangilanadi + `order_eve
 4. Rasmiylashtirish:
    - **Manzil** — saqlangan manzillardan tanlash yoki xaritada yangi nuqta
    - **Yetkazish sanasi va vaqt oralig'i** — `09:00–12:00`, `12:00–15:00`, `15:00–18:00` (admin sozlaydi)
-   - **To'lov usuli** — Naqd (kuryerga) / Bank o'tkazmasi / Qarzga (limit doirasida) / Click-Payme (B20+)
+   - **To'lov usuli** — Naqd (kuryerga) / Bank o'tkazmasi / Qarzga (limit doirasida) / Click-Payme (B21+)
    - Izoh (masalan: "darvoza orqa tomonda")
 5. "Buyurtma berish" → `NEW`, raqam: `BRF-261208-0042`. Konfetti emas — nafis ✓ animatsiya.
 6. "Qayta buyurtma" — eski buyurtmani bir bosishda savatga.
@@ -104,7 +106,7 @@ Tasdiqlanganda mahsulot omborda **band qilinadi** (`stock.reserved += qty`).
 ### 4.3 Ombor — yig'ish
 1. "Yig'ish navbati": tasdiqlangan buyurtmalar, yetkazish vaqti bo'yicha tartiblangan, eng shoshilinchi tepada.
 2. "Boshlash" → `PICKING`. Yig'ish varag'i: har bir mahsulot katta shriftda, rasm, ombor joyi (javon), miqdor.
-3. Har bir qatorni belgilaydi ✓ (yoki shtrix-kod skaner — B20+).
+3. Har bir qatorni belgilaydi ✓ (yoki shtrix-kod skaner — B21+).
 4. Yetmasa → qatorda "Kamomad" → haqiqiy miqdorni kiritadi → `PICK_ISSUE` → adminga xabar.
 5. Hammasi ✓ → **"Tayyor"** → `READY`. Ixtiyoriy: tayyor yukning rasmi.
 6. Nakladnoy (PDF) chop etish.

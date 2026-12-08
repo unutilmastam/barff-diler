@@ -4,28 +4,30 @@
 
 BARFF sok mevali sharbatlar zavodi uchun **dilerlar buyurtma tizimi**: diler ilovadan buyurtma beradi → admin tekshirib tasdiqlaydi → ombor yig'ib "tayyor" deydi → admin kuryerga beradi → kuryer qabul qilib Yandex xarita orqali yetkazadi → diler butun jarayonni real vaqtda kuzatadi.
 
-**4 ta alohida PWA ilova**, bitta umumiy backend va bazaga ulangan:
+**5 ta alohida PWA ilova**, bitta umumiy backend va bazaga ulangan (v2 — `docs/00-V2-OZGARISHLAR.md`):
 
 | Ilova | Bosh ekrandagi nomi | Manzil | Kim uchun | Asosiy qurilma |
 |---|---|---|---|---|
-| **Mijoz** | BARFF Diler | `diler.barff.uz/mijoz/` | dilerlar | telefon (iPhone, Android) |
-| **Admin** | BARFF Admin | `diler.barff.uz/admin/` | admin, menejer, direktor | kompyuter, iPad |
-| **Ombor** | BARFF Ombor | `diler.barff.uz/ombor/` | omborchilar | planshet |
+| **Admin** | BARFF Admin | `diler.barff.uz/admin/` | admin, menejer, buxgalter, direktor — to'liq nazorat | kompyuter, iPad |
+| **Diler** ⭐ | BARFF Diler | `diler.barff.uz/diler/` | savdo agentlari — magazinlardan buyurtma oladi | telefon, planshet |
+| **Ombor** | BARFF Ombor | `diler.barff.uz/ombor/` | omborchilar — qabul, yig'ish, kuryerga berish | planshet |
 | **Kuryer** | BARFF Kuryer | `diler.barff.uz/kuryer/` | kuryerlar | telefon |
+| **SMY** | SMY Control | `diler.barff.uz/smy/` | ITcoDe (VENDOR) — oylik to'lov | telefon |
 
-Har birining o'z ikonkasi, nomi, manifesti, service worker'i va kirish sahifasi bor — telefonda alohida ilova bo'lib turadi. Hammasi bitta API orqali real vaqtda bog'langan: diler buyurtma bersa — Admin'da paydo bo'ladi, admin tasdiqlasa — Ombor'da, ombor "tayyor" desa — Admin'da, admin kuryerga bersa — Kuryer'da, kuryer harakati — Mijoz ilovasida.
+Har birining o'z ikonkasi, nomi, manifesti, service worker'i va kirish sahifasi bor — telefonda alohida ilova bo'lib turadi. Hammasi bitta API orqali real vaqtda bog'langan: diler magazinda buyurtma olsa — bir vaqtda Admin'da va Ombor'da paydo bo'ladi; ombor (admin kutmasdan) yig'ib kuryerga beradi; kuryer harakati — Diler ilovasida va magazin egasining chek havolasida; Admin hammasini ko'radi va xohlasa aralashadi.
 
-Brauzerdan ochiladi va "Bosh ekranga qo'shish" orqali haqiqiy ilova kabi o'rnatiladi; iPhone'dagi talablar — `docs/08-PWA-IPHONE.md`. App Store / Play Market shart emas (keyinchalik Capacitor — B19+).
+Brauzerdan ochiladi va "Bosh ekranga qo'shish" orqali haqiqiy ilova kabi o'rnatiladi; iPhone'dagi talablar — `docs/08-PWA-IPHONE.md`. App Store / Play Market shart emas (keyinchalik Capacitor — B20+).
 
 ## 2. Umumiy sxema
 
 ```mermaid
 flowchart LR
-  subgraph Qurilmalar["4 ta PWA ilova"]
-    D["BARFF Diler\n/mijoz/\niPhone / Android"]
+  subgraph Qurilmalar["5 ta PWA ilova"]
+    D["BARFF Diler (agent)\n/diler/\niPhone / Android"]
     A["BARFF Admin\n/admin/\nKompyuter / iPad"]
     W["BARFF Ombor\n/ombor/\nPlanshet"]
     K["BARFF Kuryer\n/kuryer/\nTelefon"]
+    V["SMY Control\n/smy/\nITcoDe"]
   end
 
   subgraph Hosting["hostmaster.uz — cPanel"]
@@ -41,7 +43,7 @@ flowchart LR
     WP["Web Push\n(FCM / APNs)"]
     TG["Telegram Bot API"]
     SMS["Eskiz.uz SMS\n(ixtiyoriy)"]
-    PAY["Click / Payme\n(B20+)"]
+    PAY["Click / Payme\n(B21+)"]
     GPS["Mashina GPS qurilmasi\nESP32 + 4G → HTTPS\n(yoki OsmAnd / Traccar)"]
   end
 
@@ -74,7 +76,7 @@ flowchart LR
 | PWA | **vite-plugin-pwa** (Workbox) | offline, o'rnatish, push |
 | Ikonkalar | **lucide-react** + `design/icons/*.svg` (SVGR) | faqat SVG |
 | Grafiklar | **Recharts** | admin hisobotlari |
-| Xarita | **Yandex Maps JS API v3** | O'zbekiston manzillari eng aniq |
+| Xarita | **Yandex Maps JS API v3** (`ymaps3`) + Geocoder HTTP API | O'zbekiston manzillari eng aniq; o'zbekcha manzil formati — docs/13 §7 |
 | Til | **i18next** — `uz` (lotin), `uz-Cyrl`, `ru` | |
 | PDF | **pdfmake** (brauzerda) | nakladnoy, hisob-faktura |
 | Backend | **Node.js 20 + Fastify + TypeScript** | yengil — shared hostingda kam xotira |
@@ -87,17 +89,18 @@ flowchart LR
 | CI/CD | **GitHub Actions** → SSH/rsync → cPanel | telefondan ishlash uchun — push qilsang, o'zi deploy bo'ladi |
 
 > **Nega AWS/VPS emas:** hosting hostmaster.uz cPanel. Bundan tashqari, O'zbekiston qonuni bo'yicha fuqarolarning shaxsiy ma'lumotlari O'zbekiston hududidagi serverlarda saqlanishi kerak — mahalliy hosting bu talabga mos.
-> Agar keyinchalik yuklama oshsa, kod o'zgarmagan holda VPS'ga ko'chiriladi (Docker fayl — B20+).
+> Agar keyinchalik yuklama oshsa, kod o'zgarmagan holda VPS'ga ko'chiriladi (Docker fayl — B21+).
 
 ## 4. Monorepo tuzilishi
 
 ```
 barff-diler/
 ├── apps/
-│   ├── mijoz/               # PWA "BARFF Diler"  → /mijoz/
+│   ├── diler/               # PWA "BARFF Diler" (agent) → /diler/   ⭐ asosiy
 │   ├── admin/               # PWA "BARFF Admin"  → /admin/
 │   ├── ombor/               # PWA "BARFF Ombor"  → /ombor/
 │   ├── kuryer/              # PWA "BARFF Kuryer" → /kuryer/
+│   ├── smy/                 # PWA "SMY Control" → /smy/ (faqat VENDOR)
 │   │   (har birida: src/routes, src/screens, public/ — o'z ikonkalari va manifesti,
 │   │    vite.config.ts — base: '/<ilova>/', vite-plugin-pwa scope: '/<ilova>/')
 │   ├── portal/              # diler.barff.uz/ — kichik sahifa: 4 ilovaga havola + /apply ariza
@@ -130,7 +133,9 @@ Har bir ilova faqat o'z rollarini kiritadi (masalan Kuryer ilovasiga diler login
 | Manzil | Nima |
 |---|---|
 | `https://diler.barff.uz/` | portal — 4 ilovaga kirish sahifasi |
-| `https://diler.barff.uz/mijoz/` | Mijoz PWA (public_html/diler/mijoz) |
+| `https://diler.barff.uz/diler/` | Diler (agent) PWA |
+| `https://diler.barff.uz/smy/` | SMY Control PWA (portalda ko'rinmaydi) |
+| `https://diler.barff.uz/c/<kod>` | ommaviy chek + kuryer kuzatuvi (docs/14) |
 | `https://diler.barff.uz/admin/` | Admin PWA |
 | `https://diler.barff.uz/ombor/` | Ombor PWA |
 | `https://diler.barff.uz/kuryer/` | Kuryer PWA |
@@ -157,8 +162,8 @@ Shared hostingda (Passenger) WebSocket ishonchsiz. Shuning uchun uch qatlamli yo
 | Admin — buyurtma tekshirish | Manzil xaritada ko'rinadi, dilerning saqlangan nuqtasi bilan solishtiriladi |
 | Admin — kuryerga berish | Tayyor buyurtmalar xaritada, kuryerlar ro'yxati yonida |
 | Kuryer — qabul qilish | **Qabul qilish bosilishi bilan** Yandex Navigator avtomatik ochiladi |
-| Diler — kuzatish | Kuryer yo'lda bo'lsa — jonli xarita, masofa, ETA, "yetib keldi" (docs/11, B14) |
-| Admin — jonli kuzatuv | Barcha kuryerlar jonli, iz, tarix pleyeri (docs/11, B14) |
+| Diler — kuzatish | Kuryer yo'lda bo'lsa — jonli xarita, masofa, ETA, "yetib keldi" (docs/11, B15) |
+| Admin — jonli kuzatuv | Barcha kuryerlar jonli, iz, tarix pleyeri (docs/11, B15) |
 
 Kuryer navigatsiyasi (`packages/ui/src/map/NavigateButton.tsx`):
 
