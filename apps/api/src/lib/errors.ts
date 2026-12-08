@@ -27,4 +27,7 @@ export class AppError extends Error {
   static conflict(message: string, details?: unknown) {
     return new AppError(409, ErrorCode.CONFLICT, message, details);
   }
+  static serviceUnavailable(message = 'Xizmat vaqtincha ishlamayapti') {
+    return new AppError(503, ErrorCode.SERVICE_UNAVAILABLE, message);
+  }
 }

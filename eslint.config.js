@@ -36,10 +36,19 @@ export default tseslint.config(
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+      // TanStack Router `throw redirect(...)` — rasmiy usul (Redirect obyekti).
+      '@typescript-eslint/only-throw-error': [
+        'error',
+        { allow: [{ from: 'package', package: '@tanstack/router-core', name: 'Redirect' }] },
+      ],
     },
   },
   {
-    files: ['apps/{mijoz,admin,ombor,kuryer}/src/**/*.tsx', 'packages/ui/src/**/*.tsx'],
+    files: [
+      'apps/{mijoz,admin,ombor,kuryer}/src/**/*.tsx',
+      'packages/ui/src/**/*.tsx',
+      'packages/core/src/**/*.tsx',
+    ],
     extends: [reactHooks.configs.flat['recommended-latest']],
     languageOptions: { globals: globals.browser },
   },

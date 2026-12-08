@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -39,6 +39,16 @@ function PhoneHarness({ onE164 }: { onE164: (v: string | null) => void }) {
 }
 
 describe('PhoneInput', () => {
+  it('birinchi raqam yo‘qolmaydi (prefiks hali chizilmagan) va prefiks o‘chirilmaydi', () => {
+    const onE164 = vi.fn();
+    render(<PhoneHarness onE164={onE164} />);
+    const input = screen.getByLabelText('Telefon');
+    fireEvent.change(input, { target: { value: '9' } });
+    expect(input).toHaveValue('+998 9');
+    fireEvent.change(input, { target: { value: '+99' } });
+    expect(input).toHaveValue('+998');
+  });
+
   it('+998 maskasi va E.164', async () => {
     const onE164 = vi.fn();
     render(<PhoneHarness onE164={onE164} />);

@@ -6,7 +6,8 @@
 | B01 | ✅ tayyor | 2026-12-08 | monorepo skeleti + CI |
 | B02 | ✅ tayyor | 2026-12-08 | dizayn tizimi, UI komponentlar, /admin/dev/ui |
 | B03 | ✅ tayyor | 2026-12-08 | backend asos, baza (Drizzle), seed, holat mashinasi |
-| B04 | ⏳ kutilmoqda | | |
+| B04 | ✅ tayyor | 2026-12-08 | auth, rollar, login, layoutlar, sozlamalar, ariza |
+| B05 | ⏳ kutilmoqda | | |
 
 ## B01 — Monorepo skeleti + CI
 
@@ -79,3 +80,46 @@
 - `updated_at` ilova darajasida yangilanadi (drizzle `$onUpdateFn`): drizzle-kit `DATETIME(3)` uchun `ON UPDATE CURRENT_TIMESTAMP(3)` ni to'g'ri chiqarmaydi.
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #17–18.
+
+## B04 — Auth, rollar, layoutlar
+
+**Qilindi — API (`apps/api`)**
+- `POST /auth/login` (telefon istalgan ko'rinishda → E.164, bcryptjs cost 11), `POST /auth/refresh`, `POST /auth/logout`, `GET/PATCH /auth/me` (til), `POST /auth/change-password`, `POST /public/dealer-application`.
+- Access — JWT HS256 15 daq (`jose`, sof JS), faqat xotirada. Refresh — tasodifiy 256-bit, cookie `brf_rt` (`httpOnly; SameSite=Strict; Path=/api; Secure` productionda, 30 kun), bazada faqat HMAC-SHA256 xeshi.
+- **Rotation + o'g'irlikni aniqlash:** har refresh'da token almashadi; almashtirilgan token qayta kelsa — foydalanuvchining barcha sessiyalari yopiladi. Logout/parol almashtirish yozuvni o'chiradi (o'g'irlik deb hisoblanmaydi). Parol almashtirilganda boshqa qurilmalar chiqarib yuboriladi.
+- **Brute-force:** IP+telefon bo'yicha 5 xato/daq → 15 daq blok (`Retry-After`), qo'shimcha IP limit 20/daq; mavjud bo'lmagan telefon uchun ham bcrypt bajariladi (vaqt bo'yicha farq yo'q), xabar bir xil.
+- **RBAC:** `requireAuth()`, `requireRole(...)` (`src/plugins/auth.ts`) — har so'rovda foydalanuvchi bazadan tekshiriladi (bloklangan yoki roli o'zgargan — darhol 401). `must_change_password` bo'lsa — faqat me / change-password / logout ochiq (403 `PASSWORD_CHANGE_REQUIRED`).
+- **Ma'lumot darajasidagi filtrlar** (`src/lib/scope.ts`): `orderScope` — diler faqat o'z `dealer_id`, kuryer faqat `courier_id = o'zi`, omborchi CONFIRMED…READY; `dealerScope`, `requireDealerId`. B06+ modullar shu yordamchilardan foydalanadi.
+- Swagger productionda faqat ADMIN (Bearer yoki brauzerdagi refresh cookie orqali); `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` productionda majburiy (≥ 32 belgi, har xil).
+- Migratsiya `0001`: `users.must_change_password`.
+- Yangi xato kodlari: `INVALID_CREDENTIALS`, `ACCOUNT_DISABLED`, `PASSWORD_CHANGE_REQUIRED`.
+
+**Qilindi — `packages/shared`**: auth Zod sxemalari (login, parol, me, ariza, javob), `APPS` + `appForRole` / `canUseApp` (ilova ↔ rol), `UZ_REGIONS`.
+
+**Qilindi — `packages/core`**
+- `AuthSession`: sahifa ochilganda cookie orqali tiklash, access tugashidan 1 daq oldin avtomatik yangilash, 401 → bitta refresh + qayta urinish (single-flight), tablar/ilovalar orasida Web Locks bilan navbat, offline'da sessiya saqlanadi.
+- `http()` — timeout, yagona `ApiRequestError`; `errorMessage()` — kodlar bo'yicha tushunarli matn.
+- TanStack Router skeleti (`createBarffApp`): `/login`, `/wrong-app`, `/change-password`, himoyalangan `/_app` → menyu bandlari + `/settings`. Kirmagan → `/login?redirect=...` (ochiq redirectdan himoya), boshqa rol → "Bu ilova … uchun" + to'g'ri ilovaga havola, parol majburiy → almashtirish sahifasi, menyuda yo'q rol yo'lni to'g'ridan-to'g'ri ochsa → bosh sahifa.
+- TanStack Query, i18next (`uz` asosiy; `ru`, `uz-Cyrl` — barcha kalitlar tarjima qilingan, TS kalitlar mosligini tekshiradi; tanlov `localStorage` + serverda `users.locale`).
+- Sahifalar: Login, WrongApp, ChangePassword, Settings (hisob, til, mavzu, push — B13, parol, chiqish, versiya), Profile, ComingSoon, NotFound.
+
+**Qilindi — UI (`packages/ui`)**
+- `AuthLayout` — mesh gradient + xira mahsulot kollaji (telefon), brend paneli + 3 ta mahsulot kartasi (≥ 1024px), shisha karta, logo, ilova nomi.
+- `AppShell` — telefon: pastki shisha tab bar (safe-area), 5 tadan ko'p bo'lim bo'lsa "Ko'proq" paneli; planshet (768–1279): rail; kompyuter (≥ 1280): to'q yashil Sidebar + foydalanuvchi kartasi. "Asosiy qismga o'tish" havolasi. `PageHeader` (yopishqoq shisha), `PageBody`, `PasswordInput`, `buttonClass()`.
+- Mahsulot rasmlari: 2 MB PNG → 480px WebP (~24 KB) — `scripts/build-product-thumbs.mjs` (Chromium canvas, native modulsiz; dev vositasi). `qulupnay-ananas` ishlatilmaydi.
+- `PhoneInput` xatosi tuzatildi: prefiks chizilmasdan kiritilgan birinchi raqam yo'qolardi.
+
+**Qilindi — ilovalar**
+- Menyular docs/06 bo'yicha: Mijoz (Katalog · Buyurtmalar · Balans · Profil), Kuryer (Topshiriqlar · Kassa · Tarix · Profil), Ombor (Navbat · Qoldiq · Sozlamalar), Admin (14 bo'lim, rolga qarab: MANAGER — xodimlar/tizim sozlamalari/auditsiz; OWNER — faqat ko'rish bo'limlari). Bo'lim sahifalari hozircha "Tez orada" (B06+).
+- Portal: `/apply/` — "Diler bo'lish" arizasi (React, alohida sahifa; asosiy portal yengil qoldi), bot tuzog'i, 5 ariza/soat/IP.
+
+**Tekshirildi:** `pnpm lint && pnpm typecheck && pnpm test && pnpm build` — yashil (api 46 — shu jumladan MySQL bilan auth integratsiyasi, core 29, shared 903, ui 51, ilovalar 3×4, portal 3). Playwright (haqiqiy API + MySQL): 390px / 900px / 1024px / 1280px, yorug'/qorong'i — login, redirect (`?redirect` query bilan), sahifa yangilanganda sessiya saqlanadi, cookie `httpOnly/Strict/Path=/api`, MANAGER `/users` ga kira olmaydi, diler Kuryer ilovasida — "Bu ilova Kuryer uchun"; konsol xatosi yo'q, gorizontal toshish yo'q.
+
+**Qoldi / keyingi bosqichlarga**
+- B05 deploy: serverda `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` o'rnatilishi shart (aks holda API ishga tushmaydi).
+- `/install` (PWA o'rnatish yo'riqnomasi), `/notifications` — B13/B16.
+- Admin tomonidan parolni tiklash (va `must_change_password = 1`) — B15 (xodimlar/dilerlar boshqaruvi).
+- Bundle hajmi: ~800 KB (gzip ~250 KB) bitta chunk — B16 da marshrutlar bo'yicha bo'lish (lazy) va vendor chunk.
+- `ru` / `uz-Cyrl` tarjimalarini ona tilida so'zlashuvchi tekshirishi — B16.
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #19–23.

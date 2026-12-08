@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { cn } from '../lib/cn';
 import type { NavItem } from './nav';
 
@@ -10,7 +10,8 @@ export interface SidebarGroup {
 export interface SidebarProps {
   groups: readonly SidebarGroup[];
   activeKey: string;
-  onSelect?: (key: string) => void;
+  /** Havola bosilganda: SPA router uchun `e.preventDefault()` + navigate qilish mumkin. */
+  onSelect?: (key: string, event: MouseEvent<HTMLElement>) => void;
   /** Ixcham rail (76px, faqat ikonka) — planshet portret. */
   collapsed?: boolean;
   header?: ReactNode;
@@ -86,7 +87,7 @@ export function Sidebar({
                   title={collapsed ? it.label : undefined}
                   aria-current={active ? 'page' : undefined}
                   className={cls}
-                  onClick={() => onSelect?.(it.key)}
+                  onClick={(e) => onSelect?.(it.key, e)}
                 >
                   {content}
                 </a>
@@ -97,7 +98,7 @@ export function Sidebar({
                   title={collapsed ? it.label : undefined}
                   aria-current={active ? 'page' : undefined}
                   className={cls}
-                  onClick={() => onSelect?.(it.key)}
+                  onClick={(e) => onSelect?.(it.key, e)}
                 >
                   {content}
                 </button>

@@ -27,10 +27,27 @@ const envSchema = z
       .default('true')
       .transform((v) => v === 'true'),
     RATE_LIMIT_MAX: z.coerce.number().int().positive().default(120),
+    /** Access JWT imzosi (HS256). Productionda majburiy, kamida 32 belgi. */
+    JWT_ACCESS_SECRET: z.string().min(32, 'kamida 32 belgi').optional(),
+    /** Refresh token xeshi uchun HMAC kaliti. Productionda majburiy, kamida 32 belgi. */
+    JWT_REFRESH_SECRET: z.string().min(32, 'kamida 32 belgi').optional(),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && !env.DATABASE_URL) {
       ctx.addIssue({ code: 'custom', path: ['DATABASE_URL'], message: 'productionda majburiy' });
+    }
+    if (env.NODE_ENV === 'production') {
+      for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'] as const) {
+        if (!env[key])
+          ctx.addIssue({ code: 'custom', path: [key], message: 'productionda majburiy' });
+      }
+      if (env.JWT_ACCESS_SECRET && env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['JWT_REFRESH_SECRET'],
+          message: 'access kalitidan farq qilsin',
+        });
+      }
     }
   });
 
@@ -43,4 +60,15 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     throw new Error(`Muhit o'zgaruvchilari noto'g'ri:\n${lines.join('\n')}`);
   }
   return parsed.data;
+}
+
+/** Faqat dev/test uchun kalitlar — productionda loadEnv ularsiz ishga tushmaydi. */
+const DEV_ACCESS_SECRET = 'dev-only-access-secret-not-for-production-use';
+const DEV_REFRESH_SECRET = 'dev-only-refresh-secret-not-for-production-use';
+
+export function authSecrets(env: Env): { access: string; refresh: string } {
+  return {
+    access: env.JWT_ACCESS_SECRET ?? DEV_ACCESS_SECRET,
+    refresh: env.JWT_REFRESH_SECRET ?? DEV_REFRESH_SECRET,
+  };
 }

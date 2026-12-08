@@ -70,6 +70,8 @@ export const users = mysqlTable(
     locale: mysqlEnum('locale', LOCALES).notNull().default('uz'),
     telegramChatId: bigint('telegram_chat_id', { mode: 'number' }),
     isActive: boolean('is_active').notNull().default(true),
+    /** docs/07: admin parolni tiklasa — birinchi kirishda almashtirish majburiy. */
+    mustChangePassword: boolean('must_change_password').notNull().default(false),
     lastSeenAt: utc('last_seen_at'),
     vehicle: varchar('vehicle', { length: 60 }),
     courierStatus: mysqlEnum('courier_status', COURIER_STATUSES),

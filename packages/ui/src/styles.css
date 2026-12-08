@@ -10,5 +10,6 @@
 @import './styles/theme.css';
 @import './styles/base.css';
 
-/* packages/ui komponentlaridagi klasslar ham skanerlanadi. */
+/* packages/ui va packages/core (umumiy sahifalar) klasslari ham skanerlanadi. */
 @source './';
+@source '../../core/src';

@@ -4,6 +4,12 @@ import { z } from 'zod';
 export const ErrorCode = {
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   UNAUTHORIZED: 'UNAUTHORIZED',
+  /** Login yoki parol noto'g'ri. */
+  INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
+  /** Hisob bloklangan (is_active = false). */
+  ACCOUNT_DISABLED: 'ACCOUNT_DISABLED',
+  /** Parolni almashtirmaguncha boshqa amallar yopiq. */
+  PASSWORD_CHANGE_REQUIRED: 'PASSWORD_CHANGE_REQUIRED',
   FORBIDDEN: 'FORBIDDEN',
   NOT_FOUND: 'NOT_FOUND',
   CONFLICT: 'CONFLICT',

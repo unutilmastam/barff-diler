@@ -1,0 +1,117 @@
+import { AppShell, Logo, type ShellNavItem } from '@barff/ui';
+import { Link, Outlet, useLocation, useNavigate, useRouter } from '@tanstack/react-router';
+import { Settings } from 'lucide-react';
+import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useAppInfo, useAuth } from '../auth/context';
+import { initials } from '../pages/initials';
+import { useAppDefinition, visibleGroups } from './definition';
+
+/** Ichki yo'l mos keladigan eng uzun menyu bandi (`/orders/5` → `orders`). */
+export function activeNavKey(pathname: string, items: readonly { key: string; to: string }[]) {
+  let best: { key: string; len: number } | null = null;
+  for (const it of items) {
+    const match =
+      it.to === '/' ? pathname === '/' : pathname === it.to || pathname.startsWith(`${it.to}/`);
+    if (match && (!best || it.to.length > best.len)) best = { key: it.key, len: it.to.length };
+  }
+  return best?.key ?? '';
+}
+
+/** Himoyalangan bo'limlar karkasi: rolga mos menyu + sahifa. */
+export function AppLayout() {
+  const { t } = useTranslation();
+  const { user, status } = useAuth();
+  const app = useAppInfo();
+  const def = useAppDefinition();
+  const router = useRouter();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  // Sessiya tugasa (refresh rad etildi) — login sahifasiga.
+  useEffect(() => {
+    if (status === 'anonymous') void navigate({ to: '/login', replace: true });
+  }, [status, navigate]);
+
+  const base = router.basepath === '/' ? '' : router.basepath.replace(/\/$/, '');
+  const groups = visibleGroups(def, user?.role).map((g) => ({
+    ...(g.title ? { title: t(g.title) } : {}),
+    items: g.items.map<ShellNavItem & { to: string }>((it) => ({
+      key: it.key,
+      label: t(it.label),
+      icon: it.icon,
+      href: `${base}${it.to === '/' ? '/' : it.to}`,
+      to: it.to,
+    })),
+  }));
+  const flat = groups.flatMap((g) => g.items);
+  const tabs = def.tabs ? def.tabs.flatMap((k) => flat.filter((it) => it.key === k)) : undefined;
+
+  const userCard = user ? (
+    <Link
+      to="/settings"
+      className="flex items-center gap-3 rounded-md p-2 text-brf-100 transition-colors duration-(--dur) hover:bg-brf-500/10 focus-visible:shadow-ring focus-visible:outline-none"
+    >
+      <span
+        aria-hidden
+        className="grid size-10 shrink-0 place-items-center rounded-full bg-brf-500 font-bold text-brf-950"
+      >
+        {initials(user.fullName)}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold text-fg-inverse">
+          {user.fullName}
+        </span>
+        <span className="block truncate text-xs text-brf-300">{t(`roles.${user.role}`)}</span>
+      </span>
+      <Settings aria-hidden className="size-4.5 text-brf-300" />
+      <span className="sr-only">{t('settings.title')}</span>
+    </Link>
+  ) : null;
+
+  const railCard = user ? (
+    <Link
+      to="/settings"
+      title={t('settings.title')}
+      className="mx-auto grid size-11 place-items-center rounded-full bg-brf-500 font-bold text-brf-950 focus-visible:shadow-ring focus-visible:outline-none"
+    >
+      <span aria-hidden>{initials(user.fullName)}</span>
+      <span className="sr-only">{t('settings.title')}</span>
+    </Link>
+  ) : null;
+
+  return (
+    <AppShell
+      groups={groups}
+      {...(tabs ? { tabs } : {})}
+      activeKey={activeNavKey(pathname, flat)}
+      onNavigate={(item) => {
+        const target = flat.find((it) => it.key === item.key);
+        if (target) void navigate({ to: target.to });
+      }}
+      moreLabel={t('common.more')}
+      sidebarHeader={
+        <div className="flex items-center gap-3">
+          <Logo variant="onDark" className="h-12" />
+          <span className="min-w-0">
+            <span className="block font-heading text-md font-extrabold text-fg-inverse">BARFF</span>
+            <span className="block truncate text-xs font-semibold text-brf-300">{app.name}</span>
+          </span>
+        </div>
+      }
+      railHeader={
+        <span
+          title={app.name}
+          className="grid size-11 place-items-center rounded-lg bg-grad-brand text-fg-inverse shadow-primary [&_svg]:size-6"
+        >
+          {def.icon}
+          <span className="sr-only">{app.name}</span>
+        </span>
+      }
+      sidebarFooter={userCard}
+      railFooter={railCard}
+    >
+      <Outlet />
+    </AppShell>
+  );
+}

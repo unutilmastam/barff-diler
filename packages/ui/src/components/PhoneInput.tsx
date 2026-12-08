@@ -28,7 +28,10 @@ export function PhoneInput({ value, onValueChange, ...props }: PhoneInputProps) 
       }}
       onChange={(e) => {
         const raw = e.target.value;
-        if (raw.trim().length <= UZ_PHONE_PREFIX.length && !/\d{4,}/.test(raw)) {
+        // Faqat prefiksning bir qismi qoldi ("+99", "+998") — prefiksni tiklaymiz.
+        // "9" kabi raqam bilan boshlansa (prefiks hali chizilmagan) — raqam yo'qolmasin.
+        const t = raw.trim();
+        if (t === '' || (t.startsWith('+') && t.length <= UZ_PHONE_PREFIX.length)) {
           onValueChange(UZ_PHONE_PREFIX, null);
           return;
         }

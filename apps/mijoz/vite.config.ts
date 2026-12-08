@@ -7,8 +7,12 @@ import { VitePWA } from 'vite-plugin-pwa';
 // Ilova o'z papkasida ishlaydi: diler.barff.uz/mijoz/ — service worker faqat shu scope'ni boshqaradi.
 const BASE = '/mijoz/';
 
+// Sozlamalar sahifasidagi versiya: CI'da commit sha.
+const APP_VERSION = process.env.GITHUB_SHA ? `0.0.0+${process.env.GITHUB_SHA.slice(0, 7)}` : 'dev';
+
 export default defineConfig({
   base: BASE,
+  define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   plugins: [
     react(),
     tailwindcss(),
@@ -47,5 +51,6 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    setupFiles: ['@barff/core/test/setup'],
   },
 });

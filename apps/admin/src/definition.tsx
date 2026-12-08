@@ -1,0 +1,136 @@
+import type { AppDefinition } from '@barff/core';
+import { Role } from '@barff/shared';
+import { Icon } from '@barff/ui';
+import {
+  ChartColumn,
+  ClipboardList,
+  FileClock,
+  LayoutDashboard,
+  Settings,
+  SlidersHorizontal,
+  Tags,
+  UsersRound,
+} from 'lucide-react';
+
+const { ADMIN, MANAGER, OWNER } = Role;
+/** Boshqaruv: admin va menejer. Direktor (OWNER) — faqat ko'rish (docs/02 §5). */
+const STAFF = [ADMIN, MANAGER] as const;
+
+/** BARFF Admin — Sidebar (docs/06 §2). Menyu rolga qarab; ruxsat baribir serverda tekshiriladi. */
+export const definition: AppDefinition = {
+  id: 'admin',
+  icon: <LayoutDashboard aria-hidden />,
+  tagline: 'Buyurtmalar, ombor, yetkazish va moliya — yagona boshqaruv paneli.',
+  groups: [
+    {
+      title: 'nav.groupMain',
+      items: [
+        {
+          key: 'dashboard',
+          to: '/',
+          label: 'nav.dashboard',
+          icon: <LayoutDashboard aria-hidden />,
+        },
+        { key: 'orders', to: '/orders', label: 'nav.orders', icon: <Icon.OrderNew aria-hidden /> },
+        {
+          key: 'dispatch',
+          to: '/dispatch',
+          label: 'nav.dispatch',
+          icon: <Icon.DeliveryTruck aria-hidden />,
+          roles: STAFF,
+        },
+        {
+          key: 'warehouse',
+          to: '/warehouse',
+          label: 'nav.warehouse',
+          icon: <Icon.Warehouse aria-hidden />,
+        },
+      ],
+    },
+    {
+      title: 'nav.groupCatalog',
+      items: [
+        {
+          key: 'products',
+          to: '/products',
+          label: 'nav.products',
+          icon: <Icon.JuiceBottle aria-hidden />,
+          roles: STAFF,
+        },
+        {
+          key: 'priceLists',
+          to: '/price-lists',
+          label: 'nav.priceLists',
+          icon: <Tags aria-hidden />,
+          roles: STAFF,
+        },
+      ],
+    },
+    {
+      title: 'nav.groupPeople',
+      items: [
+        {
+          key: 'dealers',
+          to: '/dealers',
+          label: 'nav.dealers',
+          icon: <Icon.DealerShop aria-hidden />,
+          roles: STAFF,
+        },
+        {
+          key: 'applications',
+          to: '/applications',
+          label: 'nav.applications',
+          icon: <ClipboardList aria-hidden />,
+          roles: STAFF,
+        },
+        {
+          key: 'couriers',
+          to: '/couriers',
+          label: 'nav.couriers',
+          icon: <Icon.Courier aria-hidden />,
+          roles: STAFF,
+        },
+      ],
+    },
+    {
+      title: 'nav.groupFinance',
+      items: [
+        {
+          key: 'payments',
+          to: '/payments',
+          label: 'nav.payments',
+          icon: <Icon.CreditDebt aria-hidden />,
+          roles: STAFF,
+        },
+        { key: 'reports', to: '/reports', label: 'nav.reports', icon: <ChartColumn aria-hidden /> },
+      ],
+    },
+    {
+      title: 'nav.groupSystem',
+      items: [
+        {
+          key: 'users',
+          to: '/users',
+          label: 'nav.users',
+          icon: <UsersRound aria-hidden />,
+          roles: [ADMIN],
+        },
+        {
+          key: 'systemSettings',
+          to: '/system-settings',
+          label: 'nav.systemSettings',
+          icon: <SlidersHorizontal aria-hidden />,
+          roles: [ADMIN],
+        },
+        {
+          key: 'audit',
+          to: '/audit',
+          label: 'nav.audit',
+          icon: <FileClock aria-hidden />,
+          roles: [ADMIN, OWNER],
+        },
+        { key: 'settings', to: '/settings', label: 'nav.settings', icon: <Settings aria-hidden /> },
+      ],
+    },
+  ],
+};

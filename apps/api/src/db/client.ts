@@ -3,6 +3,8 @@ import mysql, { type Pool } from 'mysql2/promise';
 import * as schema from './schema';
 
 export type Db = MySql2Database<typeof schema>;
+/** Db yoki tranzaksiya ichidagi `tx` — servis funksiyalari ikkalasini ham qabul qiladi. */
+export type DbExecutor = Db | Parameters<Parameters<Db['transaction']>[0]>[0];
 
 export interface Database {
   db: Db;

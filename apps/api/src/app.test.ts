@@ -107,7 +107,12 @@ describe('API asos', () => {
 describe('sozlamalar', () => {
   it('productionda Swagger o‘chiq', async () => {
     const app = await buildApp({
-      env: testEnv({ NODE_ENV: 'production', DATABASE_URL: 'mysql://u:p@localhost/db' }),
+      env: testEnv({
+        NODE_ENV: 'production',
+        DATABASE_URL: 'mysql://u:p@localhost/db',
+        JWT_ACCESS_SECRET: 'a'.repeat(40),
+        JWT_REFRESH_SECRET: 'b'.repeat(40),
+      }),
       logger: false,
     });
     const res = await app.inject({ method: 'GET', url: '/api/docs/json' });

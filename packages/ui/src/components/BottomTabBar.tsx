@@ -1,10 +1,12 @@
+import type { MouseEvent } from 'react';
 import { cn } from '../lib/cn';
 import type { NavItem } from './nav';
 
 export interface BottomTabBarProps {
   items: readonly NavItem[];
   activeKey: string;
-  onSelect?: (key: string) => void;
+  /** Havola bosilganda: SPA router uchun `e.preventDefault()` + navigate qilish mumkin. */
+  onSelect?: (key: string, event: MouseEvent<HTMLElement>) => void;
   className?: string;
   'aria-label'?: string;
 }
@@ -52,7 +54,7 @@ export function BottomTabBar({
             href={it.href}
             aria-current={active ? 'page' : undefined}
             className={cls}
-            onClick={() => onSelect?.(it.key)}
+            onClick={(e) => onSelect?.(it.key, e)}
           >
             {content}
           </a>
@@ -62,7 +64,7 @@ export function BottomTabBar({
             type="button"
             aria-current={active ? 'page' : undefined}
             className={cls}
-            onClick={() => onSelect?.(it.key)}
+            onClick={(e) => onSelect?.(it.key, e)}
           >
             {content}
           </button>

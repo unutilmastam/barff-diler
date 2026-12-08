@@ -1,0 +1,58 @@
+import type { AppId, Role } from '@barff/shared';
+import { createContext, use, type ComponentType, type ReactNode } from 'react';
+import type { Messages } from '../i18n/uz';
+
+export type NavLabelKey = `nav.${Extract<keyof Messages['nav'], string>}`;
+
+export interface AppNavItem {
+  key: string;
+  /** Ilova ichidagi yo'l: `/`, `/orders` ... */
+  to: string;
+  label: NavLabelKey;
+  icon: ReactNode;
+  /** Berilmasa — ilovaning barcha rollari ko'radi. Server baribir tekshiradi (CLAUDE.md §4). */
+  roles?: readonly Role[];
+  /** Sahifa komponenti; berilmasa — "Tez orada". */
+  component?: ComponentType;
+  /** Menyuda ko'rsatilmaydi (faqat marshrut). */
+  hidden?: boolean;
+}
+
+export interface AppNavGroup {
+  title?: NavLabelKey;
+  items: readonly AppNavItem[];
+}
+
+export interface AppDefinition {
+  id: AppId;
+  /** Ilova belgisi (login sahifasi, sidebar). */
+  icon: ReactNode;
+  /** Login sahifasidagi qisqa shior. */
+  tagline: string;
+  groups: readonly AppNavGroup[];
+  /** Telefon pastki paneli (kalitlar). Berilmasa — birinchi 4 ta + "Ko'proq". */
+  tabs?: readonly string[];
+}
+
+const DefinitionContext = createContext<AppDefinition | null>(null);
+export const DefinitionProvider = DefinitionContext.Provider;
+
+export function useAppDefinition(): AppDefinition {
+  const def = use(DefinitionContext);
+  if (!def) throw new Error('AppDefinition topilmadi');
+  return def;
+}
+
+/** Rol bo'yicha ko'rinadigan menyu. */
+export function visibleGroups(def: AppDefinition, role: Role | undefined): AppNavGroup[] {
+  return def.groups
+    .map((g) => ({
+      ...g,
+      items: g.items.filter((it) => !it.hidden && (!it.roles || (role && it.roles.includes(role)))),
+    }))
+    .filter((g) => g.items.length > 0);
+}
+
+export function allNavItems(def: AppDefinition): AppNavItem[] {
+  return def.groups.flatMap((g) => g.items);
+}

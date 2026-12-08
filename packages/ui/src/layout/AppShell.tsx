@@ -1,0 +1,196 @@
+import { Ellipsis } from 'lucide-react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
+import { BottomTabBar } from '../components/BottomTabBar';
+import type { NavItem } from '../components/nav';
+import { Sheet } from '../components/Sheet';
+import { Sidebar, type SidebarGroup } from '../components/Sidebar';
+import { cn } from '../lib/cn';
+import { MQ_DESKTOP, useMediaQuery } from '../lib/useMediaQuery';
+
+export type ShellNavItem = NavItem & { href: string };
+
+export interface AppShellProps {
+  /** To'liq menyu (Sidebar / rail). */
+  groups: readonly (Omit<SidebarGroup, 'items'> & { items: readonly ShellNavItem[] })[];
+  /** Telefon pastki paneli. Berilmasa — menyuning birinchi 4 tasi + "Ko'proq". */
+  tabs?: readonly ShellNavItem[];
+  activeKey: string;
+  /** Oddiy bosish — SPA navigatsiya (preventDefault qilingan). Ctrl/Cmd+bosish — yangi tab. */
+  onNavigate: (item: ShellNavItem) => void;
+  sidebarHeader?: ReactNode;
+  /** Rail (planshet) rejimidagi sarlavha — odatda faqat ilova belgisi. */
+  railHeader?: ReactNode;
+  sidebarFooter?: ReactNode;
+  /** Rail (planshet) rejimidagi footer — odatda faqat avatar. */
+  railFooter?: ReactNode;
+  moreLabel?: string;
+  skipLinkLabel?: string;
+  children: ReactNode;
+  className?: string;
+}
+
+const TAB_LIMIT = 4;
+
+function isPlainClick(e: MouseEvent<HTMLElement>): boolean {
+  return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+}
+
+/**
+ * Ilova karkasi (docs/06, preview.html):
+ *  - telefon (< 768px): pastki shisha tab bar + safe-area; ko'p bo'lim bo'lsa "Ko'proq" paneli;
+ *  - planshet (768–1279px): ixcham rail (faqat ikonka);
+ *  - kompyuter (≥ 1280px): to'liq to'q yashil Sidebar.
+ */
+export function AppShell({
+  groups,
+  tabs,
+  activeKey,
+  onNavigate,
+  sidebarHeader,
+  railHeader,
+  sidebarFooter,
+  railFooter,
+  moreLabel = "Ko'proq",
+  skipLinkLabel = "Asosiy qismga o'tish",
+  children,
+  className,
+}: AppShellProps) {
+  const desktop = useMediaQuery(MQ_DESKTOP);
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  const all = groups.flatMap((g) => g.items);
+  const byKey = new Map(all.map((it) => [it.key, it]));
+  const select = (key: string, e: MouseEvent<HTMLElement>) => {
+    const item = byKey.get(key);
+    if (!item || !isPlainClick(e)) return;
+    e.preventDefault();
+    setMoreOpen(false);
+    onNavigate(item);
+  };
+
+  const explicitTabs = tabs ?? null;
+  const needsMore = !explicitTabs && all.length > TAB_LIMIT + 1;
+  const tabItems: readonly ShellNavItem[] =
+    explicitTabs ?? (needsMore ? all.slice(0, TAB_LIMIT) : all);
+  const overflow = needsMore ? all.slice(TAB_LIMIT) : [];
+  const overflowActive = overflow.some((it) => it.key === activeKey);
+  const MORE_KEY = '__more';
+  const phoneTabs: NavItem[] = needsMore
+    ? [...tabItems, { key: MORE_KEY, label: moreLabel, icon: <Ellipsis aria-hidden /> }]
+    : [...tabItems];
+
+  return (
+    <div className={cn('flex min-h-dvh bg-bg', className)}>
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-md bg-surface px-4 py-2 shadow-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        {skipLinkLabel}
+      </a>
+
+      <div className="sticky top-0 hidden h-dvh md:block">
+        <Sidebar
+          groups={groups}
+          activeKey={activeKey}
+          collapsed={!desktop}
+          onSelect={select}
+          header={desktop ? sidebarHeader : (railHeader ?? sidebarHeader)}
+          footer={desktop ? sidebarFooter : (railFooter ?? sidebarFooter)}
+        />
+      </div>
+
+      <main
+        id="main"
+        tabIndex={-1}
+        className="min-w-0 flex-1 pb-[calc(var(--tabbar-h)+var(--safe-bottom))] outline-none md:pb-0"
+      >
+        {children}
+      </main>
+
+      <BottomTabBar
+        className="md:hidden"
+        items={phoneTabs}
+        activeKey={overflowActive ? MORE_KEY : activeKey}
+        onSelect={(key, e) => {
+          if (key === MORE_KEY) {
+            setMoreOpen(true);
+            return;
+          }
+          select(key, e);
+        }}
+      />
+
+      {needsMore ? (
+        <Sheet open={moreOpen} onOpenChange={setMoreOpen} title={moreLabel} side="bottom">
+          <nav aria-label={moreLabel} className="grid grid-cols-3 gap-2 pb-2">
+            {overflow.map((it) => (
+              <a
+                key={it.key}
+                href={it.href}
+                aria-current={it.key === activeKey ? 'page' : undefined}
+                onClick={(e) => {
+                  select(it.key, e);
+                }}
+                className={cn(
+                  'flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-lg border border-border px-2 py-3 text-center text-xs font-semibold',
+                  'transition-colors duration-(--dur) [&_svg]:size-6',
+                  it.key === activeKey
+                    ? 'border-primary bg-primary-soft text-primary'
+                    : 'bg-surface text-2 hover:text-1',
+                )}
+              >
+                {it.icon}
+                <span className="line-clamp-2">{it.label}</span>
+              </a>
+            ))}
+          </nav>
+        </Sheet>
+      ) : null}
+    </div>
+  );
+}
+
+export interface PageHeaderProps {
+  title: ReactNode;
+  subtitle?: ReactNode;
+  /** O'ng tomondagi harakatlar. */
+  actions?: ReactNode;
+  /** Chapdagi "orqaga" tugmasi va h.k. */
+  leading?: ReactNode;
+  className?: string;
+}
+
+/** Sahifa sarlavhasi — telefonda yopishqoq shisha panel (safe-area bilan). */
+export function PageHeader({ title, subtitle, actions, leading, className }: PageHeaderProps) {
+  return (
+    <header
+      className={cn(
+        'glass sticky top-0 z-30 border-b border-border px-4 pt-[max(var(--safe-top),12px)] pb-3',
+        'md:static md:border-0 md:bg-none md:px-8 md:pt-8 md:pb-2 md:backdrop-blur-none',
+        className,
+      )}
+    >
+      <div className="mx-auto flex max-w-(--content-max) items-center gap-3">
+        {leading}
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate font-heading text-xl font-extrabold tracking-tight md:text-2xl">
+            {title}
+          </h1>
+          {subtitle ? <p className="truncate text-sm text-2">{subtitle}</p> : null}
+        </div>
+        {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+      </div>
+    </header>
+  );
+}
+
+/** Sahifa tanasi — bir xil chekinishlar. */
+export function PageBody({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div
+      className={cn('mx-auto w-full max-w-(--content-max) px-4 py-4 md:px-8 md:py-6', className)}
+    >
+      {children}
+    </div>
+  );
+}

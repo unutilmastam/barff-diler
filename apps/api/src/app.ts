@@ -1,3 +1,4 @@
+import cookie from '@fastify/cookie';
 import { API_PREFIX } from '@barff/shared';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import {
@@ -6,9 +7,13 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { randomUUID } from 'node:crypto';
-import { loadEnv, type Env } from './config';
+import { authSecrets, loadEnv, type Env } from './config';
 import type { Database } from './db/client';
+import { TokenService } from './lib/tokens';
+import type { Throttle } from './lib/throttle';
+import { authRoutes } from './modules/auth/routes';
 import { healthRoutes } from './modules/health/routes';
+import { authPlugin } from './plugins/auth';
 import { docsPlugin } from './plugins/docs';
 import { errorHandlerPlugin } from './plugins/error-handler';
 import { securityPlugin } from './plugins/security';
@@ -17,6 +22,8 @@ export interface BuildAppOptions {
   env?: Env;
   database?: Database | null;
   logger?: FastifyServerOptions['logger'];
+  /** Testlar uchun: login throttle'ni almashtirish. */
+  loginThrottle?: Throttle;
 }
 
 /** pino: maxfiy sarlavhalar logga tushmaydi. */
@@ -57,14 +64,21 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   await app.register(errorHandlerPlugin, { exposeInternal: env.NODE_ENV !== 'production' });
   await app.register(securityPlugin, { rateLimitMax: env.RATE_LIMIT_MAX });
+  await app.register(cookie);
+  await app.register(authPlugin, { tokens: new TokenService(authSecrets(env)) });
 
+  // Swagger: productionda faqat ADMIN (docs/04), dev/test'da ochiq.
   const docsEnabled = env.DOCS_ENABLED ?? env.NODE_ENV !== 'production';
-  if (docsEnabled) await app.register(docsPlugin);
+  if (docsEnabled) await app.register(docsPlugin, { adminOnly: env.NODE_ENV === 'production' });
 
   // Modullar (docs/01 §4: src/modules/*) — keyingi bosqichlarda qo'shiladi.
   await app.register(
     async (api) => {
       await api.register(healthRoutes);
+      await api.register(authRoutes, {
+        secureCookie: env.NODE_ENV === 'production',
+        ...(options.loginThrottle ? { loginThrottle: options.loginThrottle } : {}),
+      });
     },
     { prefix: API_PREFIX },
   );

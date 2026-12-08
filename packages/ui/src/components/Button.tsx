@@ -39,6 +39,15 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   ref?: Ref<HTMLButtonElement>;
 }
 
+/** Havola (<a>) ni tugma ko'rinishida chizish uchun. */
+export function buttonClass(
+  variant: ButtonVariant = 'primary',
+  size: ButtonSize = 'md',
+  fullWidth = false,
+): string {
+  return cn(buttonBaseClass, buttonVariantClass[variant], sizeClass[size], fullWidth && 'w-full');
+}
+
 export function Button({
   variant = 'primary',
   size = 'md',

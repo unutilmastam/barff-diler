@@ -16,7 +16,13 @@ export { MQ_DESKTOP, MQ_PHONE, useIsPhone, useMediaQuery } from './lib/useMediaQ
 
 // Komponentlar
 export { BottomTabBar, type BottomTabBarProps } from './components/BottomTabBar';
-export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './components/Button';
+export {
+  Button,
+  buttonClass,
+  type ButtonProps,
+  type ButtonSize,
+  type ButtonVariant,
+} from './components/Button';
 export { Card, type CardProps } from './components/Card';
 export { Chip, juiceDotClass, type ChipProps, type JuiceTone } from './components/Chip';
 export { Combobox, type ComboboxOption, type ComboboxProps } from './components/Combobox';
@@ -29,6 +35,7 @@ export { Logo, type LogoProps } from './components/Logo';
 export { Money, type MoneyProps } from './components/Money';
 export { MoneyInput, type MoneyInputProps } from './components/MoneyInput';
 export type { NavItem } from './components/nav';
+export { PasswordInput, type PasswordInputProps } from './components/PasswordInput';
 export { PaymentBadge, type PaymentBadgeProps } from './components/PaymentBadge';
 export { PhoneInput, type PhoneInputProps } from './components/PhoneInput';
 export { PhotoCapture, type PhotoCaptureProps } from './components/PhotoCapture';
@@ -73,3 +80,15 @@ export {
 // Xarita / navigatsiya
 export { NavigateButton, type NavigateButtonProps } from './map/NavigateButton';
 export { navigationUrls, openNavigation, type LatLon, type NavProvider } from './map/navigation';
+
+// Maketlar
+export {
+  AppShell,
+  PageBody,
+  PageHeader,
+  type AppShellProps,
+  type PageHeaderProps,
+  type ShellNavItem,
+} from './layout/AppShell';
+export { AuthLayout, type AuthLayoutProps } from './layout/AuthLayout';
+export { PRODUCT_IMAGES } from './layout/products';

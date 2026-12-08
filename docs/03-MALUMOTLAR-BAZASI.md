@@ -48,6 +48,7 @@ erDiagram
 | locale | enum(`uz`,`uz-Cyrl`,`ru`) default `uz` | |
 | telegram_chat_id | bigint null | |
 | is_active | bool | |
+| must_change_password | bool default false | admin parolni tiklasa — birinchi kirishda almashtirish majburiy (docs/07), B04 |
 | last_seen_at | datetime null | |
 | vehicle | varchar(60) null | kuryer: "Damas 01 A 123 BC" |
 | courier_status | enum(`FREE`,`BUSY`,`OFF`) null | |
