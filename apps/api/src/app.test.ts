@@ -4,7 +4,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { buildApp } from './app';
-import { loadEnv } from './config';
+import { DEFAULT_PROD_UPLOAD_DIR, loadEnv, uploadDir } from './config';
 import { AppError } from './lib/errors';
 
 const testEnv = (extra: Record<string, string> = {}) => loadEnv({ NODE_ENV: 'test', ...extra });
@@ -121,9 +121,25 @@ describe('sozlamalar', () => {
     await app.close();
   });
 
-  it('productionda DATABASE_URL va UPLOAD_DIR majburiy', () => {
+  it('productionda DATABASE_URL majburiy; UPLOAD_DIR yo‘q bo‘lsa — xavfsiz standart papka', () => {
     expect(() => testEnv({ NODE_ENV: 'production' })).toThrow(/DATABASE_URL/);
-    expect(() => testEnv({ NODE_ENV: 'production' })).toThrow(/UPLOAD_DIR/);
+    const prod = testEnv({
+      NODE_ENV: 'production',
+      DATABASE_URL: 'mysql://u:p@localhost/db',
+      JWT_ACCESS_SECRET: 'a'.repeat(40),
+      JWT_REFRESH_SECRET: 'b'.repeat(40),
+    });
+    // Deploy almashtiradigan ilova papkasi ichida emas — uy papkasida
+    expect(uploadDir(prod, '/home/u/barff-diler-api')).toEqual({
+      dir: DEFAULT_PROD_UPLOAD_DIR,
+      isDefault: true,
+    });
+    expect(DEFAULT_PROD_UPLOAD_DIR.startsWith('/home/u/barff-diler-api')).toBe(false);
+    expect(uploadDir({ ...prod, UPLOAD_DIR: '/srv/up' })).toEqual({
+      dir: '/srv/up',
+      isDefault: false,
+    });
+    expect(uploadDir(testEnv({}), '/x').dir).toBe('/x/.uploads');
   });
 
   it('rate-limit — 429 RATE_LIMITED', async () => {

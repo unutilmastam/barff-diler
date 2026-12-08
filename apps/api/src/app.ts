@@ -7,8 +7,7 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { randomUUID } from 'node:crypto';
-import { join } from 'node:path';
-import { authSecrets, loadEnv, type Env } from './config';
+import { authSecrets, loadEnv, uploadDir, type Env } from './config';
 import type { Database } from './db/client';
 import { ProductImageStore } from './lib/files';
 import { normalizeApiUrl } from './lib/runtime';
@@ -66,6 +65,14 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   app.addHook('onClose', async () => {
     await app.database?.close();
   });
+
+  const uploads = uploadDir(env);
+  if (uploads.isDefault && env.NODE_ENV === 'production') {
+    app.log.warn(
+      { uploadDir: uploads.dir },
+      "UPLOAD_DIR .env da yo'q — standart papka ishlatilmoqda (docs/DEPLOY.md)",
+    );
+  }
   app.addHook('onSend', async (req, reply) => {
     void reply.header('x-request-id', req.id);
   });
@@ -89,11 +96,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       });
       await api.register(catalogRoutes, {
         images:
-          options.images ??
-          new ProductImageStore(
-            env.UPLOAD_DIR ?? join(process.cwd(), '.uploads'),
-            ProductImageStore.defaultMockDirs(),
-          ),
+          options.images ?? new ProductImageStore(uploads.dir, ProductImageStore.defaultMockDirs()),
       });
     },
     { prefix: API_PREFIX },

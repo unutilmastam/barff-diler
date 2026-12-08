@@ -1,3 +1,5 @@
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { z } from 'zod';
 
 declare const __APP_VERSION__: string | undefined;
@@ -34,7 +36,8 @@ const envSchema = z
     RATE_LIMIT_MAX: z.coerce.number().int().positive().default(120),
     /**
      * Yuklangan fayllar (mahsulot rasmlari) — veb ildiz va ilova papkasidan TASHQARIDA
-     * (deploy ilova papkasini almashtiradi). Productionda majburiy; dev/test: apps/api/.uploads.
+     * (deploy ilova papkasini almashtiradi). Berilmasa: production — `~/barff-diler-uploads`
+     * (ogohlantirish bilan, API ishdan to'xtamaydi), dev/test — `<cwd>/.uploads`. Qarang: uploadDir().
      */
     UPLOAD_DIR: z.string().trim().min(1).optional(),
     /** Access JWT imzosi (HS256). Productionda majburiy, kamida 32 belgi. */
@@ -45,9 +48,6 @@ const envSchema = z
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && !env.DATABASE_URL) {
       ctx.addIssue({ code: 'custom', path: ['DATABASE_URL'], message: 'productionda majburiy' });
-    }
-    if (env.NODE_ENV === 'production' && !env.UPLOAD_DIR) {
-      ctx.addIssue({ code: 'custom', path: ['UPLOAD_DIR'], message: 'productionda majburiy' });
     }
     if (env.NODE_ENV === 'production') {
       for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'] as const) {
@@ -65,6 +65,18 @@ const envSchema = z
   });
 
 export type Env = z.infer<typeof envSchema>;
+
+/** Productionda UPLOAD_DIR berilmaganda — deploy almashtirmaydigan uy papkasi. */
+export const DEFAULT_PROD_UPLOAD_DIR = join(homedir(), 'barff-diler-uploads');
+
+/** Yuklangan fayllar papkasi va u standart qiymatdan olinganmi (ogohlantirish uchun). */
+export function uploadDir(env: Env, cwd = process.cwd()): { dir: string; isDefault: boolean } {
+  if (env.UPLOAD_DIR) return { dir: env.UPLOAD_DIR, isDefault: false };
+  return {
+    dir: env.NODE_ENV === 'production' ? DEFAULT_PROD_UPLOAD_DIR : join(cwd, '.uploads'),
+    isDefault: true,
+  };
+}
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const parsed = envSchema.safeParse(source);

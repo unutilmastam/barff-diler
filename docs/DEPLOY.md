@@ -83,7 +83,7 @@ Har bir qadam oxirida ☐ belgisi bor — bajarganingizni shu yerda kuzating.
 cPanel → **Terminal**. Quyidagi blokni **to'liq** nusxalab qo'ying va **Enter** bosing. JWT kalitlari avtomatik yaratiladi:
 
 ```bash
-cd ~/barff-diler-api && umask 077 && cat > .env <<EOF
+cd ~/barff-diler-api && umask 077 && mkdir -p ~/barff-diler-uploads && cat > .env <<EOF
 NODE_ENV=production
 APP_URL=https://diler.barff.uz
 DATABASE_URL=mysql://FOYDALANUVCHI:PAROL@localhost:3306/BAZA
@@ -92,9 +92,18 @@ JWT_REFRESH_SECRET=$(openssl rand -hex 32)
 LOG_LEVEL=info
 TRUST_PROXY=true
 DOCS_ENABLED=false
+UPLOAD_DIR=$HOME/barff-diler-uploads
 EOF
 chmod 600 .env && echo "✓ .env yaratildi"
 ```
+
+`UPLOAD_DIR` — yuklangan mahsulot rasmlari. Papka ilova va veb papkasidan **tashqarida** bo'lishi kerak, aks holda deploy rasmlarni o'chiradi. Agar `.env` allaqachon yaratilgan bo'lsa, bu qatorni qo'shing:
+
+```bash
+mkdir -p ~/barff-diler-uploads && echo "UPLOAD_DIR=$HOME/barff-diler-uploads" >> ~/barff-diler-api/.env
+```
+
+Qator bo'lmasa ham API ishlaydi: shu standart papka ishlatiladi va logda ogohlantirish chiqadi.
 
 Keyin `DATABASE_URL` qatoriga 2-qadamdagi qiymatlarni yozing:
 

@@ -253,6 +253,10 @@
   - diler 15, smy 5, admin 4, ombor 3, kuryer 3, portal 3.
 - `pnpm e2e` — 44/44.
 
+- **CI tuzatish:** katalog ishi bilan `UPLOAD_DIR` productionda majburiy bo'lib qolgan edi. Natijada CI'dagi API ishga tushish tekshiruvi yiqildi (keyingi deployda server API'si ham ishga tushmasdi).
+  - Endi `UPLOAD_DIR` berilmasa — `~/barff-diler-uploads` ishlatiladi va logda ogohlantirish chiqadi.
+  - docs/DEPLOY.md §5 ga qator qo'shildi.
+
 **Qoldi / keyingi bosqichlarga**
 - **Bundle hajmi:** boshlang'ich JS hozir ~260–270 KB gzip, chegara ≤ 180 KB (docs/15 §C). size-limit CI va bo'lish (i18n tillari, zod, lazy marshrutlar) — B08 (ROADMAP).
 - Bosh sahifa, Magazinlar, Buyurtmalar ekranlari — B08–B10. SMY ilovasi mazmuni — B07.
