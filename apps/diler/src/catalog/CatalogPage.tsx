@@ -1,4 +1,4 @@
-import { useCatalogFormat, useSession } from '@barff/core';
+import { useCatalogFormat, useOfflinePrefill, useSession } from '@barff/core';
 import { isJuiceFlavor } from '@barff/shared';
 import {
   Chip,
@@ -8,17 +8,40 @@ import {
   Input,
   PageBody,
   PageHeader,
+  Sheet,
   Skeleton,
+  useMediaQuery,
 } from '@barff/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Search, X } from 'lucide-react';
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CartLines } from '../cart/CartLines';
+import { CartSummary } from '../cart/CartSummary';
 import { cartTotals, useCart } from '../cart/store';
-import { catalogQuery, categoriesQuery } from './api';
+import { catalogCacheKey, catalogQuery, categoriesQuery } from './api';
 import { CartBar } from './CartBar';
 import { buildChips, filterKey, matches, type CatalogFilter } from './filter';
 import { ProductCard } from './ProductCard';
+import { GRID_CLASS, ProductGrid } from './ProductGrid';
+import { ProductDetails } from './ProductPage';
+import { QuantityPad } from './QuantityPad';
+
+const MQ_TABLET = '(min-width: 768px)';
+
+/** Qidiruv: debounce 150 ms (docs/13 §3) — har harfda butun to'r qayta chizilmaydi. */
+function useDebounced<T>(value: T, ms = 150): T {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      setV(value);
+    }, ms);
+    return () => {
+      window.clearTimeout(id);
+    };
+  }, [value, ms]);
+  return v;
+}
 
 /** Sahifadan chiqib qaytganda filtr va qidiruv saqlanadi (sessiya davomida). */
 function useSessionState<T>(key: string, initial: T) {
@@ -40,11 +63,9 @@ function useSessionState<T>(key: string, initial: T) {
   return [value, setValue] as const;
 }
 
-const GRID = 'grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 lg:gap-4';
-
 function CatalogSkeleton() {
   return (
-    <div className={GRID} aria-hidden>
+    <div className={GRID_CLASS} aria-hidden>
       {Array.from({ length: 8 }, (_, i) => (
         <div key={i} className="overflow-hidden rounded-lg border border-border bg-surface">
           <Skeleton className="h-32 rounded-none" />
@@ -62,20 +83,28 @@ function CatalogSkeleton() {
   );
 }
 
-/** Diler → Katalog (docs/13 §3, B08 da davom etadi): qidiruv, kategoriya/ta'm chiplari, karta to'ri, savat paneli. */
+/**
+ * Diler → Katalog (docs/13 §3): qidiruv (150 ms), kategoriya/ta'm chiplari, karta to'ri
+ * (50+ da virtual), mahsulot Sheet'i, raqam klaviaturasi, savat paneli; planshetda 2 ustun.
+ */
 export function CatalogPage() {
   const { t } = useTranslation();
   const session = useSession();
   const f = useCatalogFormat();
   const cart = useCart();
-  const products = useQuery(catalogQuery(session));
+  const products = useQuery(catalogQuery(session, cart.shopId));
+  useOfflinePrefill(catalogQuery(session, cart.shopId).queryKey, catalogCacheKey(cart.shopId));
+  useOfflinePrefill(categoriesQuery(session).queryKey, 'catalog:categories');
   const categories = useQuery(categoriesQuery(session));
 
   const [query, setQuery] = useSessionState('barff-catalog-q', '');
   const [filter, setFilter] = useSessionState<CatalogFilter>('barff-catalog-filter', {
     kind: 'all',
   });
-  const deferredQuery = useDeferredValue(query);
+  const deferredQuery = useDebounced(query);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
+  const wide = useMediaQuery(MQ_TABLET);
 
   const items = useMemo(() => products.data?.items ?? [], [products.data]);
   const { prune } = cart;
@@ -150,8 +179,9 @@ export function CatalogPage() {
         <p className="sr-only" aria-live="polite">
           {t('catalog.results', { count: visible.length })}
         </p>
-        <div className={GRID}>
-          {visible.map((p, i) => (
+        <ProductGrid
+          items={visible}
+          render={(p, i) => (
             <ProductCard
               key={p.id}
               product={p}
@@ -160,71 +190,136 @@ export function CatalogPage() {
               onQtyChange={(qty) => {
                 cart.setQty(p.id, qty);
               }}
+              onOpen={() => {
+                setOpenId(p.id);
+              }}
+              onEdit={() => {
+                setEditId(p.id);
+              }}
             />
-          ))}
-        </div>
+          )}
+        />
       </>
     );
   }
 
+  const openProduct = openId ? items.find((p) => p.id === openId) : undefined;
+  const editProduct = editId ? items.find((p) => p.id === editId) : undefined;
+
   return (
     <>
       <PageHeader title={t('nav.catalog')} />
-      <PageBody className="pb-6">
-        <h2 className="sr-only">{t('nav.catalog')}</h2>
-        <Input
-          type="search"
-          inputMode="search"
-          enterKeyHint="search"
-          autoComplete="off"
-          aria-label={t('catalog.searchLabel')}
-          placeholder={t('catalog.search')}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-          }}
-          iconLeft={<Search aria-hidden className="size-5" />}
-          iconRight={
-            query ? (
-              <button
-                type="button"
-                aria-label={t('common.close')}
-                onClick={() => {
-                  setQuery('');
-                }}
-                className="relative grid size-8 place-items-center rounded-full text-3 hover:bg-surface-2 hover:text-1 after:absolute after:-inset-1.5 after:content-['']"
-              >
-                <X aria-hidden className="size-4.5" />
-              </button>
-            ) : undefined
-          }
-          containerClassName="mb-3"
-        />
+      <PageBody className="pb-6 md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:items-start md:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="min-w-0">
+          <h2 className="sr-only">{t('nav.catalog')}</h2>
+          <Input
+            type="search"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            aria-label={t('catalog.searchLabel')}
+            placeholder={t('catalog.search')}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+            }}
+            iconLeft={<Search aria-hidden className="size-5" />}
+            iconRight={
+              query ? (
+                <button
+                  type="button"
+                  aria-label={t('common.close')}
+                  onClick={() => {
+                    setQuery('');
+                  }}
+                  className="relative grid size-8 place-items-center rounded-full text-3 hover:bg-surface-2 hover:text-1 after:absolute after:-inset-1.5 after:content-['']"
+                >
+                  <X aria-hidden className="size-4.5" />
+                </button>
+              ) : undefined
+            }
+            containerClassName="mb-3"
+          />
 
-        {chips.length > 1 ? (
-          <div
-            role="group"
-            aria-label={t('catalog.filters')}
-            className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden"
+          {chips.length > 1 ? (
+            <div
+              role="group"
+              aria-label={t('catalog.filters')}
+              className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden"
+            >
+              {chips.map((c) => (
+                <Chip
+                  key={c.key}
+                  selected={c.key === activeKey}
+                  {...(c.flavor && isJuiceFlavor(c.flavor) ? { dot: c.flavor } : {})}
+                  onClick={() => {
+                    setFilter(c.filter);
+                  }}
+                >
+                  {c.label}
+                </Chip>
+              ))}
+            </div>
+          ) : null}
+
+          {body}
+          <CartBar totals={totals} />
+        </div>
+
+        {/* Planshet/kompyuter (≥ 768px): o'ngda doim ochiq savat (docs/13 §1). Telefonda chizilmaydi. */}
+        {wide ? (
+          <aside
+            aria-label={t('cart.title')}
+            className="sticky top-4 flex max-h-[calc(100dvh-2rem)] flex-col gap-3 overflow-hidden rounded-lg border border-border bg-surface p-4 shadow-sm"
           >
-            {chips.map((c) => (
-              <Chip
-                key={c.key}
-                selected={c.key === activeKey}
-                {...(c.flavor && isJuiceFlavor(c.flavor) ? { dot: c.flavor } : {})}
-                onClick={() => {
-                  setFilter(c.filter);
-                }}
-              >
-                {c.label}
-              </Chip>
-            ))}
-          </div>
+            <h2 className="font-heading text-lg font-bold">{t('cart.title')}</h2>
+            {totals.lines === 0 ? (
+              <p className="py-6 text-center text-sm text-3">{t('cart.emptyText')}</p>
+            ) : (
+              <>
+                <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+                  <CartLines products={items} lines={cart.lines} />
+                </div>
+                <CartSummary
+                  totals={totals}
+                  minOrderAmount={products.data?.minOrderAmount ?? null}
+                />
+              </>
+            )}
+          </aside>
         ) : null}
-
-        {body}
-        <CartBar totals={totals} />
       </PageBody>
+
+      {openProduct ? (
+        <Sheet
+          open
+          onOpenChange={(o) => {
+            if (!o) setOpenId(null);
+          }}
+          title={f.name(openProduct.name)}
+          side="auto"
+        >
+          <ProductDetails
+            product={openProduct}
+            onDone={() => {
+              setOpenId(null);
+            }}
+          />
+        </Sheet>
+      ) : null}
+      {editProduct ? (
+        <QuantityPad
+          open
+          onOpenChange={(o) => {
+            if (!o) setEditId(null);
+          }}
+          name={f.name(editProduct.name)}
+          value={cart.lines[editProduct.id] ?? 0}
+          onSubmit={(v) => {
+            cart.setQty(editProduct.id, v);
+          }}
+        />
+      ) : null}
     </>
   );
 }

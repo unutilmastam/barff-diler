@@ -1,6 +1,6 @@
 import { useCatalogFormat } from '@barff/core';
 import type { CatalogProduct } from '@barff/shared';
-import { Money, ProductArt, Stepper, cn } from '@barff/ui';
+import { Money, ProductArt, Stepper, cn, haptic } from '@barff/ui';
 import { Link } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -11,11 +11,22 @@ export interface ProductCardProps {
   product: CatalogProduct;
   qty: number;
   onQtyChange: (qty: number) => void;
+  /** Kartani bosish — mahsulot Sheet'i (havola yangi oynada ham ochiladi). */
+  onOpen?: () => void;
+  /** Raqamni bosish — katta klaviatura. */
+  onEdit?: () => void;
   eager?: boolean;
 }
 
 /** Katalog kartasi (preview.html "Diler · Katalog"): rasm, nom, hajm/yashik, narx, `+` → Stepper. */
-export function ProductCard({ product, qty, onQtyChange, eager }: ProductCardProps) {
+export function ProductCard({
+  product,
+  qty,
+  onQtyChange,
+  onOpen,
+  onEdit,
+  eager,
+}: ProductCardProps) {
   const { t } = useTranslation();
   const f = useCatalogFormat();
   const name = f.name(product.name);
@@ -34,6 +45,12 @@ export function ProductCard({ product, qty, onQtyChange, eager }: ProductCardPro
       <Link
         to="/product/$id"
         params={{ id: product.id }}
+        onClick={(e) => {
+          // Oddiy bosish — Sheet; Ctrl/⌘ yoki o'rta tugma — brauzer o'zi (yangi oyna).
+          if (!onOpen || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+          e.preventDefault();
+          onOpen();
+        }}
         className="group flex flex-1 flex-col focus-visible:outline-none focus-visible:[&>div:first-child]:shadow-ring"
       >
         <ProductArt src={product.imageUrl} alt="" flavor={product.flavor} eager={eager} />
@@ -72,7 +89,11 @@ export function ProductCard({ product, qty, onQtyChange, eager }: ProductCardPro
             value={qty}
             min={0}
             max={MAX_PACKS}
-            onChange={onQtyChange}
+            onChange={(v) => {
+              haptic();
+              onQtyChange(v);
+            }}
+            {...(onEdit ? { onValueClick: onEdit, valueClickLabel: t('catalog.qtyEdit') } : {})}
             label={t('catalog.qtyLabel', { name })}
             unit={t('units.packs', { count: qty })}
             decreaseLabel={t('catalog.decrease')}
@@ -84,6 +105,7 @@ export function ProductCard({ product, qty, onQtyChange, eager }: ProductCardPro
             type="button"
             disabled={out || price === null}
             onClick={() => {
+              haptic();
               onQtyChange(1);
             }}
             aria-label={t('catalog.add', { name })}

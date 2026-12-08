@@ -3,6 +3,7 @@
  * Diler o'z narx turidagi narxni ko'radi; qoldiq — faqat IN_STOCK / LOW / OUT.
  */
 import {
+  V2_SETTING_DEFAULTS,
   availabilityOf,
   type AdminProduct,
   type Category,
@@ -17,6 +18,7 @@ import type { Db, DbExecutor } from '../../db/client';
 import * as s from '../../db/schema';
 import { AppError } from '../../lib/errors';
 import { imageUrl } from '../../lib/files';
+import { shopScope } from '../../lib/scope';
 import { ulid } from '../../lib/ulid';
 import type { AuthContext } from '../../plugins/auth';
 
@@ -51,11 +53,52 @@ export async function defaultPriceListId(db: DbExecutor): Promise<number | null>
 }
 
 /**
- * Narx turi. v2: Diler (AGENT) narxi magazinning `price_list` i bo'yicha (`?shopId=`, B08);
- * magazin tanlanmagan bo'lsa va xodimlar uchun — standart narx turi.
+ * Narx turi va minimal summa (docs/13 §4, §11). `shopId` berilsa — o'sha magazinniki (magazin
+ * ko'rinmasa yoki o'chirilgan bo'lsa 404). Berilmasa — standart narx turi va umumiy sozlama.
  */
-export async function priceListFor(db: Db): Promise<number | null> {
-  return defaultPriceListId(db);
+export async function shopPricing(
+  db: Db,
+  auth: AuthContext,
+  shopId?: string,
+): Promise<{ priceListId: number | null; minOrderAmount: number | null }> {
+  const globalMin = async () => {
+    const v = await settingValue(db, 'min_order_amount');
+    return typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : null;
+  };
+  if (shopId === undefined) {
+    return { priceListId: await defaultPriceListId(db), minOrderAmount: await globalMin() };
+  }
+  const [shop] = await db
+    .select({ priceListId: s.shops.priceListId, minOrderAmount: s.shops.minOrderAmount })
+    .from(s.shops)
+    .where(
+      and(
+        eq(s.shops.publicId, shopId),
+        isNull(s.shops.deletedAt),
+        shopScope(auth, await agentCanSeeAllShops(db)),
+      ),
+    )
+    .limit(1);
+  if (!shop) throw AppError.notFound('Magazin topilmadi');
+  return {
+    priceListId: shop.priceListId,
+    minOrderAmount: shop.minOrderAmount ?? (await globalMin()),
+  };
+}
+
+async function settingValue(db: DbExecutor, key: string): Promise<unknown> {
+  const [row] = await db
+    .select({ value: s.settings.value })
+    .from(s.settings)
+    .where(eq(s.settings.key, key))
+    .limit(1);
+  return row?.value;
+}
+
+/** `settings.agent_can_see_all_shops` (yo'q bo'lsa — v2 standart). */
+export async function agentCanSeeAllShops(db: DbExecutor): Promise<boolean> {
+  const value = await settingValue(db, 'agent_can_see_all_shops');
+  return typeof value === 'boolean' ? value : V2_SETTING_DEFAULTS.agent_can_see_all_shops;
 }
 
 /* ------------------------------------------------------------------ kategoriyalar */
@@ -127,6 +170,7 @@ export async function listCatalog(db: Db, f: CatalogFilter): Promise<CatalogProd
     packWeightG: p.packWeightG,
     shelfLifeDays: p.shelfLifeDays,
     imageUrl: imageUrl(p.imageUrl),
+    barcode: p.barcode,
     packPrice: packPrice ?? null,
     availability: availabilityOf((onHand ?? 0) - (reserved ?? 0), minLevel ?? 0),
     isMock: p.isMock,

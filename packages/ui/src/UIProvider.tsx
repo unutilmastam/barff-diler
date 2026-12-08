@@ -1,5 +1,3 @@
-import { MotionConfig } from 'motion/react';
-import { Tooltip } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { Toaster } from './components/Toast';
 import { ThemeProvider, type ThemeProviderProps } from './theme/ThemeProvider';
@@ -10,18 +8,14 @@ export interface UIProviderProps {
 }
 
 /**
- * Har bir ilovaning ildizi: tema, Motion (prefers-reduced-motion hurmat qilinadi),
- * tooltiplar va toast.
+ * Har bir ilovaning ildizi: tema (Motion — `MotionScope` ichida, faqat kerakli komponentlarda),
+ * toast (tooltip ishlatilmaydi — kerak bo'lsa joyida Provider bilan).
  */
 export function UIProvider({ children, defaultTheme }: UIProviderProps) {
   return (
     <ThemeProvider defaultMode={defaultTheme}>
-      <MotionConfig reducedMotion="user">
-        <Tooltip.Provider delayDuration={300}>
-          {children}
-          <Toaster />
-        </Tooltip.Provider>
-      </MotionConfig>
+      {children}
+      <Toaster />
     </ThemeProvider>
   );
 }

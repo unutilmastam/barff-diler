@@ -1,10 +1,12 @@
-import { ProfilePage, type AppDefinition } from '@barff/core';
+import { ProfilePage, type AppDefinition, lazyPage } from '@barff/core';
 import { Icon } from '@barff/ui';
 import { LayoutGrid, UserRound } from 'lucide-react';
-import { CartPage } from './cart/CartPage';
-import { CatalogPage } from './catalog/CatalogPage';
-import { ProductPage } from './catalog/ProductPage';
-import { HomePage } from './home/HomePage';
+
+// Marshrut bo'yicha kod bo'lish (docs/15 §C.1).
+const CartPage = lazyPage(() => import('./cart/CartPage'), 'CartPage');
+const CatalogPage = lazyPage(() => import('./catalog/CatalogPage'), 'CatalogPage');
+const ProductPage = lazyPage(() => import('./catalog/ProductPage'), 'ProductPage');
+const HomePage = lazyPage(() => import('./home/HomePage'), 'HomePage');
 
 /**
  * BARFF Diler (v2, docs/13 §1) — savdo agenti ilovasi. Pastki tab bar:

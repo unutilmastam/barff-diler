@@ -51,7 +51,9 @@ function SettingsForm({ sub }: { sub: VendorSubscription }) {
       qc.setQueryData([...VENDOR_KEY, 'subscription'], next);
       toast.success(t('smy.saved'));
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => {
+      toast.error(e.message);
+    },
   });
 
   const submit = (e: SyntheticEvent) => {

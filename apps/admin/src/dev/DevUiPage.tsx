@@ -837,7 +837,12 @@ function StatesSection() {
           />
         </Demo>
         <Demo title="Xato">
-          <ErrorState onRetry={() => toast('Qayta yuklanmoqda…')} className="py-4" />
+          <ErrorState
+            onRetry={() => {
+              toast('Qayta yuklanmoqda…');
+            }}
+            className="py-4"
+          />
         </Demo>
         <Demo title="Timeline">
           <Timeline

@@ -4,6 +4,7 @@
  *   - yuklangan: UPLOAD_DIR/products/<ULID>.<ext>
  *   - MOCK seed: `products/mock-<ta'm>.webp` → bundle'dagi `mock-products/<ta'm>.webp`
  *     yoki repo'dagi `assets/products/<ta'm>/<ta'm>-350-front-480.webp` (dev/test).
+ *   - B08 variantlar (srcset): `<nom>-200|400|800.webp`; yo'q bo'lsa asosiy fayl beriladi.
  */
 import { API_PREFIX } from '@barff/shared';
 import { existsSync } from 'node:fs';
@@ -41,7 +42,11 @@ export function sniffImage(buf: Buffer): ImageExt | null {
 
 /** URL'dagi fayl nomi — yo'l belgilarisiz (path traversal yo'q). */
 const FILE_NAME_RE = /^[A-Za-z0-9_-]{1,64}\.(webp|png|jpg)$/;
-const MOCK_NAME_RE = /^mock-([a-z]{2,20})\.webp$/;
+const MOCK_NAME_RE = /^mock-([a-z]{2,20})(?:-(200|400|800))?\.webp$/;
+/** Yuklangan rasm varianti: `<ULID>-400.webp` (B08). */
+const VARIANT_RE = /^([0-9A-HJKMNP-TV-Z]{26})-(200|400|800)\.webp$/;
+/** Asosiy yuklangan fayl kaliti: `products/<ULID>.<ext>`. */
+const UPLOADED_KEY_RE = /^products\/([0-9A-HJKMNP-TV-Z]{26})\.(webp|png|jpg)$/;
 
 export function imageUrl(key: string): string {
   return `${API_PREFIX}/files/${key}`;
@@ -72,6 +77,20 @@ export class ProductImageStore {
     return [join(here, 'mock-products'), resolve(here, '../../../../assets/products')];
   }
 
+  /**
+   * Mavjud rasmning o'lcham varianti (`<ULID>-<w>.webp`). Faqat WebP; asosiy fayl bo'lmasa — null.
+   * Qayta yuklash ustidan yozadi (variant o'zgarmas URL emas — 1 kunlik kesh).
+   */
+  async saveVariant(forKey: string, width: number, buf: Buffer): Promise<{ key: string } | null> {
+    const m = UPLOADED_KEY_RE.exec(forKey);
+    if (!m?.[1] || sniffImage(buf) !== 'webp') return null;
+    const dir = join(this.uploadDir, 'products');
+    if (!existsSync(join(dir, `${m[1]}.${m[2] ?? 'webp'}`))) return null;
+    const name = `${m[1]}-${String(width)}.webp`;
+    await writeFile(join(dir, name), buf);
+    return { key: `products/${name}` };
+  }
+
   async save(buf: Buffer): Promise<{ key: string } | null> {
     const ext = sniffImage(buf);
     if (!ext) return null;
@@ -82,7 +101,16 @@ export class ProductImageStore {
     return { key: `products/${name}` };
   }
 
-  private mockPath(flavor: string): string | null {
+  private mockPath(flavor: string, width?: string): string | null {
+    if (width) {
+      for (const dir of this.mockDirs) {
+        const bundled = join(dir, `${flavor}-${width}.webp`);
+        if (existsSync(bundled)) return bundled;
+        const repo = join(dir, flavor, `${flavor}-350-front-${width}.webp`);
+        if (existsSync(repo)) return repo;
+      }
+      // Variant yo'q — asosiy rasm.
+    }
     for (const dir of this.mockDirs) {
       const bundled = join(dir, `${flavor}.webp`);
       if (existsSync(bundled)) return bundled;
@@ -92,16 +120,38 @@ export class ProductImageStore {
     return null;
   }
 
+  /** Yuklangan rasm yo'li; variant yo'q bo'lsa — asosiy fayl (`<ULID>.webp`). */
+  private uploadedPath(name: string): { path: string; variant: boolean } {
+    const dir = join(this.uploadDir, 'products');
+    const v = VARIANT_RE.exec(name);
+    if (v?.[1]) {
+      const own = join(dir, name);
+      if (existsSync(own)) return { path: own, variant: true };
+      return { path: join(dir, `${v[1]}.webp`), variant: true };
+    }
+    return { path: join(dir, name), variant: false };
+  }
+
   async read(name: string): Promise<ProductFile | null> {
     if (!FILE_NAME_RE.test(name)) return null;
     const mock = MOCK_NAME_RE.exec(name);
-    const path = mock?.[1] ? this.mockPath(mock[1]) : join(this.uploadDir, 'products', name);
+    let path: string | null;
+    let immutable: boolean;
+    if (mock?.[1]) {
+      path = this.mockPath(mock[1], mock[2]);
+      immutable = false;
+    } else {
+      const up = this.uploadedPath(name);
+      path = up.path;
+      // Variant keyinroq yuklanishi/almashtirilishi mumkin — uzoq keshlanmaydi.
+      immutable = !up.variant;
+    }
     if (!path) return null;
     try {
       return {
         data: await readFile(path),
         contentType: contentTypeOf(name),
-        immutable: !mock,
+        immutable,
       };
     } catch {
       return null;

@@ -1,9 +1,14 @@
-import { SettingsPage, type AppDefinition } from '@barff/core';
+import { SettingsPage, type AppDefinition, lazyPage } from '@barff/core';
 import { ChartColumn, ReceiptText, Settings, ShieldCheck, SlidersHorizontal } from 'lucide-react';
-import { ControlPage } from './control/ControlPage';
-import { PaymentsPage } from './payments/PaymentsPage';
-import { SubscriptionPage } from './subscription/SubscriptionPage';
-import { UsagePage } from './usage/UsagePage';
+
+// Marshrut bo'yicha kod bo'lish (docs/15 §C.1).
+const ControlPage = lazyPage(() => import('./control/ControlPage'), 'ControlPage');
+const PaymentsPage = lazyPage(() => import('./payments/PaymentsPage'), 'PaymentsPage');
+const SubscriptionPage = lazyPage(
+  () => import('./subscription/SubscriptionPage'),
+  'SubscriptionPage',
+);
+const UsagePage = lazyPage(() => import('./usage/UsagePage'), 'UsagePage');
 
 /**
  * SMY Control (`/smy/`, faqat VENDOR) — 5-ilova, docs/00 §2, docs/09 §7.

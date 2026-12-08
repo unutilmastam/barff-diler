@@ -71,6 +71,7 @@ export const catalogProductSchema = z.object({
   packWeightG: z.number().int().nullable(),
   shelfLifeDays: z.number().int().nullable(),
   imageUrl: z.string(),
+  barcode: z.string().nullable(),
   /** 1 yashik narxi: diler — o'z narx turidan (narxsiz mahsulot dilerga ko'rsatilmaydi), xodim — standart narx turidan (null bo'lishi mumkin). */
   packPrice: moneySchema.nullable(),
   availability: z.enum(AVAILABILITY_VALUES),
@@ -81,13 +82,25 @@ export type CatalogProduct = z.infer<typeof catalogProductSchema>;
 export const listResponseSchema = <T extends z.ZodType>(item: T) =>
   z.object({ items: z.array(item), total: z.number().int(), page: z.number().int() });
 
-export const catalogListSchema = listResponseSchema(catalogProductSchema);
+export const catalogListSchema = listResponseSchema(catalogProductSchema).extend({
+  /**
+   * Minimal buyurtma summasi (docs/13 §4): magazin tanlangan bo'lsa — magazinniki, aks holda
+   * `settings.min_order_amount`. Yo'q — null.
+   */
+  minOrderAmount: moneySchema.nullable().default(null),
+});
 export type CatalogList = z.infer<typeof catalogListSchema>;
 
 export const catalogQuerySchema = z.object({
   q: z.string().trim().max(60).optional(),
   category: z.string().max(60).optional(),
+  /** Diler: shu magazinning narx turi bo'yicha (docs/13 §11). Berilmasa — standart narx turi. */
+  shopId: z
+    .string()
+    .regex(/^[0-9A-HJKMNP-TV-Z]{26}$/)
+    .optional(),
 });
+export type CatalogQuery = z.infer<typeof catalogQuerySchema>;
 
 /* ------------------------------------------------------------------ admin: mahsulotlar */
 
@@ -230,3 +243,36 @@ export const priceListItemsUpdateSchema = z.object({
     }),
 });
 export type PriceListItemsUpdate = z.input<typeof priceListItemsUpdateSchema>;
+
+/* ------------------------------------------------------------------ rasm o'lchamlari (B08) */
+
+/**
+ * Mahsulot rasmi variantlari (docs/15 §C): asosiy fayl `<nom>.webp` + `<nom>-200.webp`,
+ * `-400`, `-800`. Server rasmni qayta ishlamaydi (native modul yo'q): yuklashda brauzer
+ * 3 o'lchamni o'zi tayyorlaydi; variant yo'q bo'lsa server asosiy faylni beradi.
+ */
+export const PRODUCT_IMAGE_WIDTHS = [200, 400, 800] as const;
+export type ProductImageWidth = (typeof PRODUCT_IMAGE_WIDTHS)[number];
+
+/** `/api/v1/files/products/x.webp` → `/api/v1/files/products/x-400.webp`. WebP bo'lmasa — o'zgarmaydi. */
+export function productImageVariant(url: string, width: ProductImageWidth): string {
+  return url.endsWith('.webp') ? url.replace(/\.webp$/, `-${String(width)}.webp`) : url;
+}
+
+/** `<img srcset>` qiymati; WebP bo'lmagan (eski) rasm uchun `undefined`. */
+export function productImageSrcSet(url: string): string | undefined {
+  if (!url.endsWith('.webp')) return undefined;
+  return PRODUCT_IMAGE_WIDTHS.map((w) => `${productImageVariant(url, w)} ${String(w)}w`).join(', ');
+}
+
+/** Variant yuklash: `POST /admin/product-images?for=<asosiy kalit>&width=200|400|800`. */
+export const productImageQuerySchema = z.object({
+  for: imageKeySchema.optional(),
+  width: z.coerce
+    .number()
+    .int()
+    .refine((w) => (PRODUCT_IMAGE_WIDTHS as readonly number[]).includes(w), {
+      error: '200, 400 yoki 800',
+    })
+    .optional(),
+});

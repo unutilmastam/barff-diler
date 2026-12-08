@@ -1,0 +1,32 @@
+[
+  {
+    "name": "diler — boshlang'ich JS",
+    "path": "apps/diler/dist/assets/index-*.js",
+    "limit": "180 kB",
+    "gzip": true
+  },
+  {
+    "name": "admin — boshlang'ich JS",
+    "path": "apps/admin/dist/assets/index-*.js",
+    "limit": "180 kB",
+    "gzip": true
+  },
+  {
+    "name": "ombor — boshlang'ich JS",
+    "path": "apps/ombor/dist/assets/index-*.js",
+    "limit": "180 kB",
+    "gzip": true
+  },
+  {
+    "name": "kuryer — boshlang'ich JS",
+    "path": "apps/kuryer/dist/assets/index-*.js",
+    "limit": "180 kB",
+    "gzip": true
+  },
+  {
+    "name": "smy — boshlang'ich JS",
+    "path": "apps/smy/dist/assets/index-*.js",
+    "limit": "180 kB",
+    "gzip": true
+  }
+]

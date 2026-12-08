@@ -11,7 +11,15 @@ export interface CartState {
   ownerId: string | null;
   /** productId → yashik soni (> 0). */
   lines: Record<string, number>;
+  /**
+   * Savat bog'langan magazin (docs/13 §4) — narx shu magazin narx turidan olinadi
+   * (`/products?shopId=`). Magazin tanlash — B09; null — standart narx turi.
+   */
+  shopId: string | null;
   setQty: (productId: string, packs: number) => void;
+  /** Qatorni olib tashlaydi va eski miqdorni qaytaradi (Undo uchun). */
+  remove: (productId: string) => number;
+  setShop: (shopId: string | null) => void;
   /** Katalogda yo'q (o'chirilgan / narxi olingan) mahsulotlarni olib tashlash. */
   prune: (validIds: ReadonlySet<string>) => void;
   bindOwner: (userId: string) => void;
@@ -20,9 +28,10 @@ export interface CartState {
 
 export const useCartStore = create<CartState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       ownerId: null,
       lines: {},
+      shopId: null,
       setQty: (productId, packs) => {
         set((state) => {
           const qty = Math.max(0, Math.min(MAX_PACKS, Math.trunc(packs)));
@@ -33,6 +42,14 @@ export const useCartStore = create<CartState>()(
           return { lines };
         });
       },
+      remove: (productId) => {
+        const prev = get().lines[productId] ?? 0;
+        if (prev > 0) get().setQty(productId, 0);
+        return prev;
+      },
+      setShop: (shopId) => {
+        set((state) => (state.shopId === shopId ? state : { shopId }));
+      },
       prune: (validIds) => {
         set((state) => {
           const entries = Object.entries(state.lines).filter(([id]) => validIds.has(id));
@@ -41,7 +58,9 @@ export const useCartStore = create<CartState>()(
         });
       },
       bindOwner: (userId) => {
-        set((state) => (state.ownerId === userId ? state : { ownerId: userId, lines: {} }));
+        set((state) =>
+          state.ownerId === userId ? state : { ownerId: userId, lines: {}, shopId: null },
+        );
       },
       clear: () => {
         set({ lines: {} });
@@ -49,9 +68,11 @@ export const useCartStore = create<CartState>()(
     }),
     {
       name: 'barff-cart-v1',
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ ownerId: s.ownerId, lines: s.lines }),
+      partialize: (s) => ({ ownerId: s.ownerId, lines: s.lines, shopId: s.shopId }),
+      // v1 → v2: magazin bog'lanishi qo'shildi (savat saqlanadi).
+      migrate: (persisted) => ({ shopId: null, ...(persisted as object) }),
     },
   ),
 );
@@ -89,4 +110,10 @@ export function cartTotals(
     totals.lines += 1;
   }
   return totals;
+}
+
+/** Minimal summagacha qancha qoldi (0 — yetdi yoki chegara yo'q). */
+export function missingToMinimum(sum: number, minOrderAmount: number | null): number {
+  if (minOrderAmount === null || minOrderAmount <= 0) return 0;
+  return Math.max(0, minOrderAmount - sum);
 }

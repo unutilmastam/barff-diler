@@ -6,7 +6,8 @@ import type { CartTotals } from '../cart/store';
 
 /**
  * Suzuvchi savat paneli (preview.html `.cartbar`): jami summa, yashik/dona, "Savat".
- * Sahifa oxirida `sticky` — telefonda tab bar ustida, kompyuterda pastda.
+ * Sahifa oxirida `sticky` — telefonda tab bar ustida. Planshet/kompyuterda (≥ 768px) o'rniga
+ * yon savat paneli (docs/13 §1).
  */
 export function CartBar({ totals }: { totals: CartTotals }) {
   const { t } = useTranslation();
@@ -14,16 +15,18 @@ export function CartBar({ totals }: { totals: CartTotals }) {
   return (
     <div
       className={cn(
-        'pointer-events-none sticky z-20 mt-4',
+        'pointer-events-none sticky z-20 mt-4 md:hidden',
         'bottom-[calc(var(--tabbar-h)+var(--safe-bottom)+12px)] md:bottom-6',
       )}
     >
       <Link
         to="/cart"
         aria-label={`${t('cart.open')}: ${t('cart.summary', { packs: totals.packs, units: totals.units })}`}
+        // Miqdor o'zgarsa panel "sakraydi" (docs/13 §3): key o'zgarishi animatsiyani qayta boshlaydi.
+        key={`${String(totals.packs)}-${String(totals.sum)}`}
         className={cn(
-          'pointer-events-auto mx-auto flex h-16 max-w-xl items-center gap-3 rounded-xl py-2 pr-2 pl-3.5',
-          'bg-brf-900 text-fg-inverse shadow-xl animate-fade-in dark:bg-primary dark:text-on-primary',
+          'pointer-events-auto mx-auto flex h-16 max-w-xl items-center gap-3 rounded-xl py-2 pr-2 pl-3.5 animate-bump',
+          'bg-brf-900 text-fg-inverse shadow-xl dark:bg-primary dark:text-on-primary',
           'focus-visible:shadow-ring focus-visible:outline-none',
         )}
       >

@@ -80,11 +80,17 @@ writeFileSync(
 // Migratsiyalar (node server.js migrate)
 cpSync('migrations', 'dist/migrations', { recursive: true });
 
-// MOCK mahsulot rasmlari (seed: products/mock-<ta'm>.webp → mock-products/<ta'm>.webp).
+// MOCK mahsulot rasmlari (seed: products/mock-<ta'm>.webp → mock-products/<ta'm>.webp,
+// variant: mock-<ta'm>-400.webp → mock-products/<ta'm>-400.webp).
 mkdirSync('dist/mock-products', { recursive: true });
 for (const flavor of readdirSync('../../assets/products')) {
   const src = join('../../assets/products', flavor, `${flavor}-350-front-480.webp`);
   if (existsSync(src)) cpSync(src, join('dist/mock-products', `${flavor}.webp`));
+  // B08: 200/400/800 px variantlar (scripts/product-image-variants.py) — srcset uchun.
+  for (const w of [200, 400, 800]) {
+    const v = join('../../assets/products', flavor, `${flavor}-350-front-${String(w)}.webp`);
+    if (existsSync(v)) cpSync(v, join('dist/mock-products', `${flavor}-${String(w)}.webp`));
+  }
 }
 
 // Swagger UI statik fayllari (@fastify/swagger-ui baseDir)

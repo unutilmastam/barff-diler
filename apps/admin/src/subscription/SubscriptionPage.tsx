@@ -37,7 +37,9 @@ export function SubscriptionPage() {
   const receipt = (p: SubscriptionPayment) => {
     setPending(p.id);
     openReceipt(session, p.id)
-      .catch(() => toast.error(t('license.receiptError')))
+      .catch(() => {
+        toast.error(t('license.receiptError'));
+      })
       .finally(() => {
         setPending(null);
       });

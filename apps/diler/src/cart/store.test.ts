@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { cartTotals, MAX_PACKS, useCartStore } from './store';
+import { cartTotals, MAX_PACKS, missingToMinimum, useCartStore } from './store';
 
 const s = () => useCartStore.getState();
 
 describe('savat (Zustand)', () => {
   beforeEach(() => {
-    useCartStore.setState({ ownerId: null, lines: {} });
+    useCartStore.setState({ ownerId: null, lines: {}, shopId: null });
   });
 
   it('setQty: qo‘shish, chegaralash, 0 — olib tashlash', () => {
@@ -47,5 +47,28 @@ describe('savat (Zustand)', () => {
       { id: 'b', packPrice: null, packSize: 12 },
     ]);
     expect(totals).toEqual({ packs: 2, units: 24, sum: 240_000, lines: 1 });
+  });
+
+  it('remove: eski miqdorni qaytaradi (Undo), qayta qo‘yish mumkin', () => {
+    s().setQty('a', 4);
+    expect(s().remove('a')).toBe(4);
+    expect(s().lines).toEqual({});
+    expect(s().remove('a')).toBe(0);
+    s().setQty('a', 4);
+    expect(s().lines).toEqual({ a: 4 });
+  });
+
+  it('setShop: magazin bog‘lanadi; boshqa hisob — magazin ham tozalanadi', () => {
+    s().bindOwner('u1');
+    s().setShop('SHOP1');
+    expect(s().shopId).toBe('SHOP1');
+    s().bindOwner('u2');
+    expect(s().shopId).toBeNull();
+  });
+
+  it('missingToMinimum: chegaragacha qolgan summa', () => {
+    expect(missingToMinimum(270_000, 500_000)).toBe(230_000);
+    expect(missingToMinimum(600_000, 500_000)).toBe(0);
+    expect(missingToMinimum(1, null)).toBe(0);
   });
 });

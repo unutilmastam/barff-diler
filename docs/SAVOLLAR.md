@@ -52,4 +52,6 @@
 | 48 | Yangi o'rnatishda obuna yozuvi qanday paydo bo'ladi (seed productionda taqiqlangan)? | qaror — birinchi ishga tushishda (yozuv ham, hodisa ham yo'q bo'lsa) 30 kunlik sinov avtomatik yaratiladi. Yozuv o'chirilib, hodisalar qolgan bo'lsa — buzilish (SUSPENDED) |
 | 49 | Kvitansiyadagi ITcoDe.Uz rekvizitlari (INN, hisob raqam, manzil) | ochiq — hozir `MOCK`, ITcoDe beradi |
 | 50 | Sinov muddati (30 kun) va oylik summa (seed: 1 500 000 so'm, MOCK) | ochiq — shartnomada (#29 bilan birga) |
-
+| 51 | Mahsulot sahifasidagi tavsif (tarkib, saqlash sharoiti) — bazada `description` ustuni yo'q | ochiq — hozir ko'rsatilmaydi; BARFF matn bersa ustun qo'shiladi |
+| 52 | Mahsulot rasmlari (3D maket) — haqiqiy fotosuratlar qachon? | ochiq — hozir `MOCK`; admin formasi orqali almashtiriladi (WebP 200/400/800 avtomatik) |
+| 53 | Boshlang'ich JS 180 KB chegarasi: sahifa (masalan, Katalog) alohida chunk bo'lib, ilova ochilishi bilan parallel yuklanadi — o'lchov faqat asosiy (entry) chunk bo'yicha | qaror — size-limit entry chunk'ni o'lchaydi (docs/15 §C.1 "marshrut bo'yicha kod bo'lish") |

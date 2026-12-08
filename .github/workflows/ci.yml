@@ -79,6 +79,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Bundle hajmi (size-limit — har ilova boshlang'ich JS ≤ 180 KB gzip, docs/15 §C)
+        run: pnpm size
+
       - name: Deploy papkasi (assemble-web)
         run: scripts/assemble-web.sh deploy/web
 

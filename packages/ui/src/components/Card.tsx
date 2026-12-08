@@ -1,9 +1,7 @@
-import { motion, type HTMLMotionProps } from 'motion/react';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '../lib/cn';
-import { DURATION, EASE_OUT } from '../lib/motion';
 
-export interface CardProps extends HTMLMotionProps<'div'> {
+export interface CardProps extends ComponentProps<'div'> {
   /** Ichki bo'shliq: none 0, sm 12px, md 16px, lg 20px. */
   padding?: 'none' | 'sm' | 'md' | 'lg';
   elevation?: 'sm' | 'md' | 'lg';
@@ -27,11 +25,9 @@ export function Card({
   ...props
 }: CardProps) {
   return (
-    <motion.div
-      initial={appear ? { opacity: 0, y: 8 } : false}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: DURATION.base, ease: EASE_OUT }}
+    <div
       className={cn(
+        appear && 'motion-safe:animate-rise',
         'rounded-lg border border-border bg-surface',
         shadowClass[elevation],
         padClass[padding],
@@ -42,6 +38,6 @@ export function Card({
       {...props}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }

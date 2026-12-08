@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import { BarffApp, createBarffApp } from '@barff/core';
-import { anonymousRoutes, fakeUser, json, mockApi, signedInRoutes } from '@barff/core/test';
-import { render, screen, within } from '@testing-library/react';
+import {
+  anonymousRoutes,
+  apiError,
+  fakeUser,
+  json,
+  mockApi,
+  signedInRoutes,
+} from '@barff/core/test';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { definition } from './definition';
 
@@ -85,5 +92,93 @@ describe('BARFF Admin', () => {
       'tel:+998917111911',
     );
     expect(screen.queryByRole('button', { name: /Uzaytirish/ })).toBeNull();
+  });
+
+  describe('Katalog (B08)', () => {
+    const name = (uz: string) => ({ uz, uzCyrl: uz, ru: uz });
+    const item = (id: string, title: string, packPrice: number | null) => ({
+      productId: id,
+      name: name(title),
+      flavor: 'olma',
+      volumeMl: 350,
+      packSize: 12,
+      imageUrl: '/files/mock/olma.webp',
+      isActive: true,
+      packPrice,
+    });
+    const lists = [
+      { id: 1, name: 'Standart', isDefault: true, shopCount: 3, pricedCount: 2 },
+      { id: 2, name: 'Ulgurji', isDefault: false, shopCount: 1, pricedCount: 1 },
+    ];
+    const priceRoutes = () => ({
+      'GET /admin/price-lists': () => json(lists),
+      'GET /admin/price-lists/1/items': () =>
+        json({
+          priceList: lists[0],
+          items: [item('P1', 'Olma sharbati', 120_000), item('P2', 'Gilos sharbati', 150_000)],
+        }),
+      'GET /admin/price-lists/2/items': () =>
+        json({
+          priceList: lists[1],
+          items: [item('P1', 'Olma sharbati', 110_000), item('P2', 'Gilos sharbati', null)],
+        }),
+      'PUT /admin/price-lists/2/items': () => json({ updated: 1 }),
+    });
+
+    it('Narxlar: katakni tahrirlash → faqat o‘zgargan narx PUT bilan yuboriladi', async () => {
+      const api = mockApi({ ...signedInRoutes(fakeUser('ADMIN')), ...priceRoutes() });
+      start('/price-lists');
+      const cell = await screen.findByRole('textbox', { name: 'Gilos sharbati — Ulgurji' });
+      expect((cell as HTMLInputElement).value).toBe('');
+      fireEvent.change(cell, { target: { value: '140 000' } });
+      expect(await screen.findByText("1 ta o'zgarish")).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Saqlash' }));
+      await waitFor(() => {
+        const put = api.calls.find((c) => c.method === 'PUT');
+        expect(put?.path).toBe('/admin/price-lists/2/items');
+        expect(put?.body).toEqual({ items: [{ productId: 'P2', packPrice: 140_000 }] });
+      });
+    });
+
+    it('Narxlar: noto‘g‘ri qiymat — saqlash o‘chiq', async () => {
+      mockApi({ ...signedInRoutes(fakeUser('MANAGER')), ...priceRoutes() });
+      start('/price-lists');
+      const cell = await screen.findByRole('textbox', { name: 'Olma sharbati — Standart' });
+      fireEvent.change(cell, { target: { value: '12a' } });
+      expect(await screen.findByText(/1 ta katakda xato/)).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Saqlash' }).hasAttribute('disabled')).toBe(true);
+    });
+
+    it('Narxlar: direktor (OWNER) — faqat ko‘rish', async () => {
+      mockApi({ ...signedInRoutes(fakeUser('OWNER')), ...priceRoutes() });
+      start('/price-lists');
+      expect(await screen.findByText(/^120 000 so.m$/)).toBeTruthy();
+      expect(screen.getByText("Faqat ko'rish")).toBeTruthy();
+      expect(screen.queryAllByRole('textbox')).toHaveLength(0);
+      expect(screen.queryByRole('button', { name: 'Narx turi' })).toBeNull();
+    });
+
+    it('Narxlar: xato — qayta urinish tugmasi', async () => {
+      mockApi({
+        ...signedInRoutes(fakeUser('ADMIN')),
+        'GET /admin/price-lists': () => apiError(500, 'INTERNAL'),
+      });
+      start('/price-lists');
+      // retry: 1 — bitta qayta urinishdan keyin xato holati.
+      expect(
+        await screen.findByText("Narxlarni yuklab bo'lmadi", undefined, { timeout: 4000 }),
+      ).toBeTruthy();
+      expect(screen.getByRole('button', { name: /Qayta urinish/ })).toBeTruthy();
+    });
+
+    it('Yangi mahsulot formasi ochiladi', async () => {
+      mockApi({
+        ...signedInRoutes(fakeUser('ADMIN')),
+        'GET /categories': () =>
+          json([{ slug: 'juice', name: { uz: 'Sharbat', ru: 'Сок' }, sort: 1, icon: null }]),
+      });
+      start('/products/new');
+      expect(await screen.findByRole('heading', { name: 'Yangi mahsulot' })).toBeTruthy();
+    });
   });
 });

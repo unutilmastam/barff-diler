@@ -10,6 +10,7 @@ import {
   type LoginRequest,
 } from '@barff/shared';
 import { z } from 'zod';
+import { cacheClear } from '../offline/idb';
 import { ApiRequestError } from '../api/errors';
 import { http, type HttpOptions } from '../api/http';
 
@@ -114,6 +115,8 @@ export class AuthSession {
     } catch {
       // tarmoq bo'lmasa ham lokal sessiya tozalanadi
     }
+    // Oflayn kesh (katalog, narxlar) — keyingi foydalanuvchi ko'rmasin.
+    await cacheClear();
     this.clear();
   }
 

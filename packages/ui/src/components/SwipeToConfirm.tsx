@@ -1,9 +1,10 @@
 import { ChevronsRight } from 'lucide-react';
-import { animate, motion, useMotionValue, useTransform } from 'motion/react';
+import { animate, m, useMotionValue, useTransform } from 'motion/react';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { haptic } from '../lib/haptic';
 import { cn } from '../lib/cn';
 import { SPRING } from '../lib/motion';
+import { MotionScope } from '../lib/MotionScope';
 import { Spinner } from './Spinner';
 
 export interface SwipeToConfirmProps {
@@ -71,47 +72,49 @@ export function SwipeToConfirm({
   };
 
   return (
-    <div
-      ref={trackRef}
-      className={cn(
-        'relative flex h-15 items-center rounded-xl bg-primary p-1.5 text-on-primary shadow-primary select-none',
-        disabled && 'opacity-50',
-        className,
-      )}
-    >
-      <motion.div
-        style={{ opacity: textOpacity }}
-        className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pl-12 text-center"
+    <MotionScope>
+      <div
+        ref={trackRef}
+        className={cn(
+          'relative flex h-15 items-center rounded-xl bg-primary p-1.5 text-on-primary shadow-primary select-none',
+          disabled && 'opacity-50',
+          className,
+        )}
       >
-        <span className="text-md font-bold">{label}</span>
-        {hint ? <span className="text-xs opacity-85">{hint}</span> : null}
-      </motion.div>
-      <motion.button
-        type="button"
-        aria-label={hint ? `${label}. ${hint}` : label}
-        disabled={disabled || busy}
-        drag={disabled || busy ? false : 'x'}
-        dragConstraints={{ left: 0, right: max }}
-        dragElastic={0}
-        dragMomentum={false}
-        style={{ x }}
-        onDragEnd={() => {
-          if (x.get() >= max * THRESHOLD) void confirm();
-          else void animate(x, 0, SPRING);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
+        <m.div
+          style={{ opacity: textOpacity }}
+          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pl-12 text-center"
+        >
+          <span className="text-md font-bold">{label}</span>
+          {hint ? <span className="text-xs opacity-85">{hint}</span> : null}
+        </m.div>
+        <m.button
+          type="button"
+          aria-label={hint ? `${label}. ${hint}` : label}
+          disabled={disabled || busy}
+          drag={disabled || busy ? false : 'x'}
+          dragConstraints={{ left: 0, right: max }}
+          dragElastic={0}
+          dragMomentum={false}
+          style={{ x }}
+          onDragEnd={() => {
+            if (x.get() >= max * THRESHOLD) void confirm();
+            else void animate(x, 0, SPRING);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              void confirm();
+            }
+          }}
+          onClick={(e) => {
             e.preventDefault();
-            void confirm();
-          }
-        }}
-        onClick={(e) => {
-          e.preventDefault();
-        }}
-        className="relative z-1 grid size-12 cursor-grab touch-none place-items-center rounded-lg bg-fg-inverse text-primary-press shadow-md active:cursor-grabbing [&_svg]:size-6"
-      >
-        {busy ? <Spinner size={24} /> : icon}
-      </motion.button>
-    </div>
+          }}
+          className="relative z-1 grid size-12 cursor-grab touch-none place-items-center rounded-lg bg-fg-inverse text-primary-press shadow-md active:cursor-grabbing [&_svg]:size-6"
+        >
+          {busy ? <Spinner size={24} /> : icon}
+        </m.button>
+      </div>
+    </MotionScope>
   );
 }

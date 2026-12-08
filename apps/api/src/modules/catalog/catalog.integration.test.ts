@@ -9,7 +9,7 @@ import {
   type ProductInput,
 } from '@barff/shared';
 import bcrypt from 'bcryptjs';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -33,6 +33,9 @@ const staffPhone = (role: string) => SEED_STAFF.find((u) => u.role === role)?.ph
 const AGENT = SEED_STAFF.find((u) => u.role === 'AGENT')?.phone ?? '';
 const OWNER_PHONE = '+998900000099';
 
+const MOCK_WEBP_400 = readFileSync(
+  resolve(import.meta.dirname, '../../../../../assets/products/granat/granat-350-front-400.webp'),
+);
 const MOCK_WEBP = readFileSync(
   resolve(import.meta.dirname, '../../../../../assets/products/granat/granat-350-front-480.webp'),
 );
@@ -193,6 +196,128 @@ describe.skipIf(!url)('Katalog va narxlar API (MySQL)', () => {
       const back = await app.inject({ method: 'GET', url: imgUrl });
       expect(back.statusCode).toBe(200);
       expect(back.headers['cache-control']).toContain('immutable');
+    });
+  });
+
+  describe('magazin narxi (?shopId=, B08)', () => {
+    it('diler magazin tanlasa — o‘sha magazinning narx turi; noma’lum/o‘chirilgan — 404', async () => {
+      const lists = z
+        .array(priceListSchema)
+        .parse((await as(ADMIN, 'GET', '/admin/price-lists')).json());
+      const def = lists.find((l) => l.isDefault);
+      const created = await as(ADMIN, 'POST', '/admin/price-lists', {
+        name: 'Do‘kon −10% (MOCK)',
+        copyFromId: def?.id,
+        percent: -10,
+      });
+      expect(created.statusCode, created.body).toBe(201);
+      const cheap = priceListSchema.parse(created.json());
+      const [shop] = await database.db
+        .select({ id: s.shops.id, publicId: s.shops.publicId, priceListId: s.shops.priceListId })
+        .from(s.shops)
+        .where(isNull(s.shops.deletedAt))
+        .limit(1);
+      if (!shop) throw new Error('seed magazin yo‘q');
+      await database.db
+        .update(s.shops)
+        .set({ priceListId: cheap.id })
+        .where(eq(s.shops.id, shop.id));
+      try {
+        const base = catalogListSchema.parse((await as(AGENT, 'GET', '/products')).json()).items;
+        const mine = catalogListSchema.parse(
+          (await as(AGENT, 'GET', `/products?shopId=${shop.publicId}`)).json(),
+        ).items;
+        const g = base.find((p) => p.flavor === 'granat');
+        expect(
+          catalogListSchema.parse((await as(AGENT, 'GET', '/products')).json()).minOrderAmount,
+        ).toBe(500_000);
+        const gm = mine.find((p) => p.id === g?.id);
+        expect(gm?.packPrice).toBe(Math.round((g?.packPrice ?? 0) * 0.9));
+
+        const one = await as(AGENT, 'GET', `/products/${g?.id ?? ''}?shopId=${shop.publicId}`);
+        expect(one.statusCode).toBe(200);
+        expect(z.object({ packPrice: z.number() }).parse(one.json()).packPrice).toBe(gm?.packPrice);
+
+        expect((await as(AGENT, 'GET', `/products?shopId=${ulid()}`)).statusCode).toBe(404);
+        expect((await as(AGENT, 'GET', '/products?shopId=yomon')).statusCode).toBe(400);
+
+        // Diler faqat o'z magazinlarini ko'rsa — begona magazin narxi berilmaydi.
+        await database.db
+          .update(s.settings)
+          .set({ value: false })
+          .where(eq(s.settings.key, 'agent_can_see_all_shops'));
+        await database.db
+          .update(s.shops)
+          .set({ createdBy: null, assignedAgentId: null })
+          .where(eq(s.shops.id, shop.id));
+        expect((await as(AGENT, 'GET', `/products?shopId=${shop.publicId}`)).statusCode).toBe(404);
+        // Xodim (admin) uchun cheklov yo'q.
+        expect((await as(ADMIN, 'GET', `/products?shopId=${shop.publicId}`)).statusCode).toBe(200);
+      } finally {
+        await database.db
+          .update(s.settings)
+          .set({ value: true })
+          .where(eq(s.settings.key, 'agent_can_see_all_shops'));
+        await database.db
+          .update(s.shops)
+          .set({ priceListId: shop.priceListId })
+          .where(eq(s.shops.id, shop.id));
+      }
+    });
+  });
+
+  describe('rasm variantlari (200/400/800, B08)', () => {
+    it('MOCK: -400 varianti alohida fayl; noma’lum o‘lcham — 404', async () => {
+      const r = await app.inject({
+        method: 'GET',
+        url: '/api/v1/files/products/mock-granat-400.webp',
+      });
+      expect(r.statusCode).toBe(200);
+      expect(r.rawPayload.length).toBe(MOCK_WEBP_400.length);
+      const bad = await app.inject({
+        method: 'GET',
+        url: '/api/v1/files/products/mock-granat-300.webp',
+      });
+      expect(bad.statusCode).toBe(404);
+    });
+
+    it('yuklangan rasm: variant yuklanadi; yo‘q variant — asosiy fayl', async () => {
+      const post = async (path: string, body: Buffer, type = 'image/webp') =>
+        app.inject({
+          method: 'POST',
+          url: `/api/v1${path}`,
+          headers: { authorization: `Bearer ${await token(MANAGER)}`, 'content-type': type },
+          payload: body,
+        });
+      const main = await post('/admin/product-images', MOCK_WEBP);
+      expect(main.statusCode).toBe(201);
+      const { key, url: mainUrl } = z
+        .object({ key: z.string(), url: z.string() })
+        .parse(main.json());
+
+      const v = await post(`/admin/product-images?for=${key}&width=400`, MOCK_WEBP_400);
+      expect(v.statusCode, v.body).toBe(201);
+      const vUrl = z.object({ url: z.string() }).parse(v.json()).url;
+      expect(vUrl).toBe(mainUrl.replace('.webp', '-400.webp'));
+      const got = await app.inject({ method: 'GET', url: vUrl });
+      expect(got.rawPayload.length).toBe(MOCK_WEBP_400.length);
+      expect(got.headers['cache-control']).not.toContain('immutable');
+
+      const fallback = await app.inject({
+        method: 'GET',
+        url: mainUrl.replace('.webp', '-200.webp'),
+      });
+      expect(fallback.statusCode).toBe(200);
+      expect(fallback.rawPayload.length).toBe(MOCK_WEBP.length);
+
+      expect((await post(`/admin/product-images?for=${key}`, MOCK_WEBP_400)).statusCode).toBe(400);
+      expect(
+        (await post(`/admin/product-images?for=${key}&width=300`, MOCK_WEBP_400)).statusCode,
+      ).toBe(400);
+      expect(
+        (await post(`/admin/product-images?for=products/${ulid()}.webp&width=200`, MOCK_WEBP))
+          .statusCode,
+      ).toBe(400);
     });
   });
 

@@ -20,11 +20,13 @@
 | POST | `/auth/change-password` | hamma | |
 
 ## Katalog
-| GET | `/products` | hamma | diler uchun o'z narxi + `availability: IN_STOCK/LOW/OUT` (aniq son ko'rsatilmaydi) |
-| GET | `/products/:id` | hamma | |
+| GET | `/products` | hamma | diler uchun o'z narxi + `availability: IN_STOCK/LOW/OUT` (aniq son ko'rsatilmaydi). AGENT: `?shopId=` — shu magazin narx turi (berilmasa standart narx turi; ko'rinmaydigan/yo'q magazin — 404). Javobda `minOrderAmount` (magazin qiymati, bo'lmasa `settings.min_order_amount`) |
+| GET | `/products/:id` | hamma | `?shopId=` — yuqoridagidek |
 | GET | `/categories` | hamma | |
 | POST/PATCH/DELETE | `/admin/products[/:id]` | ADMIN, MANAGER | |
-| GET/PUT | `/admin/price-lists/:id/items` | ADMIN, MANAGER | jadval ko'rinishida ommaviy tahrir |
+| GET/POST/PATCH | `/admin/price-lists[/:id]` | GET: ADMIN, MANAGER, OWNER; o'zgartirish: ADMIN, MANAGER | yangi narx turi: nusxa + foiz (`copyFromId`, `percent`); `isDefault` |
+| GET/PUT | `/admin/price-lists/:id/items` | GET: + OWNER; PUT: ADMIN, MANAGER | jadval ko'rinishida ommaviy tahrir (≤ 500 qator, `packPrice: null` — narxni olib tashlash) |
+| POST | `/admin/product-images[?for=<kalit>&width=200\|400\|800]` | ADMIN, MANAGER | WebP. Server rasmni qayta ishlamaydi (native modul yo'q): brauzer 800 px asosiy faylni, keyin `for`+`width` bilan 200/400 variantlarini yuklaydi. `/files/products/<kalit>-<w>.webp`; variant yo'q bo'lsa asosiy fayl beriladi. 60/daq |
 
 ## Diler
 | GET/POST/PATCH/DELETE | `/me/addresses[/:id]` | DEALER | |

@@ -3,11 +3,13 @@ import { UIProvider } from '@barff/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import type { i18n } from 'i18next';
+import { useEffect } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { CoreProvider } from './auth/context';
 import { AuthSession } from './auth/session';
 import { initI18n } from './i18n';
 import { createAppRouter, type AppRouter } from './router/createAppRouter';
+import { preloadPagesWhenIdle } from './router/lazyPage';
 import { DefinitionProvider, type AppDefinition } from './router/definition';
 
 export interface BarffAppContext {
@@ -47,6 +49,9 @@ export function createBarffApp(def: AppDefinition, basepath: string): BarffAppCo
 }
 
 export function BarffApp({ ctx }: { ctx: BarffAppContext }) {
+  useEffect(() => {
+    preloadPagesWhenIdle();
+  }, []);
   return (
     <I18nextProvider i18n={ctx.i18n}>
       <UIProvider>

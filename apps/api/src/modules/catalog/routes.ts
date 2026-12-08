@@ -12,6 +12,7 @@ import {
   priceListItemsUpdateSchema,
   priceListPatchSchema,
   priceListSchema,
+  productImageQuerySchema,
   productImageResponseSchema,
   productInputSchema,
   productPatchSchema,
@@ -82,7 +83,7 @@ export const catalogRoutes: FastifyPluginCallbackZod<CatalogRoutesOptions> = (ap
       schema: {
         tags: ['catalog'],
         summary:
-          'Katalog: Diler — narx (standart / B08: magazin narx turi), qoldiq — faqat IN_STOCK/LOW/OUT',
+          'Katalog: narx — `?shopId=` bo‘lsa magazin narx turi, aks holda standart; qoldiq — faqat IN_STOCK/LOW/OUT',
         querystring: catalogQuerySchema,
         response: { 200: catalogListSchema },
       },
@@ -90,13 +91,14 @@ export const catalogRoutes: FastifyPluginCallbackZod<CatalogRoutesOptions> = (ap
     async (req) => {
       const auth = authOf(req);
       const d = db(req);
+      const pricing = await svc.shopPricing(d, auth, req.query.shopId);
       const items = await svc.listCatalog(d, {
-        priceListId: await svc.priceListFor(d),
+        priceListId: pricing.priceListId,
         onlyPriced: auth.role === 'AGENT',
         q: req.query.q,
         category: req.query.category,
       });
-      return { items, total: items.length, page: 1 };
+      return { items, total: items.length, page: 1, minOrderAmount: pricing.minOrderAmount };
     },
   );
 
@@ -108,6 +110,7 @@ export const catalogRoutes: FastifyPluginCallbackZod<CatalogRoutesOptions> = (ap
         tags: ['catalog'],
         summary: 'Mahsulot',
         params: productIdParams,
+        querystring: catalogQuerySchema.pick({ shopId: true }),
         response: { 200: catalogProductSchema },
       },
     },
@@ -115,7 +118,7 @@ export const catalogRoutes: FastifyPluginCallbackZod<CatalogRoutesOptions> = (ap
       const auth = authOf(req);
       const d = db(req);
       const [item] = await svc.listCatalog(d, {
-        priceListId: await svc.priceListFor(d),
+        priceListId: (await svc.shopPricing(d, auth, req.query.shopId)).priceListId,
         onlyPriced: auth.role === 'AGENT',
         productId: req.params.id,
       });
@@ -170,15 +173,26 @@ export const catalogRoutes: FastifyPluginCallbackZod<CatalogRoutesOptions> = (ap
         bodyLimit: PRODUCT_IMAGE_MAX_BYTES,
         schema: {
           tags: ['admin'],
-          summary: 'Mahsulot rasmini yuklash (image/webp|png|jpeg, ≤ 3 MB)',
+          summary:
+            'Mahsulot rasmini yuklash (image/webp|png|jpeg, ≤ 3 MB). `?for=<kalit>&width=200|400|800` — shu rasmning WebP varianti',
+          querystring: productImageQuerySchema,
           response: { 201: productImageResponseSchema },
         },
-        config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+        config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
       },
       async (req, reply) => {
         const body: unknown = req.body;
         if (!Buffer.isBuffer(body) || body.length === 0) {
           throw AppError.badRequest('Rasm fayli yuborilmadi');
+        }
+        const { for: forKey, width } = req.query;
+        if (forKey !== undefined || width !== undefined) {
+          if (forKey === undefined || width === undefined) {
+            throw AppError.badRequest('Variant uchun `for` va `width` birga kerak');
+          }
+          const variant = await opts.images.saveVariant(forKey, width, body);
+          if (!variant) throw AppError.badRequest('Variant faqat yuklangan rasm uchun va WebP');
+          return reply.status(201).send({ key: variant.key, url: imageUrl(variant.key) });
         }
         const saved = await opts.images.save(body);
         if (!saved) throw AppError.badRequest('Faqat JPEG, PNG yoki WebP rasm');

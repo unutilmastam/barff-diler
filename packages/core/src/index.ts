@@ -9,6 +9,10 @@ export { errorMessage } from './api/messages';
 export { CoreProvider, useAppInfo, useAuth, useSession } from './auth/context';
 export { AuthSession, type AuthState, type AuthStatus } from './auth/session';
 
+// Oflayn kesh (docs/13 §9)
+export { offlineCached, readOfflineCache, useOfflinePrefill } from './offline/cachedQuery';
+export { cacheClear, cacheGet, cacheSet, type CacheEntry } from './offline/idb';
+
 // Obuna (docs/09)
 export {
   LICENSE_POLL_MS,
@@ -37,6 +41,7 @@ export { useLicense, type LicenseState } from './license/useLicense';
 export {
   DEFAULT_LOCALE,
   initI18n,
+  loadLocale,
   isLocale,
   LOCALE_LABELS,
   LOCALE_STORAGE_KEY,
@@ -48,6 +53,7 @@ export {
 // Router va ilova
 export { BarffApp, createBarffApp, type BarffAppContext } from './BarffApp';
 export { activeNavKey, AppLayout } from './router/AppLayout';
+export { lazyPage, PageFallback, preloadPagesWhenIdle } from './router/lazyPage';
 export {
   buildRouteTree,
   createAppRouter,
@@ -70,11 +76,11 @@ export { redirectIfAuthenticated, requireAppUser, safeRedirect } from './router/
 // Sahifalar
 export { ChangePasswordForm } from './pages/ChangePasswordForm';
 export { ComingSoonPage } from './pages/ComingSoonPage';
-export { LoginPage } from './pages/LoginPage';
+export { LoginPage } from './router/lazyCorePages';
 export { NotFoundPage } from './pages/NotFoundPage';
-export { ProfilePage } from './pages/ProfilePage';
-export { SettingsPage } from './pages/SettingsPage';
-export { WrongAppPage } from './pages/WrongAppPage';
+export { ProfilePage } from './router/lazyCorePages';
+export { SettingsPage } from './router/lazyCorePages';
+export { WrongAppPage } from './router/lazyCorePages';
 export { APP_VERSION } from './version';
 
 // Katalog formatlash

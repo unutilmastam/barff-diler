@@ -1,4 +1,4 @@
-import type { AppDefinition } from '@barff/core';
+import { lazyPage, type AppDefinition } from '@barff/core';
 import { Role } from '@barff/shared';
 import { Icon } from '@barff/ui';
 import {
@@ -12,7 +12,15 @@ import {
   Tags,
   UsersRound,
 } from 'lucide-react';
-import { SubscriptionPage } from './subscription/SubscriptionPage';
+
+// Marshrut bo'yicha kod bo'lish (docs/15 §C.1).
+const PriceListsPage = lazyPage(() => import('./price-lists/PriceListsPage'), 'PriceListsPage');
+const ProductFormPage = lazyPage(() => import('./products/ProductFormPage'), 'ProductFormPage');
+const ProductsPage = lazyPage(() => import('./products/ProductsPage'), 'ProductsPage');
+const SubscriptionPage = lazyPage(
+  () => import('./subscription/SubscriptionPage'),
+  'SubscriptionPage',
+);
 
 const { ADMIN, MANAGER, OWNER } = Role;
 /** Boshqaruv: admin va menejer. Direktor (OWNER) — faqat ko'rish (docs/02 §5). */
@@ -58,13 +66,16 @@ export const definition: AppDefinition = {
           label: 'nav.products',
           icon: <Icon.JuiceBottle aria-hidden />,
           roles: STAFF,
+          component: ProductsPage,
         },
         {
           key: 'priceLists',
           to: '/price-lists',
           label: 'nav.priceLists',
           icon: <Tags aria-hidden />,
-          roles: STAFF,
+          // Direktor — faqat ko'rish (sahifa o'zi tahrirni yashiradi, server EDIT rolini tekshiradi).
+          roles: [ADMIN, MANAGER, OWNER],
+          component: PriceListsPage,
         },
       ],
     },
@@ -144,5 +155,9 @@ export const definition: AppDefinition = {
         { key: 'settings', to: '/settings', label: 'nav.settings', icon: <Settings aria-hidden /> },
       ],
     },
+  ],
+  routes: [
+    { path: '/products/new', component: ProductFormPage, navKey: 'products', roles: STAFF },
+    { path: '/products/$id', component: ProductFormPage, navKey: 'products', roles: STAFF },
   ],
 };

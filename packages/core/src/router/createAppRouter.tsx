@@ -11,15 +11,17 @@ import {
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import type { AuthSession } from '../auth/session';
-import { ChangePasswordPage } from '../pages/ChangePasswordPage';
-import { ComingSoonPage } from '../pages/ComingSoonPage';
-import { LoginPage } from '../pages/LoginPage';
-import { NotFoundPage } from '../pages/NotFoundPage';
-import { SettingsPage } from '../pages/SettingsPage';
-import { WrongAppPage } from '../pages/WrongAppPage';
 import { AppLayout } from './AppLayout';
 import { allNavItems, type AppDefinition, type AppNavItem } from './definition';
 import { redirectIfAuthenticated, requireAppUser } from './guards';
+import { lazy, Suspense } from 'react';
+import { ChangePasswordPage, LoginPage, SettingsPage, WrongAppPage } from './lazyCorePages';
+import { lazyPage, PageFallback } from './lazyPage';
+
+const ComingSoonPage = lazy(() =>
+  import('../pages/ComingSoonPage').then((m) => ({ default: m.ComingSoonPage })),
+);
+const NotFoundPage = lazyPage(() => import('../pages/NotFoundPage'), 'NotFoundPage');
 
 export interface RouterContext {
   session: AuthSession;
@@ -33,7 +35,11 @@ function NavPage({ item }: { item: AppNavItem }) {
   const { t } = useTranslation();
   const Page = item.component;
   if (Page) return <Page />;
-  return <ComingSoonPage title={t(item.label)} greet={item.to === '/'} />;
+  return (
+    <Suspense fallback={<PageFallback />}>
+      <ComingSoonPage title={t(item.label)} greet={item.to === '/'} />
+    </Suspense>
+  );
 }
 
 /**

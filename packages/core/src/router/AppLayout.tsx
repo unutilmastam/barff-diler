@@ -1,12 +1,18 @@
 import { AppShell, Logo, type ShellNavItem } from '@barff/ui';
 import { Link, Outlet, useLocation, useNavigate, useRouter } from '@tanstack/react-router';
 import { Settings } from 'lucide-react';
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppInfo, useAuth } from '../auth/context';
-import { LicenseBanner, LicenseSuspendedView } from '../license/LicenseViews';
 import { useLicense } from '../license/useLicense';
 import { initials } from '../pages/initials';
+// Obuna ko'rinishlari kamdan-kam kerak — alohida chunk (docs/15 §C).
+const LicenseBanner = lazy(() =>
+  import('../license/LicenseViews').then((m) => ({ default: m.LicenseBanner })),
+);
+const LicenseSuspendedView = lazy(() =>
+  import('../license/LicenseViews').then((m) => ({ default: m.LicenseSuspendedView })),
+);
 import { staticPrefix, useAppDefinition, visibleGroups, smyVariantFor } from './definition';
 
 /** Ichki yo'l mos keladigan eng uzun menyu bandi (`/orders/5` → `orders`). */
@@ -54,7 +60,15 @@ export function AppLayout() {
   const tabs = def.tabs ? def.tabs.flatMap((k) => flat.filter((it) => it.key === k)) : undefined;
 
   // Obuna to'xtatilgan (docs/09 §3) — butun ilova o'rniga SuspendedScreen.
-  if (license.suspended) return <LicenseSuspendedView license={license} />;
+  if (license.suspended) {
+    return (
+      <Suspense fallback={null}>
+        <LicenseSuspendedView license={license} />
+      </Suspense>
+    );
+  }
+  const bannerState = license.status?.state;
+  const showBanner = bannerState === 'EXPIRING' || bannerState === 'GRACE';
 
   const subscriptionPage = [...flat, ...(def.routes ?? []).map((r) => ({ to: r.path }))].some(
     (it) => it.to === SUBSCRIPTION_PATH,
@@ -130,13 +144,17 @@ export function AppLayout() {
       sidebarFooter={userCard}
       railFooter={railCard}
     >
-      <LicenseBanner
-        status={license.status}
-        role={user?.role}
-        {...(subscriptionPage && pathname !== SUBSCRIPTION_PATH
-          ? { detailsTo: SUBSCRIPTION_PATH }
-          : {})}
-      />
+      {showBanner ? (
+        <Suspense fallback={null}>
+          <LicenseBanner
+            status={license.status}
+            role={user?.role}
+            {...(subscriptionPage && pathname !== SUBSCRIPTION_PATH
+              ? { detailsTo: SUBSCRIPTION_PATH }
+              : {})}
+          />
+        </Suspense>
+      ) : null}
       <Outlet />
     </AppShell>
   );

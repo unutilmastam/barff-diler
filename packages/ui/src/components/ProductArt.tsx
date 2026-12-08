@@ -1,3 +1,4 @@
+import { productImageSrcSet } from '@barff/shared';
 import { useState } from 'react';
 import { cn } from '../lib/cn';
 import { Icon } from '../icons';
@@ -22,6 +23,13 @@ const SIZES = {
   lg: { box: 'h-64 rounded-xl md:h-80', blob: 'size-56 blur-3xl -bottom-24' },
 } as const;
 
+/** `<img sizes>`: kartada 2–4 ustun, Sheet/sahifada katta, ro'yxatda kichik (docs/15 §C). */
+const SIZES_ATTR = {
+  sm: '56px',
+  md: '(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw',
+  lg: '(min-width: 768px) 480px, 100vw',
+} as const;
+
 /**
  * Mahsulot rasmi: ta'm rangli yumshoq fon + pastda xira dog' (preview.html "Diler · Katalog").
  * Rasm maydonni to'liq qoplaydi (fonli fotosurat ham, shaffof PNG ham bir xil ko'rinadi —
@@ -40,6 +48,8 @@ export function ProductArt({ src, alt, flavor, size = 'md', className, eager }: 
       ) : (
         <img
           src={src}
+          srcSet={productImageSrcSet(src)}
+          sizes={SIZES_ATTR[size]}
           alt={alt}
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"

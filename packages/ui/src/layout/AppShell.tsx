@@ -1,11 +1,13 @@
 import { Ellipsis } from 'lucide-react';
-import { useState, type MouseEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type MouseEvent, type ReactNode } from 'react';
 import { BottomTabBar } from '../components/BottomTabBar';
 import type { NavItem } from '../components/nav';
-import { Sheet } from '../components/Sheet';
 import { Sidebar, type SidebarGroup } from '../components/Sidebar';
 import { cn } from '../lib/cn';
 import { MQ_DESKTOP, useMediaQuery } from '../lib/useMediaQuery';
+
+// "Ko'proq" paneli (Sheet + motion + radix Dialog) — birinchi ochilishda yuklanadi (docs/15 §C).
+const Sheet = lazy(() => import('../components/Sheet').then((m) => ({ default: m.Sheet })));
 
 export type ShellNavItem = NavItem & { href: string };
 
@@ -60,6 +62,7 @@ export function AppShell({
 }: AppShellProps) {
   const desktop = useMediaQuery(MQ_DESKTOP);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [moreMounted, setMoreMounted] = useState(false);
 
   const all = groups.flatMap((g) => g.items);
   const byKey = new Map(all.map((it) => [it.key, it]));
@@ -118,6 +121,7 @@ export function AppShell({
         activeKey={overflowActive ? MORE_KEY : activeKey}
         onSelect={(key, e) => {
           if (key === MORE_KEY) {
+            setMoreMounted(true);
             setMoreOpen(true);
             return;
           }
@@ -125,31 +129,33 @@ export function AppShell({
         }}
       />
 
-      {needsMore ? (
-        <Sheet open={moreOpen} onOpenChange={setMoreOpen} title={moreLabel} side="bottom">
-          <nav aria-label={moreLabel} className="grid grid-cols-3 gap-2 pb-2">
-            {overflow.map((it) => (
-              <a
-                key={it.key}
-                href={it.href}
-                aria-current={it.key === activeKey ? 'page' : undefined}
-                onClick={(e) => {
-                  select(it.key, e);
-                }}
-                className={cn(
-                  'flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-lg border border-border px-2 py-3 text-center text-xs font-semibold',
-                  'transition-colors duration-(--dur) [&_svg]:size-6',
-                  it.key === activeKey
-                    ? 'border-primary bg-primary-soft text-primary'
-                    : 'bg-surface text-2 hover:text-1',
-                )}
-              >
-                {it.icon}
-                <span className="line-clamp-2">{it.label}</span>
-              </a>
-            ))}
-          </nav>
-        </Sheet>
+      {needsMore && moreMounted ? (
+        <Suspense fallback={null}>
+          <Sheet open={moreOpen} onOpenChange={setMoreOpen} title={moreLabel} side="bottom">
+            <nav aria-label={moreLabel} className="grid grid-cols-3 gap-2 pb-2">
+              {overflow.map((it) => (
+                <a
+                  key={it.key}
+                  href={it.href}
+                  aria-current={it.key === activeKey ? 'page' : undefined}
+                  onClick={(e) => {
+                    select(it.key, e);
+                  }}
+                  className={cn(
+                    'flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-lg border border-border px-2 py-3 text-center text-xs font-semibold',
+                    'transition-colors duration-(--dur) [&_svg]:size-6',
+                    it.key === activeKey
+                      ? 'border-primary bg-primary-soft text-primary'
+                      : 'bg-surface text-2 hover:text-1',
+                  )}
+                >
+                  {it.icon}
+                  <span className="line-clamp-2">{it.label}</span>
+                </a>
+              ))}
+            </nav>
+          </Sheet>
+        </Suspense>
       ) : null}
     </div>
   );

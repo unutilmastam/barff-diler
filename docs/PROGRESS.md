@@ -10,6 +10,7 @@
 | B05 | ✅ tayyor | 2026-12-08 | avtomatik deploy (GitHub Actions → cPanel) |
 | B06 | ✅ tayyor | 2026-12-08 | v2 qayta tuzilish: diler ilovasi, AGENT, shops, SMY, order-machine v2, SmyMark |
 | B07 | ✅ tayyor | 2026-12-08 | oylik obuna: holat, imzo, 402, banner, SMY Control, kvitansiya |
+| B08 | ✅ tayyor | 2026-12-08 | katalog va narxlar: magazin narxi, savat, admin mahsulot/narx, offline kesh, bundle ≤ 180 KB |
 
 > 2026-12-08: arxitekturaga qo'shildi — B06 Oylik obuna (yangi), B16 to'liq Moliya, B17 Mijozlar xaritasi. B06 dan keyingi bosqichlar raqami bittaga surildi (jami 18).
 
@@ -294,3 +295,31 @@
 - **Deploy (B07 dan keyin, foydalanuvchi so'rovi):** server sozlanmaguncha (GitHub Secrets umuman yo'q) `deploy.yml` qizil emas — `gate` job'i "o'tkazib yuborildi" deb yozadi, deploy job'i kulrang (skipped). Secrets qisman bo'lsa — avvalgidek qizil va nimasi yetishmasligini aytadi.
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #47–50.
+
+## B08 — Katalog va narxlar
+
+**Qilindi**
+- **API:** `/products?shopId=` — AGENT magazin narx turini ko'radi (magazin tanlanmasa — standart narx turi), qoldiq faqat `IN_STOCK/LOW/OUT`; javobda `minOrderAmount`; mahsulotda `barcode`. Admin: mahsulot CRUD, narx turlari (yangi — nusxa + foiz, standart qilish), ommaviy narx tahriri (PUT). Rasm: brauzer WebP 800/400/200 px tayyorlaydi (server native modulsiz), variant bo'lmasa asosiy fayl. MOCK rasmlar uchun ham 200/400/800 variantlari (`scripts/product-image-variants.py`).
+- **Diler — Katalog (docs/13 §3):** qidiruv (150 ms debounce), kategoriya chiplari, karta → mahsulot Sheet'i, "+" → Stepper, sonni bosish → raqamli klaviatura Sheet'i (10/20/50 tez tugmalar), 50+ mahsulotda virtualizatsiya (`@tanstack/react-virtual`), `srcset` 200/400/800.
+- **Diler — Savat (§4):** Zustand + persist (v2: magazin, migratsiya), suzuvchi savat paneli (qo'shilganda "bump"), chapga surib o'chirish + "Bekor qilish" (Undo, 5 s), minimal buyurtma progressi, tozalash tasdig'i. Planshet/kompyuterda (≥ 768 px) katalog + savat 2 ustun.
+- **packages/core/offline:** IndexedDB kesh (`offlineCached`, `useOfflinePrefill`) — katalog va kategoriyalar tarmoq yo'qligida keshdan; chiqishda tozalanadi. B10 offline uchun asos.
+- **Admin:** Mahsulotlar jadvali, mahsulot formasi (yangi/tahrir, rasm yuklash, o'chirish), Narxlar — mahsulot × narx turi jadvali (katakni tahrirlash, faqat o'zgarganlar saqlanadi, noto'g'ri qiymatda saqlash o'chiq, yangi narx turi, "Standart qilish"). Direktor (OWNER) — faqat ko'rish.
+- **Tezlik (docs/15 §C):** har ilovaning boshlang'ich JS'i ≤ 180 KB gzip (diler 174, admin 176, ombor 173, kuryer 173, smy 175):
+  - sahifalar `lazyPage` bilan alohida chunk + bo'sh vaqtda oldindan yuklash;
+  - ru / uz-Cyrl va sahifa matnlari (`uz-pages`) — kerak bo'lganda;
+  - Motion — faqat Sheet/SwipeToConfirm ichida (`MotionScope`, LazyMotion), Card — CSS animatsiya;
+  - Sonner (toast) va "Ko'proq" paneli — dangasa;
+  - paketlarda `sideEffects: false`.
+- **CI:** `size-limit` (`.size-limit.json`, `pnpm size`) — chegaradan oshsa CI qizil.
+
+**Tekshirildi**
+- `pnpm lint && pnpm typecheck && pnpm test && pnpm build` — yashil: shared 2386, api 94 (MySQL bilan: magazin narxi, rasm variantlari), ui 54, core 41, diler 24, admin 10, smy 8, ombor 3, kuryer 3, portal 3.
+- `pnpm size` — 5/5 chegarada. `pnpm e2e` — 44/44.
+
+**Qoldi / keyingi bosqichlarga**
+- "Rasmiylashtirish" (buyurtma yuborish) — B10; hozir tugma xabar ko'rsatadi.
+- Magazin tanlash va "Oldingi buyurtmalar" chipi — B09/B10 (savatda `shopId` allaqachon saqlanadi).
+- Mahsulot tavsifi (description) maydoni bazada yo'q — SAVOLLAR #51.
+- INP ≤ 100 ms o'lchovi (Lighthouse CI, CPU ×4) — keyingi bosqichlarda; hozir virtualizatsiya, debounce va lazy yuklash bilan ta'minlangan.
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #51–53.

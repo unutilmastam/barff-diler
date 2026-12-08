@@ -69,7 +69,9 @@ export function ExtendSheet({
       );
       onOpenChange(false);
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => {
+      toast.error(e.message);
+    },
   });
 
   const amountError = touched && (amount === null || amount <= 0) ? t('smy.invalidAmount') : null;
