@@ -48,3 +48,8 @@
 | 44 | Cheklar standart holatda yoqilganmi? | qaror — default: o'chiq (`receipt_enabled_agent/courier=false`), admin yoqadi (docs/14) |
 | 45 | VENDOR (SMY) hisobi nechta bo'ladi? | qaror — bitta faol VENDOR; `vendor:create` ikkinchisini rad etadi |
 | 46 | Diler (AGENT) katalogda qaysi narxni ko'radi, magazin tanlanmagan bo'lsa? | qaror — standart narx turi; magazin tanlansa uning narx turi (`?shopId=`, B08) |
+| 47 | Imzoga faqat `paid_until` kiradimi (docs/09)? | qaror — `grace_days`, `manual_lock` va tarif ham imzolanadi: aks holda bazada imtiyozli kunni 365 qilib tizimni cheksiz ishlatish mumkin edi |
+| 48 | Yangi o'rnatishda obuna yozuvi qanday paydo bo'ladi (seed productionda taqiqlangan)? | qaror — birinchi ishga tushishda (yozuv ham, hodisa ham yo'q bo'lsa) 30 kunlik sinov avtomatik yaratiladi. Yozuv o'chirilib, hodisalar qolgan bo'lsa — buzilish (SUSPENDED) |
+| 49 | Kvitansiyadagi ITcoDe.Uz rekvizitlari (INN, hisob raqam, manzil) | ochiq — hozir `MOCK`, ITcoDe beradi |
+| 50 | Sinov muddati (30 kun) va oylik summa (seed: 1 500 000 so'm, MOCK) | ochiq — shartnomada (#29 bilan birga) |
+

@@ -1,10 +1,13 @@
 import { SettingsPage, type AppDefinition } from '@barff/core';
-import { ShieldCheck, Settings } from 'lucide-react';
+import { ChartColumn, ReceiptText, Settings, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import { ControlPage } from './control/ControlPage';
+import { PaymentsPage } from './payments/PaymentsPage';
 import { SubscriptionPage } from './subscription/SubscriptionPage';
+import { UsagePage } from './usage/UsagePage';
 
 /**
  * SMY Control (`/smy/`, faqat VENDOR) — 5-ilova, docs/00 §2, docs/09 §7.
- * B06: skelet. Obuna holati, uzaytirish, to'lovlar, bloklash — B07.
+ * Obuna holati va uzaytirish, to'lovlar + kvitansiya, statistika, boshqaruv (bloklash).
  * Portalda ko'rsatilmaydi; belgi o'rniga to'liq "SMY TECHNOLOGY" logotipi.
  */
 export const definition: AppDefinition = {
@@ -20,6 +23,27 @@ export const definition: AppDefinition = {
           label: 'nav.subscription',
           icon: <ShieldCheck aria-hidden />,
           component: SubscriptionPage,
+        },
+        {
+          key: 'payments',
+          to: '/payments',
+          label: 'nav.subscriptionPayments',
+          icon: <ReceiptText aria-hidden />,
+          component: PaymentsPage,
+        },
+        {
+          key: 'usage',
+          to: '/usage',
+          label: 'nav.usage',
+          icon: <ChartColumn aria-hidden />,
+          component: UsagePage,
+        },
+        {
+          key: 'control',
+          to: '/control',
+          label: 'nav.control',
+          icon: <SlidersHorizontal aria-hidden />,
+          component: ControlPage,
         },
         {
           key: 'settings',

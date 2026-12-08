@@ -16,6 +16,8 @@ import {
   ROLE_VALUES,
   SHOP_STATUSES,
   STOCK_MOVEMENT_TYPES,
+  SUBSCRIPTION_EVENT_TYPES,
+  SUBSCRIPTION_PAYMENT_METHODS,
   TRIP_STATUSES,
 } from '@barff/shared';
 import {
@@ -30,6 +32,7 @@ import {
   mysqlEnum,
   mysqlTable,
   text,
+  tinyint,
   uniqueIndex,
   varchar,
 } from 'drizzle-orm/mysql-core';
@@ -522,4 +525,57 @@ export const auditLogs = mysqlTable(
     index('audit_logs_created_idx').on(t.createdAt),
     index('audit_logs_user_idx').on(t.userId),
   ],
+);
+
+/* ------------------------------------------------------------------ obuna (docs/09 §5) */
+
+/**
+ * Oylik obuna — doim bitta qator (id = 1). `paid_until`, `plan`, `install_id` LICENSE_SECRET bilan
+ * HMAC-SHA256 imzolanadi (lib/license.ts): qo'lda o'zgartirilsa — SUSPENDED + TAMPER_DETECTED.
+ */
+export const subscription = mysqlTable('subscription', {
+  id: int('id').primaryKey(),
+  installId: char('install_id', { length: 26 }).notNull(),
+  clientName: varchar('client_name', { length: 160 }).notNull(),
+  plan: varchar('plan', { length: 40 }).notNull(),
+  monthlyFee: money('monthly_fee').notNull(),
+  paidUntil: utc('paid_until').notNull(),
+  graceDays: tinyint('grace_days', { unsigned: true }).notNull().default(3),
+  manualLock: boolean('manual_lock').notNull().default(false),
+  lockReason: varchar('lock_reason', { length: 255 }),
+  signature: char('signature', { length: 64 }).notNull(),
+  ...timestamps,
+});
+
+export const subscriptionPayments = mysqlTable(
+  'subscription_payments',
+  {
+    id: id(),
+    publicId: publicId(),
+    amount: money('amount').notNull(),
+    months: tinyint('months', { unsigned: true }).notNull(),
+    method: mysqlEnum('method', SUBSCRIPTION_PAYMENT_METHODS).notNull(),
+    paidAt: utc('paid_at').notNull(),
+    periodFrom: date('period_from', { mode: 'string' }).notNull(),
+    periodTo: date('period_to', { mode: 'string' }).notNull(),
+    note: varchar('note', { length: 500 }),
+    createdBy: fk('created_by')
+      .notNull()
+      .references(() => users.id),
+    receiptFileId: varchar('receipt_file_id', { length: 120 }),
+    ...timestamps,
+  },
+  (t) => [index('subscription_payments_paid_idx').on(t.paidAt)],
+);
+
+export const subscriptionEvents = mysqlTable(
+  'subscription_events',
+  {
+    id: id(),
+    type: mysqlEnum('type', SUBSCRIPTION_EVENT_TYPES).notNull(),
+    meta: json('meta').$type<Record<string, unknown>>(),
+    actorId: fk('actor_id').references(() => users.id),
+    ...timestamps,
+  },
+  (t) => [index('subscription_events_type_idx').on(t.type, t.createdAt)],
 );

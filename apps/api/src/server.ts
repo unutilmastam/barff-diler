@@ -5,18 +5,21 @@
  *   node server.js seed [--reset] — MOCK ma'lumotlar (productionda taqiqlangan)
  *   node server.js create-admin <telefon> "<ism>" — birinchi ADMIN (vaqtinchalik parol)
  *   node server.js vendor:create --phone <telefon> [--name "<ism>"] — SMY (VENDOR), docs/09
+ *   node server.js license:remind — obuna eslatmalari (server o'zi ham soatiga bir tekshiradi)
  */
 import { realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildApp, loggerOptions } from './app';
-import { loadEnv } from './config';
+import { licenseSecret, loadEnv } from './config';
 import { createDatabase } from './db/client';
 import { createAdmin, createAdminInputSchema } from './db/create-admin';
 import { createVendor, createVendorInputSchema, parseVendorArgs } from './db/create-vendor';
 import { runMigrations } from './db/migrate';
 import { seed } from './db/seed';
 import { listenTarget, loadEnvFileInto } from './lib/runtime';
+import { telegramVendorNotifier } from './lib/vendor-telegram';
+import { LicenseService } from './modules/license/service';
 
 const selfPath = fileURLToPath(import.meta.url);
 
@@ -71,6 +74,7 @@ async function main() {
       try {
         await seed(database, {
           reset: args.includes('--reset'),
+          licenseSecret: licenseSecret(env),
           ...(process.env.SEED_PASSWORD ? { password: process.env.SEED_PASSWORD } : {}),
         });
       } finally {
@@ -141,6 +145,24 @@ async function main() {
       }
       return;
     }
+    case 'license:remind': {
+      const database = createDatabase(requireDbUrl(), { connectionLimit: 1 });
+      try {
+        const svc = new LicenseService(database, licenseSecret(env), {
+          notifier: telegramVendorNotifier(env, (msg) => {
+            console.warn(msg);
+          }),
+        });
+        const sent = await svc.runReminders();
+        const { status } = await svc.snapshot();
+        console.log(
+          `Obuna: ${status.state} (${status.daysLeft} kun). Eslatma: ${sent.join(', ') || 'yo‘q'}`,
+        );
+      } finally {
+        await database.close();
+      }
+      return;
+    }
     case 'start': {
       const database = env.DATABASE_URL ? createDatabase(env.DATABASE_URL) : null;
       const app = await buildApp({ env, database, logger: loggerOptions(env) });
@@ -157,11 +179,23 @@ async function main() {
         shutdown('SIGINT');
       });
       await app.listen(listenTarget(env.PORT, env.HOST));
+      // Obuna eslatmalari (docs/09 §4): soatiga bir; har biri bir marta yuboriladi.
+      // Boshqa cron ishlari (B15+) SUSPENDED da to'xtaydi — obuna eslatmalari ishlayveradi.
+      const license = app.license;
+      if (license) {
+        const tick = () => {
+          license.runReminders().catch((err: unknown) => {
+            app.log.error({ err }, 'obuna eslatmalari xatosi');
+          });
+        };
+        setTimeout(tick, 30_000).unref();
+        setInterval(tick, 60 * 60 * 1000).unref();
+      }
       return;
     }
     default:
       console.error(
-        `Noma'lum buyruq: ${command}. Foydalanish: server.js [start|migrate|seed [--reset]|create-admin <telefon> "<ism>"|vendor:create --phone <telefon>]`,
+        `Noma'lum buyruq: ${command}. Foydalanish: server.js [start|migrate|seed [--reset]|create-admin <telefon> "<ism>"|vendor:create --phone <telefon>|license:remind]`,
       );
       process.exit(1);
   }

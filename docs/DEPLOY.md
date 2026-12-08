@@ -89,6 +89,7 @@ APP_URL=https://diler.barff.uz
 DATABASE_URL=mysql://FOYDALANUVCHI:PAROL@localhost:3306/BAZA
 JWT_ACCESS_SECRET=$(openssl rand -hex 32)
 JWT_REFRESH_SECRET=$(openssl rand -hex 32)
+LICENSE_SECRET=$(openssl rand -hex 32)
 LOG_LEVEL=info
 TRUST_PROXY=true
 DOCS_ENABLED=false
@@ -104,6 +105,16 @@ mkdir -p ~/barff-diler-uploads && echo "UPLOAD_DIR=$HOME/barff-diler-uploads" >>
 ```
 
 Qator bo'lmasa ham API ishlaydi: shu standart papka ishlatiladi va logda ogohlantirish chiqadi.
+
+`LICENSE_SECRET` — oylik obuna yozuvining imzo kaliti (docs/09). Agar `.env` B07 dan oldin yaratilgan bo'lsa, bu qatorni qo'shing (bir marta!):
+
+```bash
+grep -q '^LICENSE_SECRET=' ~/barff-diler-api/.env || echo "LICENSE_SECRET=$(openssl rand -hex 32)" >> ~/barff-diler-api/.env
+```
+
+> ⚠️ `LICENSE_SECRET` ni **hech qachon almashtirmang**: almashtirilsa, obuna yozuvi "buzilgan" deb topiladi va tizim to'xtaydi (faqat SMY qayta uzaytirib tiklaydi). Qatorsiz API productionda ishga tushmaydi.
+
+Ixtiyoriy — SMY (ITcoDe) Telegram xabarlari (muddat tugadi, to'xtadi, buzilish): `VENDOR_BOT_TOKEN=...` va `VENDOR_TELEGRAM_CHAT_ID=...` qatorlari. Bo'lmasa xabarlar faqat logga yoziladi.
 
 Keyin `DATABASE_URL` qatoriga 2-qadamdagi qiymatlarni yozing:
 
@@ -220,6 +231,11 @@ node server.js vendor:create --phone +998901234567 [--name "SMY TECHNOLOGY"]
 ```
 
 Vaqtinchalik parol bir marta chiqadi; birinchi kirishda yangi parol so'raladi. Faol VENDOR bo'lsa yoki telefon band bo'lsa buyruq rad etadi.
+
+### Oylik obuna (B07, docs/09)
+
+- Birinchi ishga tushganda obuna yozuvi avtomatik yaratiladi: **30 kun** sinov muddati (summa 0). Summa, tarif va muddatni SMY Control → Boshqaruv / Uzaytirish orqali qo'ying.
+- Eslatmalar (7/3/1 kun qolganda, muddat tugaganda, to'xtaganda) — API o'zi soatiga bir marta tekshiradi. Qo'lda: `node server.js license:remind`.
 
 ---
 

@@ -7,7 +7,7 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { randomUUID } from 'node:crypto';
-import { authSecrets, loadEnv, uploadDir, type Env } from './config';
+import { authSecrets, licenseSecret, loadEnv, uploadDir, type Env } from './config';
 import type { Database } from './db/client';
 import { ProductImageStore } from './lib/files';
 import { normalizeApiUrl } from './lib/runtime';
@@ -15,11 +15,15 @@ import { TokenService } from './lib/tokens';
 import type { Throttle } from './lib/throttle';
 import { authRoutes } from './modules/auth/routes';
 import { catalogRoutes } from './modules/catalog/routes';
+import { licenseRoutes } from './modules/license/routes';
+import { LicenseService } from './modules/license/service';
 import { healthRoutes } from './modules/health/routes';
 import { authPlugin } from './plugins/auth';
 import { docsPlugin } from './plugins/docs';
 import { errorHandlerPlugin } from './plugins/error-handler';
 import { securityPlugin } from './plugins/security';
+import { subscriptionPlugin } from './plugins/subscription';
+import { telegramVendorNotifier } from './lib/vendor-telegram';
 
 export interface BuildAppOptions {
   env?: Env;
@@ -29,6 +33,8 @@ export interface BuildAppOptions {
   loginThrottle?: Throttle;
   /** Mahsulot rasmlari ombori (testlarda vaqtinchalik papka). */
   images?: ProductImageStore;
+  /** Obuna xizmati (testlarda soxta vaqt/xabarchi bilan). Standart — baza bo'lsa yaratiladi. */
+  license?: LicenseService | null;
 }
 
 /** pino: maxfiy sarlavhalar logga tushmaydi. */
@@ -82,6 +88,23 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   await app.register(cookie);
   await app.register(authPlugin, { tokens: new TokenService(authSecrets(env)) });
 
+  // Obuna (docs/09 §3): SUSPENDED da 402 — barcha /api so'rovlar (istisnolardan tashqari).
+  const database = options.database ?? null;
+  const license =
+    options.license !== undefined
+      ? options.license
+      : database
+        ? new LicenseService(database, licenseSecret(env), {
+            notifier: telegramVendorNotifier(env, (msg, meta) => {
+              app.log.warn(meta ?? {}, msg);
+            }),
+            log: (msg, meta) => {
+              app.log.error(meta ?? {}, msg);
+            },
+          })
+        : null;
+  await app.register(subscriptionPlugin, { license });
+
   // Swagger: productionda faqat ADMIN (docs/04), dev/test'da ochiq.
   const docsEnabled = env.DOCS_ENABLED ?? env.NODE_ENV !== 'production';
   if (docsEnabled) await app.register(docsPlugin, { adminOnly: env.NODE_ENV === 'production' });
@@ -94,6 +117,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         secureCookie: env.NODE_ENV === 'production',
         ...(options.loginThrottle ? { loginThrottle: options.loginThrottle } : {}),
       });
+      await api.register(licenseRoutes);
       await api.register(catalogRoutes, {
         images:
           options.images ?? new ProductImageStore(uploads.dir, ProductImageStore.defaultMockDirs()),

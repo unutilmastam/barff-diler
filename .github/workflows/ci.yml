@@ -74,6 +74,7 @@ jobs:
           DATABASE_URL: mysql://barff:barff@127.0.0.1:3306/barff_diler
           JWT_ACCESS_SECRET: ci-only-access-secret-0123456789abcdef
           JWT_REFRESH_SECRET: ci-only-refresh-secret-0123456789abcdef
+          LICENSE_SECRET: ci-only-license-secret-0123456789abcdef
 
       - name: Build
         run: pnpm build

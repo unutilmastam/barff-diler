@@ -82,6 +82,24 @@
 | GET | `/notifications` | hamma | |
 | POST | `/notifications/read` | hamma | `{ids}` yoki `all` |
 
+## Obuna (B07, docs/09)
+Obuna `SUSPENDED` bo'lsa, quyidagilardan boshqa **barcha** `/api/v1/*` so'rovlar `402 SUBSCRIPTION_EXPIRED` (`details.reason`) qaytaradi. Istisnolar: `/health`, `/auth/*`, `/license/status`, `/vendor/*`. Holat serverda 60 s keshlanadi.
+
+| Metod | Yo'l | Rol | Izoh |
+|---|---|---|---|
+| GET | `/license/status` | hamma | `{state, reason, paidUntil, daysLeft, graceEndsAt, graceDaysLeft, fee, recentPayments}`. `fee` va oxirgi 5 to'lov faqat ADMIN/OWNER/VENDOR ga, boshqalarga `null` |
+| GET | `/license/payments` | ADMIN, OWNER | to'lovlar tarixi (faqat ko'rish) |
+| GET | `/vendor/subscription` | VENDOR | holat + mijoz, tarif, summa, imtiyozli kunlar, blok, oxirgi hodisalar |
+| PATCH | `/vendor/subscription` | VENDOR | `{monthlyFee?, graceDays? (0–30), plan?}` |
+| POST | `/vendor/subscription/extend` | VENDOR | `{months 1–24, amount, method, paidAt YYYY-MM-DD, note?}`. Muddat o'tmagan bo'lsa `paid_until` dan, o'tgan bo'lsa (yoki imzo buzilgan bo'lsa) bugundan |
+| POST | `/vendor/subscription/lock` · `/unlock` | VENDOR | `{reason}` — qo'lda bloklash / chiqarish |
+| GET | `/vendor/payments` | VENDOR | to'lovlar |
+| GET | `/vendor/payments/:id/receipt.pdf` | VENDOR, ADMIN | kvitansiya (A5 PDF) |
+| GET | `/vendor/usage` | VENDOR | faqat sonlar: magazinlar, dilerlar, faol foydalanuvchilar, rollar, oylik buyurtmalar soni (summasiz) |
+| GET | `/vendor/health` | VENDOR | versiya, uptime, baza, 24 soatdagi xatolar, oxirgi migratsiya |
+
+`subscription` yozuvi `LICENSE_SECRET` bilan HMAC-SHA256 imzolanadi (`paid_until`, `grace_days`, `manual_lock`, tarif). Bazada qo'lda o'zgartirilsa → `SUSPENDED` (`TAMPER`), `TAMPER_DETECTED` hodisasi va VENDOR'ga Telegram. PATCH/lock/unlock buzilgan yozuvda `409`; faqat uzaytirish (bugundan) tiklaydi.
+
 ## Cron (cPanel → `curl -s -H "X-Cron-Key: ..." https://diler.barff.uz/api/v1/cron/tick`, har daqiqa)
 - bildirishnoma navbatini yuborish (push, Telegram)
 - 30 daq qolib ketgan NEW, 15 daq qabul qilinmagan ASSIGNED → eslatma

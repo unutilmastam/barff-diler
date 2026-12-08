@@ -9,6 +9,7 @@
 | B04 | ✅ tayyor | 2026-12-08 | auth, rollar, login, layoutlar, sozlamalar, ariza |
 | B05 | ✅ tayyor | 2026-12-08 | avtomatik deploy (GitHub Actions → cPanel) |
 | B06 | ✅ tayyor | 2026-12-08 | v2 qayta tuzilish: diler ilovasi, AGENT, shops, SMY, order-machine v2, SmyMark |
+| B07 | ✅ tayyor | 2026-12-08 | oylik obuna: holat, imzo, 402, banner, SMY Control, kvitansiya |
 
 > 2026-12-08: arxitekturaga qo'shildi — B06 Oylik obuna (yangi), B16 to'liq Moliya, B17 Mijozlar xaritasi. B06 dan keyingi bosqichlar raqami bittaga surildi (jami 18).
 
@@ -263,3 +264,31 @@
 - `activity_log`, `receipts` jadvallari — tegishli bosqichlarda (B10 / B18).
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #41–46.
+
+## B07 — Oylik obuna
+
+**Qilindi**
+- **`packages/shared/subscription.ts`:** `getSubscriptionState` (ACTIVE / EXPIRING ≤7 kun / GRACE / SUSPENDED), sabablar (PAID, EXPIRING, GRACE, GRACE_OVER, MANUAL_LOCK, TAMPER), Toshkent kalendari, `extendPaidUntil` (o'tmagan — `paid_until` dan, o'tgan — bugundan; oy oxiri qisqartiriladi), API sxemalari. 31 unit test.
+- **Baza** (`0004_b07_subscription.sql`): `subscription` (bitta yozuv, HMAC imzo), `subscription_payments`, `subscription_events`. Seed: 30 kunlik ACTIVE obuna, `Standart (MOCK)`, 1 500 000 so'm (MOCK).
+- **Imzo:** HMAC-SHA256 (`LICENSE_SECRET`) — `paid_until`, `grace_days`, `manual_lock`, tarif. Buzilsa → SUSPENDED + `TAMPER_DETECTED` (takrorlanmaydi) + VENDOR'ga Telegram. Buzilgan yozuvni PATCH/lock bilan "tozalab" bo'lmaydi (409) — faqat uzaytirish, bugundan.
+- **Middleware** (`plugins/subscription.ts`): SUSPENDED da `402 SUBSCRIPTION_EXPIRED`; istisnolar docs/09 §3 (`/health`, `/auth/*`, `/license/status`, `/vendor/*`); 60 s kesh, o'zgarishdan keyin darhol yangilanadi.
+- **API:** `/license/status`, `/license/payments`, `/vendor/subscription` (+ extend, PATCH, lock, unlock), `/vendor/payments`, kvitansiya PDF (`pdf-lib`, sof JS, lazy), `/vendor/usage` (faqat sonlar, VENDOR o'zi hisobga olinmaydi), `/vendor/health` (24 soatdagi 5xx xatolar soni bilan).
+- **Eslatmalar:** 7/3/1 kun, GRACE, SUSPENDED — ADMIN/OWNER ga `notifications` (har biri bir marta), GRACE/SUSPENDED VENDOR'ga Telegram. Server soatiga bir tekshiradi + `node server.js license:remind`. Push/Telegram yuborish navbati — B15.
+- **packages/core:** 402 ni ushlaydi (`session.onSubscriptionExpired`) → darhol to'xtatilgan ekran; `/license/status` ilova ochilganda, har 5 daqiqada va oynaga qaytganda. Status xato bersa ilova bloklanmaydi (faqat 402/SUSPENDED bloklaydi).
+- **packages/ui:** `SubscriptionBanner` (EXPIRING sariq, GRACE qizil — faqat ADMIN/OWNER) va `SuspendedScreen` (ADMIN/OWNER: summa, qo'ng'iroq/Telegram, oxirgi to'lovlar; xodimlar: "administrator bilan bog'laning"). 4 ilovaga `AppLayout` orqali ulandi.
+- **SMY Control:** Obuna (holat, uzaytirish: 1/3/6/12 oy, summa = oy × narx, yangi muddat oldindan ko'rinadi, hodisalar), To'lovlar (+ kvitansiya PDF), Statistika (sonlar, oylik buyurtmalar diagrammasi, tizim salomatligi), Boshqaruv (summa, imtiyozli kunlar, tarif; bloklash/chiqarish — sabab majburiy), Sozlamalar.
+- **Admin:** Tizim → **Obuna** (ADMIN/OWNER, faqat ko'rish): holat, aloqa, to'lovlar; kvitansiya — ADMIN.
+- `.env.example`, CI, docs/DEPLOY.md: `LICENSE_SECRET`, `VENDOR_BOT_TOKEN`, `VENDOR_TELEGRAM_CHAT_ID`. docs/04: obuna endpointlari.
+
+**Tekshirildi**
+- `pnpm lint && pnpm typecheck && pnpm test && pnpm build` — yashil:
+  - shared 2386, api 91 (MySQL bilan: har holat, istisno yo'llar, imzo buzilishi, uzaytirish hisobi, 402, rollar), ui 54, core 38;
+  - diler 15, smy 8, admin 5, ombor 3, kuryer 3, portal 3.
+- `pnpm e2e` — 44/44.
+
+**Qoldi / keyingi bosqichlarga**
+- "VENDOR xodimlar ro'yxatida ko'rinmaydi va o'zgartirilmaydi": xodimlar API'si hali yo'q (B-keyingi). VENDOR faqat CLI bilan yaratiladi, statistikadan chiqarilgan; xodimlar moduli qo'shilganda filtr va himoya shart (eslatma).
+- Bildirishnomalarni push/Telegram orqali yuborish — B15 (hozir `notifications` jadvaliga yoziladi).
+- Bundle hajmi chegarasi — B08.
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #47–50.

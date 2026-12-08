@@ -9,6 +9,30 @@ export { errorMessage } from './api/messages';
 export { CoreProvider, useAppInfo, useAuth, useSession } from './auth/context';
 export { AuthSession, type AuthState, type AuthStatus } from './auth/session';
 
+// Obuna (docs/09)
+export {
+  LICENSE_POLL_MS,
+  formatIsoDay,
+  formatTashkentDate,
+  licensePaymentsQuery,
+  licenseStatusQuery,
+  openReceipt,
+} from './license/api';
+export {
+  LICENSE_ADMIN_ROLES,
+  LicenseBanner,
+  LicenseSuspendedView,
+  isLicenseAdmin,
+} from './license/LicenseViews';
+export {
+  LicenseStateBadge,
+  LicenseStatusCard,
+  SubscriptionPaymentList,
+  type LicenseStatusCardProps,
+  type SubscriptionPaymentListProps,
+} from './license/LicenseCards';
+export { useLicense, type LicenseState } from './license/useLicense';
+
 // i18n
 export {
   DEFAULT_LOCALE,

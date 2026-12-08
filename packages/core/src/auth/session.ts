@@ -1,4 +1,6 @@
 import {
+  API_PREFIX,
+  ErrorCode,
   authTokenResponseSchema,
   authUserSchema,
   type AuthTokenResponse,
@@ -37,6 +39,7 @@ export class AuthSession {
   private refreshing: Promise<boolean> | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private bootstrapped: Promise<void> | null = null;
+  private expiredListeners = new Set<() => void>();
 
   getState = (): AuthState => this.state;
 
@@ -46,6 +49,21 @@ export class AuthSession {
       this.listeners.delete(fn);
     };
   };
+
+  /**
+   * Server `402 SUBSCRIPTION_EXPIRED` qaytardi (docs/09 §3.5) — obuna holati qayta tekshiriladi
+   * va SuspendedScreen ko'rsatiladi.
+   */
+  onSubscriptionExpired = (fn: () => void): (() => void) => {
+    this.expiredListeners.add(fn);
+    return () => {
+      this.expiredListeners.delete(fn);
+    };
+  };
+
+  private notifyExpired() {
+    for (const fn of this.expiredListeners) fn();
+  }
 
   get user(): AuthUser | null {
     return this.state.user;
@@ -141,10 +159,33 @@ export class AuthSession {
     try {
       return await send();
     } catch (e) {
+      if (e instanceof ApiRequestError && e.code === ErrorCode.SUBSCRIPTION_EXPIRED) {
+        this.notifyExpired();
+        throw e;
+      }
       if (!(e instanceof ApiRequestError) || e.status !== 401) throw e;
       if (!(await this.refresh())) throw e;
       return send();
     }
+  }
+
+  /** Fayl (masalan, kvitansiya PDF) — Bearer bilan, Blob qaytaradi. */
+  async download(path: string, signal?: AbortSignal): Promise<Blob> {
+    const send = () =>
+      fetch(`${API_PREFIX}${path}`, {
+        headers: this.accessToken ? { authorization: `Bearer ${this.accessToken}` } : {},
+        credentials: 'same-origin',
+        ...(signal ? { signal } : {}),
+      });
+    let res: Response;
+    try {
+      res = await send();
+      if (res.status === 401 && (await this.refresh())) res = await send();
+    } catch (e) {
+      throw ApiRequestError.network(e);
+    }
+    if (!res.ok) throw await ApiRequestError.fromResponse(res);
+    return res.blob();
   }
 
   async reloadUser(): Promise<AuthUser> {
@@ -170,5 +211,6 @@ export class AuthSession {
   dispose() {
     if (this.timer) clearTimeout(this.timer);
     this.listeners.clear();
+    this.expiredListeners.clear();
   }
 }

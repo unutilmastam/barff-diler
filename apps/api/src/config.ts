@@ -40,6 +40,20 @@ const envSchema = z
      * (ogohlantirish bilan, API ishdan to'xtamaydi), dev/test — `<cwd>/.uploads`. Qarang: uploadDir().
      */
     UPLOAD_DIR: z.string().trim().min(1).optional(),
+    /**
+     * Obuna imzosi (HMAC-SHA256, docs/09 §3). Faqat serverdagi .env da; productionda majburiy.
+     * O'zgartirilsa — eski imzo mos kelmaydi va tizim to'xtaydi (VENDOR uzaytirib qayta imzolaydi).
+     */
+    LICENSE_SECRET: z.string().min(32, 'kamida 32 belgi').optional(),
+    /** ITcoDe (VENDOR) alohida boti — obuna xabarlari (docs/12 §VENDOR). Ixtiyoriy. */
+    VENDOR_BOT_TOKEN: z
+      .string()
+      .regex(/^\d+:[\w-]{20,}$/, 'Telegram bot tokeni')
+      .optional(),
+    VENDOR_TELEGRAM_CHAT_ID: z
+      .string()
+      .regex(/^-?\d+$/, 'chat id — raqam')
+      .optional(),
     /** Access JWT imzosi (HS256). Productionda majburiy, kamida 32 belgi. */
     JWT_ACCESS_SECRET: z.string().min(32, 'kamida 32 belgi').optional(),
     /** Refresh token xeshi uchun HMAC kaliti. Productionda majburiy, kamida 32 belgi. */
@@ -50,7 +64,7 @@ const envSchema = z
       ctx.addIssue({ code: 'custom', path: ['DATABASE_URL'], message: 'productionda majburiy' });
     }
     if (env.NODE_ENV === 'production') {
-      for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'] as const) {
+      for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'LICENSE_SECRET'] as const) {
         if (!env[key])
           ctx.addIssue({ code: 'custom', path: [key], message: 'productionda majburiy' });
       }
@@ -96,4 +110,12 @@ export function authSecrets(env: Env): { access: string; refresh: string } {
     access: env.JWT_ACCESS_SECRET ?? DEV_ACCESS_SECRET,
     refresh: env.JWT_REFRESH_SECRET ?? DEV_REFRESH_SECRET,
   };
+}
+
+/** Faqat dev/test (seed va testlar shu kalit bilan imzolaydi). */
+export const DEV_LICENSE_SECRET = 'dev-only-license-secret-not-for-production-use';
+
+/** Obuna imzo kaliti (productionda loadEnv usiz ishga tushmaydi). */
+export function licenseSecret(env: Env): string {
+  return env.LICENSE_SECRET ?? DEV_LICENSE_SECRET;
 }

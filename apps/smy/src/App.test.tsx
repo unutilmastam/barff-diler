@@ -1,13 +1,72 @@
 // @vitest-environment jsdom
 import { BarffApp, createBarffApp } from '@barff/core';
-import { anonymousRoutes, fakeUser, mockApi, signedInRoutes } from '@barff/core/test';
-import { render, screen, within } from '@testing-library/react';
+import { anonymousRoutes, fakeUser, json, mockApi, signedInRoutes } from '@barff/core/test';
+import type { VendorSubscription } from '@barff/shared';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { definition } from './definition';
 
 function start(path = '/') {
   window.history.replaceState(null, '', path);
   render(<BarffApp ctx={createBarffApp(definition, '/')} />);
+}
+
+function sub(over: Partial<VendorSubscription> = {}): VendorSubscription {
+  return {
+    state: 'ACTIVE',
+    reason: 'PAID',
+    paidUntil: '2027-01-31T18:59:59.000Z',
+    daysLeft: 20,
+    graceEndsAt: '2027-02-03T18:59:59.000Z',
+    graceDaysLeft: null,
+    installId: '01INSTALL00000000000000000',
+    clientName: 'BARFF (MOCK)',
+    plan: 'Standart (MOCK)',
+    monthlyFee: 1_500_000,
+    graceDays: 3,
+    manualLock: false,
+    lockReason: null,
+    updatedAt: '2026-12-01T07:00:00.000Z',
+    events: [
+      {
+        id: '01EV0000000000000000000000',
+        type: 'EXTENDED',
+        meta: { note: 'Bank orqali' },
+        createdAt: '2026-12-01T07:00:00.000Z',
+      },
+    ],
+    ...over,
+  };
+}
+
+function vendorRoutes(extra: Parameters<typeof mockApi>[0] = {}) {
+  return {
+    ...signedInRoutes(fakeUser('VENDOR')),
+    'GET /vendor/subscription': () => json(sub()),
+    'GET /vendor/payments': () => json({ items: [] }),
+    'GET /vendor/usage': () =>
+      json({
+        shops: 42,
+        agents: 7,
+        activeUsers30d: 12,
+        usersByRole: { ADMIN: 1, AGENT: 7 },
+        ordersByMonth: [
+          { month: '2026-11', count: 120 },
+          { month: '2026-12', count: 80 },
+        ],
+      }),
+    'GET /vendor/health': () =>
+      json({
+        version: '0.0.0',
+        startedAt: '2026-12-08T00:00:00.000Z',
+        uptimeSec: 7200,
+        db: 'ok',
+        errors24h: 0,
+        lastMigration: '0004_b07_subscription',
+      }),
+    ...extra,
+  };
 }
 
 describe('SMY Control', () => {
@@ -21,14 +80,14 @@ describe('SMY Control', () => {
     expect(mark?.textContent).toBe('SMY TECHNOLOGY');
   });
 
-  it('VENDOR — menyu: Obuna · Sozlamalar', async () => {
-    mockApi(signedInRoutes(fakeUser('VENDOR')));
+  it('VENDOR — menyu', async () => {
+    mockApi(vendorRoutes());
     start();
     const nav = await screen.findByRole('navigation', { name: 'Asosiy menyu' });
     const labels = within(nav)
       .getAllByRole('link')
       .map((el) => el.textContent);
-    expect(labels).toEqual(['Obuna', 'Sozlamalar']);
+    expect(labels).toEqual(['Obuna', "To'lovlar", 'Statistika', 'Boshqaruv', 'Sozlamalar']);
   });
 
   it.each(['ADMIN', 'AGENT', 'OWNER'] as const)(
@@ -39,4 +98,64 @@ describe('SMY Control', () => {
       expect(await screen.findByRole('heading', { name: /Bu ilova/ })).toBeTruthy();
     },
   );
+
+  it('Obuna: holat, hodisalar; uzaytirish — summa oylar × narx, POST yuboriladi', async () => {
+    const user = userEvent.setup();
+    const { calls } = mockApi(
+      vendorRoutes({
+        'POST /vendor/subscription/extend': () =>
+          json(sub({ paidUntil: '2027-04-30T18:59:59.000Z', daysLeft: 108 })),
+      }),
+    );
+    start();
+    expect(await screen.findByText('31.01.2027 gacha')).toBeTruthy();
+    expect(screen.getByText('BARFF (MOCK)')).toBeTruthy();
+    expect(screen.getByText('Uzaytirildi')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Uzaytirish' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: '3 oy' }));
+    expect(within(dialog).getByText('Yangi muddat: 30.04.2027 gacha')).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Saqlash' }));
+    await waitFor(() => {
+      expect(calls.some((c) => c.path === '/vendor/subscription/extend')).toBe(true);
+    });
+    const body = calls.find((c) => c.path === '/vendor/subscription/extend')?.body;
+    expect(body).toMatchObject({ months: 3, amount: 4_500_000, method: 'TRANSFER' });
+  });
+
+  it('Statistika: sonlar va tizim salomatligi', async () => {
+    mockApi(vendorRoutes());
+    start('/usage');
+    expect(await screen.findByText('42')).toBeTruthy();
+    expect(screen.getByText('11.2026')).toBeTruthy();
+    expect(await screen.findByText('0004_b07_subscription')).toBeTruthy();
+  });
+
+  it('Boshqaruv: bloklash sababsiz yuborilmaydi', async () => {
+    const user = userEvent.setup();
+    let current = sub();
+    const { calls } = mockApi(
+      vendorRoutes({
+        'GET /vendor/subscription': () => json(current),
+        'POST /vendor/subscription/lock': () => {
+          current = sub({ manualLock: true, lockReason: "To'lov yo'q", state: 'SUSPENDED' });
+          return json(current);
+        },
+      }),
+    );
+    start('/control');
+    await user.click(await screen.findByRole('button', { name: 'Tizimni bloklash' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Tizimni bloklash' }));
+    expect(await within(dialog).findByText(/Sababni yozing/)).toBeTruthy();
+    expect(calls.some((c) => c.path === '/vendor/subscription/lock')).toBe(false);
+
+    await user.type(within(dialog).getByLabelText(/Sabab/), "To'lov yo'q");
+    await user.click(within(dialog).getByRole('button', { name: 'Tizimni bloklash' }));
+    expect(await screen.findByRole('button', { name: 'Blokdan chiqarish' })).toBeTruthy();
+    expect(calls.find((c) => c.path === '/vendor/subscription/lock')?.body).toEqual({
+      reason: "To'lov yo'q",
+    });
+  });
 });

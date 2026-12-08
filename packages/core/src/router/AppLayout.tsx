@@ -4,6 +4,8 @@ import { Settings } from 'lucide-react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppInfo, useAuth } from '../auth/context';
+import { LicenseBanner, LicenseSuspendedView } from '../license/LicenseViews';
+import { useLicense } from '../license/useLicense';
 import { initials } from '../pages/initials';
 import { staticPrefix, useAppDefinition, visibleGroups, smyVariantFor } from './definition';
 
@@ -18,6 +20,9 @@ export function activeNavKey(pathname: string, items: readonly { key: string; to
   return best?.key ?? '';
 }
 
+/** Admin → Obuna sahifasi yo'li (banner "Batafsil" havolasi). */
+const SUBSCRIPTION_PATH = '/subscription';
+
 /** Himoyalangan bo'limlar karkasi: rolga mos menyu + sahifa. */
 export function AppLayout() {
   const { t } = useTranslation();
@@ -27,6 +32,7 @@ export function AppLayout() {
   const router = useRouter();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const license = useLicense();
 
   // Sessiya tugasa (refresh rad etildi) — login sahifasiga.
   useEffect(() => {
@@ -46,6 +52,13 @@ export function AppLayout() {
   }));
   const flat = groups.flatMap((g) => g.items);
   const tabs = def.tabs ? def.tabs.flatMap((k) => flat.filter((it) => it.key === k)) : undefined;
+
+  // Obuna to'xtatilgan (docs/09 §3) — butun ilova o'rniga SuspendedScreen.
+  if (license.suspended) return <LicenseSuspendedView license={license} />;
+
+  const subscriptionPage = [...flat, ...(def.routes ?? []).map((r) => ({ to: r.path }))].some(
+    (it) => it.to === SUBSCRIPTION_PATH,
+  );
 
   const userCard = user ? (
     <Link
@@ -117,6 +130,13 @@ export function AppLayout() {
       sidebarFooter={userCard}
       railFooter={railCard}
     >
+      <LicenseBanner
+        status={license.status}
+        role={user?.role}
+        {...(subscriptionPage && pathname !== SUBSCRIPTION_PATH
+          ? { detailsTo: SUBSCRIPTION_PATH }
+          : {})}
+      />
       <Outlet />
     </AppShell>
   );

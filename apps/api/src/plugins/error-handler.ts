@@ -5,6 +5,7 @@ import {
   hasZodFastifySchemaValidationErrors,
   isResponseSerializationError,
 } from 'fastify-type-provider-zod';
+import { recordServerError } from '../lib/error-stats';
 import { AppError } from '../lib/errors';
 
 function body(code: string, message: string, requestId: string, details?: unknown): ApiError {
@@ -44,6 +45,7 @@ export const errorHandlerPlugin = fp(
         );
       }
       if (isResponseSerializationError(err)) {
+        recordServerError();
         req.log.error({ err }, 'javob sxemaga mos emas');
         return reply.status(500).send(body(ErrorCode.INTERNAL, 'Ichki xatolik', req.id));
       }
@@ -69,6 +71,7 @@ export const errorHandlerPlugin = fp(
           .send(body(ErrorCode.VALIDATION_ERROR, err.message || "Noto'g'ri so'rov", req.id));
       }
 
+      recordServerError();
       req.log.error({ err }, 'kutilmagan xato');
       return reply
         .status(500)

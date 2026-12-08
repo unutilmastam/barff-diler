@@ -12,6 +12,12 @@ export { cn } from './lib/cn';
 
 // Brend
 export { SmyMark, type SmyMarkProps } from './brand/SmyMark';
+export { SubscriptionBanner, type SubscriptionBannerProps } from './license/SubscriptionBanner';
+export {
+  SuspendedScreen,
+  type SuspendedScreenContact,
+  type SuspendedScreenProps,
+} from './license/SuspendedScreen';
 export { SMY_LOGO_TEXT, SMY_MARK_TEXT } from './brand/smy';
 export { haptic } from './lib/haptic';
 export { compressImage, type CompressOptions } from './lib/image';

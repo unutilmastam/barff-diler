@@ -112,6 +112,7 @@ describe('sozlamalar', () => {
         DATABASE_URL: 'mysql://u:p@localhost/db',
         JWT_ACCESS_SECRET: 'a'.repeat(40),
         JWT_REFRESH_SECRET: 'b'.repeat(40),
+        LICENSE_SECRET: 'c'.repeat(40),
         UPLOAD_DIR: '/tmp/barff-uploads',
       }),
       logger: false,
@@ -128,6 +129,7 @@ describe('sozlamalar', () => {
       DATABASE_URL: 'mysql://u:p@localhost/db',
       JWT_ACCESS_SECRET: 'a'.repeat(40),
       JWT_REFRESH_SECRET: 'b'.repeat(40),
+      LICENSE_SECRET: 'c'.repeat(40),
     });
     // Deploy almashtiradigan ilova papkasi ichida emas — uy papkasida
     expect(uploadDir(prod, '/home/u/barff-diler-api')).toEqual({

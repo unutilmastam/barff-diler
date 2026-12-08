@@ -29,6 +29,13 @@
       "when": 1796757360453,
       "tag": "0003_v2_drop_dealers",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1796760807268,
+      "tag": "0004_b07_subscription",
+      "breakpoints": true
     }
   ]
 }

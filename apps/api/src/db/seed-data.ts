@@ -231,6 +231,9 @@ export const MOCK_PACK_SIZE = 12;
 /** VIP narx turi — ulgurjidan 5% arzon (MOCK). */
 export const VIP_DISCOUNT_PERCENT = 5;
 
+/** MOCK: oylik obuna summasi (haqiqiysi shartnomada — SAVOLLAR #29). */
+export const MOCK_MONTHLY_FEE = 1_500_000;
+
 export const SEED_SETTINGS: Record<string, unknown> = {
   ...V2_SETTING_DEFAULTS,
   mock_data: true,

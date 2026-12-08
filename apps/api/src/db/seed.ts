@@ -1,9 +1,12 @@
 import bcrypt from 'bcryptjs';
 import { eq, sql } from 'drizzle-orm';
+import { DEV_LICENSE_SECRET } from '../config';
 import { ulid } from '../lib/ulid';
+import { initSubscription } from '../modules/license/service';
 import type { Database } from './client';
 import * as s from './schema';
 import {
+  MOCK_MONTHLY_FEE,
   MOCK_PACK_SIZE,
   MOCK_REGION,
   MOCK_VOLUME_ML,
@@ -23,6 +26,8 @@ export interface SeedOptions {
   /** Avval barcha jadvallarni tozalash (faqat dev/test). */
   reset?: boolean;
   log?: (msg: string) => void;
+  /** Obuna imzosi kaliti (server .env dagi LICENSE_SECRET bilan bir xil bo'lishi kerak). */
+  licenseSecret?: string;
 }
 
 export interface SeedResult {
@@ -54,6 +59,9 @@ const ALL_TABLES = [
   'refresh_tokens',
   'users',
   'settings',
+  'subscription_events',
+  'subscription_payments',
+  'subscription',
 ] as const;
 
 export async function resetDatabase(database: Database): Promise<void> {
@@ -207,6 +215,14 @@ export async function seed(database: Database, opts: SeedOptions = {}): Promise<
       .insert(s.settings)
       .values(Object.entries(SEED_SETTINGS).map(([key, value]) => ({ key, value })))
       .onDuplicateKeyUpdate({ set: { value: sql`VALUES(\`value\`)` } });
+
+    // Obuna (docs/09): 30 kunlik ACTIVE, summa — MOCK (SAVOLLAR #29).
+    await initSubscription(tx, opts.licenseSecret ?? DEV_LICENSE_SECRET, new Date(), {
+      clientName: 'BARFF',
+      plan: 'Standart (MOCK)',
+      monthlyFee: MOCK_MONTHLY_FEE,
+      days: 30,
+    });
   });
 
   const result: SeedResult = {
@@ -216,7 +232,7 @@ export async function seed(database: Database, opts: SeedOptions = {}): Promise<
     products: SEED_PRODUCTS.length,
   };
   log(
-    `MOCK seed: ${String(result.users)} foydalanuvchi, ${String(result.shops)} magazin, ${String(result.products)} mahsulot. ` +
+    `MOCK seed: ${String(result.users)} foydalanuvchi, ${String(result.shops)} magazin, ${String(result.products)} mahsulot, 30 kunlik obuna. ` +
       `Parol: ${opts.password ? '(SEED_PASSWORD)' : DEFAULT_SEED_PASSWORD} — faqat sinov uchun!`,
   );
   return result;

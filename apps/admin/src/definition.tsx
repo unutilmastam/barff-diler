@@ -7,10 +7,12 @@ import {
   FileClock,
   LayoutDashboard,
   Settings,
+  ShieldCheck,
   SlidersHorizontal,
   Tags,
   UsersRound,
 } from 'lucide-react';
+import { SubscriptionPage } from './subscription/SubscriptionPage';
 
 const { ADMIN, MANAGER, OWNER } = Role;
 /** Boshqaruv: admin va menejer. Direktor (OWNER) — faqat ko'rish (docs/02 §5). */
@@ -129,6 +131,15 @@ export const definition: AppDefinition = {
           label: 'nav.audit',
           icon: <FileClock aria-hidden />,
           roles: [ADMIN, OWNER],
+        },
+        {
+          // docs/09 §7: faqat ko'rish (uzaytirish — SMY Control).
+          key: 'subscription',
+          to: '/subscription',
+          label: 'nav.subscription',
+          icon: <ShieldCheck aria-hidden />,
+          roles: [ADMIN, OWNER],
+          component: SubscriptionPage,
         },
         { key: 'settings', to: '/settings', label: 'nav.settings', icon: <Settings aria-hidden /> },
       ],

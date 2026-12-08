@@ -19,6 +19,8 @@ export const ErrorCode = {
   STOCK_NOT_ENOUGH: 'STOCK_NOT_ENOUGH',
   PAYLOAD_TOO_LARGE: 'PAYLOAD_TOO_LARGE',
   SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
+  /** Obuna muddati tugagan yoki tizim bloklangan — 402 (docs/09 §3). */
+  SUBSCRIPTION_EXPIRED: 'SUBSCRIPTION_EXPIRED',
   INTERNAL: 'INTERNAL',
 } as const;
 
