@@ -3,12 +3,12 @@
 Sok mevali sharbatlar zavodi **BARFF** uchun B2B buyurtma va yetkazish platformasi.
 
 ```
-Diler buyurtma beradi → Admin tekshiradi va tasdiqlaydi → Ombor yig'adi va "Tayyor" deydi
-→ Admin kuryerga beradi → Kuryer qabul qiladi (Yandex Navigator avtomatik ochiladi) → Yetkazadi
-                    ↑ Diler butun jarayonni o'z panelida real vaqtda kuzatadi ↑
+Diler magazinga boradi → mahsulot tanlaydi → magazinni tanlaydi (yoki yangi qo'shib xaritaga saqlaydi) → Omborga yuboradi
+→ Ombor (admin kutmasdan) qabul qiladi, yig'adi, kuryerga beradi → Kuryer yetkazadi (+ chek)
+                  ↑ Admin hammasini jonli ko'radi va xohlasa aralashadi ↑
 ```
 
-- **4 ta PWA ilova**, bitta backendga ulangan: **BARFF Diler** (mijoz) · **BARFF Admin** · **BARFF Ombor** · **BARFF Kuryer**
+- **5 ta PWA ilova**, bitta backendga ulangan: **BARFF Admin** · **BARFF Diler** (magazinlardan buyurtma oluvchi — asosiy) · **BARFF Ombor** · **BARFF Kuryer** · **SMY Control** (oylik to'lov boshqaruvi)
 - Android, iPhone, iPad, kompyuter — brauzerdan ochiladi, bosh ekranga alohida ilova sifatida o'rnatiladi; iPhone'da to'liq ekran, haqiqiy ilova kabi.
 - **Dizayn:** "Fresh Premium" — BARFF yashil + mahsulot ta'mlari ranglari, qatlamli soyalar, SVG ikonkalar, yorug'/qorong'i tema.
 
@@ -16,8 +16,9 @@ Diler buyurtma beradi → Admin tekshiradi va tasdiqlaydi → Ombor yig'adi va "
 
 | Fayl | Mazmuni |
 |---|---|
+| [`docs/00-V2-OZGARISHLAR.md`](docs/00-V2-OZGARISHLAR.md) | **v2 — mijoz talabi bo'yicha o'zgarishlar (ustun hujjat)** |
 | [`CLAUDE.md`](CLAUDE.md) | Claude Code uchun qat'iy qoidalar |
-| [`ROADMAP.md`](ROADMAP.md) | 17 bosqich + har biri uchun tayyor buyruq |
+| [`ROADMAP.md`](ROADMAP.md) | 20 bosqich + har biri uchun tayyor buyruq |
 | [`docs/01-ARXITEKTURA.md`](docs/01-ARXITEKTURA.md) | Tizim sxemasi, stek, hosting, real vaqt, Yandex |
 | [`docs/02-JARAYON-VA-ROLLAR.md`](docs/02-JARAYON-VA-ROLLAR.md) | Buyurtma holatlari, holat mashinasi, ruxsatlar |
 | [`docs/03-MALUMOTLAR-BAZASI.md`](docs/03-MALUMOTLAR-BAZASI.md) | Jadvallar, ER diagramma, tranzaksiyalar |
@@ -26,6 +27,13 @@ Diler buyurtma beradi → Admin tekshiradi va tasdiqlaydi → Ombor yig'adi va "
 | [`docs/06-EKRANLAR.md`](docs/06-EKRANLAR.md) | Har bir rol ekranlari |
 | [`docs/07-XAVFSIZLIK-DEPLOY.md`](docs/07-XAVFSIZLIK-DEPLOY.md) | Xavfsizlik, cPanel, GitHub Actions |
 | [`docs/08-PWA-IPHONE.md`](docs/08-PWA-IPHONE.md) | iPhone/iPad bosh ekranida mukammal ishlash talablari |
+| [`docs/09-OBUNA-LITSENZIYA.md`](docs/09-OBUNA-LITSENZIYA.md) | Oylik obuna: muddat tugasa tizim to'xtaydi |
+| [`docs/10-MOLIYA-VA-XARITA.md`](docs/10-MOLIYA-VA-XARITA.md) | To'liq Moliya bo'limi va Mijozlar xaritasi |
+| [`docs/11-JONLI-KUZATUV-GPS.md`](docs/11-JONLI-KUZATUV-GPS.md) | Kuryerlarni jonli kuzatish: GPS qurilma + telefon |
+| [`docs/12-TELEGRAM-BOT.md`](docs/12-TELEGRAM-BOT.md) | Telegram bot: admin ilovasidan token bilan ulanadi |
+| [`docs/13-DILER-ILOVASI.md`](docs/13-DILER-ILOVASI.md) | **Diler ilovasi** — magazinlardan buyurtma olish (asosiy) |
+| [`docs/14-CHEK.md`](docs/14-CHEK.md) | Cheklar: diler va kuryer |
+| [`docs/15-HISOBOT-SMY-TEZLIK.md`](docs/15-HISOBOT-SMY-TEZLIK.md) | Faoliyat hisoboti, SMY belgisi, tezlik |
 | [`design/preview.html`](design/preview.html) | **Vizual namuna** — brauzerda oching |
 | [`design/tokens.css`](design/tokens.css) | Dizayn tokenlari |
 | [`design/icons/`](design/icons) | BARFF maxsus SVG ikonkalari (21 ta) |

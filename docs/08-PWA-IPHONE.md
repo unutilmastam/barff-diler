@@ -49,7 +49,7 @@ Barcha yordamchilar `packages/core/src/pwa/` da, 4 ilova ham ishlatadi.
 | Ombor | `any` | yashik |
 | Kuryer | `portrait` | yuk mashinasi |
 
-Ikonkalar: oq BARFF logo + ilova belgisi, `--grad-brand` fon, iOS uchun **shaffof emas** (iOS shaffof joyni qora qiladi), burchaklarni iOS o'zi yumaloqlaydi — rasmda yumaloqlash yo'q. Generatsiya: `@vite-pwa/assets-generator` (B16).
+Ikonkalar: oq BARFF logo + ilova belgisi, `--grad-brand` fon, iOS uchun **shaffof emas** (iOS shaffof joyni qora qiladi), burchaklarni iOS o'zi yumaloqlaydi — rasmda yumaloqlash yo'q. Generatsiya: `@vite-pwa/assets-generator` (B19).
 
 ## 3. Splash ekranlar (iOS)
 iOS manifestdan splash yasamaydi — `apple-touch-startup-image` kerak, aks holda ochilishda oq ekran chiqadi.
@@ -90,7 +90,7 @@ iOS manifestdan splash yasamaydi — `apple-touch-startup-image` kerak, aks hold
 | **Yangilanish** | yangi versiya chiqsa: "Yangilanish tayyor — Yangilash" toast (vite-plugin-pwa `prompt` rejimi), avtomatik qayta yuklash emas (kuryer forma to'ldirayotgan bo'lishi mumkin) |
 | **Offline** | ilova qobig'i va oxirgi ma'lumotlar keshdan ochiladi; "Internet yo'q" banneri; kuryer harakatlari navbatga yoziladi va internet qaytganda yuboriladi |
 
-## 6. Tekshiruv ro'yxati (B16 da har bir ilova uchun)
+## 6. Tekshiruv ro'yxati (B19 da har bir ilova uchun)
 
 - [ ] iPhone Safari → Ulashish → Bosh ekranga: to'g'ri nom va ikonka
 - [ ] Ochilganda splash ekran, keyin Safari paneli **yo'q**

@@ -1,0 +1,42 @@
+name: Auto-merge → main
+
+# Claude Code har bir sessiyada claude/* branchida ishlaydi.
+# CI yashil bo'lsa, o'sha branch avtomatik main ga qo'shiladi — so'ramasdan.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-merge-main
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      startsWith(github.event.workflow_run.head_branch, 'claude/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Merge branch into main
+        env:
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "$BRANCH"
+          if git merge-base --is-ancestor "$SHA" HEAD; then
+            echo "Allaqachon main da"; exit 0
+          fi
+          git merge --no-edit "$SHA" -m "Merge $BRANCH → main"
+          git push origin main

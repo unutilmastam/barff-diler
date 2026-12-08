@@ -9,6 +9,8 @@
 | B04 | ✅ tayyor | 2026-12-08 | auth, rollar, login, layoutlar, sozlamalar, ariza |
 | B05 | ✅ tayyor | 2026-12-08 | avtomatik deploy (GitHub Actions → cPanel) |
 
+> 2026-12-08: arxitekturaga qo'shildi — B06 Oylik obuna (yangi), B16 to'liq Moliya, B17 Mijozlar xaritasi. B06 dan keyingi bosqichlar raqami bittaga surildi (jami 18).
+
 ## B01 — Monorepo skeleti + CI
 
 **Qilindi**
@@ -27,7 +29,7 @@
 **Tekshirildi:** `pnpm lint && pnpm typecheck && pnpm test && pnpm build` — yashil; `node apps/api/dist/server.js` → `/api/v1/health` `{"status":"ok"}`.
 
 **Qoldi / keyingi bosqichlarga**
-- PWA ikonkalari (PNG, `@vite-pwa/assets-generator`) va iOS splash — B16 (hozir manifestda `icons: []`).
+- PWA ikonkalari (PNG, `@vite-pwa/assets-generator`) va iOS splash — B18 (hozir manifestda `icons: []`).
 - Tailwind v4, shriftlar, UI komponentlar — B02.
 - Deploy workflow (`deploy.yml`) — B05.
 
@@ -179,3 +181,8 @@
 - Xatolarni Telegram'ga yuborish (docs/07 §5) — B13 (bildirishnomalar).
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #24–28.
+
+> 2026-12-08: B14 Jonli GPS kuzatuv qo'shildi (docs/11). B14 dan keyingi bosqichlar raqami bittaga surildi (jami 19).
+> 2026-12-08: Telegram bot (docs/12) B15 ichiga qo'shildi — token Admin ilovasidan ulanadi. Bosqich raqamlari o'zgarmadi.
+
+> **2026-12-08 — v2 (mijoz talabi):** Mijoz ilovasi bekor qilindi → **Diler (savdo agenti) ilovasi** asosiy ilova; ombor admin kutmasdan qabul qiladi va kuryerga beradi; 5-ilova **SMY**; cheklar; faoliyat hisoboti; SMY belgisi; tezlik talablari. ROADMAP qayta raqamlandi (B06 — v2 qayta tuzilish, jami 20 bosqich). Avval `docs/00-V2-OZGARISHLAR.md` ni o'qing.

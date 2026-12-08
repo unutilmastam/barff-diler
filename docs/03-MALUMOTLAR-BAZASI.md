@@ -1,5 +1,7 @@
 # 03 — Ma'lumotlar bazasi (MySQL 8 / MariaDB 10.6+, Drizzle ORM)
 
+> **v2:** bu hujjatda "diler/mijoz o'zi buyurtma beradi" deb yozilgan joylar eskirgan. Diler — savdo agenti (`AGENT`), mijoz — magazin (`shops`, login yo'q). Zid kelsa `docs/00-V2-OZGARISHLAR.md` ustun.
+
 Umumiy qoidalar:
 - Kalit: `id BIGINT UNSIGNED AUTO_INCREMENT`; tashqariga ko'rinadigan joyda `public_id CHAR(26)` (ULID).
 - Har bir jadvalda `created_at`, `updated_at` (UTC, `DATETIME(3)`).

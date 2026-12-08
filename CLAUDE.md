@@ -2,6 +2,7 @@
 
 Bu fayl har bir sessiyada birinchi o'qiladi. Kod yozishdan oldin quyidagilarni o'qi:
 
+0. **`docs/00-V2-OZGARISHLAR.md` — v2 (mijoz talabi). Boshqa hujjatlar bilan zid kelsa, SHU USTUN.**
 1. `docs/01-ARXITEKTURA.md` — tizim tuzilishi, stek, hosting
 2. `docs/02-JARAYON-VA-ROLLAR.md` — buyurtma holatlari, ruxsatlar
 3. `docs/03-MALUMOTLAR-BAZASI.md` — jadvallar
@@ -10,7 +11,14 @@ Bu fayl har bir sessiyada birinchi o'qiladi. Kod yozishdan oldin quyidagilarni o
 6. `docs/06-EKRANLAR.md` — har bir rol ekranlari
 7. `docs/07-XAVFSIZLIK-DEPLOY.md` — xavfsizlik, deploy
 8. `docs/08-PWA-IPHONE.md` — iPhone bosh ekranida mukammal ishlash talablari
-9. `ROADMAP.md` — bosqichlar. **Faqat foydalanuvchi aytgan bosqichni bajar.**
+9. `docs/09-OBUNA-LITSENZIYA.md` — oylik obuna: muddat tugasa tizim to'xtaydi
+10. `docs/10-MOLIYA-VA-XARITA.md` — admin Moliya bo'limi va Mijozlar xaritasi
+11. `docs/11-JONLI-KUZATUV-GPS.md` — kuryerlarni jonli kuzatish: mashina GPS qurilmasi + telefon
+12. `docs/12-TELEGRAM-BOT.md` — Telegram bot: token admin ilovasidan ulanadi
+13. `docs/13-DILER-ILOVASI.md` — **asosiy ilova**: diler magazinlardan buyurtma oladi
+14. `docs/14-CHEK.md` — Diler va Kuryer cheklari (ixtiyoriy)
+15. `docs/15-HISOBOT-SMY-TEZLIK.md` — faoliyat hisoboti, SMY belgisi, tezlik talablari
+16. `ROADMAP.md` — bosqichlar. **Faqat foydalanuvchi aytgan bosqichni bajar.**
 
 ## Ish tartibi
 
@@ -19,11 +27,14 @@ Bu fayl har bir sessiyada birinchi o'qiladi. Kod yozishdan oldin quyidagilarni o
 - Har bosqich oxirida `docs/PROGRESS.md` ga yoz: nima qilindi, nima qoldi, ochiq savollar.
 - Noaniq narsa bo'lsa — taxmin qilma, `docs/SAVOLLAR.md` ga yoz va xavfsiz default tanla.
 - Commit xabarlari: `B03: buyurtma holat mashinasi` ko'rinishida.
+- **Main ga avtomatik:** bosqich tugab, tekshiruvlar yashil bo'lsa — ishni `main` ga merge qilib push qil, ruxsat so'rama. Agar `main` ga to'g'ridan-to'g'ri push qilib bo'lmasa, o'z branchingga push qil: `.github/workflows/auto-merge.yml` CI yashil bo'lgach uni `main` ga o'zi qo'shadi.
+- Yangi bosqichni boshlashdan oldin `git pull origin main` — oldingi bosqichlar `main` da.
+- **Push qilishdan oldin** `git fetch origin main && git merge origin/main` qil va konfliktlarni o'zing hal qil (ayniqsa `docs/PROGRESS.md`, `docs/SAVOLLAR.md` — ikkala tomonni saqla). Aks holda avtomatik merge ishlamaydi.
 - Foydalanuvchi kompyutersiz, telefondan ishlaydi: lokal ishga tushirish ko'rsatmalarini emas, **GitHub Actions orqali build/deploy** ni asos qil.
 
 ## Qat'iy qoidalar
 
-0. **4 ta alohida PWA ilova** (`apps/mijoz`, `apps/admin`, `apps/ombor`, `apps/kuryer`) + bitta API. Umumiy kod faqat `packages/ui`, `packages/core`, `packages/shared` da — ilovalar bir-biridan import qilmaydi.
+0. **5 ta alohida PWA ilova** (`apps/admin`, `apps/diler`, `apps/ombor`, `apps/kuryer`, `apps/smy`) + bitta API. Diler ilovasi — asosiy, sifat talabi eng yuqori (docs/13). Umumiy kod faqat `packages/ui`, `packages/core`, `packages/shared` da — ilovalar bir-biridan import qilmaydi.
 
 1. **Til:** interfeys — o'zbek (lotin) asosiy, rus va o'zbek (kirill) qo'shimcha. Kod, o'zgaruvchi, jadval nomlari — ingliz tilida.
 2. **TypeScript strict.** `any` taqiqlangan. Barcha kirish ma'lumotlari Zod bilan tekshiriladi.
@@ -40,7 +51,10 @@ Bu fayl har bir sessiyada birinchi o'qiladi. Kod yozishdan oldin quyidagilarni o
 13. **Kirish imkoniyati:** kontrast WCAG AA, `focus-visible` halqa, `aria-label`, `prefers-reduced-motion`.
 14. **Native modul yo'q** (sharp, argon2, bcrypt, Prisma engine) — hosting cPanel shared. Faqat sof JS kutubxonalar: `bcryptjs`, `mysql2`, `drizzle-orm`.
 15. **Haqiqiy faktlarni o'ylab topma:** narxlar, mahsulot assortimenti, manzillar, rekvizitlar — seed ma'lumotlarda `MOCK` deb belgilanadi.
-16. **Maxfiy ma'lumotlar** (`.env`, kalitlar) repoga tushmaydi. Faqat `.env.example`.
+16. **Obuna:** har bir yangi API endpoint obuna middleware'i orqasida bo'ladi (istisnolar faqat docs/09 §3 dagilar). VENDOR roli zavod ma'lumotlarini ko'rmaydi.
+17. **SMY belgisi** (`SmyMark`, docs/15 §B) har bir ilovada bo'lishi shart: kichik, xira, hech narsani to'smaydi. Olib tashlash yoki kattalashtirish taqiqlangan.
+18. **Tezlik** (docs/15 §C): bundle ≤ 180 KB gzip, INP ≤ 100 ms (Diler), 60 fps; og'ir kutubxonalar (xarita, grafik, PDF) faqat lazy. CI'dagi size-limit qizil bo'lsa — bosqich tugamagan hisoblanadi.
+19. **Maxfiy ma'lumotlar** (`.env`, kalitlar) repoga tushmaydi. Faqat `.env.example`.
 
 ## Brend aktivlari
 
