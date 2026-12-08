@@ -291,4 +291,6 @@
 - Bildirishnomalarni push/Telegram orqali yuborish — B15 (hozir `notifications` jadvaliga yoziladi).
 - Bundle hajmi chegarasi — B08.
 
+- **Deploy (B07 dan keyin, foydalanuvchi so'rovi):** server sozlanmaguncha (GitHub Secrets umuman yo'q) `deploy.yml` qizil emas — `gate` job'i "o'tkazib yuborildi" deb yozadi, deploy job'i kulrang (skipped). Secrets qisman bo'lsa — avvalgidek qizil va nimasi yetishmasligini aytadi.
+
 **Ochiq savollar:** `docs/SAVOLLAR.md` #47–50.

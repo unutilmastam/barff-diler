@@ -186,6 +186,8 @@ Faqat standart yo'llar o'zgargan bo'lsa — **Variables** yorlig'i → **New rep
 
 Avtomatik deploy faqat `main` tarmog'ida ishlaydi (`deploy.yml` ham `main` da bo'lishi shart).
 
+> GitHub Secrets (7-qadam) hali **umuman qo'shilmagan** bo'lsa, Deploy xatosiz o'tkazib yuboriladi: **Server sozlanganmi?** yashil, **cPanel'ga deploy** kulrang (skipped). Bu normal — kod GitHub'da yig'ilaveradi. Secrets qo'shilgach, keyingi push'da (yoki **Run workflow** bilan) deploy o'zi ishlaydi.
+
 1. GitHub → **Pull requests** → Claude tarmog'idan (`claude/...`) `main` ga PR → **Merge**.
    Yoki Claude'ga yozing: *"main ga PR och"*.
 2. **Actions** yorlig'i → avval **CI**, u yashil bo'lgach **Deploy** o'zi boshlanadi (jami ~5 daqiqa).

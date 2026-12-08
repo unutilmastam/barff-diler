@@ -20,8 +20,11 @@ permissions:
   contents: read
 
 jobs:
-  deploy:
-    name: cPanel'ga deploy
+  # Server hali sozlanmagan (GitHub Secrets umuman yo'q) — deploy xatosiz o'tkazib yuboriladi
+  # (kulrang). Secrets qo'shilgan kundan boshlab deploy o'zi ishlaydi. Qisman qo'shilgan bo'lsa —
+  # deploy'dagi "Secrets tekshiruvi" qizil bilan nimasi yetishmasligini aytadi.
+  gate:
+    name: Server sozlanganmi?
     # CI muvaffaqiyatli bo'lgan push (PR yoki boshqa tarmoq emas) yoki qo'lda main'dan.
     if: >-
       (github.event_name == 'workflow_run' &&
@@ -29,6 +32,35 @@ jobs:
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_branch == 'main') ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          CPANEL_HOME: ${{ secrets.CPANEL_HOME }}
+        run: |
+          if [[ -z "$SSH_HOST$SSH_USER$SSH_PRIVATE_KEY$CPANEL_HOME" ]]; then
+            echo "::notice::Server hali sozlanmagan (GitHub Secrets yo'q) — deploy o'tkazib yuborildi. docs/DEPLOY.md"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    name: cPanel'ga deploy
+    needs: gate
+    if: >-
+      needs.gate.outputs.ready == 'true' && (
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
