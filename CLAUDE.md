@@ -19,6 +19,8 @@ Bu fayl har bir sessiyada birinchi o'qiladi. Kod yozishdan oldin quyidagilarni o
 - Har bosqich oxirida `docs/PROGRESS.md` ga yoz: nima qilindi, nima qoldi, ochiq savollar.
 - Noaniq narsa bo'lsa — taxmin qilma, `docs/SAVOLLAR.md` ga yoz va xavfsiz default tanla.
 - Commit xabarlari: `B03: buyurtma holat mashinasi` ko'rinishida.
+- **Main ga avtomatik:** bosqich tugab, tekshiruvlar yashil bo'lsa — ishni `main` ga merge qilib push qil, ruxsat so'rama. Agar `main` ga to'g'ridan-to'g'ri push qilib bo'lmasa, o'z branchingga push qil: `.github/workflows/auto-merge.yml` CI yashil bo'lgach uni `main` ga o'zi qo'shadi.
+- Yangi bosqichni boshlashdan oldin `git pull origin main` — oldingi bosqichlar `main` da.
 - Foydalanuvchi kompyutersiz, telefondan ishlaydi: lokal ishga tushirish ko'rsatmalarini emas, **GitHub Actions orqali build/deploy** ni asos qil.
 
 ## Qat'iy qoidalar

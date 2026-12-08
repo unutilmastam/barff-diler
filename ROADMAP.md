@@ -80,7 +80,7 @@ Faqat B04. Commit: "B04: auth va layoutlar".
 ## B05 — Avtomatik deploy
 ```
 docs/07 §3-4 ni o'qi. B05:
-- .github/workflows/deploy.yml: CI yashil bo'lgach main'dan → 4 ilova + portal dist va api/dist ni rsync (SSH) bilan cPanel'ga, migrate, touch tmp/restart.txt, health tekshiruvi; xato bo'lsa workflow qizil.
+- .github/workflows/deploy.yml: `push: main` VA `workflow_run` ("Auto-merge → main" muvaffaqiyatli tugaganda) bilan ishga tushsin — GITHUB_TOKEN bilan qilingan push boshqa workflow'ni ishga tushirmaydi. CI yashil bo'lgach main'dan → 4 ilova + portal dist va api/dist ni rsync (SSH) bilan cPanel'ga, migrate, touch tmp/restart.txt, health tekshiruvi; xato bo'lsa workflow qizil.
 - public/.htaccess (SPA fallback + kesh).
 - apps/api uchun cPanel Passenger'ga mos ishga tushirish (PORT env).
 - docs/DEPLOY.md: cPanel'da Node.js App, MySQL baza, subdomen, SSH kalit, GitHub Secrets ni qadam-baqadam (telefondan bajariladigan qilib) yoz.
