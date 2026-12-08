@@ -1,5 +1,29 @@
 // API ni bitta dist/server.js fayliga bundle qiladi — serverda `npm install` shart emas (docs/07).
+// dist/ tarkibi = cPanel'dagi barff-diler-api/ papkasi:
+//   server.js, migrations/, docs-static/ (Swagger UI), package.json
+import { execSync } from 'node:child_process';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { build } from 'esbuild';
+
+const require = createRequire(import.meta.url);
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+
+function gitSha() {
+  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.slice(0, 7);
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim();
+  } catch {
+    return 'local';
+  }
+}
+
+const version = `${pkg.version}+${gitSha()}`;
+
+rmSync('dist', { recursive: true, force: true });
 
 await build({
   entryPoints: ['src/server.ts'],
@@ -11,9 +35,39 @@ await build({
   sourcemap: true,
   minify: false,
   legalComments: 'none',
-  // ESM bundle ichidagi CommonJS kutubxonalar uchun `require`.
+  define: { __APP_VERSION__: JSON.stringify(version) },
+  // pino-pretty faqat developmentda (transport) — bundle'ga kirmaydi.
+  external: ['pino-pretty'],
+  // ESM bundle ichidagi CommonJS kutubxonalar uchun `require`, `__dirname`.
   banner: {
-    js: "import { createRequire as __createRequire } from 'node:module';\nconst require = __createRequire(import.meta.url);",
+    js: [
+      "import { createRequire as __createRequire } from 'node:module';",
+      "import { fileURLToPath as __fileURLToPath } from 'node:url';",
+      "import { dirname as __pathDirname } from 'node:path';",
+      'const require = __createRequire(import.meta.url);',
+      'const __filename = __fileURLToPath(import.meta.url);',
+      'const __dirname = __pathDirname(__filename);',
+    ].join('\n'),
   },
   logLevel: 'info',
 });
+
+// Migratsiyalar (node server.js migrate)
+cpSync('migrations', 'dist/migrations', { recursive: true });
+
+// Swagger UI statik fayllari (@fastify/swagger-ui baseDir)
+const swaggerUiDir = dirname(require.resolve('@fastify/swagger-ui/package.json'));
+mkdirSync('dist/docs-static', { recursive: true });
+cpSync(join(swaggerUiDir, 'static'), 'dist/docs-static', { recursive: true });
+
+// cPanel Node.js App uchun minimal package.json (docs/07 §3)
+writeFileSync(
+  'dist/package.json',
+  JSON.stringify(
+    { name: 'barff-diler-api', version, private: true, type: 'module', engines: { node: '>=20' } },
+    null,
+    2,
+  ) + '\n',
+);
+
+console.log(`API ${version} → dist/`);

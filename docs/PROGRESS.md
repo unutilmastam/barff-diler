@@ -5,7 +5,8 @@
 | Arxitektura | ✅ tayyor | 2026-12-08 | docs/, design/, ROADMAP.md |
 | B01 | ✅ tayyor | 2026-12-08 | monorepo skeleti + CI |
 | B02 | ✅ tayyor | 2026-12-08 | dizayn tizimi, UI komponentlar, /admin/dev/ui |
-| B03 | ⏳ kutilmoqda | | |
+| B03 | ✅ tayyor | 2026-12-08 | backend asos, baza (Drizzle), seed, holat mashinasi |
+| B04 | ⏳ kutilmoqda | | |
 
 ## B01 — Monorepo skeleti + CI
 
@@ -52,3 +53,29 @@
 - `MapView`, `AddressPicker` (Yandex Maps JS API v3) — API kaliti kerak (SAVOLLAR #10); B07 (manzil) da qo'shiladi. `NavigateButton` kalitsiz ishlaydi — tayyor.
 - Matnlar hozircha o'zbek (lotin) — `ru`, `uz-Cyrl` tarjimalari B16 (i18n).
 - Vektor (SVG) logo yo'q — `Logo` hozircha PNG (SAVOLLAR #8).
+
+## B03 — Backend asos va baza
+
+**Qilindi**
+- **Baza (Drizzle ORM + mysql2):** `apps/api/src/db/schema.ts` — docs/03 dagi barcha 22 jadval, indekslar, unique cheklovlar, FK va enumlar (enum qiymatlari `packages/shared/src/enums.ts` dan). Umumiy ustunlar (`columns.ts`): `id` BIGINT UNSIGNED, `public_id` ULID CHAR(26), pul — `BIGINT` (so'm, JS'da butun son), vaqt — `DATETIME(3)` UTC, soft delete (`deleted_at`).
+- **Migratsiyalar:** `drizzle-kit generate` → `apps/api/migrations/0000_init.sql`. Ishga tushirish: `node server.js migrate` (bundle yonidagi `migrations/` papkasi; `ALTER DATABASE … utf8mb4_unicode_ci` ham bajariladi). Dev'da: `pnpm --filter @barff/api db:migrate`.
+- **Ulanish:** `createDatabase()` — havza 5 ulanish (shared hosting), `timezone: 'Z'` + har ulanishda `SET time_zone = '+00:00'`, `utf8mb4_unicode_ci`.
+- **MOCK seed** (`node server.js seed [--reset]`): 1 admin, 1 menejer, 1 omborchi, 2 kuryer, 3 diler (Surxondaryo: Denov, Termiz, Sherobod — taxminiy koordinatalar), 2 kategoriya, 6 mahsulot (`assets/products` dagi granat, apelsin, olcha, shaftoli, olma, multifrukt — `qulupnay-ananas` yo'q), 2 narx turi ("Ulgurji (MOCK)", "VIP (MOCK)" −5%), qoldiq + boshlang'ich `IN` harakati, sozlamalar. Hammasi `MOCK` belgili, `products.is_mock = 1`. Idempotent (ikkinchi marta — o'tkazib yuboriladi). Productionda `--force` siz taqiqlangan. Parol: `SEED_PASSWORD` yoki standart `barff-mock-2026` (faqat sinov uchun).
+- **Fastify tuzilmasi (docs/01 §4):** `src/app.ts` (`buildApp`), `src/server.ts` (CLI: `start | migrate | seed`), `src/config.ts` (Zod bilan env tekshiruvi), `src/plugins/` (`error-handler`, `security`, `docs`), `src/modules/health/`, `src/lib/` (`AppError`, `ulid`).
+- **Yagona xato formati:** `{ error: { code, message, details?, requestId } }` (sxema `packages/shared/src/errors.ts` da). Zod validatsiya → 400 `VALIDATION_ERROR`, holat o'tishi → 409 `INVALID_TRANSITION` / 403 `FORBIDDEN_TRANSITION`, 404, 429 `RATE_LIMITED`, 500 `INTERNAL` (productionda xabar yashiriladi).
+- **Logger:** pino (productionda JSON, dev'da `pino-pretty`), `authorization`/`cookie` redakt qilinadi; `x-request-id` qabul qilinadi/qaytariladi.
+- **Xavfsizlik:** `@fastify/helmet` (CSP `default-src 'none'`, HSTS, `frame-ancestors 'none'`), `@fastify/rate-limit` (IP bo'yicha 120/daqiqa, `/health` bundan mustasno), body limit 1 MB.
+- **Swagger:** `/api/docs` (UI) va `/api/docs/json` (OpenAPI 3.1, Zod sxemalardan). Swagger UI statik fayllari bundle yoniga (`dist/docs-static`) nusxalanadi.
+- **`GET /api/v1/health`** → `{ status, db: ok|down|not_configured, version, uptime }`; baza ishlamasa 503.
+- **Holat mashinasi:** `packages/shared/src/order-machine.ts` (docs/02 §3) — `canTransition`, `allowedTransitions`, `nextStatuses`, `assertTransition`, `requiresReason`, `TransitionError`. Testlar: 12 holat × 12 holat × 6 rol = 864 kombinatsiyaning har biri mustaqil kutilgan ro'yxat bilan solishtiriladi (25 ruxsat etilgan o'tish), yakuniy holatlar, OWNER faqat o'qiydi, xato kodlari.
+- **docker-compose.yml** (MySQL 8.0, tmpfs, UTC, utf8mb4) — faqat CI/test uchun; `barff_diler_test` bazasi `docker/mysql-init` da yaratiladi.
+- **CI:** MySQL konteyneri → testlar `TEST_DATABASE_URL` bilan (integratsiya testlari: migratsiya, seed, sonlar, kirill matn, bcrypt, buyurtma + `order_events`, UTC, health db ok/down) → bundle bilan `migrate` + `seed` (2 marta) tekshiruvi.
+
+**Tekshirildi:** `pnpm lint && pnpm typecheck && pnpm test && pnpm build` — yashil (shared 897, api 22 test, shu jumladan MySQL 8 integratsiyasi). `dist/server.js` (NODE_ENV=production) bilan: `migrate`, `/api/v1/health` → `db: ok`, `/api/docs` 200, 404 xato formati.
+
+**Qoldi / keyingi bosqichlarga**
+- Auth (JWT, login, refresh), RBAC middleware — B04. Swagger productionda hozircha o'chiq (`DOCS_ENABLED`), B04 da ADMIN bilan ochiladi.
+- `order_events` faqat qo'shiladi (UPDATE/DELETE yo'q) — kod darajasida ta'minlanadi (B06 buyurtma servisi). MySQL trigger shared hostingda SUPER huquqisiz ishlamasligi mumkin.
+- `updated_at` ilova darajasida yangilanadi (drizzle `$onUpdateFn`): drizzle-kit `DATETIME(3)` uchun `ON UPDATE CURRENT_TIMESTAMP(3)` ni to'g'ri chiqarmaydi.
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #17–18.

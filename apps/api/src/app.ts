@@ -1,9 +1,73 @@
 import { API_PREFIX } from '@barff/shared';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
-import { healthRoutes } from './routes/health';
+import {
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from 'fastify-type-provider-zod';
+import { randomUUID } from 'node:crypto';
+import { loadEnv, type Env } from './config';
+import type { Database } from './db/client';
+import { healthRoutes } from './modules/health/routes';
+import { docsPlugin } from './plugins/docs';
+import { errorHandlerPlugin } from './plugins/error-handler';
+import { securityPlugin } from './plugins/security';
 
-export async function buildApp(options: FastifyServerOptions = {}): Promise<FastifyInstance> {
-  const app = Fastify(options);
-  await app.register(healthRoutes, { prefix: API_PREFIX });
+export interface BuildAppOptions {
+  env?: Env;
+  database?: Database | null;
+  logger?: FastifyServerOptions['logger'];
+}
+
+/** pino: maxfiy sarlavhalar logga tushmaydi. */
+export function loggerOptions(env: Env): FastifyServerOptions['logger'] {
+  const level = env.LOG_LEVEL ?? (env.NODE_ENV === 'test' ? 'silent' : 'info');
+  return {
+    level,
+    redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+    ...(env.NODE_ENV === 'development'
+      ? { transport: { target: 'pino-pretty', options: { translateTime: 'SYS:HH:MM:ss' } } }
+      : {}),
+  };
+}
+
+export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
+  const env = options.env ?? loadEnv({ ...process.env, NODE_ENV: process.env.NODE_ENV ?? 'test' });
+
+  const app = Fastify({
+    logger: options.logger ?? loggerOptions(env),
+    trustProxy: env.TRUST_PROXY,
+    genReqId: (req) => {
+      const h = req.headers['x-request-id'];
+      return typeof h === 'string' && /^[\w-]{8,64}$/.test(h) ? h : randomUUID();
+    },
+    bodyLimit: 1024 * 1024,
+  }).withTypeProvider<ZodTypeProvider>();
+
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+
+  app.decorate('database', options.database ?? null);
+  app.addHook('onClose', async () => {
+    await app.database?.close();
+  });
+  app.addHook('onSend', async (req, reply) => {
+    void reply.header('x-request-id', req.id);
+  });
+
+  await app.register(errorHandlerPlugin, { exposeInternal: env.NODE_ENV !== 'production' });
+  await app.register(securityPlugin, { rateLimitMax: env.RATE_LIMIT_MAX });
+
+  const docsEnabled = env.DOCS_ENABLED ?? env.NODE_ENV !== 'production';
+  if (docsEnabled) await app.register(docsPlugin);
+
+  // Modullar (docs/01 §4: src/modules/*) — keyingi bosqichlarda qo'shiladi.
+  await app.register(
+    async (api) => {
+      await api.register(healthRoutes);
+    },
+    { prefix: API_PREFIX },
+  );
+
   return app;
 }

@@ -18,3 +18,5 @@
 | 14 | hostmaster.uz cPanel'dagi Node.js versiyasi qaysi? Node 20 2026-aprelda EOL bo'lgan; API bundle hozir `node20` ga mo'ljallangan, CI esa Node 22 da. Iloji bo'lsa cPanel'da Node 22 tanlansin | ochiq — default: node20 target |
 | 15 | cPanel Passenger `Application URL = /api` bo'lganda so'rov yo'li API'ga `/api/v1/...` ko'rinishida yetib keladimi yoki prefiks kesiladimi? | ochiq — B05 deployda tekshiriladi; default: to'liq yo'l `/api/v1` |
 | 16 | `MapView` / `AddressPicker` Yandex Maps JS API kalitini talab qiladi (#10). Kalit kelguncha B02 da qilinmadi — B07 da qo'shiladi | ochiq — default: kalitsiz `NavigateButton` tayyor |
+| 17 | hostmaster.uz cPanel'dagi MySQL versiyasi (8.0 yoki MariaDB 10.x?) va foydalanuvchi autentifikatsiya plagini. mysql2 TLS'siz `caching_sha2_password` bilan ulanmaydi (`PUBLIC_KEY_RETRIEVAL`) | ochiq — default: MySQL 8 + `mysql_native_password` (docker-compose shunday); B05 deployda tekshiriladi |
+| 18 | Seed ma'lumotlari (xodimlar, dilerlar, telefonlar `+99890000000x`, narxlar, qoldiq) — hammasi `MOCK`. Haqiqiy dilerlar ro'yxati va narxlar BARFF dan kerak | ochiq — default: MOCK, productionda seed taqiqlangan |
