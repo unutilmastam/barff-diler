@@ -1,0 +1,46 @@
+# CLAUDE.md — BARFF DILER: Claude Code uchun qoidalar
+
+Bu fayl har bir sessiyada birinchi o'qiladi. Kod yozishdan oldin quyidagilarni o'qi:
+
+1. `docs/01-ARXITEKTURA.md` — tizim tuzilishi, stek, hosting
+2. `docs/02-JARAYON-VA-ROLLAR.md` — buyurtma holatlari, ruxsatlar
+3. `docs/03-MALUMOTLAR-BAZASI.md` — jadvallar
+4. `docs/04-API.md` — endpointlar
+5. `docs/05-DIZAYN-TIZIMI.md` + `design/tokens.css` + `design/preview.html` — vizual til
+6. `docs/06-EKRANLAR.md` — har bir rol ekranlari
+7. `docs/07-XAVFSIZLIK-DEPLOY.md` — xavfsizlik, deploy
+8. `ROADMAP.md` — bosqichlar. **Faqat foydalanuvchi aytgan bosqichni bajar.**
+
+## Ish tartibi
+
+- Bir vaqtda **bitta bosqich** (`ROADMAP.md` dagi `B01`, `B02` ...). Keyingisiga o'zing o'tma.
+- Bosqich oxirida: `pnpm lint && pnpm typecheck && pnpm test && pnpm build` — hammasi yashil bo'lishi shart.
+- Har bosqich oxirida `docs/PROGRESS.md` ga yoz: nima qilindi, nima qoldi, ochiq savollar.
+- Noaniq narsa bo'lsa — taxmin qilma, `docs/SAVOLLAR.md` ga yoz va xavfsiz default tanla.
+- Commit xabarlari: `B03: buyurtma holat mashinasi` ko'rinishida.
+- Foydalanuvchi kompyutersiz, telefondan ishlaydi: lokal ishga tushirish ko'rsatmalarini emas, **GitHub Actions orqali build/deploy** ni asos qil.
+
+## Qat'iy qoidalar
+
+1. **Til:** interfeys — o'zbek (lotin) asosiy, rus va o'zbek (kirill) qo'shimcha. Kod, o'zgaruvchi, jadval nomlari — ingliz tilida.
+2. **TypeScript strict.** `any` taqiqlangan. Barcha kirish ma'lumotlari Zod bilan tekshiriladi.
+3. **Umumiy sxema:** Zod sxemalari, turlar, holat mashinasi, konstantalar faqat `packages/shared` da. Frontend va backend ikkalasi shu yerdan import qiladi.
+4. **Ruxsat (RBAC) faqat serverda tekshiriladi.** Tugmani yashirish — xavfsizlik emas.
+5. **Holat o'zgarishi faqat** `packages/shared/src/order-machine.ts` orqali. To'g'ridan-to'g'ri `status = ...` yozish taqiqlangan. Har bir o'tish `order_events` jadvaliga yoziladi.
+6. **Pul** — butun son, tiyinsiz so'm (`BIGINT`), float ishlatilmaydi. Format: `1 250 000 so'm`.
+7. **Vaqt** — bazada UTC, ekranda `Asia/Tashkent`.
+8. **Ikonkalar:** faqat SVG. `lucide-react` + `design/icons/` dagi maxsus BARFF ikonkalari. Emoji ikonka sifatida ishlatilmaydi. PNG ikonka taqiqlangan.
+9. **Rang/o'lcham qiymatlari** kod ichida qattiq yozilmaydi — faqat `design/tokens.css` dagi CSS o'zgaruvchilari va Tailwind tokenlari.
+10. **Har bir ekran** 4 holatga ega bo'lishi shart: yuklanmoqda (skeleton), bo'sh (empty state + ikonka), xato (qayta urinish tugmasi), ma'lumot bor.
+11. **Moslashuvchanlik:** 360px (Android), 390px (iPhone), 768/1024px (iPad), 1280px+ (kompyuter). iPhone `safe-area-inset` hisobga olinadi. Bosiladigan element ≥ 44×44px.
+12. **Kirish imkoniyati:** kontrast WCAG AA, `focus-visible` halqa, `aria-label`, `prefers-reduced-motion`.
+13. **Native modul yo'q** (sharp, argon2, bcrypt, Prisma engine) — hosting cPanel shared. Faqat sof JS kutubxonalar: `bcryptjs`, `mysql2`, `drizzle-orm`.
+14. **Haqiqiy faktlarni o'ylab topma:** narxlar, mahsulot assortimenti, manzillar, rekvizitlar — seed ma'lumotlarda `MOCK` deb belgilanadi.
+15. **Maxfiy ma'lumotlar** (`.env`, kalitlar) repoga tushmaydi. Faqat `.env.example`.
+
+## Brend aktivlari
+
+- `assets/brand/barff-logo-white.png` — qorong'i fon uchun, `barff-logo-dark.png` — oq fon uchun.
+- `assets/products/<slug>/` — mahsulot rasmlari (3D maket, `MOCK`).
+- `qulupnay-ananas` rasmi yorlig'ida noto'g'ri yozuv bor — BARFF tasdiqlamaguncha ishlatilmaydi.
+- Vektor logo (SVG) hali yo'q — `docs/SAVOLLAR.md` da ochiq savol.

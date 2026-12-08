@@ -1,0 +1,43 @@
+# BARFF Diler — dilerlar buyurtma tizimi
+
+Sok mevali sharbatlar zavodi **BARFF** uchun B2B buyurtma va yetkazish platformasi.
+
+```
+Diler buyurtma beradi → Admin tekshiradi va tasdiqlaydi → Ombor yig'adi va "Tayyor" deydi
+→ Admin kuryerga beradi → Kuryer qabul qiladi (Yandex Navigator avtomatik ochiladi) → Yetkazadi
+                    ↑ Diler butun jarayonni o'z panelida real vaqtda kuzatadi ↑
+```
+
+- **Bitta PWA** — Android, iPhone, iPad, kompyuter. Brauzerdan ochiladi, bosh ekranga ilova sifatida o'rnatiladi.
+- **4 rol ilovasi:** Diler · Admin · Ombor · Kuryer (+ Direktor ko'rish rejimi)
+- **Dizayn:** "Fresh Premium" — BARFF yashil + mahsulot ta'mlari ranglari, qatlamli soyalar, SVG ikonkalar, yorug'/qorong'i tema.
+
+## Hujjatlar
+
+| Fayl | Mazmuni |
+|---|---|
+| [`CLAUDE.md`](CLAUDE.md) | Claude Code uchun qat'iy qoidalar |
+| [`ROADMAP.md`](ROADMAP.md) | 17 bosqich + har biri uchun tayyor buyruq |
+| [`docs/01-ARXITEKTURA.md`](docs/01-ARXITEKTURA.md) | Tizim sxemasi, stek, hosting, real vaqt, Yandex |
+| [`docs/02-JARAYON-VA-ROLLAR.md`](docs/02-JARAYON-VA-ROLLAR.md) | Buyurtma holatlari, holat mashinasi, ruxsatlar |
+| [`docs/03-MALUMOTLAR-BAZASI.md`](docs/03-MALUMOTLAR-BAZASI.md) | Jadvallar, ER diagramma, tranzaksiyalar |
+| [`docs/04-API.md`](docs/04-API.md) | REST endpointlar |
+| [`docs/05-DIZAYN-TIZIMI.md`](docs/05-DIZAYN-TIZIMI.md) | Ranglar, soyalar, ikonkalar, komponentlar, moslashuvchanlik |
+| [`docs/06-EKRANLAR.md`](docs/06-EKRANLAR.md) | Har bir rol ekranlari |
+| [`docs/07-XAVFSIZLIK-DEPLOY.md`](docs/07-XAVFSIZLIK-DEPLOY.md) | Xavfsizlik, cPanel, GitHub Actions |
+| [`design/preview.html`](design/preview.html) | **Vizual namuna** — brauzerda oching |
+| [`design/tokens.css`](design/tokens.css) | Dizayn tokenlari |
+| [`design/icons/`](design/icons) | BARFF maxsus SVG ikonkalari (21 ta) |
+
+## Stek
+React 19 · Vite · TypeScript · Tailwind v4 · Radix · Motion · TanStack Router/Query · Fastify · Drizzle ORM · MySQL · Web Push · Telegram Bot · Yandex Maps · GitHub Actions → hostmaster.uz cPanel
+
+## Claude Code bilan ishlash
+1. `ROADMAP.md` dan `B01` buyrug'ini nusxalab Claude Code'ga yuboring.
+2. GitHub Actions yashil bo'lgach — `B02`, va hokazo.
+3. Har bosqich natijasi: `docs/PROGRESS.md`, ochiq savollar: `docs/SAVOLLAR.md`.
+
+Dizayn namunasini yangilash: `python3 design/build-preview.py` (`preview.src.html` → `preview.html`).
+
+---
+ITcoDe.Uz · SMY TECHNOLOGY

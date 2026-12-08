@@ -1,0 +1,179 @@
+/* =========================================================================
+   BARFF DILER — Design tokens (yagona manba)
+   Yo'nalish: "Fresh Premium" — yangi uzilgan meva tazeligi + B2B ishonchlilik.
+   Asosiy rang BARFF yashil, urg'u ranglari — mahsulot ta'mlaridan.
+   Tailwind v4 @theme shu o'zgaruvchilarga bog'lanadi (apps/web/src/styles).
+   ========================================================================= */
+
+:root {
+  /* ---------- Brend: BARFF yashil ---------- */
+  --brf-50:  #F0FAF4;
+  --brf-100: #DCF4E5;
+  --brf-200: #B8E8CB;
+  --brf-300: #86D6A6;
+  --brf-400: #4FC283;
+  --brf-500: #2EB66A;   /* asosiy — logotip rangi */
+  --brf-600: #23975A;
+  --brf-700: #1C7849;
+  --brf-800: #175E3B;
+  --brf-900: #0F3F28;
+  --brf-950: #072316;
+
+  /* ---------- Ta'm urg'u ranglari (mahsulot kartasi, grafik seriyalari) ---------- */
+  --juice-granat:     #D7263D;  /* anor */
+  --juice-apelsin:    #FF8A1F;  /* apelsin */
+  --juice-olcha:      #A3193F;  /* olcha */
+  --juice-shaftoli:   #FFA26B;  /* shaftoli */
+  --juice-olma:       #8CC63F;  /* olma */
+  --juice-multifrukt: #F5B301;  /* multifrukt */
+  --juice-qulupnay:   #F0507A;  /* qulupnay */
+
+  /* ---------- Neytral (yorug' tema) — biroz yashilga moyil, "steril kulrang" emas ---------- */
+  --bg:          #F5F7F3;
+  --bg-elevated: #FFFFFF;
+  --surface:     #FFFFFF;
+  --surface-2:   #EFF2EC;
+  --surface-3:   #E5EAE2;
+  --border:      #E1E6DD;
+  --border-strong:#C9D1C4;
+  --text:        #0D1912;
+  --text-2:      #45554B;
+  --text-3:      #7A887F;
+  --text-inverse:#FFFFFF;
+  --overlay:     rgb(7 20 12 / 0.48);
+
+  --primary:        var(--brf-500);
+  --primary-hover:  var(--brf-600);
+  --primary-press:  var(--brf-700);
+  --primary-soft:   var(--brf-50);
+  --primary-ring:   rgb(46 182 106 / 0.35);
+  --on-primary:     #FFFFFF;
+
+  /* ---------- Semantik ---------- */
+  --success: #1F9D55;  --success-soft: #E3F6EA;
+  --warning: #E08A00;  --warning-soft: #FFF3DC;
+  --danger:  #D92D3A;  --danger-soft:  #FDE7E9;
+  --info:    #2F6FEB;  --info-soft:    #E6EEFE;
+
+  /* ---------- Buyurtma holatlari (fon / matn / nuqta) ---------- */
+  --st-new:        #2F6FEB;  --st-new-bg:        #E8EFFE;
+  --st-confirmed:  #7C4DFF;  --st-confirmed-bg:  #F0EAFF;
+  --st-picking:    #E0A100;  --st-picking-bg:    #FFF6D9;
+  --st-issue:      #F0700F;  --st-issue-bg:      #FFEBDC;
+  --st-ready:      #0EA5B7;  --st-ready-bg:      #DDF6F9;
+  --st-assigned:   #4F46E5;  --st-assigned-bg:   #E9E8FD;
+  --st-accepted:   #0284C7;  --st-accepted-bg:   #E0F2FE;
+  --st-way:        #2EB66A;  --st-way-bg:        #DCF4E5;
+  --st-done:       #16803F;  --st-done-bg:       #DDF3E4;
+  --st-failed:     #D92D3A;  --st-failed-bg:     #FDE7E9;
+  --st-rejected:   #B4232F;  --st-rejected-bg:   #FBE3E5;
+  --st-cancelled:  #6B7570;  --st-cancelled-bg:  #ECEFEC;
+
+  /* ---------- To'lov holati (kuryer kartasi) ---------- */
+  --pay-paid:   #16803F;  --pay-paid-bg:   #DDF3E4;
+  --pay-cash:   #E2700B;  --pay-cash-bg:   #FFEEDD;
+  --pay-credit: #2F6FEB;  --pay-credit-bg: #E8EFFE;
+
+  /* ---------- Gradientlar ---------- */
+  --grad-brand:  linear-gradient(135deg, #3CC878 0%, #23975A 55%, #175E3B 100%);
+  --grad-fresh:  linear-gradient(135deg, #FFB347 0%, #FF7A3D 45%, #E8384F 100%);
+  --grad-mesh:   radial-gradient(60% 80% at 0% 0%, rgb(46 182 106 / 0.18) 0%, transparent 60%),
+                 radial-gradient(50% 70% at 100% 0%, rgb(255 138 31 / 0.14) 0%, transparent 60%),
+                 radial-gradient(60% 60% at 50% 100%, rgb(215 38 61 / 0.08) 0%, transparent 60%);
+  --grad-glass:  linear-gradient(180deg, rgb(255 255 255 / 0.78), rgb(255 255 255 / 0.56));
+
+  /* ---------- Soyalar (yashil tusli, qatlamli — "qimmat" ko'rinish siri) ---------- */
+  --shadow-xs: 0 1px 2px rgb(13 40 24 / 0.06);
+  --shadow-sm: 0 1px 2px rgb(13 40 24 / 0.05), 0 2px 6px rgb(13 40 24 / 0.05);
+  --shadow-md: 0 1px 2px rgb(13 40 24 / 0.04), 0 4px 12px rgb(13 40 24 / 0.06), 0 12px 24px -8px rgb(13 40 24 / 0.08);
+  --shadow-lg: 0 2px 4px rgb(13 40 24 / 0.04), 0 12px 28px rgb(13 40 24 / 0.08), 0 32px 64px -16px rgb(13 40 24 / 0.14);
+  --shadow-xl: 0 4px 8px rgb(13 40 24 / 0.05), 0 24px 48px rgb(13 40 24 / 0.12), 0 64px 96px -24px rgb(13 40 24 / 0.20);
+  --shadow-primary: 0 6px 16px -4px rgb(46 182 106 / 0.55), 0 2px 4px rgb(23 94 59 / 0.25);
+  --shadow-inset:   inset 0 1px 0 rgb(255 255 255 / 0.6);
+  --ring:           0 0 0 4px var(--primary-ring);
+
+  /* ---------- Radius ---------- */
+  --r-xs: 6px;  --r-sm: 10px;  --r-md: 14px;  --r-lg: 20px;  --r-xl: 28px;  --r-full: 999px;
+
+  /* ---------- Bo'shliq (4px panjara) ---------- */
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px;  --sp-4: 16px;  --sp-5: 20px;
+  --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-12: 48px; --sp-16: 64px;
+
+  /* ---------- Tipografiya ---------- */
+  --font-display: "Manrope", "Inter", system-ui, sans-serif;
+  --font-body:    "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono:    "JetBrains Mono", ui-monospace, monospace;
+
+  --fs-xs: 12px;   --lh-xs: 16px;
+  --fs-sm: 14px;   --lh-sm: 20px;
+  --fs-md: 16px;   --lh-md: 24px;
+  --fs-lg: 18px;   --lh-lg: 26px;
+  --fs-xl: 22px;   --lh-xl: 28px;
+  --fs-2xl: 28px;  --lh-2xl: 34px;
+  --fs-3xl: 36px;  --lh-3xl: 42px;
+  --fs-4xl: 48px;  --lh-4xl: 52px;
+
+  /* ---------- Harakat ---------- */
+  --ease-out:    cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 120ms;  --dur: 200ms;  --dur-slow: 360ms;
+
+  /* ---------- Layout ---------- */
+  --sidebar-w: 264px;
+  --sidebar-w-collapsed: 76px;
+  --topbar-h: 64px;
+  --tabbar-h: 68px;
+  --content-max: 1440px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  color-scheme: light;
+}
+
+/* ============================ Qorong'i tema ============================ */
+:root[data-theme="dark"] {
+  --bg:          #070F0A;
+  --bg-elevated: #0D1812;
+  --surface:     #0F1B14;
+  --surface-2:   #15241B;
+  --surface-3:   #1C2E23;
+  --border:      #1F3127;
+  --border-strong:#2B4236;
+  --text:        #ECF4EE;
+  --text-2:      #A6B8AC;
+  --text-3:      #6F8577;
+  --overlay:     rgb(0 0 0 / 0.6);
+
+  --primary:       #34C474;
+  --primary-hover: #4FD088;
+  --primary-press: #2EB66A;
+  --primary-soft:  rgb(46 182 106 / 0.12);
+  --on-primary:    #04130A;
+
+  --success-soft: rgb(31 157 85 / 0.16);
+  --warning-soft: rgb(224 138 0 / 0.16);
+  --danger-soft:  rgb(217 45 58 / 0.16);
+  --info-soft:    rgb(47 111 235 / 0.16);
+
+  --st-new-bg: rgb(47 111 235 / 0.16);  --st-confirmed-bg: rgb(124 77 255 / 0.18);
+  --st-picking-bg: rgb(224 161 0 / 0.16); --st-issue-bg: rgb(240 112 15 / 0.18);
+  --st-ready-bg: rgb(14 165 183 / 0.18);  --st-assigned-bg: rgb(79 70 229 / 0.2);
+  --st-accepted-bg: rgb(2 132 199 / 0.18); --st-way-bg: rgb(46 182 106 / 0.18);
+  --st-done-bg: rgb(22 128 63 / 0.22);    --st-failed-bg: rgb(217 45 58 / 0.18);
+  --st-rejected-bg: rgb(180 35 47 / 0.2); --st-cancelled-bg: rgb(107 117 112 / 0.2);
+  --pay-paid-bg: rgb(22 128 63 / 0.22); --pay-cash-bg: rgb(226 112 11 / 0.2); --pay-credit-bg: rgb(47 111 235 / 0.2);
+
+  --grad-glass: linear-gradient(180deg, rgb(21 36 27 / 0.82), rgb(15 27 20 / 0.62));
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4), 0 2px 6px rgb(0 0 0 / 0.3);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 20px rgb(0 0 0 / 0.35);
+  --shadow-lg: 0 2px 4px rgb(0 0 0 / 0.4), 0 16px 40px rgb(0 0 0 / 0.45);
+  --shadow-xl: 0 4px 8px rgb(0 0 0 / 0.4), 0 32px 72px rgb(0 0 0 / 0.55);
+  --shadow-inset: inset 0 1px 0 rgb(255 255 255 / 0.04);
+
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur: 0ms; --dur-slow: 0ms; }
+}
