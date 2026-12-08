@@ -10,7 +10,9 @@ Bu fayl har bir sessiyada birinchi o'qiladi. Kod yozishdan oldin quyidagilarni o
 6. `docs/06-EKRANLAR.md` — har bir rol ekranlari
 7. `docs/07-XAVFSIZLIK-DEPLOY.md` — xavfsizlik, deploy
 8. `docs/08-PWA-IPHONE.md` — iPhone bosh ekranida mukammal ishlash talablari
-9. `ROADMAP.md` — bosqichlar. **Faqat foydalanuvchi aytgan bosqichni bajar.**
+9. `docs/09-OBUNA-LITSENZIYA.md` — oylik obuna: muddat tugasa tizim to'xtaydi
+10. `docs/10-MOLIYA-VA-XARITA.md` — admin Moliya bo'limi va Mijozlar xaritasi
+11. `ROADMAP.md` — bosqichlar. **Faqat foydalanuvchi aytgan bosqichni bajar.**
 
 ## Ish tartibi
 
@@ -42,7 +44,8 @@ Bu fayl har bir sessiyada birinchi o'qiladi. Kod yozishdan oldin quyidagilarni o
 13. **Kirish imkoniyati:** kontrast WCAG AA, `focus-visible` halqa, `aria-label`, `prefers-reduced-motion`.
 14. **Native modul yo'q** (sharp, argon2, bcrypt, Prisma engine) — hosting cPanel shared. Faqat sof JS kutubxonalar: `bcryptjs`, `mysql2`, `drizzle-orm`.
 15. **Haqiqiy faktlarni o'ylab topma:** narxlar, mahsulot assortimenti, manzillar, rekvizitlar — seed ma'lumotlarda `MOCK` deb belgilanadi.
-16. **Maxfiy ma'lumotlar** (`.env`, kalitlar) repoga tushmaydi. Faqat `.env.example`.
+16. **Obuna:** har bir yangi API endpoint obuna middleware'i orqasida bo'ladi (istisnolar faqat docs/09 §3 dagilar). VENDOR roli zavod ma'lumotlarini ko'rmaydi.
+17. **Maxfiy ma'lumotlar** (`.env`, kalitlar) repoga tushmaydi. Faqat `.env.example`.
 
 ## Brend aktivlari
 

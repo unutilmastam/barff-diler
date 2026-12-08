@@ -17,7 +17,7 @@ Diler buyurtma beradi → Admin tekshiradi va tasdiqlaydi → Ombor yig'adi va "
 | Fayl | Mazmuni |
 |---|---|
 | [`CLAUDE.md`](CLAUDE.md) | Claude Code uchun qat'iy qoidalar |
-| [`ROADMAP.md`](ROADMAP.md) | 17 bosqich + har biri uchun tayyor buyruq |
+| [`ROADMAP.md`](ROADMAP.md) | 18 bosqich + har biri uchun tayyor buyruq |
 | [`docs/01-ARXITEKTURA.md`](docs/01-ARXITEKTURA.md) | Tizim sxemasi, stek, hosting, real vaqt, Yandex |
 | [`docs/02-JARAYON-VA-ROLLAR.md`](docs/02-JARAYON-VA-ROLLAR.md) | Buyurtma holatlari, holat mashinasi, ruxsatlar |
 | [`docs/03-MALUMOTLAR-BAZASI.md`](docs/03-MALUMOTLAR-BAZASI.md) | Jadvallar, ER diagramma, tranzaksiyalar |
@@ -26,6 +26,8 @@ Diler buyurtma beradi → Admin tekshiradi va tasdiqlaydi → Ombor yig'adi va "
 | [`docs/06-EKRANLAR.md`](docs/06-EKRANLAR.md) | Har bir rol ekranlari |
 | [`docs/07-XAVFSIZLIK-DEPLOY.md`](docs/07-XAVFSIZLIK-DEPLOY.md) | Xavfsizlik, cPanel, GitHub Actions |
 | [`docs/08-PWA-IPHONE.md`](docs/08-PWA-IPHONE.md) | iPhone/iPad bosh ekranida mukammal ishlash talablari |
+| [`docs/09-OBUNA-LITSENZIYA.md`](docs/09-OBUNA-LITSENZIYA.md) | Oylik obuna: muddat tugasa tizim to'xtaydi |
+| [`docs/10-MOLIYA-VA-XARITA.md`](docs/10-MOLIYA-VA-XARITA.md) | To'liq Moliya bo'limi va Mijozlar xaritasi |
 | [`design/preview.html`](design/preview.html) | **Vizual namuna** — brauzerda oching |
 | [`design/tokens.css`](design/tokens.css) | Dizayn tokenlari |
 | [`design/icons/`](design/icons) | BARFF maxsus SVG ikonkalari (21 ta) |

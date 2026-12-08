@@ -10,6 +10,8 @@
 | Omborchi | `WAREHOUSE` | planshet | yig'ish ro'yxati, tayyor deb belgilash, qoldiq |
 | Kuryer | `COURIER` | telefon | qabul qilish, navigatsiya, yetkazish, to'lov olish |
 | Direktor | `OWNER` | har qanday | faqat ko'rish: hisobotlar, dashboard |
+| Buxgalter | `ACCOUNTANT` | kompyuter | Moliya bo'limi: to'lovlar, kassa, xarajatlar, akt-sverka (docs/10) |
+| Yetkazib beruvchi | `VENDOR` | har qanday | ITcoDe.Uz — faqat oylik obuna boshqaruvi (docs/09) |
 
 Bitta foydalanuvchi — bitta rol. Diler kompaniyasida bir nechta xodim bo'lishi mumkin (`dealer_members`).
 
@@ -84,7 +86,7 @@ Har bir o'tish **bitta tranzaksiyada**: `orders.status` yangilanadi + `order_eve
 4. Rasmiylashtirish:
    - **Manzil** — saqlangan manzillardan tanlash yoki xaritada yangi nuqta
    - **Yetkazish sanasi va vaqt oralig'i** — `09:00–12:00`, `12:00–15:00`, `15:00–18:00` (admin sozlaydi)
-   - **To'lov usuli** — Naqd (kuryerga) / Bank o'tkazmasi / Qarzga (limit doirasida) / Click-Payme (B15)
+   - **To'lov usuli** — Naqd (kuryerga) / Bank o'tkazmasi / Qarzga (limit doirasida) / Click-Payme (B19+)
    - Izoh (masalan: "darvoza orqa tomonda")
 5. "Buyurtma berish" → `NEW`, raqam: `BRF-261208-0042`. Konfetti emas — nafis ✓ animatsiya.
 6. "Qayta buyurtma" — eski buyurtmani bir bosishda savatga.
@@ -102,7 +104,7 @@ Tasdiqlanganda mahsulot omborda **band qilinadi** (`stock.reserved += qty`).
 ### 4.3 Ombor — yig'ish
 1. "Yig'ish navbati": tasdiqlangan buyurtmalar, yetkazish vaqti bo'yicha tartiblangan, eng shoshilinchi tepada.
 2. "Boshlash" → `PICKING`. Yig'ish varag'i: har bir mahsulot katta shriftda, rasm, ombor joyi (javon), miqdor.
-3. Har bir qatorni belgilaydi ✓ (yoki shtrix-kod skaner — B13).
+3. Har bir qatorni belgilaydi ✓ (yoki shtrix-kod skaner — B19+).
 4. Yetmasa → qatorda "Kamomad" → haqiqiy miqdorni kiritadi → `PICK_ISSUE` → adminga xabar.
 5. Hammasi ✓ → **"Tayyor"** → `READY`. Ixtiyoriy: tayyor yukning rasmi.
 6. Nakladnoy (PDF) chop etish.

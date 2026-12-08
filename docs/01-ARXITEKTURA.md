@@ -41,7 +41,7 @@ flowchart LR
     WP["Web Push\n(FCM / APNs)"]
     TG["Telegram Bot API"]
     SMS["Eskiz.uz SMS\n(ixtiyoriy)"]
-    PAY["Click / Payme\n(B15)"]
+    PAY["Click / Payme\n(B19+)"]
   end
 
   D & A & W & K -->|HTTPS| S
@@ -85,7 +85,7 @@ flowchart LR
 | CI/CD | **GitHub Actions** → SSH/rsync → cPanel | telefondan ishlash uchun — push qilsang, o'zi deploy bo'ladi |
 
 > **Nega AWS/VPS emas:** hosting hostmaster.uz cPanel. Bundan tashqari, O'zbekiston qonuni bo'yicha fuqarolarning shaxsiy ma'lumotlari O'zbekiston hududidagi serverlarda saqlanishi kerak — mahalliy hosting bu talabga mos.
-> Agar keyinchalik yuklama oshsa, kod o'zgarmagan holda VPS'ga ko'chiriladi (Docker fayl B14 da tayyorlanadi).
+> Agar keyinchalik yuklama oshsa, kod o'zgarmagan holda VPS'ga ko'chiriladi (Docker fayl — B19+).
 
 ## 4. Monorepo tuzilishi
 
@@ -155,7 +155,7 @@ Shared hostingda (Passenger) WebSocket ishonchsiz. Shuning uchun uch qatlamli yo
 | Admin — buyurtma tekshirish | Manzil xaritada ko'rinadi, dilerning saqlangan nuqtasi bilan solishtiriladi |
 | Admin — kuryerga berish | Tayyor buyurtmalar xaritada, kuryerlar ro'yxati yonida |
 | Kuryer — qabul qilish | **Qabul qilish bosilishi bilan** Yandex Navigator avtomatik ochiladi |
-| Diler — kuzatish | Kuryer yo'lda bo'lsa, oxirgi ma'lum joylashuv (ixtiyoriy, B12) |
+| Diler — kuzatish | Kuryer yo'lda bo'lsa, oxirgi ma'lum joylashuv (ixtiyoriy, B13) |
 
 Kuryer navigatsiyasi (`packages/ui/src/map/NavigateButton.tsx`):
 
@@ -187,9 +187,9 @@ Ochilish foydalanuvchi bosishi ichida bo'ladi (brauzer bloklamasligi uchun). Soz
 
 ## 9. Kengayish nuqtalari (keyingi bosqichlar)
 
-- Click / Payme onlayn to'lov (B15)
+- Click / Payme onlayn to'lov
 - 1C / Didox elektron hisob-faktura eksporti
-- Capacitor bilan App Store / Play Market (B16)
+- Capacitor bilan App Store / Play Market
 - Marshrut optimallashtirish (bir kuryerga bir nechta buyurtma)
 - Bo'sh tara (yashik) qaytarish hisobi
 - Ko'p omborli tizim
