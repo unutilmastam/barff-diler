@@ -4,6 +4,7 @@
  *   node server.js migrate    — migratsiyalarni qo'llaydi (deploy'da)
  *   node server.js seed [--reset] — MOCK ma'lumotlar (productionda taqiqlangan)
  *   node server.js create-admin <telefon> "<ism>" — birinchi ADMIN (vaqtinchalik parol)
+ *   node server.js vendor:create --phone <telefon> [--name "<ism>"] — SMY (VENDOR), docs/09
  */
 import { realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -12,6 +13,7 @@ import { buildApp, loggerOptions } from './app';
 import { loadEnv } from './config';
 import { createDatabase } from './db/client';
 import { createAdmin, createAdminInputSchema } from './db/create-admin';
+import { createVendor, createVendorInputSchema, parseVendorArgs } from './db/create-vendor';
 import { runMigrations } from './db/migrate';
 import { seed } from './db/seed';
 import { listenTarget, loadEnvFileInto } from './lib/runtime';
@@ -107,6 +109,38 @@ async function main() {
       }
       return;
     }
+    case 'vendor:create': {
+      const input = createVendorInputSchema.safeParse(parseVendorArgs(args));
+      if (!input.success) {
+        for (const issue of input.error.issues) console.error(`  - ${issue.message}`);
+        console.error(
+          'Foydalanish: node server.js vendor:create --phone +998901234567 [--name "Ism"]',
+        );
+        process.exitCode = 1;
+        return;
+      }
+      const database = createDatabase(requireDbUrl(), { connectionLimit: 1 });
+      try {
+        const result = await createVendor(database, input.data);
+        if (!result.ok) {
+          console.error(
+            result.reason === 'VENDOR_EXISTS'
+              ? 'Tizimda faol VENDOR bor.'
+              : 'Bu telefon raqami bilan foydalanuvchi allaqachon bor.',
+          );
+          process.exitCode = 1;
+          return;
+        }
+        console.log(`VENDOR (SMY) yaratildi: ${result.phone}`);
+        console.log(`Vaqtinchalik parol: ${result.password}`);
+        console.log(
+          'Parol qayta ko‘rsatilmaydi. SMY ilovasiga (/smy/) birinchi kirishda yangisi so‘raladi.',
+        );
+      } finally {
+        await database.close();
+      }
+      return;
+    }
     case 'start': {
       const database = env.DATABASE_URL ? createDatabase(env.DATABASE_URL) : null;
       const app = await buildApp({ env, database, logger: loggerOptions(env) });
@@ -127,7 +161,7 @@ async function main() {
     }
     default:
       console.error(
-        `Noma'lum buyruq: ${command}. Foydalanish: server.js [start|migrate|seed [--reset]|create-admin <telefon> "<ism>"]`,
+        `Noma'lum buyruq: ${command}. Foydalanish: server.js [start|migrate|seed [--reset]|create-admin <telefon> "<ism>"|vendor:create --phone <telefon>]`,
       );
       process.exit(1);
   }

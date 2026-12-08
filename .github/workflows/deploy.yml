@@ -166,13 +166,19 @@ jobs:
       - name: Veb tekshiruvi
         run: |
           fail=0
-          for path in / /apply/ /mijoz/ /admin/ /ombor/ /kuryer/ /mijoz/login /mijoz/sw.js /mijoz/manifest.webmanifest; do
+          for path in / /diler/ /admin/ /ombor/ /kuryer/ /smy/ /diler/login /diler/sw.js /diler/manifest.webmanifest; do
             code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$DEPLOY_URL$path")"
             echo "$code $path"
             [[ "$code" == 200 ]] || fail=1
           done
+          # v2: eski /mijoz/ va /apply/ — 301 yo'naltirish
+          for path in /mijoz/ /apply/; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$DEPLOY_URL$path")"
+            echo "$code $path (301 kutiladi)"
+            [[ "$code" == 301 ]] || fail=1
+          done
           # index.html dagi asosiy JS haqiqatan yetib boradimi
-          for app in mijoz admin ombor kuryer; do
+          for app in diler admin ombor kuryer smy; do
             js="$(grep -o "/$app/assets/index-[^\"]*\.js" "deploy/web/$app/index.html" | head -n 1)"
             code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$DEPLOY_URL$js")"
             echo "$code $js"

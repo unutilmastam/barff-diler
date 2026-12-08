@@ -75,3 +75,8 @@ export function visibleGroups(def: AppDefinition, role: Role | undefined): AppNa
 export function allNavItems(def: AppDefinition): AppNavItem[] {
   return def.groups.flatMap((g) => g.items);
 }
+
+/** SMY belgisi turi (docs/15 §B): SMY ilovasida to'liq logotip, qolganlarida kichik belgi. */
+export function smyVariantFor(appId: AppId): 'mark' | 'full' {
+  return appId === 'smy' ? 'full' : 'mark';
+}

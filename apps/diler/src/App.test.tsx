@@ -14,7 +14,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { useCartStore } from './cart/store';
 import { definition } from './definition';
 
-const DEALER = fakeUser('DEALER');
+const AGENT = fakeUser('AGENT');
 
 function product(
   over: Partial<CatalogProduct> & Pick<CatalogProduct, 'id' | 'flavor'>,
@@ -46,7 +46,7 @@ const CATEGORIES: Category[] = [
 
 function catalogRoutes(items: CatalogProduct[] = PRODUCTS) {
   return {
-    ...signedInRoutes(DEALER),
+    ...signedInRoutes(AGENT),
     'GET /products': () => json({ items, total: items.length, page: 1 }),
     'GET /categories': () => json(CATEGORIES),
   };
@@ -70,8 +70,8 @@ describe('BARFF Diler', () => {
     expect(screen.getAllByText('BARFF Diler').length).toBeGreaterThan(0);
   });
 
-  it('DEALER — menyu (pastki panel)', async () => {
-    mockApi(signedInRoutes(fakeUser('DEALER')));
+  it('AGENT — menyu (pastki panel, docs/13 §1)', async () => {
+    mockApi(signedInRoutes(AGENT));
     start();
     const nav = await screen.findByRole('navigation', { name: 'Asosiy menyu' });
     const labels = within(nav)
@@ -82,7 +82,13 @@ describe('BARFF Diler', () => {
           .queryAllByRole('button')
           .map((el) => el.textContent),
       );
-    expect(labels).toEqual(['Katalog', 'Buyurtmalar', 'Balans', 'Profil']);
+    expect(labels).toEqual(['Bosh', 'Katalog', 'Magazinlar', 'Buyurtmalar', 'Profil']);
+  });
+
+  it('VENDOR (SMY) — diler ilovasiga kira olmaydi', async () => {
+    mockApi(signedInRoutes(fakeUser('VENDOR')));
+    start();
+    expect(await screen.findByRole('heading', { name: /Bu ilova/ })).toBeTruthy();
   });
 
   it('boshqa rol (COURIER) — "Bu ilova ... uchun"', async () => {
@@ -93,7 +99,7 @@ describe('BARFF Diler', () => {
 
   it('katalog: kartalar, qidiruv, bo‘sh holat va filtrni tozalash', async () => {
     mockApi(catalogRoutes());
-    start();
+    start('/catalog');
     expect(await screen.findByText('olma sharbati')).toBeTruthy();
     expect(screen.getByText('olcha sharbati')).toBeTruthy();
     const search = screen.getByRole('searchbox', { name: 'Mahsulot qidirish' });
@@ -108,7 +114,7 @@ describe('BARFF Diler', () => {
 
   it('katalog: savatga qo‘shish → stepper va savat paneli; tugagan — o‘chirilgan', async () => {
     mockApi(catalogRoutes());
-    start();
+    start('/catalog');
     fireEvent.click(
       await screen.findByRole('button', { name: "olcha sharbati — savatga qo'shish" }),
     );
@@ -124,7 +130,7 @@ describe('BARFF Diler', () => {
 
   it('katalog: bo‘sh holat', async () => {
     mockApi(catalogRoutes([]));
-    start();
+    start('/catalog');
     expect(await screen.findByText("Katalog hozircha bo'sh")).toBeTruthy();
   });
 
@@ -135,7 +141,7 @@ describe('BARFF Diler', () => {
       'GET /products': () =>
         fail ? apiError(500, 'INTERNAL') : json({ items: PRODUCTS, total: 3, page: 1 }),
     });
-    start();
+    start('/catalog');
     const retry = await screen.findByRole('button', { name: /Qayta urinish/ }, { timeout: 4000 });
     fail = false;
     fireEvent.click(retry);

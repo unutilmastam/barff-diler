@@ -202,6 +202,16 @@ Buyruq faqat tizimda faol ADMIN **yo'q** bo'lganda ishlaydi.
 
 ☐ Admin ilovasiga kirildi.
 
+### SMY (VENDOR) hisobi — v2, docs/09
+
+SMY Control ilovasi (`/smy/`, portalda ko'rinmaydi) uchun yagona VENDOR hisobi ham faqat terminalda yaratiladi:
+
+```bash
+node server.js vendor:create --phone +998901234567 [--name "SMY TECHNOLOGY"]
+```
+
+Vaqtinchalik parol bir marta chiqadi; birinchi kirishda yangi parol so'raladi. Faol VENDOR bo'lsa yoki telefon band bo'lsa buyruq rad etadi.
+
 ---
 
 ## 10. Tekshiruv va monitoring
@@ -209,9 +219,10 @@ Buyruq faqat tizimda faol ADMIN **yo'q** bo'lganda ishlaydi.
 | Manzil | Kutilgan natija |
 |---|---|
 | `https://diler.barff.uz/` | Portal: 4 ilovaga havola |
-| `https://diler.barff.uz/mijoz/` | BARFF Diler — kirish sahifasi |
+| `https://diler.barff.uz/diler/` | BARFF Diler — kirish sahifasi |
 | `https://diler.barff.uz/admin/` · `/ombor/` · `/kuryer/` | Har biri o'z kirish sahifasi |
-| `https://diler.barff.uz/apply/` | "Diler bo'lish" arizasi |
+| `https://diler.barff.uz/smy/` | SMY Control (portalda ko'rinmaydi, faqat VENDOR) |
+| `https://diler.barff.uz/mijoz/` · `/apply/` | 301 → `/diler/` · `/` (v2 da bekor qilingan) |
 | `https://diler.barff.uz/api/v1/health` | `{"status":"ok","db":"ok","version":"0.0.0+abc1234",...}` |
 
 **UptimeRobot** (bepul, ilovasi bor):

@@ -22,7 +22,6 @@ export function fakeUser(role: Role, over: Partial<AuthUser> = {}): AuthUser {
     role,
     locale: 'uz',
     mustChangePassword: false,
-    dealer: role === 'DEALER' ? { id: '01DEALER', companyName: 'MOCK Savdo', isOwner: true } : null,
     ...over,
   };
 }

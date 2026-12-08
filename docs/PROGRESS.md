@@ -8,6 +8,7 @@
 | B03 | ✅ tayyor | 2026-12-08 | backend asos, baza (Drizzle), seed, holat mashinasi |
 | B04 | ✅ tayyor | 2026-12-08 | auth, rollar, login, layoutlar, sozlamalar, ariza |
 | B05 | ✅ tayyor | 2026-12-08 | avtomatik deploy (GitHub Actions → cPanel) |
+| B06 | ✅ tayyor | 2026-12-08 | v2 qayta tuzilish: diler ilovasi, AGENT, shops, SMY, order-machine v2, SmyMark |
 
 > 2026-12-08: arxitekturaga qo'shildi — B06 Oylik obuna (yangi), B16 to'liq Moliya, B17 Mijozlar xaritasi. B06 dan keyingi bosqichlar raqami bittaga surildi (jami 18).
 
@@ -186,3 +187,75 @@
 > 2026-12-08: Telegram bot (docs/12) B15 ichiga qo'shildi — token Admin ilovasidan ulanadi. Bosqich raqamlari o'zgarmadi.
 
 > **2026-12-08 — v2 (mijoz talabi):** Mijoz ilovasi bekor qilindi → **Diler (savdo agenti) ilovasi** asosiy ilova; ombor admin kutmasdan qabul qiladi va kuryerga beradi; 5-ilova **SMY**; cheklar; faoliyat hisoboti; SMY belgisi; tezlik talablari. ROADMAP qayta raqamlandi (B06 — v2 qayta tuzilish, jami 20 bosqich). Avval `docs/00-V2-OZGARISHLAR.md` ni o'qing.
+
+## B06 — v2 qayta tuzilish
+
+**Qilindi**
+- **Ilovalar:** `apps/mijoz` → `apps/diler` (`git mv`):
+  - `/diler/`, PWA scope `/diler/`, nom "BARFF Diler", shisha ikonka;
+  - pastki menyu (docs/13 §1): Bosh · Katalog · Magazinlar · Buyurtmalar · Profil.
+- **5-ilova `apps/smy`:**
+  - `/smy/`, "SMY Control", faqat VENDOR, o'z manifesti (`noindex`), portalda yo'q;
+  - menyu: Obuna · Sozlamalar (B07 da to'ldiriladi).
+- `packages/shared/apps.ts`: `diler`, `smy`, `inPortal`, `PORTAL_APPS`. Har bir ilova faqat o'z rollarini kiritadi:
+  - admin — ADMIN, MANAGER, ACCOUNTANT, OWNER;
+  - diler — AGENT;
+  - smy — VENDOR.
+- **Rollar:** `DEALER` → `AGENT`; `ACCOUNTANT` va `VENDOR` qo'shildi. Tegishli joylar: shared, DB enum, seed, i18n (3 til), auth/scope.
+  - `orderScope`: AGENT — o'z buyurtmalari; VENDOR — 403 (zavod ma'lumotlari yo'q).
+  - `shopScope`: `agent_can_see_all_shops`.
+- **Baza:**
+  - `0002_v2_shops.sql`:
+    - `dealers` → `shops`, id saqlanadi (manzil, koordinata asosiy manzildan);
+    - `addresses`, `orders`, `ledger_entries` ga `shop_id`;
+    - `orders` ga `agent_id`, `source`, `created_lat/lng/distance_m`, `offline_created_at`, `receipt_code`;
+    - `DEALER` foydalanuvchilar → `AGENT`;
+    - FULLTEXT qidiruv;
+    - v2 sozlamalari (`require_admin_confirmation=false`, `agent_can_see_all_shops=true`, `order_far_from_shop_m=300`, chek sozlamalari).
+  - `0003_v2_drop_dealers.sql`: `dealer_members`, `dealer_applications`, `dealers` o'chirildi.
+  - Migratsiya ma'lumotli dev bazada va bo'sh bazada sinaldi.
+- **Seed:** 9 xodim (+ buxgalter, direktor, 2 diler-agent) va 5 MOCK magazin (3 tasi Denov, 2 tasi Termiz).
+- **`node server.js vendor:create --phone +998... [--name ...]`:**
+  - faqat bitta faol VENDOR;
+  - vaqtinchalik parol, birinchi kirishda almashtiriladi;
+  - audit yoziladi.
+- **order-machine v2** (docs/00 §5):
+  - ombor NEW dan to'g'ridan-to'g'ri qabul qiladi;
+  - `require_admin_confirmation` (opts) yoqilsa, NEW dan faqat ADMIN/MANAGER o'tkazadi;
+  - `transitionSteps(NEW→PICKING)` avtomatik `CONFIRMED` hodisasini qo'shadi;
+  - testlar: 12×12×8 o'tish, ikkala rejimda.
+- **SmyMark** (`packages/ui/brand/SmyMark.tsx`, docs/15 §B):
+  - qayerda: tab bar o'ng pastida (tugmalar ostidagi `--smy-strip` polosada), sidebar pastida, login pastida, portalda;
+  - SMY ilovasida to'liq "SMY TECHNOLOGY";
+  - tokenlar: `--smy-mark-fs` (10px), `--smy-mark-opacity` (.35 / qorong'ida .28), `--smy-strip`;
+  - `pointer-events: none`, `aria-hidden`.
+- **Playwright** (`e2e/`, CI'da `pnpm e2e`): 5 ilova + portal × 360/390/768/1280 × (login, asosiy ekran) — 44 test.
+  - Belgi ko'rinadi, ≤ 12px, xira, bosishni to'smaydi.
+  - Hech bir tugma, havola, ikonka, rasm yoki matn bilan kesishmaydi.
+  - Skrinshotlar CI hisobotida (`playwright-report` artefakti).
+  - Test birinchi variantda belgining "Profil" tugmasi ichiga tushganini topdi — tuzatildi.
+- `/apply` va `POST /public/dealer-application` olib tashlandi. Portal statik (React'siz), 4 ta havola.
+- **`.htaccess`:**
+  - `/mijoz/*` → `/diler/*` va `/apply` → `/` (301);
+  - SPA fallback 5 ilova uchun.
+  - `deploy.yml` 5 ilovani va 301 ni tekshiradi; `assemble-web.sh` 5 ilovani yig'adi.
+- Admin menyusi: Dilerlar/Arizalar o'rniga **Magazinlar** va **Dilerlar (agentlar)**.
+- docs/04 (ariza endpointlari olib tashlandi), docs/DEPLOY.md (`/diler/`, `/smy/`, 301, `vendor:create`). docs/06 Mijoz bo'limi docs/13 ga havola (main'da allaqachon).
+
+**Katalog ishi (eski B06, WIP) — saqlandi, B08 da davom etadi**
+- Commit `WIP: katalog kartalari`. Diler ilovasiga ko'chirildi: `apps/diler/src/catalog/*` (kartalar, qidiruv, filtr, mahsulot sahifasi, savat paneli), `apps/diler/src/cart/*` (Zustand + persist).
+- API: `GET /categories`, `/products`, `/products/:id`, `/files/products/:name`. AGENT narxi hozircha standart narx turi; `?shopId=` B08 da.
+- Admin: `apps/admin/src/products/*` — mahsulotlar jadvali (WIP, menyuga ulanmagan).
+
+**Tekshirildi**
+- `pnpm lint && pnpm typecheck && pnpm test && pnpm build` — yashil:
+  - shared 2355, api 74 (MySQL bilan), ui 51, core 31;
+  - diler 15, smy 5, admin 4, ombor 3, kuryer 3, portal 3.
+- `pnpm e2e` — 44/44.
+
+**Qoldi / keyingi bosqichlarga**
+- **Bundle hajmi:** boshlang'ich JS hozir ~260–270 KB gzip, chegara ≤ 180 KB (docs/15 §C). size-limit CI va bo'lish (i18n tillari, zod, lazy marshrutlar) — B08 (ROADMAP).
+- Bosh sahifa, Magazinlar, Buyurtmalar ekranlari — B08–B10. SMY ilovasi mazmuni — B07.
+- `activity_log`, `receipts` jadvallari — tegishli bosqichlarda (B10 / B18).
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #41–46.

@@ -55,13 +55,6 @@ export const authUserSchema = z.object({
   role: z.enum(ROLE_VALUES),
   locale: z.enum(LOCALES),
   mustChangePassword: z.boolean(),
-  dealer: z
-    .object({
-      id: z.string(),
-      companyName: z.string(),
-      isOwner: z.boolean(),
-    })
-    .nullable(),
 });
 export type AuthUser = z.infer<typeof authUserSchema>;
 
@@ -72,19 +65,6 @@ export const authTokenResponseSchema = z.object({
   user: authUserSchema,
 });
 export type AuthTokenResponse = z.infer<typeof authTokenResponseSchema>;
-
-/** "Diler bo'lish" arizasi (portal /apply). */
-export const dealerApplicationRequestSchema = z.object({
-  companyName: z.string().trim().min(2, 'Kompaniya nomini kiriting').max(160),
-  contactName: z.string().trim().min(2, 'Ismingizni kiriting').max(120),
-  phone: uzPhoneSchema,
-  region: z.string().trim().min(2, 'Viloyatni tanlang').max(30),
-  district: z.string().trim().min(2, 'Tumanni kiriting').max(28),
-  message: z.string().trim().max(1000).optional(),
-  /** Bot tuzog'i: odam ko'rmaydi, to'ldirilsa — ariza jimgina tashlanadi. */
-  website: z.string().max(200).optional(),
-});
-export type DealerApplicationRequest = z.input<typeof dealerApplicationRequestSchema>;
 
 /** Access token muddati (docs/07): 15 daqiqa. */
 export const ACCESS_TOKEN_TTL_SEC = 15 * 60;

@@ -22,7 +22,7 @@ import { z } from 'zod';
 import { AppError } from '../../lib/errors';
 import { imageUrl, type ProductImageStore } from '../../lib/files';
 import { clientIp } from '../../lib/runtime';
-import { requireAuth, requireRole } from '../../plugins/auth';
+import { requireRole } from '../../plugins/auth';
 import * as svc from './service';
 
 function db(req: FastifyRequest) {
@@ -40,6 +40,16 @@ const productIdParams = z.object({ id: z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}
 const priceListIdParams = z.object({ id: z.coerce.number().int().positive() });
 const okSchema = z.object({ ok: z.literal(true) });
 
+/** Katalogni ko'radiganlar: VENDOR (SMY) zavod ma'lumotlarini ko'rmaydi (docs/09). */
+const CATALOG = [
+  'AGENT',
+  'ADMIN',
+  'MANAGER',
+  'ACCOUNTANT',
+  'OWNER',
+  'WAREHOUSE',
+  'COURIER',
+] as const;
 /** Boshqaruv (yozish): ADMIN, MANAGER. Ko'rish: + OWNER (direktor, docs/02 §5). */
 const EDIT = ['ADMIN', 'MANAGER'] as const;
 const VIEW = ['ADMIN', 'MANAGER', 'OWNER'] as const;
@@ -55,7 +65,7 @@ export const catalogRoutes: FastifyPluginCallbackZod<CatalogRoutesOptions> = (ap
   app.get(
     '/categories',
     {
-      preHandler: requireAuth(),
+      preHandler: requireRole(...CATALOG),
       schema: {
         tags: ['catalog'],
         summary: 'Kategoriyalar',
@@ -68,10 +78,11 @@ export const catalogRoutes: FastifyPluginCallbackZod<CatalogRoutesOptions> = (ap
   app.get(
     '/products',
     {
-      preHandler: requireAuth(),
+      preHandler: requireRole(...CATALOG),
       schema: {
         tags: ['catalog'],
-        summary: 'Katalog: diler — o‘z narxi, qoldiq — faqat IN_STOCK/LOW/OUT',
+        summary:
+          'Katalog: Diler — narx (standart / B08: magazin narx turi), qoldiq — faqat IN_STOCK/LOW/OUT',
         querystring: catalogQuerySchema,
         response: { 200: catalogListSchema },
       },
@@ -80,8 +91,8 @@ export const catalogRoutes: FastifyPluginCallbackZod<CatalogRoutesOptions> = (ap
       const auth = authOf(req);
       const d = db(req);
       const items = await svc.listCatalog(d, {
-        priceListId: await svc.priceListFor(d, auth),
-        onlyPriced: auth.role === 'DEALER',
+        priceListId: await svc.priceListFor(d),
+        onlyPriced: auth.role === 'AGENT',
         q: req.query.q,
         category: req.query.category,
       });
@@ -92,7 +103,7 @@ export const catalogRoutes: FastifyPluginCallbackZod<CatalogRoutesOptions> = (ap
   app.get(
     '/products/:id',
     {
-      preHandler: requireAuth(),
+      preHandler: requireRole(...CATALOG),
       schema: {
         tags: ['catalog'],
         summary: 'Mahsulot',
@@ -104,8 +115,8 @@ export const catalogRoutes: FastifyPluginCallbackZod<CatalogRoutesOptions> = (ap
       const auth = authOf(req);
       const d = db(req);
       const [item] = await svc.listCatalog(d, {
-        priceListId: await svc.priceListFor(d, auth),
-        onlyPriced: auth.role === 'DEALER',
+        priceListId: await svc.priceListFor(d),
+        onlyPriced: auth.role === 'AGENT',
         productId: req.params.id,
       });
       if (!item) throw AppError.notFound('Mahsulot topilmadi');

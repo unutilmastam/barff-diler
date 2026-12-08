@@ -90,12 +90,12 @@ describe('BarffApp: marshrut himoyasi', () => {
     expect(calls.some((c) => c.path === '/auth/login')).toBe(false);
   });
 
-  it("boshqa rol (DEALER) admin ilovasiga → /wrong-app + to'g'ri ilovaga havola", async () => {
-    mockApi(signedInRoutes(fakeUser('DEALER')));
+  it("boshqa rol (AGENT) admin ilovasiga → /wrong-app + to'g'ri ilovaga havola", async () => {
+    mockApi(signedInRoutes(fakeUser('AGENT')));
     start('/');
     expect(await screen.findByRole('heading', { name: /Bu ilova/ })).toBeTruthy();
     const link = screen.getByRole('link', { name: /BARFF Diler/ });
-    expect(link.getAttribute('href')).toBe('/mijoz/');
+    expect(link.getAttribute('href')).toBe('/diler/');
   });
 
   it('parol almashtirish majburiy → /change-password', async () => {

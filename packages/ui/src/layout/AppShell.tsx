@@ -27,6 +27,8 @@ export interface AppShellProps {
   skipLinkLabel?: string;
   children: ReactNode;
   className?: string;
+  /** SMY belgisi turi (docs/15 §B): `full` — faqat SMY ilovasida. */
+  smyVariant?: 'mark' | 'full';
 }
 
 const TAB_LIMIT = 4;
@@ -54,6 +56,7 @@ export function AppShell({
   skipLinkLabel = "Asosiy qismga o'tish",
   children,
   className,
+  smyVariant = 'mark',
 }: AppShellProps) {
   const desktop = useMediaQuery(MQ_DESKTOP);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -96,6 +99,7 @@ export function AppShell({
           onSelect={select}
           header={desktop ? sidebarHeader : (railHeader ?? sidebarHeader)}
           footer={desktop ? sidebarFooter : (railFooter ?? sidebarFooter)}
+          smyVariant={smyVariant}
         />
       </div>
 
@@ -110,6 +114,7 @@ export function AppShell({
       <BottomTabBar
         className="md:hidden"
         items={phoneTabs}
+        smyVariant={smyVariant}
         activeKey={overflowActive ? MORE_KEY : activeKey}
         onSelect={(key, e) => {
           if (key === MORE_KEY) {

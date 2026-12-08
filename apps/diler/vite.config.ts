@@ -4,8 +4,9 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-// Ilova o'z papkasida ishlaydi: diler.barff.uz/mijoz/ — service worker faqat shu scope'ni boshqaradi.
-const BASE = '/mijoz/';
+// Ilova o'z papkasida ishlaydi: diler.barff.uz/diler/ — service worker faqat shu scope'ni boshqaradi.
+// v2 (docs/00 §2): eski /mijoz/ → /diler/ (301, portal .htaccess).
+const BASE = '/diler/';
 
 // Sozlamalar sahifasidagi versiya: CI'da commit sha.
 // BUILD_SHA — deploy.yml (workflow_run'da GITHUB_SHA boshqa commitni ko'rsatishi mumkin).

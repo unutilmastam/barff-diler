@@ -33,8 +33,14 @@ describe('BARFF Admin', () => {
     expect(labels).toEqual(['Bosh sahifa', 'Buyurtmalar', 'Yetkazish', 'Ombor', "Ko'proq"]);
   });
 
-  it('boshqa rol (DEALER) — "Bu ilova ... uchun"', async () => {
-    mockApi(signedInRoutes(fakeUser('DEALER')));
+  it('boshqa rol (AGENT) — "Bu ilova ... uchun"', async () => {
+    mockApi(signedInRoutes(fakeUser('AGENT')));
+    start();
+    expect(await screen.findByRole('heading', { name: /Bu ilova/ })).toBeTruthy();
+  });
+
+  it('VENDOR (SMY) — admin ilovasiga kira olmaydi', async () => {
+    mockApi(signedInRoutes(fakeUser('VENDOR')));
     start();
     expect(await screen.findByRole('heading', { name: /Bu ilova/ })).toBeTruthy();
   });

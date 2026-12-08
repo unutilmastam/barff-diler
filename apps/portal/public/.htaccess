@@ -30,15 +30,19 @@ DirectoryIndex index.html
   RewriteCond %{REQUEST_FILENAME} -f
   RewriteRule ^ - [L]
 
-  # /mijoz → /mijoz/ (ilova bazasi slash bilan tugaydi)
-  RewriteRule ^(mijoz|admin|ombor|kuryer|apply)$ /$1/ [R=301,L]
+  # v2 (docs/00): mijoz ilovasi bekor qilindi → BARFF Diler. Eski havolalar/PWA o'rnatmalari uchun
+  RewriteRule ^mijoz(/(.*))?$ /diler/$2 [R=301,L]
+  # v2: /apply (diler bo'lish arizasi) olib tashlandi
+  RewriteRule ^apply(/.*)?$ / [R=301,L]
+
+  # /diler → /diler/ (ilova bazasi slash bilan tugaydi)
+  RewriteRule ^(diler|admin|ombor|kuryer|smy)$ /$1/ [R=301,L]
 
   # Topilmagan asset — index.html emas, haqiqiy 404 (eski kesh/SW xatosini yashirmaslik uchun)
-  RewriteRule ^(mijoz/|admin/|ombor/|kuryer/)?assets/ - [R=404,L]
+  RewriteRule ^(diler/|admin/|ombor/|kuryer/|smy/)?assets/ - [R=404,L]
 
   # Har bir ilova o'z index.html'iga (TanStack Router marshrutlari)
-  RewriteRule ^(mijoz|admin|ombor|kuryer)/ /$1/index.html [L]
-  RewriteRule ^apply/ /apply/index.html [L]
+  RewriteRule ^(diler|admin|ombor|kuryer|smy)/ /$1/index.html [L]
   RewriteRule ^ /index.html [L]
 </IfModule>
 

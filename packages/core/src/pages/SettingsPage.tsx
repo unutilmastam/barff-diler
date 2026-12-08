@@ -75,10 +75,7 @@ export function SettingsPage() {
               <dt className="sr-only">{t('auth.phone')}</dt>
               <dd className="font-heading text-lg font-bold">{user.fullName}</dd>
               <dd className="text-2 tabular-nums">{formatUzPhone(user.phone)}</dd>
-              <dd className="text-2">
-                {t(`roles.${user.role}`)}
-                {user.dealer ? ` · ${user.dealer.companyName}` : ''}
-              </dd>
+              <dd className="text-2">{t(`roles.${user.role}`)}</dd>
             </dl>
           </Section>
         ) : null}

@@ -1,46 +1,50 @@
-import { and, eq, inArray, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, or, type SQL } from 'drizzle-orm';
 import type { OrderStatus } from '@barff/shared';
 import * as s from '../db/schema';
 import type { AuthContext } from '../plugins/auth';
 import { AppError } from './errors';
 
 /**
- * Ma'lumot darajasidagi filtrlar (docs/07 §1, docs/02 §5).
+ * Ma'lumot darajasidagi filtrlar (docs/07 §1, v2: docs/00 §3-5).
  * Route RBAC'dan keyin ham har bir so'rov shu shartlar bilan cheklanadi:
- * diler — faqat o'z `dealer_id`, kuryer — faqat o'ziga biriktirilgan, omborchi — yig'ish navbati.
+ * Diler (AGENT) — o'zi olgan buyurtmalar, kuryer — o'ziga biriktirilgan, omborchi — ombor navbati,
+ * VENDOR — zavod ma'lumotlarini umuman ko'rmaydi (docs/09).
  */
 
-/** Omborchi ko'radigan holatlar: CONFIRMED…READY. */
+/**
+ * Omborchi ko'radigan holatlar (v2): NEW ham — admin kutmasdan qabul qiladi;
+ * READY/ASSIGNED/FAILED — kuryerga berish va qaytarish.
+ */
 export const WAREHOUSE_VISIBLE_STATUSES = [
+  'NEW',
   'CONFIRMED',
   'PICKING',
   'PICK_ISSUE',
   'READY',
+  'ASSIGNED',
+  'FAILED',
 ] as const satisfies readonly OrderStatus[];
 
-/** DEALER uchun o'z kompaniyasi id; boshqa rol — 403. */
-export function requireDealerId(auth: AuthContext): number {
-  if (auth.role !== 'DEALER' || auth.dealerId === null) throw AppError.forbidden();
-  return auth.dealerId;
-}
-
-/** `orders` jadvali uchun WHERE sharti. `undefined` — cheklovsiz (ADMIN, MANAGER, OWNER). */
+/** `orders` jadvali uchun WHERE sharti. `undefined` — cheklovsiz (ADMIN, MANAGER, ACCOUNTANT, OWNER). */
 export function orderScope(auth: AuthContext): SQL | undefined {
   switch (auth.role) {
-    case 'DEALER':
-      return eq(s.orders.dealerId, requireDealerId(auth));
+    case 'AGENT':
+      return eq(s.orders.agentId, auth.userId);
     case 'COURIER':
       return eq(s.orders.courierId, auth.userId);
     case 'WAREHOUSE':
       return inArray(s.orders.status, [...WAREHOUSE_VISIBLE_STATUSES]);
     case 'ADMIN':
     case 'MANAGER':
+    case 'ACCOUNTANT':
     case 'OWNER':
       return undefined;
+    case 'VENDOR':
+      throw AppError.forbidden();
   }
 }
 
-/** Qo'shimcha shart bilan birlashtirish: `where(scoped(auth, eq(orders.id, id)))`. */
+/** Qo'shimcha shart bilan birlashtirish: `where(scopedOrders(auth, eq(orders.id, id)))`. */
 export function scopedOrders(
   auth: AuthContext,
   ...conditions: (SQL | undefined)[]
@@ -48,12 +52,24 @@ export function scopedOrders(
   return and(orderScope(auth), ...conditions);
 }
 
-/** `dealers` / `addresses` / `ledger_entries` kabi dealer_id ustunli jadvallar uchun. */
-export function dealerScope(
-  auth: AuthContext,
-  column: typeof s.addresses.dealerId | typeof s.ledgerEntries.dealerId | typeof s.dealers.id,
-): SQL | undefined {
-  if (auth.role === 'DEALER') return eq(column, requireDealerId(auth));
-  if (auth.role === 'ADMIN' || auth.role === 'MANAGER' || auth.role === 'OWNER') return undefined;
-  throw AppError.forbidden();
+/**
+ * `shops` uchun WHERE sharti. Diler: `agent_can_see_all_shops=true` (qaror, SAVOLLAR #37) bo'lsa
+ * hammasi, aks holda faqat o'zi qo'shgan yoki o'ziga biriktirilgan magazinlar.
+ */
+export function shopScope(auth: AuthContext, agentCanSeeAllShops: boolean): SQL | undefined {
+  switch (auth.role) {
+    case 'AGENT':
+      return agentCanSeeAllShops
+        ? undefined
+        : or(eq(s.shops.createdBy, auth.userId), eq(s.shops.assignedAgentId, auth.userId));
+    case 'ADMIN':
+    case 'MANAGER':
+    case 'ACCOUNTANT':
+    case 'OWNER':
+      return undefined;
+    case 'WAREHOUSE':
+    case 'COURIER':
+    case 'VENDOR':
+      throw AppError.forbidden();
+  }
 }

@@ -1,0 +1,37 @@
+import { APPS, PORTAL_APPS } from '@barff/shared';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
+const html = read('../index.html');
+const htaccess = read('../public/.htaccess');
+
+describe('portal (v2)', () => {
+  it('4 ta ilova havolasi — PORTAL_APPS bilan bir xil (Diler — asosiy, birinchi)', () => {
+    const links = [...html.matchAll(/<a class="portal-link" href="([^"]+)">([^<]+)<\/a>/g)].map(
+      (m) => [m[1], m[2]],
+    );
+    expect(links[0]).toEqual([APPS.diler.base, APPS.diler.name]);
+    const key = (l: (string | undefined)[]) => l.join(' ');
+    expect(links.map(key).sort()).toEqual(PORTAL_APPS.map((a) => key([a.base, a.name])).sort());
+  });
+
+  it('SMY ilovasi, eski /mijoz/ va /apply/ portalda yo‘q; SMY belgisi bor', () => {
+    expect(html).not.toContain(APPS.smy.base);
+    expect(html).not.toContain('/mijoz/');
+    expect(html).not.toContain('/apply/');
+    expect(html).toContain('class="smy-mark" aria-hidden="true">SMY<');
+  });
+
+  it('.htaccess: /mijoz → /diler 301, /apply → / 301, 5 ilova SPA fallback', () => {
+    expect(htaccess).toContain('RewriteRule ^mijoz(/(.*))?$ /diler/$2 [R=301,L]');
+    expect(htaccess).toContain('RewriteRule ^apply(/.*)?$ / [R=301,L]');
+    for (const app of Object.values(APPS)) {
+      const id = app.base.replaceAll('/', '');
+      expect(htaccess).toMatch(
+        new RegExp(`RewriteRule \\^\\([^)]*\\b${id}\\b[^)]*\\)/ /\\$1/index.html`),
+      );
+    }
+  });
+});

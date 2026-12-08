@@ -1,4 +1,4 @@
-import { useAuth, useCatalogFormat, useSession } from '@barff/core';
+import { useCatalogFormat, useSession } from '@barff/core';
 import { isJuiceFlavor } from '@barff/shared';
 import {
   Chip,
@@ -62,10 +62,9 @@ function CatalogSkeleton() {
   );
 }
 
-/** Mijoz → Katalog (docs/06 §1): qidiruv, kategoriya/ta'm chiplari, karta to'ri, savat paneli. */
+/** Diler → Katalog (docs/13 §3, B08 da davom etadi): qidiruv, kategoriya/ta'm chiplari, karta to'ri, savat paneli. */
 export function CatalogPage() {
   const { t } = useTranslation();
-  const { user } = useAuth();
   const session = useSession();
   const f = useCatalogFormat();
   const cart = useCart();
@@ -101,7 +100,6 @@ export function CatalogPage() {
     return items.filter((p) => matches(p, active, deferredQuery, f.flavor));
   }, [items, activeKey, filter, deferredQuery, f]);
   const totals = cartTotals(cart.lines, items);
-  const firstName = user?.fullName.split(' ')[0] ?? '';
 
   const resetFilters = () => {
     setQuery('');
@@ -171,10 +169,7 @@ export function CatalogPage() {
 
   return (
     <>
-      <PageHeader
-        title={user ? t('common.greeting', { name: firstName }) : t('nav.catalog')}
-        subtitle={user?.dealer?.companyName ?? t('nav.catalog')}
-      />
+      <PageHeader title={t('nav.catalog')} />
       <PageBody className="pb-6">
         <h2 className="sr-only">{t('nav.catalog')}</h2>
         <Input

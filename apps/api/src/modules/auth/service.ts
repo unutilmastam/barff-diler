@@ -30,13 +30,8 @@ export async function loadAuthUser(db: Db, userId: number): Promise<AuthUser | n
       role: s.users.role,
       locale: s.users.locale,
       mustChangePassword: s.users.mustChangePassword,
-      dealerPublicId: s.dealers.publicId,
-      companyName: s.dealers.companyName,
-      isOwner: s.dealerMembers.isOwner,
     })
     .from(s.users)
-    .leftJoin(s.dealerMembers, eq(s.dealerMembers.userId, s.users.id))
-    .leftJoin(s.dealers, eq(s.dealers.id, s.dealerMembers.dealerId))
     .where(eq(s.users.id, userId))
     .limit(1);
   if (!row) return null;
@@ -47,10 +42,6 @@ export async function loadAuthUser(db: Db, userId: number): Promise<AuthUser | n
     role: row.role,
     locale: row.locale,
     mustChangePassword: row.mustChangePassword,
-    dealer:
-      row.dealerPublicId && row.companyName
-        ? { id: row.dealerPublicId, companyName: row.companyName, isOwner: row.isOwner ?? false }
-        : null,
   };
 }
 

@@ -42,3 +42,9 @@
 | 38 | Bluetooth termo-printer modeli (58 yoki 80 mm)? Dilerlarda iPhone bo'lsa Bluetooth chop etish ishlamaydi — rasm/havola orqali | ochiq — printer hali tanlanmagan: universal ESC/POS (58 va 80 mm sozlamadan), asosiy usul — rasm/havola orqali ulashish |
 | 39 | Admin tasdig'i majburiy bo'lsinmi (`require_admin_confirmation`)? | qaror — default: yo'q, ombor o'zi qabul qiladi (mijoz talabi) |
 | 40 | Fiskal (soliq) chek kerakmi? Hozirgi chek — "Fiskal chek emas" | ochiq — B21+ |
+| 41 | Magazin rasmi: docs/00 da `photo_file_id` (Telegram fayli kabi). Rasm o'z serverimizda saqlanadi | qaror — `shops.photo_key` (fayl kaliti, `/files/...`), B09 da yuklash |
+| 42 | Eski dilerlarning koordinatasi bo'lmasligi mumkin (manzilsiz diler) | qaror — `shops.lat/lng` NULL bo'lishi mumkin; xaritada ko'rsatilmaydi, diler keyin aniqlaydi |
+| 43 | Eski `DEALER` foydalanuvchilar (magazin egalari) nima bo'ladi? | qaror — migratsiyada `AGENT` ga aylantirildi (productionda hali foydalanuvchi yo'q). Haqiqiy magazin egalari login qilmaydi |
+| 44 | Cheklar standart holatda yoqilganmi? | qaror — default: o'chiq (`receipt_enabled_agent/courier=false`), admin yoqadi (docs/14) |
+| 45 | VENDOR (SMY) hisobi nechta bo'ladi? | qaror — bitta faol VENDOR; `vendor:create` ikkinchisini rad etadi |
+| 46 | Diler (AGENT) katalogda qaysi narxni ko'radi, magazin tanlanmagan bo'lsa? | qaror — standart narx turi; magazin tanlansa uning narx turi (`?shopId=`, B08) |

@@ -50,16 +50,11 @@ export async function defaultPriceListId(db: DbExecutor): Promise<number | null>
   return row?.id ?? null;
 }
 
-/** Diler — o'z kompaniyasining narx turi; xodimlar — standart narx turi. */
-export async function priceListFor(db: Db, auth: AuthContext): Promise<number | null> {
-  if (auth.role === 'DEALER' && auth.dealerId !== null) {
-    const [row] = await db
-      .select({ priceListId: s.dealers.priceListId })
-      .from(s.dealers)
-      .where(eq(s.dealers.id, auth.dealerId))
-      .limit(1);
-    return row?.priceListId ?? null;
-  }
+/**
+ * Narx turi. v2: Diler (AGENT) narxi magazinning `price_list` i bo'yicha (`?shopId=`, B08);
+ * magazin tanlanmagan bo'lsa va xodimlar uchun — standart narx turi.
+ */
+export async function priceListFor(db: Db): Promise<number | null> {
   return defaultPriceListId(db);
 }
 
@@ -433,24 +428,24 @@ export async function deleteProduct(
 
 export async function listPriceLists(db: Db): Promise<PriceList[]> {
   const lists = await db.select().from(s.priceLists).orderBy(asc(s.priceLists.id));
-  const dealerCounts = await db
-    .select({ id: s.dealers.priceListId, n: count() })
-    .from(s.dealers)
-    .where(isNull(s.dealers.deletedAt))
-    .groupBy(s.dealers.priceListId);
+  const shopCounts = await db
+    .select({ id: s.shops.priceListId, n: count() })
+    .from(s.shops)
+    .where(isNull(s.shops.deletedAt))
+    .groupBy(s.shops.priceListId);
   const pricedCounts = await db
     .select({ id: s.priceListItems.priceListId, n: count() })
     .from(s.priceListItems)
     .innerJoin(s.products, eq(s.products.id, s.priceListItems.productId))
     .where(notDeleted)
     .groupBy(s.priceListItems.priceListId);
-  const dc = new Map(dealerCounts.map((r) => [r.id, r.n]));
+  const dc = new Map(shopCounts.map((r) => [r.id, r.n]));
   const pc = new Map(pricedCounts.map((r) => [r.id, r.n]));
   return lists.map((l) => ({
     id: l.id,
     name: l.name,
     isDefault: l.isDefault,
-    dealerCount: dc.get(l.id) ?? 0,
+    shopCount: dc.get(l.id) ?? 0,
     pricedCount: pc.get(l.id) ?? 0,
   }));
 }

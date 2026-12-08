@@ -56,3 +56,18 @@
     }
   }
 }
+
+/* SMY belgisi (docs/15 §B) — `SmyMark`. Qiymatlar: design/tokens.css `--smy-mark-*`. */
+@layer components {
+  .smy-mark {
+    display: inline-block;
+    font: 600 var(--smy-mark-fs) / 1 var(--font-display);
+    letter-spacing: var(--smy-mark-tracking);
+    color: var(--text-3);
+    opacity: var(--smy-mark-opacity);
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    white-space: nowrap;
+  }
+}

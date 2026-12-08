@@ -88,7 +88,7 @@ describe('AuthSession', () => {
 
   it('logout: tarmoq bo‘lmasa ham lokal sessiya tozalanadi', async () => {
     mockApi({
-      ...signedInRoutes(fakeUser('DEALER')),
+      ...signedInRoutes(fakeUser('AGENT')),
       'POST /auth/logout': () => {
         throw new TypeError('Failed to fetch');
       },

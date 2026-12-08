@@ -2,7 +2,6 @@ import {
   authTokenResponseSchema,
   authUserSchema,
   changePasswordRequestSchema,
-  dealerApplicationRequestSchema,
   ErrorCode,
   loginRequestSchema,
   REFRESH_COOKIE,
@@ -259,35 +258,6 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
       await revokeAllUserTokens(d, userId, raw ? app.tokens.hashRefresh(raw) : undefined);
       req.log.info({ userId }, 'parol almashtirildi');
       return { ok: true as const };
-    },
-  );
-
-  app.post(
-    '/public/dealer-application',
-    {
-      schema: {
-        tags: ['auth'],
-        summary: "Diler bo'lish arizasi (portal)",
-        body: dealerApplicationRequestSchema,
-        response: { 201: okSchema },
-      },
-      config: { rateLimit: { max: 5, timeWindow: '1 hour' } },
-    },
-    async (req, reply) => {
-      const b = req.body;
-      // Bot tuzog'i to'ldirilgan — jimgina "qabul qilindi" (botga signal bermaymiz).
-      if (!b.website) {
-        await db(req)
-          .insert(s.dealerApplications)
-          .values({
-            companyName: b.companyName,
-            contactName: b.contactName,
-            phone: b.phone,
-            region: `${b.region}, ${b.district}`,
-            message: b.message ?? null,
-          });
-      }
-      return reply.status(201).send({ ok: true as const });
     },
   );
 

@@ -2,8 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { API_PREFIX, ORDER_STATUSES, OrderStatus, ROLES, Role } from './index';
 
 describe('Role', () => {
-  it('docs/02 §1 dagi 6 ta rolni o‘z ichiga oladi', () => {
-    expect(ROLES).toEqual(['DEALER', 'ADMIN', 'MANAGER', 'WAREHOUSE', 'COURIER', 'OWNER']);
+  it('docs/00 §3 dagi 8 ta rolni o‘z ichiga oladi (v2)', () => {
+    expect(ROLES).toEqual([
+      'AGENT',
+      'ADMIN',
+      'MANAGER',
+      'ACCOUNTANT',
+      'OWNER',
+      'WAREHOUSE',
+      'COURIER',
+      'VENDOR',
+    ]);
   });
 
   it('kalit va qiymat bir xil', () => {

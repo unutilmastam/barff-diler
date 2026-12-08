@@ -1,4 +1,5 @@
 import type { MouseEvent } from 'react';
+import { SmyMark } from '../brand/SmyMark';
 import { cn } from '../lib/cn';
 import type { NavItem } from './nav';
 
@@ -9,6 +10,8 @@ export interface BottomTabBarProps {
   onSelect?: (key: string, event: MouseEvent<HTMLElement>) => void;
   className?: string;
   'aria-label'?: string;
+  /** SMY belgisi turi (docs/15 §B). Belgi har doim bor — olib tashlab bo'lmaydi. */
+  smyVariant?: 'mark' | 'full';
 }
 
 /** Telefon pastki paneli (4–5 ta bo'lim), shisha effekti + safe-area. */
@@ -18,12 +21,13 @@ export function BottomTabBar({
   onSelect,
   className,
   'aria-label': ariaLabel = 'Asosiy menyu',
+  smyVariant = 'mark',
 }: BottomTabBarProps) {
   return (
     <nav
       aria-label={ariaLabel}
       className={cn(
-        'glass fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-border px-2 pt-2 pb-[max(var(--safe-bottom),8px)]',
+        'glass fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-border px-2 pt-2 pb-[max(var(--safe-bottom),var(--smy-strip))]',
         className,
       )}
     >
@@ -70,6 +74,12 @@ export function BottomTabBar({
           </button>
         );
       })}
+      {/* O'ng pastki burchak, tugmalar OSTIDAGI bo'sh polosada (--smy-strip / iPhone safe-area):
+          hech bir tugma, ikonka yoki yozuv bilan kesishmaydi — e2e/tests/smy-mark.spec.ts. */}
+      <SmyMark
+        variant={smyVariant}
+        className="absolute right-3 bottom-[max(calc(var(--safe-bottom)-var(--smy-strip)),2px)]"
+      />
     </nav>
   );
 }

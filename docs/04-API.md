@@ -18,7 +18,6 @@
 | POST | `/auth/logout` | hamma | |
 | GET | `/auth/me` | hamma | |
 | POST | `/auth/change-password` | hamma | |
-| POST | `/public/dealer-application` | — | diler bo'lish arizasi |
 
 ## Katalog
 | GET | `/products` | hamma | diler uchun o'z narxi + `availability: IN_STOCK/LOW/OUT` (aniq son ko'rsatilmaydi) |
@@ -66,7 +65,6 @@
 
 ## Admin
 | GET/POST/PATCH | `/admin/dealers[/:id]` | ADMIN, MANAGER | limit, narx turi, holat |
-| GET/PATCH | `/admin/dealer-applications[/:id]` | ADMIN, MANAGER | tasdiqlash → diler + user yaratiladi |
 | GET/POST/PATCH | `/admin/users[/:id]` | ADMIN | xodimlar, parol tiklash |
 | GET | `/admin/couriers` | ADMIN, MANAGER | holat, bugungi yuklama |
 | POST | `/admin/payments` | ADMIN, MANAGER | `{dealerId, amount, method, orderId?, note}` |

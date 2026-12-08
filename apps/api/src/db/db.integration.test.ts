@@ -1,4 +1,4 @@
-import { assertTransition } from '@barff/shared';
+import { assertTransition, transitionSteps } from '@barff/shared';
 import bcrypt from 'bcryptjs';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -30,13 +30,16 @@ describe.skipIf(!url)('MySQL: migratsiya + MOCK seed', () => {
     await database.close();
   });
 
-  it('barcha 22 jadval + migratsiya jurnali, utf8mb4_unicode_ci', async () => {
+  it('barcha 20 jadval (v2: shops, dealer* yo‘q) + migratsiya jurnali, utf8mb4_unicode_ci', async () => {
     const [rows] = await database.pool.query(
       `SELECT TABLE_NAME AS name, TABLE_COLLATION AS coll FROM information_schema.tables
        WHERE table_schema = DATABASE()`,
     );
     const tables = rows as { name: string; coll: string }[];
-    expect(tables.filter((t) => t.name !== '__drizzle_migrations')).toHaveLength(22);
+    expect(tables.filter((t) => t.name !== '__drizzle_migrations')).toHaveLength(20);
+    const names = tables.map((t) => t.name);
+    expect(names).toContain('shops');
+    expect(names.filter((n) => n.startsWith('dealer'))).toEqual([]);
     for (const t of tables.filter((x) => x.name !== '__drizzle_migrations')) {
       expect(t.coll, t.name).toBe('utf8mb4_unicode_ci');
     }
@@ -46,19 +49,42 @@ describe.skipIf(!url)('MySQL: migratsiya + MOCK seed', () => {
     await expect(runMigrations(database, log)).resolves.toBeUndefined();
   });
 
-  it('seed: rollar, dilerlar, mahsulotlar, narxlar, qoldiq', async () => {
+  it('seed: rollar, magazinlar, mahsulotlar, narxlar, qoldiq, v2 sozlamalari', async () => {
     const roles = await database.db
       .select({ role: s.users.role, n: sql`count(*)`.mapWith(Number) })
       .from(s.users)
       .groupBy(s.users.role);
     const byRole = Object.fromEntries(roles.map((r) => [r.role, r.n]));
-    expect(byRole).toEqual({ ADMIN: 1, MANAGER: 1, WAREHOUSE: 1, COURIER: 2, DEALER: 3 });
+    // v2: VENDOR seed qilinmaydi (faqat CLI)
+    expect(byRole).toEqual({
+      ADMIN: 1,
+      MANAGER: 1,
+      WAREHOUSE: 1,
+      COURIER: 2,
+      ACCOUNTANT: 1,
+      OWNER: 1,
+      AGENT: 2,
+    });
 
-    const dealers = await database.db.select().from(s.dealers);
-    expect(dealers).toHaveLength(3);
-    expect(
-      dealers.every((d) => d.companyName.startsWith('MOCK') && d.region === 'Surxondaryo'),
-    ).toBe(true);
+    const shops = await database.db.select().from(s.shops);
+    expect(shops).toHaveLength(5);
+    expect(shops.every((d) => d.name.startsWith('MOCK') && d.region === 'Surxondaryo')).toBe(true);
+    expect(new Set(shops.map((d) => d.district))).toEqual(new Set(['Denov', 'Termiz']));
+    // Koordinatalar Denov (~38.27, 67.90) va Termiz (~37.22, 67.28) atrofida
+    for (const shop of shops) {
+      const [lat, lng] = shop.district === 'Denov' ? [38.27, 67.9] : [37.22, 67.28];
+      expect(Math.abs((shop.lat ?? 0) - lat)).toBeLessThan(0.05);
+      expect(Math.abs((shop.lng ?? 0) - lng)).toBeLessThan(0.05);
+      expect(shop.createdBy).not.toBeNull();
+    }
+
+    const settings = await database.db.select().from(s.settings);
+    const byKey = Object.fromEntries(settings.map((x) => [x.key, x.value]));
+    expect(byKey).toMatchObject({
+      require_admin_confirmation: false,
+      agent_can_see_all_shops: true,
+      order_far_from_shop_m: 300,
+    });
 
     const products = await database.db.select().from(s.products).orderBy(asc(s.products.sort));
     expect(products.map((p) => p.flavor)).toEqual([
@@ -92,35 +118,33 @@ describe.skipIf(!url)('MySQL: migratsiya + MOCK seed', () => {
     expect(res.skipped).toBe(true);
   });
 
-  it('buyurtma + order_events (holat mashinasi orqali), vaqt UTC', async () => {
+  it('v2 buyurtma: diler magazindan oladi → ombor admin kutmasdan yig‘adi (auto CONFIRMED), vaqt UTC', async () => {
     const db = database.db;
-    const [dealer] = await db.select().from(s.dealers).limit(1);
-    const [address] = await db
-      .select()
-      .from(s.addresses)
-      .where(eq(s.addresses.dealerId, dealer?.id ?? 0));
-    const [member] = await db
-      .select()
-      .from(s.dealerMembers)
-      .where(eq(s.dealerMembers.dealerId, dealer?.id ?? 0));
-    const [manager] = await db.select().from(s.users).where(eq(s.users.role, 'MANAGER'));
-    if (!dealer || !address || !member || !manager) throw new Error('seed topilmadi');
+    const [shop] = await db.select().from(s.shops).limit(1);
+    const [agent] = await db.select().from(s.users).where(eq(s.users.role, 'AGENT'));
+    const [warehouse] = await db.select().from(s.users).where(eq(s.users.role, 'WAREHOUSE'));
+    if (!shop || !agent || !warehouse) throw new Error('seed topilmadi');
 
     const before = Date.now();
     const [res] = await db.insert(s.orders).values({
       publicId: ulid(),
       number: 'TEST-000001',
-      dealerId: dealer.id,
-      createdBy: member.userId,
-      addressId: address.id,
+      shopId: shop.id,
+      agentId: agent.id,
+      source: 'AGENT',
+      createdBy: agent.id,
+      createdLat: shop.lat,
+      createdLng: shop.lng,
+      createdDistanceM: 12,
+      receiptCode: 'ABCDEFGH12',
       addressSnapshot: {
-        label: address.label,
-        addressText: address.addressText,
-        landmark: address.landmark,
-        lat: address.lat,
-        lng: address.lng,
-        contactName: address.contactName,
-        contactPhone: address.contactPhone,
+        label: shop.name,
+        addressText: shop.addressText,
+        landmark: shop.landmark,
+        lat: shop.lat ?? 0,
+        lng: shop.lng ?? 0,
+        contactName: shop.ownerFullName,
+        contactPhone: shop.ownerPhone,
       },
       deliveryDate: '2026-12-10',
       deliverySlot: '09:00-12:00',
@@ -133,36 +157,45 @@ describe.skipIf(!url)('MySQL: migratsiya + MOCK seed', () => {
       orderId,
       fromStatus: null,
       toStatus: 'NEW',
-      actorId: member.userId,
-      actorRole: 'DEALER',
+      actorId: agent.id,
+      actorRole: 'AGENT',
     });
 
-    // Holat o'zgarishi faqat order-machine orqali (CLAUDE.md §5).
-    assertTransition('NEW', 'CONFIRMED', 'MANAGER');
+    // Holat o'zgarishi faqat order-machine orqali (CLAUDE.md §5): NEW → PICKING = 2 hodisa.
+    assertTransition('NEW', 'PICKING', 'WAREHOUSE');
+    const steps = transitionSteps('NEW', 'PICKING');
     await db.transaction(async (tx) => {
       const [upd] = await tx
         .update(s.orders)
         .set({
-          status: 'CONFIRMED',
+          status: 'PICKING',
           confirmedAt: new Date(),
           version: sql`${s.orders.version} + 1`,
         })
         .where(and(eq(s.orders.id, orderId), eq(s.orders.version, 1)));
       expect(upd.affectedRows).toBe(1);
-      await tx.insert(s.orderEvents).values({
-        orderId,
-        fromStatus: 'NEW',
-        toStatus: 'CONFIRMED',
-        actorId: manager.id,
-        actorRole: 'MANAGER',
-      });
+      await tx.insert(s.orderEvents).values(
+        steps.map((step) => ({
+          orderId,
+          fromStatus: step.from,
+          toStatus: step.to,
+          actorId: warehouse.id,
+          actorRole: 'WAREHOUSE' as const,
+          meta: step.auto ? { auto: true } : null,
+        })),
+      );
     });
 
     const [order] = await db.select().from(s.orders).where(eq(s.orders.id, orderId));
-    expect(order?.status).toBe('CONFIRMED');
-    expect(order?.version).toBe(2);
-    expect(order?.total).toBe(1_250_000);
-    expect(order?.deliveryDate).toBe('2026-12-10');
+    expect(order).toMatchObject({
+      status: 'PICKING',
+      version: 2,
+      total: 1_250_000,
+      deliveryDate: '2026-12-10',
+      shopId: shop.id,
+      agentId: agent.id,
+      addressId: null,
+    });
     // Bazada UTC: yozilgan vaqt hozirgi vaqtdan (soat mintaqasi siljishisiz) uzoq emas.
     const createdMs = order?.createdAt.getTime() ?? 0;
     expect(Math.abs(createdMs - before)).toBeLessThan(60_000);
@@ -175,7 +208,10 @@ describe.skipIf(!url)('MySQL: migratsiya + MOCK seed', () => {
     expect(events.map((e) => `${e.fromStatus ?? '-'}>${e.toStatus}`)).toEqual([
       '->NEW',
       'NEW>CONFIRMED',
+      'CONFIRMED>PICKING',
     ]);
+    expect(events[1]?.meta).toEqual({ auto: true });
+    expect(events[1]?.actorRole).toBe('WAREHOUSE');
   });
 
   it('GET /api/v1/health — db: ok', async () => {

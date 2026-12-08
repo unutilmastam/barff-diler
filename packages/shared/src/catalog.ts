@@ -180,7 +180,7 @@ export const priceListSchema = z.object({
   id: z.number().int(),
   name: z.string(),
   isDefault: z.boolean(),
-  dealerCount: z.number().int(),
+  shopCount: z.number().int(),
   pricedCount: z.number().int(),
 });
 export type PriceList = z.infer<typeof priceListSchema>;

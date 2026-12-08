@@ -1,19 +1,20 @@
 /**
- * Baza sxemasi — docs/03-MALUMOTLAR-BAZASI.md (yagona manba).
+ * Baza sxemasi — docs/03-MALUMOTLAR-BAZASI.md + v2 o'zgarishlari (docs/00 §6).
  * Enum qiymatlari packages/shared/src/enums.ts dan.
  * Kodlash: utf8mb4_unicode_ci (migratsiyada jadval darajasida).
  */
 import {
-  APPLICATION_STATUSES,
   COURIER_STATUSES,
-  DEALER_STATUSES,
+  GEO_PRECISIONS,
   LEDGER_ENTRY_TYPES,
   LOCALES,
   ORDER_FILE_KINDS,
+  ORDER_SOURCES,
   ORDER_STATUS_VALUES,
   PAYMENT_METHODS,
   PAYMENT_STATUSES,
   ROLE_VALUES,
+  SHOP_STATUSES,
   STOCK_MOVEMENT_TYPES,
   TRIP_STATUSES,
 } from '@barff/shared';
@@ -109,61 +110,77 @@ export const priceLists = mysqlTable('price_lists', {
   ...timestamps,
 });
 
-/* ------------------------------------------------------------------ dilerlar */
+/* ------------------------------------------------------------------ magazinlar (v2) */
 
-export const dealers = mysqlTable(
-  'dealers',
+/** Yandex geokoder manzil komponentlari (docs/13 §7) — ko'rsatish uchun emas, qayta formatlash uchun. */
+export interface AddressComponent {
+  kind: string;
+  name: string;
+}
+
+/**
+ * Magazin (docs/00 §6): login yo'q, Diler (AGENT) ro'yxatdan o'tkazadi.
+ * Asosiy manzil shu jadvalda; qo'shimcha manzillar — `addresses`.
+ */
+export const shops = mysqlTable(
+  'shops',
   {
     id: id(),
     publicId: publicId(),
-    companyName: varchar('company_name', { length: 160 }).notNull(),
-    inn: varchar('inn', { length: 14 }),
-    contactName: varchar('contact_name', { length: 120 }).notNull(),
-    contactPhone: varchar('contact_phone', { length: 16 }).notNull(),
+    /** "Mehrob market". */
+    name: varchar('name', { length: 160 }).notNull(),
+    ownerFullName: varchar('owner_full_name', { length: 120 }).notNull(),
+    ownerPhone: varchar('owner_phone', { length: 16 }).notNull(),
+    extraPhone: varchar('extra_phone', { length: 16 }),
+    /** "Denov, Amir Temur ko'chasi, 11-uy". */
+    addressText: varchar('address_text', { length: 255 }).notNull(),
+    addressComponents: json('address_components').$type<AddressComponent[]>(),
+    landmark: varchar('landmark', { length: 160 }),
+    /** Joylashuvi hali belgilanmagan magazin (admin yoki eski ma'lumot) — null. */
+    lat: latLng('lat'),
+    lng: latLng('lng'),
+    geoPrecision: mysqlEnum('geo_precision', GEO_PRECISIONS),
     region: varchar('region', { length: 60 }).notNull(),
     district: varchar('district', { length: 60 }).notNull(),
+    /** Fasad rasmi — fayl kaliti (`shops/<ulid>.webp`), B09. */
+    photoKey: varchar('photo_key', { length: 100 }),
+    inn: varchar('inn', { length: 14 }),
     priceListId: fk('price_list_id')
       .notNull()
       .references(() => priceLists.id),
     creditLimit: money('credit_limit').notNull().default(0),
     balance: money('balance').notNull().default(0),
     minOrderAmount: money('min_order_amount'),
-    status: mysqlEnum('status', DEALER_STATUSES).notNull().default('PENDING'),
+    status: mysqlEnum('status', SHOP_STATUSES).notNull().default('ACTIVE'),
+    /** Ro'yxatdan o'tkazgan Diler (AGENT); admin qo'shgan bo'lsa — admin. */
+    createdBy: fk('created_by').references(() => users.id),
+    assignedAgentId: fk('assigned_agent_id').references(() => users.id),
     notes: text('notes'),
+    lastOrderAt: utc('last_order_at'),
     ...timestamps,
     ...softDelete,
   },
   (t) => [
-    index('dealers_status_idx').on(t.status),
-    index('dealers_district_idx').on(t.region, t.district),
-    index('dealers_price_list_idx').on(t.priceListId),
+    index('shops_lat_lng_idx').on(t.lat, t.lng),
+    index('shops_owner_phone_idx').on(t.ownerPhone),
+    index('shops_status_idx').on(t.status),
+    index('shops_district_idx').on(t.region, t.district),
+    index('shops_price_list_idx').on(t.priceListId),
+    index('shops_created_by_idx').on(t.createdBy),
+    index('shops_agent_idx').on(t.assignedAgentId),
+    // FULLTEXT (name, owner_full_name) — migratsiyada qo'lda (drizzle-kit qo'llamaydi)
   ],
 );
 
-export const dealerMembers = mysqlTable(
-  'dealer_members',
-  {
-    id: id(),
-    dealerId: fk('dealer_id')
-      .notNull()
-      .references(() => dealers.id, { onDelete: 'cascade' }),
-    userId: fk('user_id')
-      .notNull()
-      .unique()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    isOwner: boolean('is_owner').notNull().default(false),
-    ...timestamps,
-  },
-  (t) => [index('dealer_members_dealer_idx').on(t.dealerId)],
-);
+/* ------------------------------------------------------------------ qo'shimcha manzillar */
 
 export const addresses = mysqlTable(
   'addresses',
   {
     id: id(),
-    dealerId: fk('dealer_id')
+    shopId: fk('shop_id')
       .notNull()
-      .references(() => dealers.id, { onDelete: 'cascade' }),
+      .references(() => shops.id, { onDelete: 'cascade' }),
     label: varchar('label', { length: 60 }).notNull(),
     addressText: varchar('address_text', { length: 255 }).notNull(),
     landmark: varchar('landmark', { length: 160 }),
@@ -174,7 +191,7 @@ export const addresses = mysqlTable(
     isDefault: boolean('is_default').notNull().default(false),
     ...timestamps,
   },
-  (t) => [index('addresses_dealer_idx').on(t.dealerId)],
+  (t) => [index('addresses_shop_idx').on(t.shopId)],
 );
 
 /* ------------------------------------------------------------------ katalog */
@@ -282,16 +299,26 @@ export const orders = mysqlTable(
     id: id(),
     publicId: publicId(),
     number: varchar('number', { length: 20 }).notNull().unique(),
-    dealerId: fk('dealer_id')
+    shopId: fk('shop_id')
       .notNull()
-      .references(() => dealers.id),
+      .references(() => shops.id),
+    /** Buyurtmani olgan Diler (AGENT). Admin yaratsa — null. */
+    agentId: fk('agent_id').references(() => users.id),
+    source: mysqlEnum('source', ORDER_SOURCES).notNull().default('AGENT'),
+    /** Rasmiylashtirilgan joy (GPS) va magazingacha masofa — "magazindan uzoqda" belgisi. */
+    createdLat: latLng('created_lat'),
+    createdLng: latLng('created_lng'),
+    createdDistanceM: int('created_distance_m'),
+    /** Offline olingan bo'lsa — qurilmadagi haqiqiy vaqt. */
+    offlineCreatedAt: utc('offline_created_at'),
+    /** Ommaviy chek havolasi `/c/:code` (docs/14). */
+    receiptCode: char('receipt_code', { length: 10 }).unique(),
     createdBy: fk('created_by')
       .notNull()
       .references(() => users.id),
     status: mysqlEnum('status', ORDER_STATUS_VALUES).notNull().default('NEW'),
-    addressId: fk('address_id')
-      .notNull()
-      .references(() => addresses.id),
+    /** Qo'shimcha manzil tanlangan bo'lsa; asosiy (magazin) manzili — null. */
+    addressId: fk('address_id').references(() => addresses.id),
     addressSnapshot: json('address_snapshot').$type<AddressSnapshot>().notNull(),
     deliveryDate: date('delivery_date', { mode: 'string' }).notNull(),
     deliverySlot: varchar('delivery_slot', { length: 11 }).notNull(),
@@ -320,7 +347,8 @@ export const orders = mysqlTable(
   },
   (t) => [
     index('orders_status_date_idx').on(t.status, t.deliveryDate),
-    index('orders_dealer_created_idx').on(t.dealerId, t.createdAt),
+    index('orders_shop_created_idx').on(t.shopId, t.createdAt),
+    index('orders_agent_created_idx').on(t.agentId, t.createdAt),
     index('orders_courier_status_idx').on(t.courierId, t.status),
     index('orders_updated_idx').on(t.updatedAt),
   ],
@@ -415,9 +443,9 @@ export const ledgerEntries = mysqlTable(
   'ledger_entries',
   {
     id: id(),
-    dealerId: fk('dealer_id')
+    shopId: fk('shop_id')
       .notNull()
-      .references(() => dealers.id),
+      .references(() => shops.id),
     orderId: fk('order_id').references(() => orders.id),
     type: mysqlEnum('type', LEDGER_ENTRY_TYPES).notNull(),
     /** + to'lov / − qarz. */
@@ -427,7 +455,7 @@ export const ledgerEntries = mysqlTable(
     ...timestamps,
   },
   (t) => [
-    index('ledger_entries_dealer_created_idx').on(t.dealerId, t.createdAt),
+    index('ledger_entries_shop_created_idx').on(t.shopId, t.createdAt),
     index('ledger_entries_order_idx').on(t.orderId),
   ],
 );
@@ -494,19 +522,4 @@ export const auditLogs = mysqlTable(
     index('audit_logs_created_idx').on(t.createdAt),
     index('audit_logs_user_idx').on(t.userId),
   ],
-);
-
-export const dealerApplications = mysqlTable(
-  'dealer_applications',
-  {
-    id: id(),
-    companyName: varchar('company_name', { length: 160 }).notNull(),
-    contactName: varchar('contact_name', { length: 120 }).notNull(),
-    phone: varchar('phone', { length: 16 }).notNull(),
-    region: varchar('region', { length: 60 }).notNull(),
-    message: varchar('message', { length: 1000 }),
-    status: mysqlEnum('status', APPLICATION_STATUSES).notNull().default('NEW'),
-    ...timestamps,
-  },
-  (t) => [index('dealer_applications_status_idx').on(t.status, t.createdAt)],
 );

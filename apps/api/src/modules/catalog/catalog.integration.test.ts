@@ -22,15 +22,15 @@ import { createDatabase, type Database } from '../../db/client';
 import { runMigrations } from '../../db/migrate';
 import * as s from '../../db/schema';
 import { DEFAULT_SEED_PASSWORD, seed } from '../../db/seed';
-import { SEED_DEALERS, SEED_PRODUCTS, SEED_STAFF } from '../../db/seed-data';
+import { SEED_PRODUCTS, SEED_STAFF } from '../../db/seed-data';
 import { ProductImageStore } from '../../lib/files';
 import { ulid } from '../../lib/ulid';
 
 const url = process.env.TEST_DATABASE_URL;
 
 const staffPhone = (role: string) => SEED_STAFF.find((u) => u.role === role)?.phone ?? '';
-const WHOLESALE_DEALER = SEED_DEALERS.find((d) => d.priceList === 'wholesale')?.phone ?? '';
-const VIP_DEALER = SEED_DEALERS.find((d) => d.priceList === 'vip')?.phone ?? '';
+/** v2: Diler — savdo agenti (AGENT). Magazin tanlanmagan — standart narx turi (B08: `?shopId=`). */
+const AGENT = SEED_STAFF.find((u) => u.role === 'AGENT')?.phone ?? '';
 const OWNER_PHONE = '+998900000099';
 
 const MOCK_WEBP = readFileSync(
@@ -102,34 +102,28 @@ describe.skipIf(!url)('Katalog va narxlar API (MySQL)', () => {
     await database.close();
   });
 
-  describe('diler katalogi', () => {
-    it('o‘z narx turidagi narx; aniq qoldiq ko‘rinmaydi', async () => {
-      const wholesale = catalogListSchema.parse(
-        (await as(WHOLESALE_DEALER, 'GET', '/products')).json(),
-      );
-      const vip = catalogListSchema.parse((await as(VIP_DEALER, 'GET', '/products')).json());
+  describe('diler (AGENT) katalogi', () => {
+    it('standart narx turidagi narx; aniq qoldiq ko‘rinmaydi', async () => {
+      const wholesale = catalogListSchema.parse((await as(AGENT, 'GET', '/products')).json());
       expect(wholesale.items).toHaveLength(SEED_PRODUCTS.length);
       const granat = SEED_PRODUCTS.find((p) => p.flavor === 'granat');
       const w = wholesale.items.find((p) => p.flavor === 'granat');
-      const v = vip.items.find((p) => p.flavor === 'granat');
       expect(w?.packPrice).toBe(granat?.packPrice);
-      expect(v?.packPrice).toBeLessThan(w?.packPrice ?? 0);
       // Javobda on_hand / reserved yo'q — faqat holat
-      const raw = (await as(WHOLESALE_DEALER, 'GET', '/products')).body;
+      const raw = (await as(AGENT, 'GET', '/products')).body;
       expect(raw).not.toMatch(/onHand|reserved|minLevel|location/);
       expect(w?.imageUrl).toBe('/api/v1/files/products/mock-granat.webp');
     });
 
     it('availability: 8 yashik, min 10 → LOW', async () => {
-      const list = catalogListSchema.parse((await as(WHOLESALE_DEALER, 'GET', '/products')).json());
+      const list = catalogListSchema.parse((await as(AGENT, 'GET', '/products')).json());
       expect(list.items.find((p) => p.flavor === 'shaftoli')?.availability).toBe('LOW');
       expect(list.items.find((p) => p.flavor === 'apelsin')?.availability).toBe('IN_STOCK');
     });
 
     it('qidiruv (lotin/kirill/rus) va kategoriya filtri', async () => {
       const q = async (query: string) =>
-        catalogListSchema.parse((await as(WHOLESALE_DEALER, 'GET', `/products?${query}`)).json())
-          .items;
+        catalogListSchema.parse((await as(AGENT, 'GET', `/products?${query}`)).json()).items;
       expect((await q('q=anor')).map((p) => p.flavor)).toEqual(['granat']);
       expect((await q(`q=${encodeURIComponent('Гранат')}`)).map((p) => p.flavor)).toEqual([
         'granat',
@@ -141,14 +135,14 @@ describe.skipIf(!url)('Katalog va narxlar API (MySQL)', () => {
     });
 
     it('GET /products/:id; noma’lum → 404; kategoriyalar', async () => {
-      const list = catalogListSchema.parse((await as(WHOLESALE_DEALER, 'GET', '/products')).json());
+      const list = catalogListSchema.parse((await as(AGENT, 'GET', '/products')).json());
       const first = list.items[0];
-      const one = await as(WHOLESALE_DEALER, 'GET', `/products/${first?.id ?? ''}`);
+      const one = await as(AGENT, 'GET', `/products/${first?.id ?? ''}`);
       expect(one.statusCode).toBe(200);
       expect(one.json()).toEqual(first);
-      const missing = await as(WHOLESALE_DEALER, 'GET', `/products/${ulid()}`);
+      const missing = await as(AGENT, 'GET', `/products/${ulid()}`);
       expect(missing.statusCode).toBe(404);
-      const cats = await as(WHOLESALE_DEALER, 'GET', '/categories');
+      const cats = await as(AGENT, 'GET', '/categories');
       expect(cats.statusCode).toBe(200);
       expect(
         z
@@ -187,7 +181,7 @@ describe.skipIf(!url)('Katalog va narxlar API (MySQL)', () => {
           headers: { authorization: `Bearer ${await token(phone)}`, 'content-type': type },
           payload: body,
         });
-      expect((await upload(WHOLESALE_DEALER, MOCK_WEBP)).statusCode).toBe(403);
+      expect((await upload(AGENT, MOCK_WEBP)).statusCode).toBe(403);
       const fake = await upload(MANAGER, Buffer.from('<svg onload=alert(1)>'), 'image/png');
       expect(fake.statusCode).toBe(400);
       expect((await upload(MANAGER, MOCK_WEBP, 'text/html')).statusCode).toBe(415);
@@ -225,7 +219,7 @@ describe.skipIf(!url)('Katalog va narxlar API (MySQL)', () => {
     });
 
     it('RBAC: diler, omborchi — 403; direktor faqat ko‘radi', async () => {
-      expect((await as(WHOLESALE_DEALER, 'GET', '/admin/products')).statusCode).toBe(403);
+      expect((await as(AGENT, 'GET', '/admin/products')).statusCode).toBe(403);
       expect((await as(WAREHOUSE, 'GET', '/admin/products')).statusCode).toBe(403);
       expect((await as(OWNER_PHONE, 'GET', '/admin/products')).statusCode).toBe(200);
       expect((await as(OWNER_PHONE, 'POST', '/admin/products', input())).statusCode).toBe(403);
@@ -247,23 +241,18 @@ describe.skipIf(!url)('Katalog va narxlar API (MySQL)', () => {
 
       const dealerSees = async () =>
         catalogListSchema
-          .parse((await as(WHOLESALE_DEALER, 'GET', '/products')).json())
+          .parse((await as(AGENT, 'GET', '/products')).json())
           .items.some((p) => p.id === product.id);
       expect(await dealerSees()).toBe(false);
 
-      // Diler narx turi
-      const [dealer] = await database.db
-        .select({ priceListId: s.dealers.priceListId })
-        .from(s.dealers)
-        .where(eq(s.dealers.contactPhone, WHOLESALE_DEALER));
-      const put = await as(
-        MANAGER,
-        'PUT',
-        `/admin/price-lists/${String(dealer?.priceListId)}/items`,
-        {
-          items: [{ productId: product.id, packPrice: 210_000 }],
-        },
-      );
+      // Standart narx turi (diler magazin tanlamaganda shu narxni ko'radi)
+      const [defaultList] = await database.db
+        .select({ id: s.priceLists.id })
+        .from(s.priceLists)
+        .where(eq(s.priceLists.isDefault, true));
+      const put = await as(MANAGER, 'PUT', `/admin/price-lists/${String(defaultList?.id)}/items`, {
+        items: [{ productId: product.id, packPrice: 210_000 }],
+      });
       expect(put.statusCode, put.body).toBe(200);
       const items = priceListItemsResponseSchema.parse(put.json()).items;
       expect(items.find((i) => i.productId === product.id)?.packPrice).toBe(210_000);
@@ -339,7 +328,7 @@ describe.skipIf(!url)('Katalog va narxlar API (MySQL)', () => {
         .array(priceListSchema)
         .parse((await as(ADMIN, 'GET', '/admin/price-lists')).json());
       const wholesale = lists.find((l) => l.isDefault);
-      expect(wholesale?.dealerCount).toBeGreaterThan(0);
+      expect(wholesale?.shopCount).toBeGreaterThan(0);
 
       const created = await as(ADMIN, 'POST', '/admin/price-lists', {
         name: 'Aksiya (MOCK)',
@@ -348,7 +337,7 @@ describe.skipIf(!url)('Katalog va narxlar API (MySQL)', () => {
       });
       expect(created.statusCode, created.body).toBe(201);
       const promo = priceListSchema.parse(created.json());
-      expect(promo).toMatchObject({ isDefault: false, dealerCount: 0 });
+      expect(promo).toMatchObject({ isDefault: false, shopCount: 0 });
       expect(promo.pricedCount).toBe(wholesale?.pricedCount);
 
       const items = priceListItemsResponseSchema.parse(

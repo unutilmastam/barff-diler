@@ -2,7 +2,17 @@
  * Baza enumlari — docs/03-MALUMOTLAR-BAZASI.md. Drizzle sxemasi va Zod sxemalari
  * shu kortejlardan foydalanadi (yagona manba).
  */
-export const ROLE_VALUES = ['DEALER', 'ADMIN', 'MANAGER', 'WAREHOUSE', 'COURIER', 'OWNER'] as const;
+/** v2 (docs/00 §3): DEALER → AGENT (savdo agenti), + ACCOUNTANT, VENDOR. */
+export const ROLE_VALUES = [
+  'AGENT',
+  'ADMIN',
+  'MANAGER',
+  'ACCOUNTANT',
+  'OWNER',
+  'WAREHOUSE',
+  'COURIER',
+  'VENDOR',
+] as const;
 
 export const ORDER_STATUS_VALUES = [
   'NEW',
@@ -25,8 +35,25 @@ export type Locale = (typeof LOCALES)[number];
 export const COURIER_STATUSES = ['FREE', 'BUSY', 'OFF'] as const;
 export type CourierStatus = (typeof COURIER_STATUSES)[number];
 
-export const DEALER_STATUSES = ['PENDING', 'ACTIVE', 'BLOCKED'] as const;
-export type DealerStatus = (typeof DEALER_STATUSES)[number];
+/** Magazin holati (v2: `shops`, docs/00 §6). */
+export const SHOP_STATUSES = ['ACTIVE', 'BLOCKED'] as const;
+export type ShopStatus = (typeof SHOP_STATUSES)[number];
+
+/** Magazin manzili aniqligi (Yandex geokoder `precision` + qo'lda). */
+export const GEO_PRECISIONS = [
+  'exact',
+  'number',
+  'near',
+  'range',
+  'street',
+  'other',
+  'manual',
+] as const;
+export type GeoPrecision = (typeof GEO_PRECISIONS)[number];
+
+/** Buyurtma manbasi: diler (agent) yoki admin. */
+export const ORDER_SOURCES = ['AGENT', 'ADMIN'] as const;
+export type OrderSource = (typeof ORDER_SOURCES)[number];
 
 export const PAYMENT_METHODS = ['CASH', 'TRANSFER', 'CREDIT', 'ONLINE'] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
@@ -64,6 +91,3 @@ export const LEDGER_ENTRY_TYPES = [
   'REFUND',
 ] as const;
 export type LedgerEntryType = (typeof LEDGER_ENTRY_TYPES)[number];
-
-export const APPLICATION_STATUSES = ['NEW', 'APPROVED', 'DECLINED'] as const;
-export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];

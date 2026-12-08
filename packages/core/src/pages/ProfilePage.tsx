@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/context';
 import { initials } from './initials';
 
-/** Profil (Mijoz, Kuryer): hisob ma'lumoti + sozlamalarga havola. To'liq mazmuni keyingi bosqichlarda. */
+/** Profil (Diler, Kuryer): hisob ma'lumoti + sozlamalarga havola. To'liq mazmuni keyingi bosqichlarda. */
 export function ProfilePage() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -25,9 +25,7 @@ export function ProfilePage() {
           <div className="min-w-0">
             <p className="truncate font-heading text-lg font-bold">{user.fullName}</p>
             <p className="text-sm text-2 tabular-nums">{formatUzPhone(user.phone)}</p>
-            <p className="truncate text-sm text-2">
-              {user.dealer ? user.dealer.companyName : t(`roles.${user.role}`)}
-            </p>
+            <p className="truncate text-sm text-2">{t(`roles.${user.role}`)}</p>
           </div>
         </Card>
         <Link

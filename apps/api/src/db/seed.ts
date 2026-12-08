@@ -8,9 +8,9 @@ import {
   MOCK_REGION,
   MOCK_VOLUME_ML,
   SEED_CATEGORIES,
-  SEED_DEALERS,
   SEED_PRODUCTS,
   SEED_SETTINGS,
+  SEED_SHOPS,
   SEED_STAFF,
   VIP_DISCOUNT_PERCENT,
 } from './seed-data';
@@ -28,7 +28,7 @@ export interface SeedOptions {
 export interface SeedResult {
   skipped: boolean;
   users: number;
-  dealers: number;
+  shops: number;
   products: number;
 }
 
@@ -49,13 +49,11 @@ const ALL_TABLES = [
   'products',
   'categories',
   'addresses',
-  'dealer_members',
-  'dealers',
+  'shops',
   'price_lists',
   'refresh_tokens',
   'users',
   'settings',
-  'dealer_applications',
 ] as const;
 
 export async function resetDatabase(database: Database): Promise<void> {
@@ -88,7 +86,7 @@ export async function seed(database: Database, opts: SeedOptions = {}): Promise<
     .where(eq(s.users.phone, admin.phone));
   if (existing.length > 0) {
     log('Seed allaqachon bajarilgan — o‘tkazib yuborildi (qayta: --reset).');
-    return { skipped: true, users: 0, dealers: 0, products: 0 };
+    return { skipped: true, users: 0, shops: 0, products: 0 };
   }
 
   const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
@@ -121,44 +119,35 @@ export async function seed(database: Database, opts: SeedOptions = {}): Promise<
       })),
     );
 
-    // Dilerlar: user + dealer + member + manzil
-    for (const d of SEED_DEALERS) {
-      const [userRes] = await tx.insert(s.users).values({
+    // Magazinlar (v2): diler (AGENT) ro'yxatdan o'tkazgan
+    const staff = await tx.select({ id: s.users.id, phone: s.users.phone }).from(s.users);
+    const staffId = (key: string) => {
+      const u = SEED_STAFF.find((x) => x.key === key);
+      const row = staff.find((x) => x.phone === u?.phone);
+      if (!row) throw new Error(`staff ${key}`);
+      return row.id;
+    };
+    await tx.insert(s.shops).values(
+      SEED_SHOPS.map((sh) => ({
         publicId: ulid(),
-        phone: d.phone,
-        passwordHash,
-        fullName: d.contactName,
-        role: 'DEALER',
-      });
-      const [dealerRes] = await tx.insert(s.dealers).values({
-        publicId: ulid(),
-        companyName: d.companyName,
-        contactName: d.contactName,
-        contactPhone: d.phone,
+        name: sh.name,
+        ownerFullName: sh.ownerFullName,
+        ownerPhone: sh.ownerPhone,
+        addressText: sh.addressText,
+        landmark: sh.landmark,
+        lat: sh.lat,
+        lng: sh.lng,
+        geoPrecision: sh.geoPrecision,
         region: MOCK_REGION,
-        district: d.district,
-        priceListId: d.priceList === 'vip' ? vipId : wholesaleId,
-        creditLimit: d.creditLimit,
-        status: 'ACTIVE',
+        district: sh.district,
+        priceListId: sh.priceList === 'vip' ? vipId : wholesaleId,
+        creditLimit: sh.creditLimit,
+        status: 'ACTIVE' as const,
+        createdBy: staffId(sh.createdBy),
+        assignedAgentId: staffId(sh.createdBy),
         notes: 'MOCK seed',
-      });
-      await tx.insert(s.dealerMembers).values({
-        dealerId: dealerRes.insertId,
-        userId: userRes.insertId,
-        isOwner: true,
-      });
-      await tx.insert(s.addresses).values({
-        dealerId: dealerRes.insertId,
-        label: d.address.label,
-        addressText: d.address.text,
-        landmark: d.address.landmark,
-        lat: d.address.lat,
-        lng: d.address.lng,
-        contactName: d.contactName,
-        contactPhone: d.phone,
-        isDefault: true,
-      });
-    }
+      })),
+    );
 
     // Kategoriyalar
     await tx.insert(s.categories).values([...SEED_CATEGORIES]);
@@ -222,12 +211,12 @@ export async function seed(database: Database, opts: SeedOptions = {}): Promise<
 
   const result: SeedResult = {
     skipped: false,
-    users: SEED_STAFF.length + SEED_DEALERS.length,
-    dealers: SEED_DEALERS.length,
+    users: SEED_STAFF.length,
+    shops: SEED_SHOPS.length,
     products: SEED_PRODUCTS.length,
   };
   log(
-    `MOCK seed: ${String(result.users)} foydalanuvchi, ${String(result.dealers)} diler, ${String(result.products)} mahsulot. ` +
+    `MOCK seed: ${String(result.users)} foydalanuvchi, ${String(result.shops)} magazin, ${String(result.products)} mahsulot. ` +
       `Parol: ${opts.password ? '(SEED_PASSWORD)' : DEFAULT_SEED_PASSWORD} — faqat sinov uchun!`,
   );
   return result;

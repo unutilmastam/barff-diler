@@ -11,8 +11,6 @@ export interface AuthContext {
   userId: number;
   publicId: string;
   role: Role;
-  /** DEALER uchun — o'z kompaniyasi (ma'lumot darajasidagi filtr), boshqalarda null. */
-  dealerId: number | null;
   mustChangePassword: boolean;
 }
 
@@ -49,25 +47,18 @@ export async function authenticate(req: FastifyRequest): Promise<AuthContext> {
       role: s.users.role,
       isActive: s.users.isActive,
       mustChangePassword: s.users.mustChangePassword,
-      dealerId: s.dealerMembers.dealerId,
     })
     .from(s.users)
-    .leftJoin(s.dealerMembers, eq(s.dealerMembers.userId, s.users.id))
     .where(eq(s.users.publicId, claims.sub))
     .limit(1);
 
   if (!row || !row.isActive || row.role !== claims.role) {
     throw AppError.unauthorized('Sessiya yaroqsiz');
   }
-  if (row.role === 'DEALER' && row.dealerId === null) {
-    // Diler foydalanuvchisi kompaniyaga bog'lanmagan — hech narsa ko'rmasin.
-    throw AppError.forbidden('Diler kompaniyasiga biriktirilmagan');
-  }
   const auth: AuthContext = {
     userId: row.id,
     publicId: row.publicId,
     role: row.role,
-    dealerId: row.dealerId,
     mustChangePassword: row.mustChangePassword,
   };
   req.auth = auth;

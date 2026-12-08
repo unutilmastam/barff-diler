@@ -3,7 +3,7 @@
  * to'qima. Haqiqiy assortiment/narxlar BARFF tasdiqlagach almashtiriladi (SAVOLLAR #1, #2).
  * `qulupnay-ananas` ishlatilmaydi (SAVOLLAR #9).
  */
-import type { Role } from '@barff/shared';
+import { V2_SETTING_DEFAULTS, type GeoPrecision, type Role } from '@barff/shared';
 
 export const MOCK_REGION = 'Surxondaryo';
 
@@ -33,64 +33,103 @@ export const SEED_STAFF: SeedUser[] = [
     role: 'COURIER',
     vehicle: 'MOCK Labo 00 B 000 BB',
   },
+  { key: 'accountant', phone: '+998900000006', fullName: 'MOCK Buxgalter', role: 'ACCOUNTANT' },
+  { key: 'owner', phone: '+998900000007', fullName: 'MOCK Direktor', role: 'OWNER' },
+  // v2: Diler — savdo agenti (AGENT). VENDOR seed qilinmaydi: faqat `vendor:create` CLI (docs/09).
+  { key: 'agent1', phone: '+998900000011', fullName: 'MOCK Diler Jasur', role: 'AGENT' },
+  { key: 'agent2', phone: '+998900000012', fullName: 'MOCK Diler Bobur', role: 'AGENT' },
 ];
 
-export interface SeedDealer {
-  companyName: string;
+export interface SeedShop {
+  name: string;
+  ownerFullName: string;
+  ownerPhone: string;
   district: string;
-  contactName: string;
-  phone: string;
+  addressText: string;
+  landmark: string;
+  lat: number;
+  lng: number;
+  geoPrecision: GeoPrecision;
   priceList: 'wholesale' | 'vip';
   creditLimit: number;
-  address: { label: string; text: string; landmark: string; lat: number; lng: number };
+  /** Ro'yxatdan o'tkazgan diler (SEED_STAFF kaliti). */
+  createdBy: 'agent1' | 'agent2';
 }
 
-/** Surxondaryo tumanlari; koordinatalar — tuman markazi atrofida taxminiy (MOCK). */
-export const SEED_DEALERS: SeedDealer[] = [
+/**
+ * MOCK magazinlar (v2, docs/00 §6): nom, egasi, telefon, ko'cha — to'qima.
+ * Koordinatalar Denov va Termiz shahar markazi atrofida taxminiy (MOCK).
+ */
+export const SEED_SHOPS: SeedShop[] = [
   {
-    companyName: 'MOCK Denov Savdo',
+    name: 'MOCK Mehrob market',
+    ownerFullName: 'MOCK Egasi 1',
+    ownerPhone: '+998900000021',
     district: 'Denov',
-    contactName: 'MOCK Diler 1',
-    phone: '+998900000011',
+    addressText: "MOCK Denov, Namuna ko'chasi, 1-uy",
+    landmark: 'MOCK: bozor yonida',
+    lat: 38.2672,
+    lng: 67.8981,
+    geoPrecision: 'exact',
     priceList: 'wholesale',
     creditLimit: 10_000_000,
-    address: {
-      label: "Asosiy do'kon",
-      text: 'MOCK Denov sh., namuna ko‘chasi, 1',
-      landmark: 'MOCK: bozor yonida',
-      lat: 38.2667,
-      lng: 67.8964,
-    },
+    createdBy: 'agent1',
   },
   {
-    companyName: 'MOCK Termiz Market',
-    district: 'Termiz',
-    contactName: 'MOCK Diler 2',
-    phone: '+998900000012',
+    name: "MOCK Baraka do'koni",
+    ownerFullName: 'MOCK Egasi 2',
+    ownerPhone: '+998900000022',
+    district: 'Denov',
+    addressText: "MOCK Denov, Namuna ko'chasi, 7-uy",
+    landmark: 'MOCK: maktab ro‘parasida',
+    lat: 38.2731,
+    lng: 67.8897,
+    geoPrecision: 'number',
+    priceList: 'wholesale',
+    creditLimit: 5_000_000,
+    createdBy: 'agent1',
+  },
+  {
+    name: 'MOCK Denov Ulgurji',
+    ownerFullName: 'MOCK Egasi 3',
+    ownerPhone: '+998900000023',
+    district: 'Denov',
+    addressText: "MOCK Denov, Namuna ko'chasi, 15-uy",
+    landmark: 'MOCK: avtovokzal yaqinida',
+    lat: 38.2618,
+    lng: 67.9046,
+    geoPrecision: 'exact',
     priceList: 'vip',
     creditLimit: 20_000_000,
-    address: {
-      label: 'Ombor',
-      text: 'MOCK Termiz sh., namuna ko‘chasi, 2',
-      landmark: 'MOCK: avtovokzal yaqinida',
-      lat: 37.2242,
-      lng: 67.2783,
-    },
+    createdBy: 'agent1',
   },
   {
-    companyName: 'MOCK Sherobod Ulgurji',
-    district: 'Sherobod',
-    contactName: 'MOCK Diler 3',
-    phone: '+998900000013',
+    name: 'MOCK Termiz Market',
+    ownerFullName: 'MOCK Egasi 4',
+    ownerPhone: '+998900000024',
+    district: 'Termiz',
+    addressText: "MOCK Termiz, Namuna ko'chasi, 2-uy",
+    landmark: 'MOCK: markaziy bozor',
+    lat: 37.2249,
+    lng: 67.2791,
+    geoPrecision: 'exact',
+    priceList: 'vip',
+    creditLimit: 20_000_000,
+    createdBy: 'agent2',
+  },
+  {
+    name: 'MOCK Oila supermarket',
+    ownerFullName: 'MOCK Egasi 5',
+    ownerPhone: '+998900000025',
+    district: 'Termiz',
+    addressText: "MOCK Termiz, Namuna ko'chasi, 24-uy",
+    landmark: 'MOCK: kasalxona yonida',
+    lat: 37.2312,
+    lng: 67.2706,
+    geoPrecision: 'street',
     priceList: 'wholesale',
     creditLimit: 0,
-    address: {
-      label: "Do'kon",
-      text: 'MOCK Sherobod sh., namuna ko‘chasi, 3',
-      landmark: 'MOCK: markaziy maydon',
-      lat: 37.6667,
-      lng: 67.0,
-    },
+    createdBy: 'agent2',
   },
 ];
 
@@ -193,6 +232,7 @@ export const MOCK_PACK_SIZE = 12;
 export const VIP_DISCOUNT_PERCENT = 5;
 
 export const SEED_SETTINGS: Record<string, unknown> = {
+  ...V2_SETTING_DEFAULTS,
   mock_data: true,
   min_order_amount: 500_000,
   delivery_slots: ['09:00-12:00', '12:00-15:00', '15:00-18:00'],

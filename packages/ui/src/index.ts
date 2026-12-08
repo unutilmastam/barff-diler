@@ -9,6 +9,10 @@ export { Icon, ICON_NAMES, type IconProps } from './icons';
 
 // Yordamchilar
 export { cn } from './lib/cn';
+
+// Brend
+export { SmyMark, type SmyMarkProps } from './brand/SmyMark';
+export { SMY_LOGO_TEXT, SMY_MARK_TEXT } from './brand/smy';
 export { haptic } from './lib/haptic';
 export { compressImage, type CompressOptions } from './lib/image';
 export { DURATION, EASE_OUT, SPRING } from './lib/motion';

@@ -1,0 +1,58 @@
+/// <reference types="vitest/config" />
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
+
+// Ilova o'z papkasida ishlaydi: diler.barff.uz/smy/ — service worker faqat shu scope'ni boshqaradi.
+const BASE = '/smy/';
+
+// Sozlamalar sahifasidagi versiya: CI'da commit sha.
+// BUILD_SHA — deploy.yml (workflow_run'da GITHUB_SHA boshqa commitni ko'rsatishi mumkin).
+const BUILD_SHA = process.env.BUILD_SHA ?? process.env.GITHUB_SHA;
+const APP_VERSION = BUILD_SHA ? `0.0.0+${BUILD_SHA.slice(0, 7)}` : 'dev';
+
+export default defineConfig({
+  base: BASE,
+  define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
+  plugins: [
+    react(),
+    tailwindcss(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      injectRegister: 'auto',
+      scope: BASE,
+      base: BASE,
+      // Ikonkalar (PNG, @vite-pwa/assets-generator) — B16; docs/08 §2.
+      includeManifestIcons: false,
+      manifest: {
+        id: BASE,
+        name: 'SMY Control',
+        short_name: 'SMY Control',
+        start_url: `${BASE}?source=pwa`,
+        scope: BASE,
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#070F0A',
+        theme_color: '#070F0A',
+        lang: 'uz',
+        icons: [],
+      },
+      workbox: {
+        navigateFallback: `${BASE}index.html`,
+        navigateFallbackDenylist: [/^\/api\//],
+      },
+    }),
+  ],
+  server: {
+    port: 5177,
+    strictPort: true,
+    proxy: {
+      '/api': 'http://localhost:3000',
+    },
+  },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['@barff/core/test/setup'],
+  },
+});

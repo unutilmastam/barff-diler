@@ -1,7 +1,13 @@
 /**
- * Buyurtma holat mashinasi — docs/02-JARAYON-VA-ROLLAR.md §3.
+ * Buyurtma holat mashinasi — v2: docs/00-V2-OZGARISHLAR.md §5 (docs/02 §3 dan ustun).
  * Holat o'zgarishi FAQAT shu modul orqali (CLAUDE.md §5): server har bir o'tishni
  * `assertTransition` bilan tekshiradi, frontend tugmalarni `allowedTransitions` bilan chizadi.
+ *
+ * v2 asosiy farqi: ombor admin tasdig'ini kutmaydi (NEW → PICKING), kuryerga ombor ham beradi.
+ * `require_admin_confirmation` sozlamasi yoqilsa NEW dan chiqish (CONFIRMED/PICKING) faqat ADMIN/MANAGER.
+ *
+ * Ma'lumot darajasidagi cheklovlar (bu yerda emas, serverda): AGENT faqat O'Z buyurtmasini
+ * bekor qiladi / PICK_ISSUE da davom ettiradi; COURIER faqat o'ziga biriktirilganini.
  */
 import { OrderStatus } from './order-status';
 import { Role } from './roles';
@@ -10,22 +16,55 @@ type TransitionTable = Readonly<
   Partial<Record<OrderStatus, Readonly<Partial<Record<OrderStatus, readonly Role[]>>>>>
 >;
 
-const { ADMIN, MANAGER, DEALER, WAREHOUSE, COURIER } = Role;
+const { ADMIN, MANAGER, AGENT, WAREHOUSE, COURIER } = Role;
 
 export const TRANSITIONS = {
-  NEW: { CONFIRMED: [ADMIN, MANAGER], REJECTED: [ADMIN, MANAGER], CANCELLED: [DEALER, ADMIN] },
-  CONFIRMED: { PICKING: [WAREHOUSE], CANCELLED: [ADMIN] },
+  NEW: {
+    CONFIRMED: [ADMIN, MANAGER, WAREHOUSE],
+    // "Qabul qilib yig'ish": CONFIRMED hodisasi avtomatik yoziladi (transitionSteps)
+    PICKING: [WAREHOUSE],
+    REJECTED: [ADMIN, MANAGER],
+    CANCELLED: [AGENT, ADMIN, MANAGER],
+  },
+  CONFIRMED: { PICKING: [WAREHOUSE], CANCELLED: [ADMIN, MANAGER] },
   PICKING: { READY: [WAREHOUSE], PICK_ISSUE: [WAREHOUSE] },
-  PICK_ISSUE: { PICKING: [ADMIN, MANAGER], CANCELLED: [ADMIN] },
-  READY: { ASSIGNED: [ADMIN, MANAGER] },
+  // PICK_ISSUE → PICKING: magazin egasi kamaytirilgan miqdorga rozi — Diler ham davom ettiradi
+  PICK_ISSUE: { PICKING: [ADMIN, MANAGER, AGENT, WAREHOUSE], CANCELLED: [ADMIN, MANAGER] },
+  READY: { ASSIGNED: [ADMIN, MANAGER, WAREHOUSE] },
   // ASSIGNED → ASSIGNED: kuryerni almashtirish; ASSIGNED → READY: kuryerdan qaytarib olish
-  ASSIGNED: { ASSIGNED: [ADMIN, MANAGER], ACCEPTED: [COURIER], READY: [ADMIN, MANAGER] },
+  ASSIGNED: {
+    ASSIGNED: [ADMIN, MANAGER, WAREHOUSE],
+    ACCEPTED: [COURIER],
+    READY: [ADMIN, MANAGER, WAREHOUSE],
+  },
   ACCEPTED: { ON_THE_WAY: [COURIER] },
   ON_THE_WAY: { DELIVERED: [COURIER], FAILED: [COURIER] },
-  FAILED: { READY: [ADMIN, MANAGER] },
+  FAILED: { READY: [ADMIN, MANAGER, WAREHOUSE] },
 } as const satisfies TransitionTable;
 
 const table: TransitionTable = TRANSITIONS;
+
+/** Mashina sozlamalari (`settings` jadvalidan). */
+export interface MachineOptions {
+  /** `require_admin_confirmation` (standart: false). true — NEW dan CONFIRMED/PICKING faqat ADMIN/MANAGER. */
+  requireAdminConfirmation?: boolean;
+}
+
+/** Sozlama yoqilganda NEW dan faqat admin chiqara oladigan maqsadlar. */
+const ADMIN_GATED_FROM_NEW: readonly OrderStatus[] = [OrderStatus.CONFIRMED, OrderStatus.PICKING];
+const CONFIRMERS: readonly Role[] = [ADMIN, MANAGER];
+
+function rolesFor(from: OrderStatus, to: OrderStatus, opts: MachineOptions): readonly Role[] {
+  const roles = table[from]?.[to] ?? [];
+  if (
+    opts.requireAdminConfirmation &&
+    from === OrderStatus.NEW &&
+    ADMIN_GATED_FROM_NEW.includes(to)
+  ) {
+    return roles.filter((r) => CONFIRMERS.includes(r));
+  }
+  return roles;
+}
 
 /** Yakuniy holatlar — chiqish yo'q. */
 export const FINAL_STATUSES: readonly OrderStatus[] = [
@@ -35,15 +74,22 @@ export const FINAL_STATUSES: readonly OrderStatus[] = [
 ];
 
 /** Shu o'tishni shu rol bajara oladimi. */
-export function canTransition(from: OrderStatus, to: OrderStatus, role: Role): boolean {
-  return table[from]?.[to]?.includes(role) ?? false;
+export function canTransition(
+  from: OrderStatus,
+  to: OrderStatus,
+  role: Role,
+  opts: MachineOptions = {},
+): boolean {
+  return rolesFor(from, to, opts).includes(role);
 }
 
 /** Holatdan rol bajara oladigan barcha o'tishlar (tugmalar uchun). */
-export function allowedTransitions(from: OrderStatus, role: Role): OrderStatus[] {
-  const targets = table[from];
-  if (!targets) return [];
-  return (Object.keys(targets) as OrderStatus[]).filter((to) => targets[to]?.includes(role));
+export function allowedTransitions(
+  from: OrderStatus,
+  role: Role,
+  opts: MachineOptions = {},
+): OrderStatus[] {
+  return nextStatuses(from).filter((to) => rolesFor(from, to, opts).includes(role));
 }
 
 /** Holatdan umuman mumkin bo'lgan o'tishlar (rolsiz). */
@@ -75,6 +121,34 @@ export class TransitionError extends Error {
 }
 
 /** Ruxsat bo'lmasa TransitionError tashlaydi. */
-export function assertTransition(from: OrderStatus, to: OrderStatus, role: Role): void {
-  if (!canTransition(from, to, role)) throw new TransitionError(from, to, role);
+export function assertTransition(
+  from: OrderStatus,
+  to: OrderStatus,
+  role: Role,
+  opts: MachineOptions = {},
+): void {
+  if (!canTransition(from, to, role, opts)) throw new TransitionError(from, to, role);
+}
+
+/** `order_events` ga yoziladigan bitta qadam. */
+export interface TransitionStep {
+  from: OrderStatus;
+  to: OrderStatus;
+  /** true — foydalanuvchi bosmagan, mashina qo'shgan (`meta.auto=true`). */
+  auto: boolean;
+}
+
+/**
+ * O'tish uchun bitta tranzaksiyada yoziladigan hodisalar ketma-ketligi.
+ * NEW → PICKING: avval CONFIRMED (auto, actor — omborchi), keyin PICKING (docs/00 §5).
+ * Ruxsatni tekshirmaydi — avval `assertTransition`.
+ */
+export function transitionSteps(from: OrderStatus, to: OrderStatus): TransitionStep[] {
+  if (from === OrderStatus.NEW && to === OrderStatus.PICKING) {
+    return [
+      { from: OrderStatus.NEW, to: OrderStatus.CONFIRMED, auto: true },
+      { from: OrderStatus.CONFIRMED, to: OrderStatus.PICKING, auto: false },
+    ];
+  }
+  return [{ from, to, auto: false }];
 }

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#F5F7F3" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#070F0A" media="(prefers-color-scheme: dark)" />
-    <meta name="description" content="BARFF dilerlar tizimi — ilovalarga kirish" />
+    <meta name="description" content="BARFF diler tizimi — ilovalarga kirish" />
     <title>BARFF Diler tizimi</title>
     <link rel="stylesheet" href="/src/portal.css" />
     <script type="module" src="/src/main.ts"></script>
@@ -15,16 +15,19 @@
       <div class="flex w-full max-w-sm flex-col items-center gap-4 text-center">
         <h1 class="font-heading text-4xl text-primary-press">BARFF</h1>
         <p class="text-2">Ilovani tanlang</p>
+        <!-- v2 (docs/00 §2): 4 ta ilova. SMY ilovasi portalda yo'q. Ro'yxat packages/shared PORTAL_APPS bilan test qilinadi. -->
         <nav class="grid w-full gap-3" aria-label="Ilovalar">
-          <a class="portal-link" href="/mijoz/">BARFF Diler</a>
+          <a class="portal-link" href="/diler/">BARFF Diler</a>
           <a class="portal-link" href="/admin/">BARFF Admin</a>
           <a class="portal-link" href="/ombor/">BARFF Ombor</a>
           <a class="portal-link" href="/kuryer/">BARFF Kuryer</a>
         </nav>
-        <a class="mt-2 font-semibold text-primary hover:underline" href="/apply/"
-          >Diler bo'lish — ariza qoldirish</a
-        >
       </div>
     </main>
+    <div
+      class="pointer-events-none fixed inset-x-0 bottom-[max(var(--safe-bottom),8px)] flex justify-center"
+    >
+      <span class="smy-mark" aria-hidden="true">SMY</span>
+    </div>
   </body>
 </html>

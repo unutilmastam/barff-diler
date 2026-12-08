@@ -122,16 +122,23 @@
   --sidebar-w: 264px;
   --sidebar-w-collapsed: 76px;
   --topbar-h: 64px;
-  --tabbar-h: 68px;
+  --tabbar-h: 74px;
   --content-max: 1440px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* ---------- SMY belgisi (docs/15 §B): kichik, xira, hech narsani to'smaydi ---------- */
+  --smy-mark-fs: 10px;
+  --smy-mark-tracking: 0.24em;
+  --smy-strip: 14px; /* tab bar ostidagi SMY belgisi polosasi (docs/15 §B) */
+  --smy-mark-opacity: 0.35;
 
   color-scheme: light;
 }
 
 /* ============================ Qorong'i tema ============================ */
 :root[data-theme="dark"] {
+  --smy-mark-opacity: 0.28;
   --bg:          #070F0A;
   --bg-elevated: #0D1812;
   --surface:     #0F1B14;

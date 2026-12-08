@@ -46,7 +46,7 @@ export default tseslint.config(
   },
   {
     files: [
-      'apps/{mijoz,admin,ombor,kuryer}/src/**/*.tsx',
+      'apps/{diler,admin,ombor,kuryer,smy}/src/**/*.tsx',
       'packages/ui/src/**/*.tsx',
       'packages/core/src/**/*.tsx',
     ],
@@ -54,7 +54,7 @@ export default tseslint.config(
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ['apps/{mijoz,admin,ombor,kuryer}/src/**/*.tsx'],
+    files: ['apps/{diler,admin,ombor,kuryer,smy}/src/**/*.tsx'],
     ignores: ['**/src/main.tsx', '**/*.test.tsx'],
     extends: [reactRefresh.configs.vite],
   },
@@ -68,10 +68,11 @@ export default tseslint.config(
           patterns: [
             {
               group: [
-                '@barff/mijoz',
+                '@barff/diler',
                 '@barff/admin',
                 '@barff/ombor',
                 '@barff/kuryer',
+                '@barff/smy',
                 '@barff/api',
               ],
               message:

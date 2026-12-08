@@ -3,7 +3,7 @@ import { Role } from '@barff/shared';
 import { Icon } from '@barff/ui';
 import {
   ChartColumn,
-  ClipboardList,
+  Contact,
   FileClock,
   LayoutDashboard,
   Settings,
@@ -70,17 +70,18 @@ export const definition: AppDefinition = {
       title: 'nav.groupPeople',
       items: [
         {
-          key: 'dealers',
-          to: '/dealers',
-          label: 'nav.dealers',
+          key: 'shops',
+          to: '/shops',
+          label: 'nav.shops',
           icon: <Icon.DealerShop aria-hidden />,
           roles: STAFF,
         },
         {
-          key: 'applications',
-          to: '/applications',
-          label: 'nav.applications',
-          icon: <ClipboardList aria-hidden />,
+          // v2 (docs/00 §3): Dilerlar = savdo agentlari (AGENT). Arizalar bo'limi olib tashlandi.
+          key: 'agents',
+          to: '/agents',
+          label: 'nav.agents',
+          icon: <Contact aria-hidden />,
           roles: STAFF,
         },
         {

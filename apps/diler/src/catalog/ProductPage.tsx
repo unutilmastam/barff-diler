@@ -55,7 +55,7 @@ function ProductSkeleton() {
   );
 }
 
-/** Mijoz → `/product/:id` (docs/06 §1): katta rasm, ma'lumot, miqdor, "Savatga". */
+/** Diler → `/product/:id` (docs/13 §3; B08: mahsulot Sheet'i): katta rasm, ma'lumot, miqdor, "Savatga". */
 export function ProductPage() {
   const { t } = useTranslation();
   const session = useSession();
@@ -77,7 +77,7 @@ export function ProductPage() {
       icon={<ArrowLeft aria-hidden className="size-5" />}
       onClick={() => {
         if (window.history.length > 1) window.history.back();
-        else void navigate({ to: '/' });
+        else void navigate({ to: '/catalog' });
       }}
     />
   );
@@ -103,7 +103,7 @@ export function ProductPage() {
         description={t('product.notFoundText')}
         action={
           <Link
-            to="/"
+            to="/catalog"
             className="inline-flex min-h-11 items-center rounded-md px-4 font-semibold text-primary hover:bg-primary-soft focus-visible:shadow-ring focus-visible:outline-none"
           >
             {t('product.toCatalog')}

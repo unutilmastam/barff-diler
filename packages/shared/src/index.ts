@@ -9,5 +9,6 @@ export * from './order-machine';
 export * from './order-status';
 export * from './phone';
 export * from './roles';
+export * from './settings';
 export * from './status-meta';
 export * from './regions';

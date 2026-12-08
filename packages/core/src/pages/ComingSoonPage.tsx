@@ -17,7 +17,7 @@ export function ComingSoonPage({ title, greet = false }: ComingSoonPageProps) {
     <>
       <PageHeader
         title={greet && user ? t('common.greeting', { name: firstName }) : title}
-        subtitle={greet ? (user?.dealer?.companyName ?? title) : undefined}
+        subtitle={greet ? title : undefined}
       />
       <PageBody>
         <EmptyState

@@ -8,7 +8,7 @@ import { createDatabase, type Database } from '../../db/client';
 import { runMigrations } from '../../db/migrate';
 import * as s from '../../db/schema';
 import { DEFAULT_SEED_PASSWORD, seed } from '../../db/seed';
-import { SEED_DEALERS, SEED_STAFF } from '../../db/seed-data';
+import { SEED_STAFF } from '../../db/seed-data';
 import { orderScope, scopedOrders } from '../../lib/scope';
 import { Throttle } from '../../lib/throttle';
 import { requireRole } from '../../plugins/auth';
@@ -20,7 +20,7 @@ const phoneOf = (role: string) => {
   if (!u) throw new Error(role);
   return u.phone;
 };
-const DEALER_PHONE = SEED_DEALERS[0]?.phone ?? '';
+const AGENT_PHONE = SEED_STAFF.find((u) => u.role === 'AGENT')?.phone ?? '';
 
 function refreshCookie(res: LightMyRequestResponse) {
   return res.cookies.find((c) => c.name === REFRESH_COOKIE);
@@ -66,7 +66,7 @@ describe.skipIf(!url)('Auth API (MySQL)', () => {
     }));
     app.get(
       '/__test/scope',
-      { preHandler: requireRole('DEALER', 'COURIER', 'WAREHOUSE', 'ADMIN') },
+      { preHandler: requireRole('AGENT', 'COURIER', 'WAREHOUSE', 'ADMIN') },
       async (req) => {
         const auth = req.auth;
         if (!auth) throw new Error('auth');
@@ -76,7 +76,7 @@ describe.skipIf(!url)('Auth API (MySQL)', () => {
           .where(scopedOrders(auth));
         return {
           scoped: orderScope(auth) !== undefined,
-          dealerId: auth.dealerId,
+          role: auth.role,
           count: rows.length,
         };
       },
@@ -140,17 +140,15 @@ describe.skipIf(!url)('Auth API (MySQL)', () => {
   });
 
   it('me: Bearer bilan; tokensiz/buzilgan — 401', async () => {
-    const { accessToken } = await loginOk(DEALER_PHONE);
+    const { accessToken } = await loginOk(AGENT_PHONE);
     const me = await app.inject({
       method: 'GET',
       url: '/api/v1/auth/me',
       headers: { authorization: `Bearer ${accessToken}` },
     });
     expect(me.statusCode).toBe(200);
-    expect(me.json()).toMatchObject({
-      role: 'DEALER',
-      dealer: { companyName: 'MOCK Denov Savdo', isOwner: true },
-    });
+    expect(me.json()).toMatchObject({ role: 'AGENT', fullName: 'MOCK Diler Jasur' });
+    expect(me.json()).not.toHaveProperty('dealer');
 
     expect((await app.inject({ method: 'GET', url: '/api/v1/auth/me' })).statusCode).toBe(401);
     const bad = await app.inject({
@@ -222,9 +220,9 @@ describe.skipIf(!url)('Auth API (MySQL)', () => {
     await app.close();
   });
 
-  it('requireRole: ADMIN/MANAGER ruxsat, DEALER/COURIER — 403', async () => {
+  it('requireRole: ADMIN/MANAGER ruxsat, AGENT — 403', async () => {
     const admin = await loginOk(phoneOf('ADMIN'));
-    const dealer = await loginOk(DEALER_PHONE);
+    const dealer = await loginOk(AGENT_PHONE);
     const ok = await app.inject({
       method: 'GET',
       url: '/__test/admin-only',
@@ -241,22 +239,21 @@ describe.skipIf(!url)('Auth API (MySQL)', () => {
     await app.close();
   });
 
-  it("ma'lumot filtri: diler o'z dealer_id, admin cheklovsiz", async () => {
-    const dealer = await loginOk(DEALER_PHONE);
+  it("ma'lumot filtri: diler (AGENT) — o'z buyurtmalari, admin cheklovsiz", async () => {
+    const dealer = await loginOk(AGENT_PHONE);
     const admin = await loginOk(phoneOf('ADMIN'));
     const d = await app.inject({
       method: 'GET',
       url: '/__test/scope',
       headers: { authorization: `Bearer ${dealer.accessToken}` },
     });
-    expect(d.json()).toMatchObject({ scoped: true });
-    expect(d.json<{ dealerId: number }>().dealerId).toBeGreaterThan(0);
+    expect(d.json()).toMatchObject({ scoped: true, role: 'AGENT', count: 0 });
     const a = await app.inject({
       method: 'GET',
       url: '/__test/scope',
       headers: { authorization: `Bearer ${admin.accessToken}` },
     });
-    expect(a.json()).toMatchObject({ scoped: false, dealerId: null });
+    expect(a.json()).toMatchObject({ scoped: false, role: 'ADMIN' });
     await app.close();
   });
 
@@ -357,34 +354,13 @@ describe.skipIf(!url)('Auth API (MySQL)', () => {
     await app.close();
   });
 
-  it('diler arizasi: saqlanadi; bot tuzog‘i — saqlanmaydi', async () => {
-    const payload = {
-      companyName: 'MOCK Ariza MChJ',
-      contactName: 'Test',
-      phone: '+998 91 111 22 33',
-      region: 'Surxondaryo',
-      district: 'Qumqo‘rg‘on',
-      message: 'MOCK',
-    };
+  it('v2: diler arizasi (/public/dealer-application) olib tashlangan — 404', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/v1/public/dealer-application',
-      payload,
+      payload: { companyName: 'X' },
     });
-    expect(res.statusCode).toBe(201);
-    const bot = await app.inject({
-      method: 'POST',
-      url: '/api/v1/public/dealer-application',
-      payload: { ...payload, companyName: 'BOT', website: 'http://spam' },
-    });
-    expect(bot.statusCode).toBe(201);
-    const rows = await database.db.select().from(s.dealerApplications);
-    expect(rows.map((r) => r.companyName)).toEqual(['MOCK Ariza MChJ']);
-    expect(rows[0]).toMatchObject({
-      phone: '+998911112233',
-      region: 'Surxondaryo, Qumqo‘rg‘on',
-      status: 'NEW',
-    });
+    expect(res.statusCode).toBe(404);
     await app.close();
   });
 
@@ -401,7 +377,7 @@ describe.skipIf(!url)('Auth API (MySQL)', () => {
 });
 
 describe.skipIf(!url)('Swagger productionda — faqat ADMIN', () => {
-  it('anonim 403, ADMIN cookie/Bearer bilan 200, DEALER 403', async () => {
+  it('anonim 403, ADMIN cookie/Bearer bilan 200, AGENT 403', async () => {
     const env = loadEnv({
       NODE_ENV: 'production',
       DATABASE_URL: url,
@@ -455,7 +431,7 @@ describe.skipIf(!url)('Swagger productionda — faqat ADMIN', () => {
     const dealer = await app.inject({
       method: 'POST',
       url: '/api/v1/auth/login',
-      payload: { phone: DEALER_PHONE, password: DEFAULT_SEED_PASSWORD },
+      payload: { phone: AGENT_PHONE, password: DEFAULT_SEED_PASSWORD },
     });
     const dc = refreshCookie(dealer)?.value ?? '';
     expect(

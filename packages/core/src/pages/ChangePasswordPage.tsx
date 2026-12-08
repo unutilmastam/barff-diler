@@ -2,7 +2,7 @@ import { AuthLayout, toast } from '@barff/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useAppInfo } from '../auth/context';
-import { useAppDefinition } from '../router/definition';
+import { useAppDefinition, smyVariantFor } from '../router/definition';
 import { ChangePasswordForm } from './ChangePasswordForm';
 
 /** Majburiy parol almashtirish (docs/07: admin tiklagandan keyin birinchi kirish). */
@@ -13,6 +13,7 @@ export function ChangePasswordPage() {
   const navigate = useNavigate();
   return (
     <AuthLayout
+      smyVariant={smyVariantFor(app.id)}
       appName={app.name}
       appIcon={def.icon}
       tagline={def.tagline}

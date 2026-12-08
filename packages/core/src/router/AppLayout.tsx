@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppInfo, useAuth } from '../auth/context';
 import { initials } from '../pages/initials';
-import { staticPrefix, useAppDefinition, visibleGroups } from './definition';
+import { staticPrefix, useAppDefinition, visibleGroups, smyVariantFor } from './definition';
 
 /** Ichki yo'l mos keladigan eng uzun menyu bandi (`/orders/5` → `orders`). */
 export function activeNavKey(pathname: string, items: readonly { key: string; to: string }[]) {
@@ -82,6 +82,7 @@ export function AppLayout() {
 
   return (
     <AppShell
+      smyVariant={smyVariantFor(app.id)}
       groups={groups}
       {...(tabs ? { tabs } : {})}
       activeKey={activeNavKey(pathname, [

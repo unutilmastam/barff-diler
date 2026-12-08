@@ -6,6 +6,8 @@ dist/
 deploy/
 dev-dist/
 coverage/
+test-results/
+playwright-report/
 .turbo/
 *.tsbuildinfo
 

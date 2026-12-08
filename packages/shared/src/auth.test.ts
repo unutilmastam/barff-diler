@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { APPS, APP_IDS, appForRole, canUseApp } from './apps';
-import {
-  changePasswordRequestSchema,
-  dealerApplicationRequestSchema,
-  loginRequestSchema,
-} from './auth';
+import { APPS, APP_IDS, PORTAL_APPS, appForRole, canUseApp } from './apps';
+import { changePasswordRequestSchema, loginRequestSchema } from './auth';
 import { ROLES } from './roles';
 
 describe('auth sxemalari', () => {
@@ -40,18 +36,6 @@ describe('auth sxemalari', () => {
       }).success,
     ).toBe(true);
   });
-
-  it('diler arizasi', () => {
-    const ok = dealerApplicationRequestSchema.safeParse({
-      companyName: 'MOCK Savdo',
-      contactName: 'Ali',
-      phone: '901234567',
-      region: 'Surxondaryo',
-      district: 'Denov',
-    });
-    expect(ok.success).toBe(true);
-    expect(dealerApplicationRequestSchema.safeParse({ companyName: 'A' }).success).toBe(false);
-  });
 });
 
 describe('ilovalar va rollar', () => {
@@ -63,9 +47,19 @@ describe('ilovalar va rollar', () => {
     }
   });
 
-  it('admin ilovasi: ADMIN, MANAGER, OWNER', () => {
-    expect(APPS.admin.roles).toEqual(['ADMIN', 'MANAGER', 'OWNER']);
-    expect(canUseApp('kuryer', 'DEALER')).toBe(false);
-    expect(appForRole('DEALER').base).toBe('/mijoz/');
+  it('admin ilovasi: ADMIN, MANAGER, ACCOUNTANT, OWNER', () => {
+    expect(APPS.admin.roles).toEqual(['ADMIN', 'MANAGER', 'ACCOUNTANT', 'OWNER']);
+    expect(canUseApp('kuryer', 'AGENT')).toBe(false);
+  });
+
+  it('v2: Diler — AGENT (/diler/), SMY — VENDOR (/smy/)', () => {
+    expect(appForRole('AGENT').base).toBe('/diler/');
+    expect(APPS.diler.name).toBe('BARFF Diler');
+    expect(appForRole('VENDOR').base).toBe('/smy/');
+    expect(APPS.smy.name).toBe('SMY Control');
+  });
+
+  it('portalda 4 ta ilova, SMY yo‘q', () => {
+    expect(PORTAL_APPS.map((a) => a.id)).toEqual(['admin', 'diler', 'ombor', 'kuryer']);
   });
 });

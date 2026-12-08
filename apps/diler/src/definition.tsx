@@ -1,24 +1,42 @@
 import { ProfilePage, type AppDefinition } from '@barff/core';
 import { Icon } from '@barff/ui';
-import { UserRound, Wallet } from 'lucide-react';
+import { LayoutGrid, UserRound } from 'lucide-react';
 import { CartPage } from './cart/CartPage';
 import { CatalogPage } from './catalog/CatalogPage';
 import { ProductPage } from './catalog/ProductPage';
+import { HomePage } from './home/HomePage';
 
-/** BARFF Diler — pastki tab bar: Katalog · Buyurtmalar · Balans · Profil (docs/06 §1). */
+/**
+ * BARFF Diler (v2, docs/13 §1) — savdo agenti ilovasi. Pastki tab bar:
+ * Bosh · Katalog · Magazinlar · Buyurtmalar · Profil.
+ * Katalog kartalari va savat — B08 da davom ettiriladi (hozircha standart narx turi).
+ */
 export const definition: AppDefinition = {
-  id: 'mijoz',
+  id: 'diler',
   icon: <Icon.JuiceBottle aria-hidden />,
-  tagline: 'Sharbatlarni buyurtma qiling va yetkazishni real vaqtda kuzating.',
+  tagline: 'Magazinlardan buyurtma oling — tez, xatosiz va internetsiz ham.',
   groups: [
     {
       items: [
         {
-          key: 'catalog',
+          key: 'home',
           to: '/',
+          label: 'nav.home',
+          icon: <LayoutGrid aria-hidden />,
+          component: HomePage,
+        },
+        {
+          key: 'catalog',
+          to: '/catalog',
           label: 'nav.catalog',
           icon: <Icon.JuiceBottle aria-hidden />,
           component: CatalogPage,
+        },
+        {
+          key: 'shops',
+          to: '/shops',
+          label: 'nav.shops',
+          icon: <Icon.DealerShop aria-hidden />,
         },
         {
           key: 'orders',
@@ -26,7 +44,6 @@ export const definition: AppDefinition = {
           label: 'nav.orders',
           icon: <Icon.OrderTimeline aria-hidden />,
         },
-        { key: 'balance', to: '/balance', label: 'nav.balance', icon: <Wallet aria-hidden /> },
         {
           key: 'profile',
           to: '/profile',

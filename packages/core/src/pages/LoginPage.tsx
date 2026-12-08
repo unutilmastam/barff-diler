@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../api/messages';
 import { useAppInfo, useSession } from '../auth/context';
 import { safeRedirect } from '../router/guards';
-import { useAppDefinition } from '../router/definition';
+import { useAppDefinition, smyVariantFor } from '../router/definition';
 
 /** /login (docs/06 "Umumiy"): logo, telefon (+998 maska), parol, "Kirish". */
 export function LoginPage() {
@@ -44,24 +44,13 @@ export function LoginPage() {
 
   return (
     <AuthLayout
+      smyVariant={smyVariantFor(app.id)}
       appName={app.name}
       appIcon={def.icon}
       tagline={def.tagline}
       title={t('auth.title')}
       subtitle={t('auth.subtitle')}
-      footer={
-        <>
-          <p className="text-center text-3">{t('auth.forgot')}</p>
-          {app.id === 'mijoz' ? (
-            <a
-              href="/apply/"
-              className="inline-flex min-h-11 items-center rounded-md px-3 font-semibold text-primary hover:underline focus-visible:shadow-ring focus-visible:outline-none"
-            >
-              {t('auth.becomeDealer')}
-            </a>
-          ) : null}
-        </>
-      }
+      footer={<p className="text-center text-3">{t('auth.forgot')}</p>}
     >
       <form noValidate onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-4">
         <Controller
