@@ -1,8 +1,17 @@
 // API ni bitta dist/server.js fayliga bundle qiladi — serverda `npm install` shart emas (docs/07).
 // dist/ tarkibi = cPanel'dagi barff-diler-api/ papkasi:
-//   server.js, app.cjs (cPanel startup fayli), migrations/, docs-static/ (Swagger UI), package.json
+//   server.js, app.cjs (cPanel startup fayli), migrations/, docs-static/ (Swagger UI),
+//   mock-products/ (MOCK rasmlar), package.json
 import { execSync } from 'node:child_process';
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { build } from 'esbuild';
@@ -70,6 +79,13 @@ writeFileSync(
 
 // Migratsiyalar (node server.js migrate)
 cpSync('migrations', 'dist/migrations', { recursive: true });
+
+// MOCK mahsulot rasmlari (seed: products/mock-<ta'm>.webp → mock-products/<ta'm>.webp).
+mkdirSync('dist/mock-products', { recursive: true });
+for (const flavor of readdirSync('../../assets/products')) {
+  const src = join('../../assets/products', flavor, `${flavor}-350-front-480.webp`);
+  if (existsSync(src)) cpSync(src, join('dist/mock-products', `${flavor}.webp`));
+}
 
 // Swagger UI statik fayllari (@fastify/swagger-ui baseDir)
 const swaggerUiDir = dirname(require.resolve('@fastify/swagger-ui/package.json'));

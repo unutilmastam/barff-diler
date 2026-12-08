@@ -7,12 +7,15 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
 import { authSecrets, loadEnv, type Env } from './config';
 import type { Database } from './db/client';
+import { ProductImageStore } from './lib/files';
 import { normalizeApiUrl } from './lib/runtime';
 import { TokenService } from './lib/tokens';
 import type { Throttle } from './lib/throttle';
 import { authRoutes } from './modules/auth/routes';
+import { catalogRoutes } from './modules/catalog/routes';
 import { healthRoutes } from './modules/health/routes';
 import { authPlugin } from './plugins/auth';
 import { docsPlugin } from './plugins/docs';
@@ -25,6 +28,8 @@ export interface BuildAppOptions {
   logger?: FastifyServerOptions['logger'];
   /** Testlar uchun: login throttle'ni almashtirish. */
   loginThrottle?: Throttle;
+  /** Mahsulot rasmlari ombori (testlarda vaqtinchalik papka). */
+  images?: ProductImageStore;
 }
 
 /** pino: maxfiy sarlavhalar logga tushmaydi. */
@@ -81,6 +86,14 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       await api.register(authRoutes, {
         secureCookie: env.NODE_ENV === 'production',
         ...(options.loginThrottle ? { loginThrottle: options.loginThrottle } : {}),
+      });
+      await api.register(catalogRoutes, {
+        images:
+          options.images ??
+          new ProductImageStore(
+            env.UPLOAD_DIR ?? join(process.cwd(), '.uploads'),
+            ProductImageStore.defaultMockDirs(),
+          ),
       });
     },
     { prefix: API_PREFIX },

@@ -1,6 +1,9 @@
 import { ProfilePage, type AppDefinition } from '@barff/core';
 import { Icon } from '@barff/ui';
 import { UserRound, Wallet } from 'lucide-react';
+import { CartPage } from './cart/CartPage';
+import { CatalogPage } from './catalog/CatalogPage';
+import { ProductPage } from './catalog/ProductPage';
 
 /** BARFF Diler — pastki tab bar: Katalog · Buyurtmalar · Balans · Profil (docs/06 §1). */
 export const definition: AppDefinition = {
@@ -10,7 +13,13 @@ export const definition: AppDefinition = {
   groups: [
     {
       items: [
-        { key: 'catalog', to: '/', label: 'nav.catalog', icon: <Icon.JuiceBottle aria-hidden /> },
+        {
+          key: 'catalog',
+          to: '/',
+          label: 'nav.catalog',
+          icon: <Icon.JuiceBottle aria-hidden />,
+          component: CatalogPage,
+        },
         {
           key: 'orders',
           to: '/orders',
@@ -27,5 +36,9 @@ export const definition: AppDefinition = {
         },
       ],
     },
+  ],
+  routes: [
+    { path: '/product/$id', component: ProductPage, navKey: 'catalog' },
+    { path: '/cart', component: CartPage, navKey: 'catalog' },
   ],
 };

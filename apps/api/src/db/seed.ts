@@ -180,7 +180,8 @@ export async function seed(database: Database, opts: SeedOptions = {}): Promise<
         volumeMl: MOCK_VOLUME_ML,
         packSize: MOCK_PACK_SIZE,
         sku: `MOCK-${slug.toUpperCase()}`,
-        imageUrl: `products/${p.flavor}/${p.flavor}-${MOCK_VOLUME_ML}-front.png`,
+        // MOCK rasm: assets/products/<ta'm>/…-480.webp (lib/files.ts ProductImageStore)
+        imageUrl: `products/mock-${p.flavor}.webp`,
         isActive: true,
         sort: i + 1,
         isMock: true,

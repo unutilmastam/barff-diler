@@ -5,6 +5,8 @@ import { ApiRequestError } from './errors';
 export interface HttpOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
+  /** Ikkilik tana (rasm). `content-type` — Blob turidan. `body` bilan birga berilmaydi. */
+  rawBody?: Blob;
   headers?: Record<string, string>;
   signal?: AbortSignal;
   /** So'rov muddati (ms). */
@@ -26,14 +28,15 @@ export async function http<S extends z.ZodType>(
   const timeout = AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT);
   const signal = opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout;
   const headers: Record<string, string> = { accept: 'application/json', ...opts.headers };
-  if (opts.body !== undefined) headers['content-type'] = 'application/json';
+  if (opts.rawBody) headers['content-type'] = opts.rawBody.type || 'application/octet-stream';
+  else if (opts.body !== undefined) headers['content-type'] = 'application/json';
 
   let res: Response;
   try {
     res = await fetch(`${baseUrl}${path}`, {
       method: opts.method ?? 'GET',
       headers,
-      body: opts.body === undefined ? null : JSON.stringify(opts.body),
+      body: opts.rawBody ?? (opts.body === undefined ? null : JSON.stringify(opts.body)),
       credentials: 'same-origin',
       signal,
     });

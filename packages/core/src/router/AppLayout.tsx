@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppInfo, useAuth } from '../auth/context';
 import { initials } from '../pages/initials';
-import { useAppDefinition, visibleGroups } from './definition';
+import { staticPrefix, useAppDefinition, visibleGroups } from './definition';
 
 /** Ichki yo'l mos keladigan eng uzun menyu bandi (`/orders/5` → `orders`). */
 export function activeNavKey(pathname: string, items: readonly { key: string; to: string }[]) {
@@ -84,7 +84,12 @@ export function AppLayout() {
     <AppShell
       groups={groups}
       {...(tabs ? { tabs } : {})}
-      activeKey={activeNavKey(pathname, flat)}
+      activeKey={activeNavKey(pathname, [
+        ...flat,
+        ...(def.routes ?? []).flatMap((r) =>
+          r.navKey ? [{ key: r.navKey, to: staticPrefix(r.path) }] : [],
+        ),
+      ])}
       onNavigate={(item) => {
         const target = flat.find((it) => it.key === item.key);
         if (target) void navigate({ to: target.to });

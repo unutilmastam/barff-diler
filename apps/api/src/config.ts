@@ -32,6 +32,11 @@ const envSchema = z
       .default('true')
       .transform((v) => v === 'true'),
     RATE_LIMIT_MAX: z.coerce.number().int().positive().default(120),
+    /**
+     * Yuklangan fayllar (mahsulot rasmlari) — veb ildiz va ilova papkasidan TASHQARIDA
+     * (deploy ilova papkasini almashtiradi). Productionda majburiy; dev/test: apps/api/.uploads.
+     */
+    UPLOAD_DIR: z.string().trim().min(1).optional(),
     /** Access JWT imzosi (HS256). Productionda majburiy, kamida 32 belgi. */
     JWT_ACCESS_SECRET: z.string().min(32, 'kamida 32 belgi').optional(),
     /** Refresh token xeshi uchun HMAC kaliti. Productionda majburiy, kamida 32 belgi. */
@@ -40,6 +45,9 @@ const envSchema = z
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && !env.DATABASE_URL) {
       ctx.addIssue({ code: 'custom', path: ['DATABASE_URL'], message: 'productionda majburiy' });
+    }
+    if (env.NODE_ENV === 'production' && !env.UPLOAD_DIR) {
+      ctx.addIssue({ code: 'custom', path: ['UPLOAD_DIR'], message: 'productionda majburiy' });
     }
     if (env.NODE_ENV === 'production') {
       for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'] as const) {

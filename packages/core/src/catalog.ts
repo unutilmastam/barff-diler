@@ -1,0 +1,34 @@
+import { isJuiceFlavor, type LocalizedName } from '@barff/shared';
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+
+/** Joriy tilga mos nom (uz / uz-Cyrl / ru). */
+export function pickName(name: LocalizedName, lang: string): string {
+  if (lang === 'ru') return name.ru;
+  if (lang === 'uz-Cyrl') return name.uzCyrl;
+  return name.uz;
+}
+
+/** 350 → "350 ml", 1000 → "1 L", 1500 → "1,5 L". */
+export function volumeParts(ml: number): { unit: 'ml' | 'l'; value: string } {
+  if (ml < 1000) return { unit: 'ml', value: String(ml) };
+  return { unit: 'l', value: String(Math.round(ml / 100) / 10).replace('.', ',') };
+}
+
+/** Katalog matnlari: nom, hajm, ta'm — joriy tilda. */
+export function useCatalogFormat() {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  return useMemo(
+    () => ({
+      lang,
+      name: (n: LocalizedName) => pickName(n, lang),
+      volume: (ml: number) => {
+        const { unit, value } = volumeParts(ml);
+        return t(`units.${unit}`, { value });
+      },
+      flavor: (f: string) => (isJuiceFlavor(f) ? t(`flavors.${f}`) : f),
+    }),
+    [t, lang],
+  );
+}

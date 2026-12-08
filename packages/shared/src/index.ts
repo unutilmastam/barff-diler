@@ -1,5 +1,6 @@
 export * from './apps';
 export * from './auth';
+export * from './catalog';
 export * from './constants';
 export * from './enums';
 export * from './errors';

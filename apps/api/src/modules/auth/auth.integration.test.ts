@@ -408,6 +408,7 @@ describe.skipIf(!url)('Swagger productionda — faqat ADMIN', () => {
       DOCS_ENABLED: 'true',
       JWT_ACCESS_SECRET: 'a'.repeat(40),
       JWT_REFRESH_SECRET: 'b'.repeat(40),
+      UPLOAD_DIR: '/tmp/barff-uploads',
     });
     const app = await buildApp({ env, database: createDatabase(url ?? ''), logger: false });
     const adminPhone = SEED_STAFF[0]?.phone ?? '';

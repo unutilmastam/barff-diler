@@ -1,9 +1,56 @@
 // @vitest-environment jsdom
 import { BarffApp, createBarffApp } from '@barff/core';
-import { anonymousRoutes, fakeUser, mockApi, signedInRoutes } from '@barff/core/test';
-import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import {
+  anonymousRoutes,
+  apiError,
+  fakeUser,
+  json,
+  mockApi,
+  signedInRoutes,
+} from '@barff/core/test';
+import type { CatalogProduct, Category } from '@barff/shared';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { useCartStore } from './cart/store';
 import { definition } from './definition';
+
+const DEALER = fakeUser('DEALER');
+
+function product(
+  over: Partial<CatalogProduct> & Pick<CatalogProduct, 'id' | 'flavor'>,
+): CatalogProduct {
+  return {
+    slug: over.flavor,
+    category: 'klassik',
+    name: { uz: `${over.flavor} sharbati`, uzCyrl: over.flavor, ru: over.flavor },
+    volumeMl: 350,
+    packSize: 12,
+    packWeightG: null,
+    shelfLifeDays: null,
+    imageUrl: `/api/v1/files/products/mock-${over.flavor}.webp`,
+    packPrice: 120_000,
+    availability: 'IN_STOCK',
+    isMock: true,
+    ...over,
+  };
+}
+
+const PRODUCTS: CatalogProduct[] = [
+  product({ id: '01AAAAAAAAAAAAAAAAAAAAAAAA', flavor: 'olma' }),
+  product({ id: '01BBBBBBBBBBBBBBBBBBBBBBBB', flavor: 'olcha', packPrice: 150_000 }),
+  product({ id: '01CCCCCCCCCCCCCCCCCCCCCCCC', flavor: 'granat', availability: 'OUT' }),
+];
+const CATEGORIES: Category[] = [
+  { slug: 'klassik', name: { uz: 'Klassik', ru: 'Классик' }, sort: 1, icon: null },
+];
+
+function catalogRoutes(items: CatalogProduct[] = PRODUCTS) {
+  return {
+    ...signedInRoutes(DEALER),
+    'GET /products': () => json({ items, total: items.length, page: 1 }),
+    'GET /categories': () => json(CATEGORIES),
+  };
+}
 
 function start(path = '/') {
   window.history.replaceState(null, '', path);
@@ -11,6 +58,11 @@ function start(path = '/') {
 }
 
 describe('BARFF Diler', () => {
+  beforeEach(() => {
+    useCartStore.setState({ ownerId: null, lines: {} });
+    sessionStorage.clear();
+  });
+
   it('kirmagan — login sahifasi ilova nomi bilan', async () => {
     mockApi(anonymousRoutes());
     start();
@@ -37,5 +89,72 @@ describe('BARFF Diler', () => {
     mockApi(signedInRoutes(fakeUser('COURIER')));
     start();
     expect(await screen.findByRole('heading', { name: /Bu ilova/ })).toBeTruthy();
+  });
+
+  it('katalog: kartalar, qidiruv, bo‘sh holat va filtrni tozalash', async () => {
+    mockApi(catalogRoutes());
+    start();
+    expect(await screen.findByText('olma sharbati')).toBeTruthy();
+    expect(screen.getByText('olcha sharbati')).toBeTruthy();
+    const search = screen.getByRole('searchbox', { name: 'Mahsulot qidirish' });
+    fireEvent.change(search, { target: { value: 'olch' } });
+    expect(await screen.findByText('1 ta mahsulot')).toBeTruthy();
+    expect(screen.queryByText('olma sharbati')).toBeNull();
+    fireEvent.change(search, { target: { value: 'yo‘q-narsa' } });
+    expect(await screen.findByText('Hech narsa topilmadi')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Filtrni tozalash' }));
+    expect(await screen.findByText('olma sharbati')).toBeTruthy();
+  });
+
+  it('katalog: savatga qo‘shish → stepper va savat paneli; tugagan — o‘chirilgan', async () => {
+    mockApi(catalogRoutes());
+    start();
+    fireEvent.click(
+      await screen.findByRole('button', { name: "olcha sharbati — savatga qo'shish" }),
+    );
+    expect(screen.getByRole('group', { name: 'olcha sharbati, yashik soni' })).toBeTruthy();
+    const cartLink = await screen.findByRole('link', {
+      name: /Savatga o'tish: 1 yashik · 12 dona/,
+    });
+    expect(cartLink.textContent).toContain('150 000');
+    expect(useCartStore.getState().lines).toEqual({ '01BBBBBBBBBBBBBBBBBBBBBBBB': 1 });
+    const out = screen.getByRole('button', { name: "granat sharbati — savatga qo'shish" });
+    expect((out as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('katalog: bo‘sh holat', async () => {
+    mockApi(catalogRoutes([]));
+    start();
+    expect(await screen.findByText("Katalog hozircha bo'sh")).toBeTruthy();
+  });
+
+  it('katalog: xato — qayta urinish', async () => {
+    let fail = true;
+    mockApi({
+      ...catalogRoutes(),
+      'GET /products': () =>
+        fail ? apiError(500, 'INTERNAL') : json({ items: PRODUCTS, total: 3, page: 1 }),
+    });
+    start();
+    const retry = await screen.findByRole('button', { name: /Qayta urinish/ }, { timeout: 4000 });
+    fail = false;
+    fireEvent.click(retry);
+    expect(await screen.findByText('olma sharbati')).toBeTruthy();
+  });
+
+  it('mahsulot sahifasi: miqdor va savatga qo‘shish', async () => {
+    mockApi(catalogRoutes());
+    start('/product/01AAAAAAAAAAAAAAAAAAAAAAAA');
+    expect(await screen.findByRole('heading', { level: 2, name: 'olma sharbati' })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('button', { name: "Ko'paytirish" }), { key: 'Enter' });
+    fireEvent.click(screen.getByRole('button', { name: "Savatga qo'shish" }));
+    expect(useCartStore.getState().lines).toEqual({ '01AAAAAAAAAAAAAAAAAAAAAAAA': 2 });
+    expect(await screen.findByText('Savatda: 2 yashik')).toBeTruthy();
+  });
+
+  it('mahsulot sahifasi: topilmadi', async () => {
+    mockApi(catalogRoutes());
+    start('/product/01ZZZZZZZZZZZZZZZZZZZZZZZZ');
+    expect(await screen.findByText('Mahsulot topilmadi')).toBeTruthy();
   });
 });

@@ -112,6 +112,7 @@ describe('sozlamalar', () => {
         DATABASE_URL: 'mysql://u:p@localhost/db',
         JWT_ACCESS_SECRET: 'a'.repeat(40),
         JWT_REFRESH_SECRET: 'b'.repeat(40),
+        UPLOAD_DIR: '/tmp/barff-uploads',
       }),
       logger: false,
     });
@@ -120,8 +121,9 @@ describe('sozlamalar', () => {
     await app.close();
   });
 
-  it('productionda DATABASE_URL majburiy', () => {
+  it('productionda DATABASE_URL va UPLOAD_DIR majburiy', () => {
     expect(() => testEnv({ NODE_ENV: 'production' })).toThrow(/DATABASE_URL/);
+    expect(() => testEnv({ NODE_ENV: 'production' })).toThrow(/UPLOAD_DIR/);
   });
 
   it('rate-limit — 429 RATE_LIMITED', async () => {

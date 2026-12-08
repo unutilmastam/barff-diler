@@ -18,6 +18,23 @@ export interface AppNavItem {
   hidden?: boolean;
 }
 
+/** Menyuda yo'q qo'shimcha sahifa (mahsulot tafsiloti, forma ...). */
+export interface AppExtraRoute {
+  /** TanStack yo'li: `/product/$id`. */
+  path: string;
+  component: ComponentType;
+  /** Menyuda qaysi band faol ko'rinsin (masalan `catalog`). */
+  navKey?: string;
+  roles?: readonly Role[];
+}
+
+/** `/product/$id` → `/product` (faol menyu bandini aniqlash uchun). */
+export function staticPrefix(path: string): string {
+  const i = path.indexOf('$');
+  const head = i === -1 ? path : path.slice(0, i);
+  return head.length > 1 ? head.replace(/\/$/, '') : head;
+}
+
 export interface AppNavGroup {
   title?: NavLabelKey;
   items: readonly AppNavItem[];
@@ -32,6 +49,8 @@ export interface AppDefinition {
   groups: readonly AppNavGroup[];
   /** Telefon pastki paneli (kalitlar). Berilmasa — birinchi 4 ta + "Ko'proq". */
   tabs?: readonly string[];
+  /** Menyudan tashqari sahifalar. */
+  routes?: readonly AppExtraRoute[];
 }
 
 const DefinitionContext = createContext<AppDefinition | null>(null);

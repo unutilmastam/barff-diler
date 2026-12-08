@@ -12,9 +12,14 @@ export interface StepperProps {
   label: string;
   /** Miqdor yonidagi birlik ("yashik"). */
   unit?: string;
-  size?: 'md' | 'lg';
+  /** `sm` — mahsulot kartasi (36px ko'rinish, bosish maydoni ≥ 44px). */
+  size?: 'sm' | 'md' | 'lg';
+  /** `solid` — to'liq yashil (katalog kartasi, preview.html). */
+  tone?: 'default' | 'solid';
   disabled?: boolean;
   className?: string;
+  decreaseLabel?: string;
+  increaseLabel?: string;
 }
 
 const HOLD_DELAY = 400;
@@ -71,17 +76,24 @@ export function Stepper({
   label,
   unit,
   size = 'md',
+  tone = 'default',
   disabled = false,
   className,
+  decreaseLabel = 'Kamaytirish',
+  increaseLabel = 'Ko‘paytirish',
 }: StepperProps) {
   const { start, stop, bump } = useHoldRepeat(value, onChange, min, max, step);
 
+  const solid = tone === 'solid';
   const btn = cn(
-    'grid place-items-center rounded-md text-primary transition-colors duration-(--dur-fast) cursor-pointer',
-    'hover:bg-primary-soft active:scale-95 disabled:pointer-events-none disabled:opacity-40',
-    size === 'md' ? 'size-11' : 'size-14',
+    'relative grid place-items-center rounded-md transition-colors duration-(--dur-fast) cursor-pointer',
+    'active:scale-95 disabled:pointer-events-none disabled:opacity-40',
+    solid ? 'text-on-primary hover:bg-on-primary/15' : 'text-primary hover:bg-primary-soft',
+    size === 'sm' && 'size-9 after:absolute after:-inset-1 after:content-[""]',
+    size === 'md' && 'size-11',
+    size === 'lg' && 'size-14',
   );
-  const iconSize = size === 'md' ? 20 : 24;
+  const iconSize = size === 'sm' ? 16 : size === 'md' ? 20 : 24;
 
   const onDown = (dir: 1 | -1) => (e: PointerEvent) => {
     if (e.button !== 0) return;
@@ -100,14 +112,18 @@ export function Stepper({
       role="group"
       aria-label={label}
       className={cn(
-        'inline-flex items-center rounded-lg border border-border bg-surface shadow-xs',
+        'inline-flex items-center rounded-lg',
+        solid
+          ? 'bg-primary text-on-primary shadow-primary'
+          : 'border border-border bg-surface shadow-xs',
+        size === 'sm' && 'rounded-md',
         disabled && 'opacity-60',
         className,
       )}
     >
       <button
         type="button"
-        aria-label="Kamaytirish"
+        aria-label={decreaseLabel}
         disabled={disabled || value <= min}
         onPointerDown={onDown(-1)}
         onPointerUp={stop}
@@ -121,8 +137,10 @@ export function Stepper({
       <output
         aria-live="polite"
         className={cn(
-          'min-w-12 px-1 text-center font-display font-extrabold tabular-nums',
-          size === 'md' ? 'text-lg' : 'text-2xl',
+          'px-1 text-center font-display font-extrabold tabular-nums',
+          size === 'sm' && 'min-w-7 text-sm',
+          size === 'md' && 'min-w-12 text-lg',
+          size === 'lg' && 'min-w-12 text-2xl',
         )}
       >
         {value}
@@ -130,7 +148,7 @@ export function Stepper({
       </output>
       <button
         type="button"
-        aria-label="Ko‘paytirish"
+        aria-label={increaseLabel}
         disabled={disabled || value >= max}
         onPointerDown={onDown(1)}
         onPointerUp={stop}

@@ -108,11 +108,24 @@ export function buildRouteTree(def: AppDefinition) {
       }),
     );
 
+  const extraRoutes: AnyRoute[] = (def.routes ?? []).map((extra) => {
+    const Page = extra.component;
+    return createRoute({
+      getParentRoute: () => appRoute,
+      path: extra.path,
+      beforeLoad: ({ context }: { context: RouterContext }) => {
+        const role = context.session.user?.role;
+        if (extra.roles && role && !extra.roles.includes(role)) throw redirect({ to: '/' });
+      },
+      component: () => <Page />,
+    });
+  });
+
   return rootRoute.addChildren([
     loginRoute,
     wrongAppRoute,
     changePasswordRoute,
-    appRoute.addChildren([settingsRoute, ...navRoutes]),
+    appRoute.addChildren([settingsRoute, ...navRoutes, ...extraRoutes]),
   ]);
 }
 

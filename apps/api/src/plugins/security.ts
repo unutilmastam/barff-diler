@@ -28,7 +28,8 @@ export const securityPlugin = fp(
       global: true,
       max: opts.rateLimitMax,
       timeWindow: '1 minute',
-      allowList: (req) => req.url.endsWith('/health'),
+      // health va mahsulot rasmlari (katalog sahifasi bir yo'la o'nlab rasm so'raydi) — chegarasiz.
+      allowList: (req) => req.url.endsWith('/health') || req.url.includes('/files/products/'),
       keyGenerator: (req) => clientIp(req),
     });
   },

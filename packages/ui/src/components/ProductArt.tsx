@@ -1,0 +1,54 @@
+import { useState } from 'react';
+import { cn } from '../lib/cn';
+import { Icon } from '../icons';
+import { juiceDotClass, type JuiceTone } from './Chip';
+
+export interface ProductArtProps {
+  src: string;
+  alt: string;
+  /** Ta'm: fon va dog' rangi (design/tokens.css `--juice-*`). Noma'lum — brend yashili. */
+  flavor: string;
+  size?: 'sm' | 'md' | 'lg';
+  className?: string;
+  /** Birinchi ekrandagi rasmlar — darhol yuklansin. */
+  eager?: boolean;
+}
+
+const isTone = (f: string): f is JuiceTone => f in juiceDotClass;
+
+const SIZES = {
+  sm: { box: 'size-14 rounded-md', blob: 'size-10 blur-md -bottom-4' },
+  md: { box: 'h-32 rounded-none', blob: 'size-28 blur-2xl -bottom-12' },
+  lg: { box: 'h-64 rounded-xl md:h-80', blob: 'size-56 blur-3xl -bottom-24' },
+} as const;
+
+/**
+ * Mahsulot rasmi: ta'm rangli yumshoq fon + pastda xira dog' (preview.html "Diler · Katalog").
+ * Rasm maydonni to'liq qoplaydi (fonli fotosurat ham, shaffof PNG ham bir xil ko'rinadi —
+ * shaffof joylardan ta'm rangi ko'rinadi). Rasm yuklanmasa — SVG belgi.
+ */
+export function ProductArt({ src, alt, flavor, size = 'md', className, eager }: ProductArtProps) {
+  const [failed, setFailed] = useState(false);
+  const tone = isTone(flavor) ? juiceDotClass[flavor] : 'bg-primary';
+  const s = SIZES[size];
+  return (
+    <div className={cn('relative grid place-items-center overflow-hidden', s.box, className)}>
+      <span aria-hidden className={cn('absolute inset-0 opacity-15', tone)} />
+      <span aria-hidden className={cn('absolute rounded-full opacity-25', tone, s.blob)} />
+      {failed ? (
+        <Icon.JuiceBottle aria-label={alt} className="relative size-1/2 max-h-16 text-3" />
+      ) : (
+        <img
+          src={src}
+          alt={alt}
+          loading={eager ? 'eager' : 'lazy'}
+          decoding="async"
+          onError={() => {
+            setFailed(true);
+          }}
+          className="absolute inset-0 z-[1] size-full object-cover"
+        />
+      )}
+    </div>
+  );
+}

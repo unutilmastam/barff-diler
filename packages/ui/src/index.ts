@@ -64,6 +64,7 @@ export {
 } from './components/States';
 export { StatCard, type StatCardProps } from './components/StatCard';
 export { StatusBadge, type StatusBadgeProps } from './components/StatusBadge';
+export { ProductArt, type ProductArtProps } from './components/ProductArt';
 export { Stepper, type StepperProps } from './components/Stepper';
 export { SwipeToConfirm, type SwipeToConfirmProps } from './components/SwipeToConfirm';
 export { Tabs, TabsContent, TabsList, TabsTrigger } from './components/Tabs';
