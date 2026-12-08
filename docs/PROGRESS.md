@@ -4,7 +4,10 @@
 |---|---|---|---|
 | Arxitektura | ✅ tayyor | 2026-12-08 | docs/, design/, ROADMAP.md |
 | B01 | ✅ tayyor | 2026-12-08 | monorepo skeleti + CI |
-| B02 | ⏳ kutilmoqda | | |
+| B02 | ✅ tayyor | 2026-12-08 | dizayn tizimi, UI komponentlar, /admin/dev/ui |
+| B03 | ✅ tayyor | 2026-12-08 | backend asos, baza (Drizzle), seed, holat mashinasi |
+| B04 | ✅ tayyor | 2026-12-08 | auth, rollar, login, layoutlar, sozlamalar, ariza |
+| B05 | ✅ tayyor | 2026-12-08 | avtomatik deploy (GitHub Actions → cPanel) |
 
 > 2026-12-08: arxitekturaga qo'shildi — B06 Oylik obuna (yangi), B16 to'liq Moliya, B17 Mijozlar xaritasi. B06 dan keyingi bosqichlar raqami bittaga surildi (jami 18).
 
@@ -31,6 +34,153 @@
 - Deploy workflow (`deploy.yml`) — B05.
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #14–15.
+
+## B02 — Dizayn tizimi va UI komponentlar
+
+**Qilindi**
+- `packages/ui/src/styles.css` — yagona uslub kirish nuqtasi: Tailwind v4 + `design/tokens.css` + `@theme inline` xaritasi (`styles/theme.css`). Tailwind'ning standart palitrasi o'chirilgan — faqat BARFF tokenlari: `bg-surface`, `text-2`, `shadow-md`, `rounded-lg`, `text-st-way`, `bg-st-way-bg`, `bg-grad-brand`, `glass`, `font-heading`, `pt-safe` ...
+- Shriftlar: `@fontsource/inter` (400–700) va `@fontsource/manrope` (600–800) — lotin, lotin-ext, kirill, kirill-ext (o'zbek kirill `қ ғ ҳ` uchun).
+- Ikonkalar: `design/icons/*.svg` → SVGR (`pnpm --filter @barff/ui icons`) → `packages/ui/src/icons/generated` → `<Icon.JuiceCrate size={20} />` (21 ta, `title` berilsa `role="img"`, aks holda `aria-hidden`). Umumiy ikonkalar — `lucide-react`.
+- Tema: `ThemeProvider` / `useTheme` / `ThemeToggle` — `light | dark | system`, `<html data-theme>`, tizimni kuzatish, `localStorage` (`barff-theme`), `theme-color` meta; `initTheme()` birinchi chizishdan oldin.
+- `UIProvider` — tema + Motion (`reducedMotion="user"`) + Tooltip + Toaster.
+- Komponentlar (docs/05 §4): Button, IconButton, Input, Textarea, PhoneInput (+998), MoneyInput, Select, Combobox, Stepper (uzoq bosish), Chip, SegmentedControl, Card (paydo bo'lish animatsiyasi), StatCard, StatusBadge, PaymentBadge, Sheet (telefonda pastdan + sudrab yopish, kompyuterda o'ngdan), Dialog, ConfirmDialog, Toast (Sonner; telefonda pastda, kompyuterda yuqori o'ngda), Tabs, BottomTabBar, Sidebar (+ ixcham rail), DataTable (TanStack Table v8: saralash, qidirish, ustun tanlash, telefonda karta, 4 holat), Timeline, EmptyState, ErrorState, Skeleton, SwipeToConfirm, SignaturePad (PNG/SVG eksport), PhotoCapture (brauzerda siqish ≤ 3 MB), NavigateButton (Navigator → 1.5 s → Yandex Maps), Money, Logo.
+- `packages/shared`: `ORDER_STATUS_META` (12 holat → nom, rang toni, pulsatsiya), `PAYMENT_BADGE_META`, `formatMoney` / `formatMoneyShort` / `parseMoney` (`1 250 000 so'm`, `84,6 mln`, bigint qo'llanadi), `formatUzPhone` / `toE164UzPhone`. StatusBadge va PaymentBadge shu xaritadan oladi.
+- `cn()` = clsx + tailwind-merge (BARFF tokenlari bilan sozlangan) — `className` orqali override ishonchli ishlaydi.
+- 4 ilova ham `packages/ui` dan foydalanadi (`UIProvider`, `Card`, `Logo`, `Icon`, `ThemeToggle`); portal ham shu uslublarda.
+- **`/admin/dev/ui`** — barcha komponentlar va holatlar, preview.html bo'limlari tartibida (ranglar, holatlar, tugmalar, forma, soyalar, ikonkalar, KPI, oynalar, navigatsiya, jadval, 4 holat, kuryer). Faqat `import.meta.env.DEV` da — production build'ga kirmasligi tekshirildi. Ma'lumotlar `MOCK`.
+- Testlar: `packages/ui` — 50 ta (Button, IconButton, badge'lar, Money, Input/Phone/Money, Stepper, Chip, SegmentedControl, Empty/Error, Timeline, ConfirmDialog, Combobox, DataTable, SwipeToConfirm, tema, ikonkalar, navigatsiya havolalari, tailwind-merge); `packages/shared` — format testlari.
+
+**Tekshirildi:** `pnpm lint && pnpm typecheck && pnpm test && pnpm build` — yashil. `/admin/dev/ui` Playwright'da 1280px (yorug'/qorong'i) va 390px da ko'rildi: konsol xatosi yo'q, gorizontal toshish yo'q; Sheet (telefonda pastdan, sudrab yopiladi / kompyuterda o'ngdan), Select, Combobox, Toast joylashuvi ishlaydi.
+
+**Qoldi / keyingi bosqichlarga**
+- `MapView`, `AddressPicker` (Yandex Maps JS API v3) — API kaliti kerak (SAVOLLAR #10); B07 (manzil) da qo'shiladi. `NavigateButton` kalitsiz ishlaydi — tayyor.
+- Matnlar hozircha o'zbek (lotin) — `ru`, `uz-Cyrl` tarjimalari B16 (i18n).
+- Vektor (SVG) logo yo'q — `Logo` hozircha PNG (SAVOLLAR #8).
+
+## B03 — Backend asos va baza
+
+**Qilindi**
+- **Baza (Drizzle ORM + mysql2):** `apps/api/src/db/schema.ts` — docs/03 dagi barcha 22 jadval, indekslar, unique cheklovlar, FK va enumlar (enum qiymatlari `packages/shared/src/enums.ts` dan). Umumiy ustunlar (`columns.ts`): `id` BIGINT UNSIGNED, `public_id` ULID CHAR(26), pul — `BIGINT` (so'm, JS'da butun son), vaqt — `DATETIME(3)` UTC, soft delete (`deleted_at`).
+- **Migratsiyalar:** `drizzle-kit generate` → `apps/api/migrations/0000_init.sql`. Ishga tushirish: `node server.js migrate` (bundle yonidagi `migrations/` papkasi; `ALTER DATABASE … utf8mb4_unicode_ci` ham bajariladi). Dev'da: `pnpm --filter @barff/api db:migrate`.
+- **Ulanish:** `createDatabase()` — havza 5 ulanish (shared hosting), `timezone: 'Z'` + har ulanishda `SET time_zone = '+00:00'`, `utf8mb4_unicode_ci`.
+- **MOCK seed** (`node server.js seed [--reset]`): 1 admin, 1 menejer, 1 omborchi, 2 kuryer, 3 diler (Surxondaryo: Denov, Termiz, Sherobod — taxminiy koordinatalar), 2 kategoriya, 6 mahsulot (`assets/products` dagi granat, apelsin, olcha, shaftoli, olma, multifrukt — `qulupnay-ananas` yo'q), 2 narx turi ("Ulgurji (MOCK)", "VIP (MOCK)" −5%), qoldiq + boshlang'ich `IN` harakati, sozlamalar. Hammasi `MOCK` belgili, `products.is_mock = 1`. Idempotent (ikkinchi marta — o'tkazib yuboriladi). Productionda `--force` siz taqiqlangan. Parol: `SEED_PASSWORD` yoki standart `barff-mock-2026` (faqat sinov uchun).
+- **Fastify tuzilmasi (docs/01 §4):** `src/app.ts` (`buildApp`), `src/server.ts` (CLI: `start | migrate | seed`), `src/config.ts` (Zod bilan env tekshiruvi), `src/plugins/` (`error-handler`, `security`, `docs`), `src/modules/health/`, `src/lib/` (`AppError`, `ulid`).
+- **Yagona xato formati:** `{ error: { code, message, details?, requestId } }` (sxema `packages/shared/src/errors.ts` da). Zod validatsiya → 400 `VALIDATION_ERROR`, holat o'tishi → 409 `INVALID_TRANSITION` / 403 `FORBIDDEN_TRANSITION`, 404, 429 `RATE_LIMITED`, 500 `INTERNAL` (productionda xabar yashiriladi).
+- **Logger:** pino (productionda JSON, dev'da `pino-pretty`), `authorization`/`cookie` redakt qilinadi; `x-request-id` qabul qilinadi/qaytariladi.
+- **Xavfsizlik:** `@fastify/helmet` (CSP `default-src 'none'`, HSTS, `frame-ancestors 'none'`), `@fastify/rate-limit` (IP bo'yicha 120/daqiqa, `/health` bundan mustasno), body limit 1 MB.
+- **Swagger:** `/api/docs` (UI) va `/api/docs/json` (OpenAPI 3.1, Zod sxemalardan). Swagger UI statik fayllari bundle yoniga (`dist/docs-static`) nusxalanadi.
+- **`GET /api/v1/health`** → `{ status, db: ok|down|not_configured, version, uptime }`; baza ishlamasa 503.
+- **Holat mashinasi:** `packages/shared/src/order-machine.ts` (docs/02 §3) — `canTransition`, `allowedTransitions`, `nextStatuses`, `assertTransition`, `requiresReason`, `TransitionError`. Testlar: 12 holat × 12 holat × 6 rol = 864 kombinatsiyaning har biri mustaqil kutilgan ro'yxat bilan solishtiriladi (25 ruxsat etilgan o'tish), yakuniy holatlar, OWNER faqat o'qiydi, xato kodlari.
+- **docker-compose.yml** (MySQL 8.0, tmpfs, UTC, utf8mb4) — faqat CI/test uchun; `barff_diler_test` bazasi `docker/mysql-init` da yaratiladi.
+- **CI:** MySQL konteyneri → testlar `TEST_DATABASE_URL` bilan (integratsiya testlari: migratsiya, seed, sonlar, kirill matn, bcrypt, buyurtma + `order_events`, UTC, health db ok/down) → bundle bilan `migrate` + `seed` (2 marta) tekshiruvi.
+
+**Tekshirildi:** `pnpm lint && pnpm typecheck && pnpm test && pnpm build` — yashil (shared 897, api 22 test, shu jumladan MySQL 8 integratsiyasi). `dist/server.js` (NODE_ENV=production) bilan: `migrate`, `/api/v1/health` → `db: ok`, `/api/docs` 200, 404 xato formati.
+
+**Qoldi / keyingi bosqichlarga**
+- Auth (JWT, login, refresh), RBAC middleware — B04. Swagger productionda hozircha o'chiq (`DOCS_ENABLED`), B04 da ADMIN bilan ochiladi.
+- `order_events` faqat qo'shiladi (UPDATE/DELETE yo'q) — kod darajasida ta'minlanadi (B06 buyurtma servisi). MySQL trigger shared hostingda SUPER huquqisiz ishlamasligi mumkin.
+- `updated_at` ilova darajasida yangilanadi (drizzle `$onUpdateFn`): drizzle-kit `DATETIME(3)` uchun `ON UPDATE CURRENT_TIMESTAMP(3)` ni to'g'ri chiqarmaydi.
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #17–18.
+
+## B04 — Auth, rollar, layoutlar
+
+**Qilindi — API (`apps/api`)**
+- `POST /auth/login` (telefon istalgan ko'rinishda → E.164, bcryptjs cost 11), `POST /auth/refresh`, `POST /auth/logout`, `GET/PATCH /auth/me` (til), `POST /auth/change-password`, `POST /public/dealer-application`.
+- Access — JWT HS256 15 daq (`jose`, sof JS), faqat xotirada. Refresh — tasodifiy 256-bit, cookie `brf_rt` (`httpOnly; SameSite=Strict; Path=/api; Secure` productionda, 30 kun), bazada faqat HMAC-SHA256 xeshi.
+- **Rotation + o'g'irlikni aniqlash:** har refresh'da token almashadi; almashtirilgan token qayta kelsa — foydalanuvchining barcha sessiyalari yopiladi. Logout/parol almashtirish yozuvni o'chiradi (o'g'irlik deb hisoblanmaydi). Parol almashtirilganda boshqa qurilmalar chiqarib yuboriladi.
+- **Brute-force:** IP+telefon bo'yicha 5 xato/daq → 15 daq blok (`Retry-After`), qo'shimcha IP limit 20/daq; mavjud bo'lmagan telefon uchun ham bcrypt bajariladi (vaqt bo'yicha farq yo'q), xabar bir xil.
+- **RBAC:** `requireAuth()`, `requireRole(...)` (`src/plugins/auth.ts`) — har so'rovda foydalanuvchi bazadan tekshiriladi (bloklangan yoki roli o'zgargan — darhol 401). `must_change_password` bo'lsa — faqat me / change-password / logout ochiq (403 `PASSWORD_CHANGE_REQUIRED`).
+- **Ma'lumot darajasidagi filtrlar** (`src/lib/scope.ts`): `orderScope` — diler faqat o'z `dealer_id`, kuryer faqat `courier_id = o'zi`, omborchi CONFIRMED…READY; `dealerScope`, `requireDealerId`. B06+ modullar shu yordamchilardan foydalanadi.
+- Swagger productionda faqat ADMIN (Bearer yoki brauzerdagi refresh cookie orqali); `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` productionda majburiy (≥ 32 belgi, har xil).
+- Migratsiya `0001`: `users.must_change_password`.
+- Yangi xato kodlari: `INVALID_CREDENTIALS`, `ACCOUNT_DISABLED`, `PASSWORD_CHANGE_REQUIRED`.
+
+**Qilindi — `packages/shared`**: auth Zod sxemalari (login, parol, me, ariza, javob), `APPS` + `appForRole` / `canUseApp` (ilova ↔ rol), `UZ_REGIONS`.
+
+**Qilindi — `packages/core`**
+- `AuthSession`: sahifa ochilganda cookie orqali tiklash, access tugashidan 1 daq oldin avtomatik yangilash, 401 → bitta refresh + qayta urinish (single-flight), tablar/ilovalar orasida Web Locks bilan navbat, offline'da sessiya saqlanadi.
+- `http()` — timeout, yagona `ApiRequestError`; `errorMessage()` — kodlar bo'yicha tushunarli matn.
+- TanStack Router skeleti (`createBarffApp`): `/login`, `/wrong-app`, `/change-password`, himoyalangan `/_app` → menyu bandlari + `/settings`. Kirmagan → `/login?redirect=...` (ochiq redirectdan himoya), boshqa rol → "Bu ilova … uchun" + to'g'ri ilovaga havola, parol majburiy → almashtirish sahifasi, menyuda yo'q rol yo'lni to'g'ridan-to'g'ri ochsa → bosh sahifa.
+- TanStack Query, i18next (`uz` asosiy; `ru`, `uz-Cyrl` — barcha kalitlar tarjima qilingan, TS kalitlar mosligini tekshiradi; tanlov `localStorage` + serverda `users.locale`).
+- Sahifalar: Login, WrongApp, ChangePassword, Settings (hisob, til, mavzu, push — B13, parol, chiqish, versiya), Profile, ComingSoon, NotFound.
+
+**Qilindi — UI (`packages/ui`)**
+- `AuthLayout` — mesh gradient + xira mahsulot kollaji (telefon), brend paneli + 3 ta mahsulot kartasi (≥ 1024px), shisha karta, logo, ilova nomi.
+- `AppShell` — telefon: pastki shisha tab bar (safe-area), 5 tadan ko'p bo'lim bo'lsa "Ko'proq" paneli; planshet (768–1279): rail; kompyuter (≥ 1280): to'q yashil Sidebar + foydalanuvchi kartasi. "Asosiy qismga o'tish" havolasi. `PageHeader` (yopishqoq shisha), `PageBody`, `PasswordInput`, `buttonClass()`.
+- Mahsulot rasmlari: 2 MB PNG → 480px WebP (~24 KB) — `scripts/build-product-thumbs.mjs` (Chromium canvas, native modulsiz; dev vositasi). `qulupnay-ananas` ishlatilmaydi.
+- `PhoneInput` xatosi tuzatildi: prefiks chizilmasdan kiritilgan birinchi raqam yo'qolardi.
+
+**Qilindi — ilovalar**
+- Menyular docs/06 bo'yicha: Mijoz (Katalog · Buyurtmalar · Balans · Profil), Kuryer (Topshiriqlar · Kassa · Tarix · Profil), Ombor (Navbat · Qoldiq · Sozlamalar), Admin (14 bo'lim, rolga qarab: MANAGER — xodimlar/tizim sozlamalari/auditsiz; OWNER — faqat ko'rish bo'limlari). Bo'lim sahifalari hozircha "Tez orada" (B06+).
+- Portal: `/apply/` — "Diler bo'lish" arizasi (React, alohida sahifa; asosiy portal yengil qoldi), bot tuzog'i, 5 ariza/soat/IP.
+
+**Tekshirildi:** `pnpm lint && pnpm typecheck && pnpm test && pnpm build` — yashil (api 46 — shu jumladan MySQL bilan auth integratsiyasi, core 29, shared 903, ui 51, ilovalar 3×4, portal 3). Playwright (haqiqiy API + MySQL): 390px / 900px / 1024px / 1280px, yorug'/qorong'i — login, redirect (`?redirect` query bilan), sahifa yangilanganda sessiya saqlanadi, cookie `httpOnly/Strict/Path=/api`, MANAGER `/users` ga kira olmaydi, diler Kuryer ilovasida — "Bu ilova Kuryer uchun"; konsol xatosi yo'q, gorizontal toshish yo'q.
+
+**Qoldi / keyingi bosqichlarga**
+- ~~B05 deploy: serverda `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` o'rnatilishi shart~~ → B05: `.env` (DEPLOY.md 5-qadam).
+- `/install` (PWA o'rnatish yo'riqnomasi), `/notifications` — B13/B16.
+- Admin tomonidan parolni tiklash (va `must_change_password = 1`) — B15 (xodimlar/dilerlar boshqaruvi).
+- Bundle hajmi: ~800 KB (gzip ~250 KB) bitta chunk — B16 da marshrutlar bo'yicha bo'lish (lazy) va vendor chunk.
+- `ru` / `uz-Cyrl` tarjimalarini ona tilida so'zlashuvchi tekshirishi — B16.
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #19–23.
+
+## B05 — Avtomatik deploy
+
+**Qilindi**
+- `.github/workflows/deploy.yml` — `main` da CI yashil bo'lgach (`workflow_run`, faqat `push`) yoki qo'lda (Actions → Deploy → Run workflow):
+  1. Secrets tekshiruvi — yetishmasa, tushunarli xato va DEPLOY.md qadami.
+  2. CI tekshirgan aynan shu commit build qilinadi (`BUILD_SHA`).
+  3. SSH: kalit, `known_hosts` (`SSH_KNOWN_HOSTS` yoki `ssh-keyscan`), serverda `rsync` borligi.
+  4. API → `~/.barff-deploy/api` (staging) → `scripts/deploy-remote.sh`: Node'ni cPanel nodevenv'dan topadi (≥ 20), **yangi kod bilan migratsiya**. Faqat muvaffaqiyatli bo'lsa `barff-diler-api/` ga ko'chiradi (`.env`, `tmp/`, loglar, `node_modules` saqlanadi), so'ng `touch tmp/restart.txt`.
+  5. `/api/v1/health` — `status: ok` va **yangi versiya** (`+<sha7>`) kelguncha 3 daqiqagacha kutadi.
+  6. Veb: avval yangi xeshlangan fayllar, keyin `index.html`/`sw.js` + eskilarni o'chirish (`--delete --delay-updates`). `api/`, `.well-known/`, `cgi-bin/` ga tegilmaydi; cPanel ildiz `.htaccess` ga Passenger blokini yozgan bo'lsa — saqlanadi.
+  7. Tekshiruv: `/`, `/apply/`, 4 ilova, `sw.js`, manifest va har bir ilovaning asosiy JS fayli — 200.
+  - Istalgan xato → workflow qizil. Bir vaqtda bitta deploy (`concurrency`), SSH kaliti oxirida o'chiriladi.
+- `apps/portal/public/.htaccess` (portal dist → `public_html/diler/.htaccess`):
+  - HTTP → HTTPS (`.well-known` dan tashqari);
+  - `/api` va mavjud fayllar o'zgarishsiz;
+  - `/mijoz` → `/mijoz/`; har bir ilova va `/apply/` uchun SPA fallback;
+  - topilmagan `assets/*` uchun haqiqiy 404 (index.html emas);
+  - `assets/` — 1 yil `immutable`, `*.html`/`sw.js`/`registerSW.js`/`workbox-*`/manifest — `no-cache`;
+  - MIME turlari (webmanifest, webp, woff2), gzip, `-Indexes`;
+  - xavfsizlik sarlavhalari: `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` (kamera/geolokatsiya — faqat o'zi);
+  - nuqtali/`.env`/`.log`/`.map`/`.sql` fayllar yopiq.
+- `scripts/assemble-web.sh` — portal + 4 ilovani bitta `deploy/web` papkaga yig'adi va tekshiradi: `index.html`, `sw.js`, manifest va `/<app>/` bazasi bo'lishi; `.map` fayllar olib tashlanadi. CI ham ishlatadi.
+- API — cPanel Passenger'ga moslash:
+  - `dist/app.cjs` startup fayli (CommonJS → `import('./server.js')`);
+  - `PORT` — raqam yoki unix socket yo'li;
+  - `.env` ilova papkasidan o'qiladi (`BARFF_ENV_FILE` — staging migratsiya uchun; mavjud o'zgaruvchilar ustun);
+  - Passenger yuklaganda argv e'tiborsiz (doim `start`);
+  - `/v1/...` (prefiks kesilgan) → `/api/v1/...`;
+  - `req.ip` bo'sh bo'lganda (unix socket) mijoz IP — `X-Forwarded-For` / `X-Real-IP` dan. Rate-limit va login throttle bu holatda **yiqilardi** — tuzatildi.
+- `node server.js create-admin <telefon> "<ism>"` — productionda birinchi ADMIN:
+  - faqat faol ADMIN yo'q bo'lsa ishlaydi;
+  - 14 belgili vaqtinchalik parol beradi;
+  - `must_change_password = 1`;
+  - `audit_logs` ga yoziladi.
+- CI: bundle `app.cjs` unix socket orqali ishga tushiriladi, `/api/v1/health` (db ok) va `/v1/health` tekshiriladi; `assemble-web.sh` tekshiruvi.
+- `docs/DEPLOY.md` — telefondan bajariladigan 10 qadam: subdomen + SSL, MySQL, Terminal/SSH, Setup Node.js App, `.env` (JWT kalitlari bitta buyruq bilan yaratiladi), deploy SSH kaliti, GitHub Secrets/Variables, birinchi deploy, birinchi admin, tekshiruv + UptimeRobot, muammolar jadvali, kundalik ish/orqaga qaytarish.
+- docs/07, `.env.example` yangilandi (`app.cjs`, `.env` fayli, `openssl rand -hex 32`).
+
+**Tekshirildi**
+- `pnpm lint && pnpm typecheck && pnpm test && pnpm build` — yashil (api 55: `runtime`, `create-admin` — MySQL bilan; shared 903, ui 51, core 29, ilovalar 3×4, portal 3).
+- **Haqiqiy Apache 2.4** (mod_rewrite/headers/deflate) bilan `.htaccess`: barcha SPA yo'llari, 301/404/403, kesh sarlavhalari, gzip, ACME fayli.
+- Deploy oqimi lokal "server"da boshidan oxirigacha ikki marta: workflow qadamlari o'zgarishsiz, `ssh`/`rsync` mahalliy almashtiruvchi bilan, Apache + `restart.txt` ni kuzatuvchi "Passenger" simulyatori. Natijalar:
+  - migratsiya → almashtirish → restart → health (yangi versiya) → veb → tekshiruv yashil;
+  - buzilgan migratsiyada API almashtirilmadi;
+  - cPanel `.htaccess` bloki saqlandi, `api/`, `.well-known` ga tegilmadi.
+- Playwright: Apache orqali `/admin/users` → login → qaytish → sahifa yangilanganda sessiya saqlanadi.
+- `create-admin`: bo'sh production bazada yaratish, ikkinchi marta rad, noto'g'ri kiritish → tushunarli xato, vaqtinchalik parol bilan login.
+
+**Qoldi (foydalanuvchi bajaradi — docs/DEPLOY.md)**
+- cPanel: subdomen, MySQL, Node.js App, `.env`, SSH kalit; GitHub Secrets; Claude tarmog'ini `main` ga merge; birinchi admin.
+- Haqiqiy serverda birinchi deploy natijasi bo'yicha: SAVOLLAR #15 (Passenger prefiksi), #17 (MySQL plagini), #28 (SSH IP cheklovi).
+- Staging (`dev` → `test-diler`) — SAVOLLAR #24.
+- Xatolarni Telegram'ga yuborish (docs/07 §5) — B13 (bildirishnomalar).
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #24–28.
 
 > 2026-12-08: B14 Jonli GPS kuzatuv qo'shildi (docs/11). B14 dan keyingi bosqichlar raqami bittaga surildi (jami 19).
 > 2026-12-08: Telegram bot (docs/12) B15 ichiga qo'shildi — token Admin ilovasidan ulanadi. Bosqich raqamlari o'zgarmadi.

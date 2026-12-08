@@ -1,3 +1,5 @@
+import type { ROLE_VALUES } from './enums';
+
 /**
  * Foydalanuvchi rollari — docs/02-JARAYON-VA-ROLLAR.md §1.
  * Bitta foydalanuvchi — bitta rol.
@@ -9,7 +11,7 @@ export const Role = {
   WAREHOUSE: 'WAREHOUSE',
   COURIER: 'COURIER',
   OWNER: 'OWNER',
-} as const;
+} as const satisfies Record<(typeof ROLE_VALUES)[number], string>;
 
 export type Role = (typeof Role)[keyof typeof Role];
 

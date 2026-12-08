@@ -1,2 +1,52 @@
-// API client, auth, realtime, push, i18n, PWA yordamchilari — keyingi bosqichlarda (B04+).
-export {};
+import './i18n/types';
+
+// API
+export { ApiRequestError, isApiError } from './api/errors';
+export { http, type HttpOptions } from './api/http';
+export { errorMessage } from './api/messages';
+
+// Auth
+export { CoreProvider, useAppInfo, useAuth, useSession } from './auth/context';
+export { AuthSession, type AuthState, type AuthStatus } from './auth/session';
+
+// i18n
+export {
+  DEFAULT_LOCALE,
+  initI18n,
+  isLocale,
+  LOCALE_LABELS,
+  LOCALE_STORAGE_KEY,
+  setLocale,
+  storedLocale,
+  type Messages,
+} from './i18n';
+
+// Router va ilova
+export { BarffApp, createBarffApp, type BarffAppContext } from './BarffApp';
+export { activeNavKey, AppLayout } from './router/AppLayout';
+export {
+  buildRouteTree,
+  createAppRouter,
+  type AppRouter,
+  type RouterContext,
+} from './router/createAppRouter';
+export {
+  allNavItems,
+  useAppDefinition,
+  visibleGroups,
+  type AppDefinition,
+  type AppNavGroup,
+  type AppNavItem,
+  type NavLabelKey,
+} from './router/definition';
+export { redirectIfAuthenticated, requireAppUser, safeRedirect } from './router/guards';
+
+// Sahifalar
+export { ChangePasswordForm } from './pages/ChangePasswordForm';
+export { ComingSoonPage } from './pages/ComingSoonPage';
+export { LoginPage } from './pages/LoginPage';
+export { NotFoundPage } from './pages/NotFoundPage';
+export { ProfilePage } from './pages/ProfilePage';
+export { SettingsPage } from './pages/SettingsPage';
+export { WrongAppPage } from './pages/WrongAppPage';
+export { APP_VERSION } from './version';

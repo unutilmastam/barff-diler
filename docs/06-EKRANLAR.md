@@ -8,7 +8,7 @@ Marshrutlar ilova ichida (masalan Mijoz ilovasida `/login` = `diler.barff.uz/mij
 | Marshrut | Ekran |
 |---|---|
 | `/login` | Logo, telefon (+998 maska), parol, "Kirish". Fon — `--grad-mesh` + mahsulot rasmlari xira kollaji. |
-| `/adminpply` | "Diler bo'lish" arizasi: kompaniya, ism, telefon, viloyat/tuman, izoh |
+| portal `/apply/` | "Diler bo'lish" arizasi: kompaniya, ism, telefon, viloyat/tuman, izoh |
 | `/install` | PWA o'rnatish yo'riqnomasi: Android (tugma) / iPhone (Ulashish → Bosh ekranga, rasmli 3 qadam) |
 | `/notifications` | Bildirishnomalar ro'yxati, "hammasini o'qilgan" |
 | `/settings` | Til, tema (yorug'/qorong'i/tizim), push yoqish, **Telegram'ni ulash**, parol o'zgartirish, chiqish |

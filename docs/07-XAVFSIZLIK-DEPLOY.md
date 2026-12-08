@@ -19,6 +19,8 @@
 
 ## 2. Muhit o'zgaruvchilari (`apps/api/.env.example`)
 
+Serverda — `~/barff-diler-api/.env` faylida (chmod 600; deploy unga tegmaydi). `server.js` uni o'zi o'qiydi, shuning uchun SSH orqali `migrate` ham shu sozlamalar bilan ishlaydi. Qadam-baqadam: `docs/DEPLOY.md`.
+
 ```
 NODE_ENV=production
 APP_URL=https://diler.barff.uz
@@ -52,14 +54,16 @@ Frontend (`packages/core/.env.example`, 4 ilova uchun umumiy): `VITE_YANDEX_MAPS
 │   ├── ombor/   ...
 │   └── kuryer/  ...
 ├── barff-diler-api/              ← cPanel "Setup Node.js App" ildizi
+│   ├── app.cjs                   ← startup fayli (Passenger require() qiladi → server.js)
 │   ├── server.js                 ← esbuild bundle (bitta fayl)
+│   ├── .env                      ← maxfiy sozlamalar (faqat serverda, chmod 600)
 │   ├── migrations/
 │   ├── package.json              ← faqat "type" va "engines"
 │   └── tmp/restart.txt           ← touch → Passenger qayta ishga tushadi
 └── barff-diler-uploads/          ← fayllar (veb ildizdan tashqarida)
 ```
 
-`.htaccess` (SPA):
+`.htaccess` (SPA) — asosiy qoidalar; to'liq fayl: `apps/portal/public/.htaccess` (HTTPS, `/apply/`, 404 assetlar, xavfsizlik sarlavhalari, gzip):
 ```apache
 RewriteEngine On
 RewriteCond %{REQUEST_URI} ^/api/ [OR]
@@ -75,7 +79,7 @@ RewriteRule ^ /index.html [L]
 </FilesMatch>
 ```
 
-cPanel Node.js App: Node 20, Application root `barff-diler-api`, Application URL `diler.barff.uz/api`, startup file `server.js`.
+cPanel Node.js App: Node 22 (kamida 20), Application root `barff-diler-api`, Application URL `diler.barff.uz/api`, startup file `app.cjs`.
 
 ## 4. CI/CD (GitHub Actions) — telefondan ishlash uchun
 
@@ -90,7 +94,8 @@ flowchart LR
   R --> H["curl /api/v1/health ✓"]
 ```
 
-GitHub → Settings → Secrets: `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_PRIVATE_KEY`, `CPANEL_HOME`.
+GitHub → Settings → Secrets: `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_PRIVATE_KEY`, `CPANEL_HOME` (+ ixtiyoriy `SSH_KNOWN_HOSTS`).
+Workflow: `.github/workflows/deploy.yml`; serverdagi qism: `scripts/deploy-remote.sh` (migratsiya yangi kod bilan staging papkada → muvaffaqiyatli bo'lsa almashtirish → restart). Qadam-baqadam: `docs/DEPLOY.md`.
 SSH kalit juftligi Easy SSH ilovasida yoki cPanel → SSH Access → Generate Key orqali yaratiladi.
 
 - `main` → production (`diler.barff.uz`)

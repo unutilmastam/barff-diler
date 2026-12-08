@@ -1,0 +1,186 @@
+# Avtomatik deploy (docs/07 §4, docs/DEPLOY.md).
+# main'ga push → CI yashil → shu workflow → cPanel (rsync + SSH).
+# Istalgan qadam xato bo'lsa — workflow qizil; API faqat migratsiya muvaffaqiyatli bo'lgach almashtiriladi.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  # Qo'lda: GitHub → Actions → Deploy → Run workflow (main tanlanadi)
+  workflow_dispatch:
+
+# Bir vaqtda bitta deploy; navbatdagisi oldingisi tugashini kutadi (bekor qilinmaydi).
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: cPanel'ga deploy
+    # CI muvaffaqiyatli bo'lgan push (PR yoki boshqa tarmoq emas) yoki qo'lda main'dan.
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: ${{ vars.DEPLOY_URL || 'https://diler.barff.uz' }}
+    env:
+      # CI tekshirgan aynan shu commit deploy qilinadi.
+      BUILD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      DEPLOY_URL: ${{ vars.DEPLOY_URL || 'https://diler.barff.uz' }}
+      WEB_DIR: ${{ vars.WEB_DIR || 'public_html/diler' }}
+      API_DIR: ${{ vars.API_DIR || 'barff-diler-api' }}
+      STAGE_DIR: .barff-deploy/api
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      CPANEL_HOME: ${{ secrets.CPANEL_HOME }}
+    steps:
+      - name: Secrets tekshiruvi
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          missing=()
+          for name in SSH_HOST SSH_USER SSH_PRIVATE_KEY CPANEL_HOME; do
+            [[ -n "${!name}" ]] || missing+=("$name")
+          done
+          if ((${#missing[@]})); then
+            echo "::error::GitHub Secrets yetishmaydi: ${missing[*]}. docs/DEPLOY.md, 7-qadam."
+            exit 1
+          fi
+          [[ "$CPANEL_HOME" = /* ]] || { echo "::error::CPANEL_HOME absolyut yo'l bo'lsin (masalan /home/barffuz)"; exit 1; }
+          echo "Commit: $BUILD_SHA → $DEPLOY_URL"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_SHA }}
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Veb papkani yig'ish
+        run: scripts/assemble-web.sh deploy/web
+
+      - name: SSH sozlash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          if [[ -n "$SSH_KNOWN_HOSTS" ]]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            # SSH_KNOWN_HOSTS berilmagan — server kaliti birinchi ulanishda olinadi (docs/DEPLOY.md).
+            ssh-keyscan -p "$SSH_PORT" -T 15 "$SSH_HOST" > ~/.ssh/known_hosts 2>/dev/null
+            [[ -s ~/.ssh/known_hosts ]] || { echo "::error::$SSH_HOST:$SSH_PORT ga ulanib bo'lmadi (SSH_HOST/SSH_PORT?)"; exit 1; }
+          fi
+          cat > ~/.ssh/config <<EOF
+          Host cpanel
+            HostName $SSH_HOST
+            Port $SSH_PORT
+            User $SSH_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 15
+            ConnectTimeout 20
+          EOF
+          ssh cpanel 'echo "SSH ✓ $(whoami)@$(hostname)"; command -v rsync >/dev/null || { echo "serverda rsync yo‘q"; exit 1; }'
+
+      # ── API ──────────────────────────────────────────────────────────────
+      - name: API → staging papka (rsync)
+        run: |
+          ssh cpanel "mkdir -p '$CPANEL_HOME/$STAGE_DIR'"
+          rsync -az --delete --exclude '*.map' \
+            apps/api/dist/ "cpanel:$CPANEL_HOME/$STAGE_DIR/"
+
+      - name: API — migratsiya, almashtirish, restart
+        run: |
+          ssh cpanel "APP_DIR='$CPANEL_HOME/$API_DIR' STAGE_DIR='$CPANEL_HOME/$STAGE_DIR' bash -s" \
+            < scripts/deploy-remote.sh
+
+      - name: API health tekshiruvi
+        run: |
+          expected="+${BUILD_SHA:0:7}"
+          for attempt in $(seq 1 18); do
+            body="$(curl -fsS --max-time 15 "$DEPLOY_URL/api/v1/health" 2>/dev/null || true)"
+            if [[ "$body" == *'"status":"ok"'* && "$body" == *"$expected\""* ]]; then
+              echo "✓ $body"
+              exit 0
+            fi
+            echo "[$attempt/18] kutilmoqda: ${body:-javob yo‘q}"
+            sleep 10
+          done
+          echo "::error::API health muvaffaqiyatsiz ($DEPLOY_URL/api/v1/health, versiya $expected kutilgan)."
+          echo "::error::cPanel → Setup Node.js App → ilova loglari; $API_DIR/stderr.log."
+          exit 1
+
+      # ── Veb (portal + 4 ilova) ─────────────────────────────────────────────
+      - name: .htaccess — cPanel blokini saqlash
+        run: |
+          # cPanel/CloudLinux ba'zan ildiz .htaccess ga o'z blokini yozadi — yo'qotmaymiz.
+          remote="$(ssh cpanel "cat '$CPANEL_HOME/$WEB_DIR/.htaccess' 2>/dev/null || true")"
+          block="$(printf '%s\n' "$remote" | sed -n '/CLOUDLINUX PASSENGER CONFIGURATION BEGIN/,/CLOUDLINUX PASSENGER CONFIGURATION END/p')"
+          if [[ -n "$block" ]]; then
+            echo "cPanel Passenger bloki topildi — saqlanadi."
+            { printf '%s\n\n' "$block"; cat deploy/web/.htaccess; } > deploy/web/.htaccess.new
+            mv deploy/web/.htaccess.new deploy/web/.htaccess
+          fi
+
+      - name: Veb → public_html (rsync)
+        run: |
+          target="cpanel:$CPANEL_HOME/$WEB_DIR/"
+          ssh cpanel "mkdir -p '$CPANEL_HOME/$WEB_DIR'"
+          # 1) Avval yangi xeshlangan fayllar (eski index.html ochiq turgan foydalanuvchilar buzilmaydi)
+          rsync -az --exclude '*.html' --exclude 'sw.js' --exclude 'registerSW.js' \
+            --exclude '*.webmanifest' --exclude '.htaccess' \
+            deploy/web/ "$target"
+          # 2) Keyin kirish nuqtalari + eskilarni o'chirish (serverdagi xizmat papkalariga tegilmaydi)
+          rsync -az --delete --delay-updates \
+            --exclude '/api/' --exclude '/.well-known/' --exclude '/cgi-bin/' \
+            --exclude '/.user.ini' --exclude '/php.ini' --exclude 'error_log' \
+            deploy/web/ "$target"
+
+      - name: Veb tekshiruvi
+        run: |
+          fail=0
+          for path in / /apply/ /mijoz/ /admin/ /ombor/ /kuryer/ /mijoz/login /mijoz/sw.js /mijoz/manifest.webmanifest; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$DEPLOY_URL$path")"
+            echo "$code $path"
+            [[ "$code" == 200 ]] || fail=1
+          done
+          # index.html dagi asosiy JS haqiqatan yetib boradimi
+          for app in mijoz admin ombor kuryer; do
+            js="$(grep -o "/$app/assets/index-[^\"]*\.js" "deploy/web/$app/index.html" | head -n 1)"
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$DEPLOY_URL$js")"
+            echo "$code $js"
+            [[ "$code" == 200 ]] || fail=1
+          done
+          ((fail == 0)) || { echo "::error::Veb tekshiruvi muvaffaqiyatsiz — yuqoridagi kodlarga qarang."; exit 1; }
+          echo "✓ Deploy tugadi: $DEPLOY_URL (${BUILD_SHA:0:7})"
+
+      - name: SSH kalitini o'chirish
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

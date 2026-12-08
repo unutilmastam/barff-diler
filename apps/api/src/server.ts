@@ -1,13 +1,139 @@
-import { buildApp } from './app';
+/**
+ * Kirish nuqtasi (bundle: dist/server.js; cPanel startup fayli — dist/app.cjs, u shuni yuklaydi).
+ *   node server.js            — API serverni ishga tushiradi
+ *   node server.js migrate    — migratsiyalarni qo'llaydi (deploy'da)
+ *   node server.js seed [--reset] — MOCK ma'lumotlar (productionda taqiqlangan)
+ *   node server.js create-admin <telefon> "<ism>" — birinchi ADMIN (vaqtinchalik parol)
+ */
+import { realpathSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildApp, loggerOptions } from './app';
+import { loadEnv } from './config';
+import { createDatabase } from './db/client';
+import { createAdmin, createAdminInputSchema } from './db/create-admin';
+import { runMigrations } from './db/migrate';
+import { seed } from './db/seed';
+import { listenTarget, loadEnvFileInto } from './lib/runtime';
 
-const port = Number(process.env.PORT ?? 3000);
-const host = process.env.HOST ?? '0.0.0.0';
+const selfPath = fileURLToPath(import.meta.url);
 
-const app = await buildApp({ logger: true });
-
-try {
-  await app.listen({ port, host });
-} catch (error) {
-  app.log.error(error);
-  process.exit(1);
+/**
+ * `node server.js <buyruq>` — buyruq argv'dan. Passenger (yoki app.cjs) yuklaganda argv[1]
+ * boshqa fayl bo'ladi — u holda doim `start`.
+ */
+function isDirectRun(): boolean {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  try {
+    return realpathSync(entry) === realpathSync(selfPath);
+  } catch {
+    return false;
+  }
 }
+
+const [command = 'start', ...args] = isDirectRun() ? process.argv.slice(2) : [];
+
+// Serverdagi maxfiy sozlamalar: ilova papkasidagi .env (repoga tushmaydi, docs/DEPLOY.md).
+// BARFF_ENV_FILE — deploy paytida migratsiya boshqa papkadan ishga tushirilganda.
+const envFile = process.env.BARFF_ENV_FILE ?? join(dirname(selfPath), '.env');
+const envLoaded = loadEnvFileInto(envFile, process.env);
+const env = loadEnv();
+
+function requireDbUrl(): string {
+  if (!env.DATABASE_URL) {
+    console.error('DATABASE_URL o‘rnatilmagan');
+    process.exit(1);
+  }
+  return env.DATABASE_URL;
+}
+
+async function main() {
+  switch (command) {
+    case 'migrate': {
+      const database = createDatabase(requireDbUrl(), { connectionLimit: 1 });
+      try {
+        await runMigrations(database);
+      } finally {
+        await database.close();
+      }
+      return;
+    }
+    case 'seed': {
+      const force = args.includes('--force');
+      if (env.NODE_ENV === 'production' && !force) {
+        console.error('Productionda seed taqiqlangan (MOCK ma’lumot). Majburan: seed --force');
+        process.exit(1);
+      }
+      const database = createDatabase(requireDbUrl(), { connectionLimit: 1 });
+      try {
+        await seed(database, {
+          reset: args.includes('--reset'),
+          ...(process.env.SEED_PASSWORD ? { password: process.env.SEED_PASSWORD } : {}),
+        });
+      } finally {
+        await database.close();
+      }
+      return;
+    }
+    case 'create-admin': {
+      const [phone = '', ...nameParts] = args;
+      const input = createAdminInputSchema.safeParse({ phone, fullName: nameParts.join(' ') });
+      if (!input.success) {
+        for (const issue of input.error.issues) console.error(`  - ${issue.message}`);
+        console.error('Foydalanish: node server.js create-admin +998901234567 "Ism Familiya"');
+        process.exitCode = 1;
+        return;
+      }
+      const database = createDatabase(requireDbUrl(), { connectionLimit: 1 });
+      try {
+        const result = await createAdmin(database, input.data);
+        if (!result.ok) {
+          console.error(
+            result.reason === 'ADMIN_EXISTS'
+              ? 'Tizimda faol ADMIN bor — yangi xodimni Admin ilovasidan qo‘shing.'
+              : 'Bu telefon raqami bilan foydalanuvchi allaqachon bor.',
+          );
+          process.exitCode = 1;
+          return;
+        }
+        console.log(`ADMIN yaratildi: ${result.phone}`);
+        console.log(`Vaqtinchalik parol: ${result.password}`);
+        console.log(
+          'Parolni hozir yozib oling — u qayta ko‘rsatilmaydi. Birinchi kirishda yangi parol so‘raladi.',
+        );
+      } finally {
+        await database.close();
+      }
+      return;
+    }
+    case 'start': {
+      const database = env.DATABASE_URL ? createDatabase(env.DATABASE_URL) : null;
+      const app = await buildApp({ env, database, logger: loggerOptions(env) });
+      if (!database) app.log.warn('DATABASE_URL yo‘q — baza ulanmagan');
+      if (envLoaded !== null) app.log.info(`.env: ${envLoaded} ta o'zgaruvchi yuklandi`);
+      const shutdown = (signal: string) => {
+        app.log.info(`${signal} — to'xtatilmoqda`);
+        void app.close().then(() => process.exit(0));
+      };
+      process.once('SIGTERM', () => {
+        shutdown('SIGTERM');
+      });
+      process.once('SIGINT', () => {
+        shutdown('SIGINT');
+      });
+      await app.listen(listenTarget(env.PORT, env.HOST));
+      return;
+    }
+    default:
+      console.error(
+        `Noma'lum buyruq: ${command}. Foydalanish: server.js [start|migrate|seed [--reset]|create-admin <telefon> "<ism>"]`,
+      );
+      process.exit(1);
+  }
+}
+
+main().catch((error: unknown) => {
+  console.error(error);
+  process.exit(1);
+});

@@ -1,0 +1,471 @@
+import { ErrorCode, REFRESH_COOKIE, apiErrorSchema, authTokenResponseSchema } from '@barff/shared';
+import { eq, isNull } from 'drizzle-orm';
+import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { buildApp } from '../../app';
+import { loadEnv } from '../../config';
+import { createDatabase, type Database } from '../../db/client';
+import { runMigrations } from '../../db/migrate';
+import * as s from '../../db/schema';
+import { DEFAULT_SEED_PASSWORD, seed } from '../../db/seed';
+import { SEED_DEALERS, SEED_STAFF } from '../../db/seed-data';
+import { orderScope, scopedOrders } from '../../lib/scope';
+import { Throttle } from '../../lib/throttle';
+import { requireRole } from '../../plugins/auth';
+
+const url = process.env.TEST_DATABASE_URL;
+
+const phoneOf = (role: string) => {
+  const u = SEED_STAFF.find((x) => x.role === role);
+  if (!u) throw new Error(role);
+  return u.phone;
+};
+const DEALER_PHONE = SEED_DEALERS[0]?.phone ?? '';
+
+function refreshCookie(res: LightMyRequestResponse) {
+  return res.cookies.find((c) => c.name === REFRESH_COOKIE);
+}
+
+describe.skipIf(!url)('Auth API (MySQL)', () => {
+  let database: Database;
+  let app: FastifyInstance;
+  let throttle: Throttle;
+
+  const login = (phone: string, password = DEFAULT_SEED_PASSWORD, ip = '10.0.0.1') =>
+    app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      payload: { phone, password },
+      remoteAddress: ip,
+    });
+
+  const loginOk = async (phone: string) => {
+    const res = await login(phone);
+    expect(res.statusCode, res.body).toBe(200);
+    const body = authTokenResponseSchema.parse(res.json());
+    const cookie = refreshCookie(res);
+    if (!cookie) throw new Error('cookie yo‘q');
+    return { ...body, cookie: cookie.value };
+  };
+
+  beforeAll(async () => {
+    database = createDatabase(url ?? '');
+    await runMigrations(database, () => undefined);
+    await seed(database, { reset: true, log: () => undefined });
+  });
+
+  beforeEach(async () => {
+    throttle = new Throttle();
+    app = await buildApp({
+      env: loadEnv({ NODE_ENV: 'test' }),
+      database: createDatabase(url ?? ''),
+      loginThrottle: throttle,
+    });
+    app.get('/__test/admin-only', { preHandler: requireRole('ADMIN', 'MANAGER') }, (req) => ({
+      role: req.auth?.role,
+    }));
+    app.get(
+      '/__test/scope',
+      { preHandler: requireRole('DEALER', 'COURIER', 'WAREHOUSE', 'ADMIN') },
+      async (req) => {
+        const auth = req.auth;
+        if (!auth) throw new Error('auth');
+        const rows = await database.db
+          .select({ id: s.orders.id })
+          .from(s.orders)
+          .where(scopedOrders(auth));
+        return {
+          scoped: orderScope(auth) !== undefined,
+          dealerId: auth.dealerId,
+          count: rows.length,
+        };
+      },
+    );
+    await app.ready();
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await database.close();
+  });
+
+  it("login: to'g'ri parol → access + httpOnly cookie", async () => {
+    const res = await login('+998 90 000 00 01');
+    expect(res.statusCode).toBe(200);
+    const body = authTokenResponseSchema.parse(res.json());
+    expect(body.user.role).toBe('ADMIN');
+    expect(body.expiresIn).toBe(900);
+    expect(body.user).not.toHaveProperty('passwordHash');
+    const c = refreshCookie(res);
+    expect(c).toMatchObject({ httpOnly: true, sameSite: 'Strict', path: '/api' });
+    expect(c?.maxAge).toBe(30 * 24 * 3600);
+    expect(res.headers['cache-control']).toBe('no-store');
+    await app.close();
+  });
+
+  it("login: noto'g'ri parol va noma'lum telefon — bir xil 401", async () => {
+    const a = await login(phoneOf('ADMIN'), 'noto‘g‘ri-parol');
+    const b = await login('+998 99 999 99 99', 'noto‘g‘ri-parol');
+    expect(a.statusCode).toBe(401);
+    expect(b.statusCode).toBe(401);
+    expect(apiErrorSchema.parse(a.json()).error.code).toBe(ErrorCode.INVALID_CREDENTIALS);
+    expect(apiErrorSchema.parse(a.json()).error.message).toBe(
+      apiErrorSchema.parse(b.json()).error.message,
+    );
+    await app.close();
+  });
+
+  it('login: 5 xato urinish → 429, to‘g‘ri parol ham bloklanadi; boshqa IP — ishlaydi', async () => {
+    for (let i = 0; i < 5; i++) {
+      expect((await login(phoneOf('MANAGER'), 'xato-parol-123')).statusCode).toBe(401);
+    }
+    const blocked = await login(phoneOf('MANAGER'));
+    expect(blocked.statusCode).toBe(429);
+    expect(apiErrorSchema.parse(blocked.json()).error.code).toBe(ErrorCode.RATE_LIMITED);
+    expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(800);
+    expect((await login(phoneOf('MANAGER'), DEFAULT_SEED_PASSWORD, '10.0.0.2')).statusCode).toBe(
+      200,
+    );
+    await app.close();
+  });
+
+  it('login: validatsiya — 400', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      payload: { phone: '123' },
+    });
+    expect(res.statusCode).toBe(400);
+    await app.close();
+  });
+
+  it('me: Bearer bilan; tokensiz/buzilgan — 401', async () => {
+    const { accessToken } = await loginOk(DEALER_PHONE);
+    const me = await app.inject({
+      method: 'GET',
+      url: '/api/v1/auth/me',
+      headers: { authorization: `Bearer ${accessToken}` },
+    });
+    expect(me.statusCode).toBe(200);
+    expect(me.json()).toMatchObject({
+      role: 'DEALER',
+      dealer: { companyName: 'MOCK Denov Savdo', isOwner: true },
+    });
+
+    expect((await app.inject({ method: 'GET', url: '/api/v1/auth/me' })).statusCode).toBe(401);
+    const bad = await app.inject({
+      method: 'GET',
+      url: '/api/v1/auth/me',
+      headers: { authorization: `Bearer ${accessToken}x` },
+    });
+    expect(bad.statusCode).toBe(401);
+    await app.close();
+  });
+
+  it('refresh: rotation — yangi cookie, eskisi qayta ishlatilsa barcha sessiyalar yopiladi', async () => {
+    const first = await loginOk(phoneOf('WAREHOUSE'));
+    const r1 = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/refresh',
+      cookies: { [REFRESH_COOKIE]: first.cookie },
+    });
+    expect(r1.statusCode).toBe(200);
+    const newCookie = refreshCookie(r1)?.value;
+    expect(newCookie).toBeDefined();
+    expect(newCookie).not.toBe(first.cookie);
+    expect(authTokenResponseSchema.parse(r1.json()).user.role).toBe('WAREHOUSE');
+
+    // Eski (bekor qilingan) token — o'g'irlik: 401 va yangi token ham bekor bo'ladi.
+    const reuse = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/refresh',
+      cookies: { [REFRESH_COOKIE]: first.cookie },
+    });
+    expect(reuse.statusCode).toBe(401);
+    const afterTheft = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/refresh',
+      cookies: { [REFRESH_COOKIE]: newCookie ?? '' },
+    });
+    expect(afterTheft.statusCode).toBe(401);
+    await app.close();
+  });
+
+  it('refresh: cookiesiz yoki noma’lum — 401', async () => {
+    expect((await app.inject({ method: 'POST', url: '/api/v1/auth/refresh' })).statusCode).toBe(
+      401,
+    );
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/refresh',
+      cookies: { [REFRESH_COOKIE]: 'yolgon-token' },
+    });
+    expect(res.statusCode).toBe(401);
+    await app.close();
+  });
+
+  it('logout: refresh bekor qilinadi, cookie tozalanadi', async () => {
+    const { cookie } = await loginOk(phoneOf('COURIER'));
+    const out = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/logout',
+      cookies: { [REFRESH_COOKIE]: cookie },
+    });
+    expect(out.statusCode).toBe(200);
+    expect(refreshCookie(out)?.value).toBe('');
+    const r = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/refresh',
+      cookies: { [REFRESH_COOKIE]: cookie },
+    });
+    expect(r.statusCode).toBe(401);
+    await app.close();
+  });
+
+  it('requireRole: ADMIN/MANAGER ruxsat, DEALER/COURIER — 403', async () => {
+    const admin = await loginOk(phoneOf('ADMIN'));
+    const dealer = await loginOk(DEALER_PHONE);
+    const ok = await app.inject({
+      method: 'GET',
+      url: '/__test/admin-only',
+      headers: { authorization: `Bearer ${admin.accessToken}` },
+    });
+    expect(ok.json()).toEqual({ role: 'ADMIN' });
+    const no = await app.inject({
+      method: 'GET',
+      url: '/__test/admin-only',
+      headers: { authorization: `Bearer ${dealer.accessToken}` },
+    });
+    expect(no.statusCode).toBe(403);
+    expect(apiErrorSchema.parse(no.json()).error.code).toBe(ErrorCode.FORBIDDEN);
+    await app.close();
+  });
+
+  it("ma'lumot filtri: diler o'z dealer_id, admin cheklovsiz", async () => {
+    const dealer = await loginOk(DEALER_PHONE);
+    const admin = await loginOk(phoneOf('ADMIN'));
+    const d = await app.inject({
+      method: 'GET',
+      url: '/__test/scope',
+      headers: { authorization: `Bearer ${dealer.accessToken}` },
+    });
+    expect(d.json()).toMatchObject({ scoped: true });
+    expect(d.json<{ dealerId: number }>().dealerId).toBeGreaterThan(0);
+    const a = await app.inject({
+      method: 'GET',
+      url: '/__test/scope',
+      headers: { authorization: `Bearer ${admin.accessToken}` },
+    });
+    expect(a.json()).toMatchObject({ scoped: false, dealerId: null });
+    await app.close();
+  });
+
+  it('bloklangan foydalanuvchi: mavjud access ham ishlamaydi, login 403', async () => {
+    const courier2 = SEED_STAFF.filter((u) => u.role === 'COURIER')[1]?.phone ?? '';
+    const { accessToken, cookie } = await loginOk(courier2);
+    await database.db.update(s.users).set({ isActive: false }).where(eq(s.users.phone, courier2));
+    try {
+      const me = await app.inject({
+        method: 'GET',
+        url: '/api/v1/auth/me',
+        headers: { authorization: `Bearer ${accessToken}` },
+      });
+      expect(me.statusCode).toBe(401);
+      const r = await app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/refresh',
+        cookies: { [REFRESH_COOKIE]: cookie },
+      });
+      expect(r.statusCode).toBe(401);
+      const l = await login(courier2);
+      expect(l.statusCode).toBe(403);
+      expect(apiErrorSchema.parse(l.json()).error.code).toBe(ErrorCode.ACCOUNT_DISABLED);
+    } finally {
+      await database.db.update(s.users).set({ isActive: true }).where(eq(s.users.phone, courier2));
+      await app.close();
+    }
+  });
+
+  it('majburiy parol almashtirish: boshqa amallar 403, almashtirgach ochiladi; boshqa sessiyalar yopiladi', async () => {
+    const phone = phoneOf('MANAGER');
+    await database.db
+      .update(s.users)
+      .set({ mustChangePassword: true })
+      .where(eq(s.users.phone, phone));
+    const other = await loginOk(phone); // boshqa qurilma
+    const cur = await loginOk(phone);
+    expect(cur.user.mustChangePassword).toBe(true);
+    const auth = { authorization: `Bearer ${cur.accessToken}` };
+
+    const blocked = await app.inject({ method: 'GET', url: '/__test/admin-only', headers: auth });
+    expect(blocked.statusCode).toBe(403);
+    expect(apiErrorSchema.parse(blocked.json()).error.code).toBe(
+      ErrorCode.PASSWORD_CHANGE_REQUIRED,
+    );
+    expect(
+      (await app.inject({ method: 'GET', url: '/api/v1/auth/me', headers: auth })).statusCode,
+    ).toBe(200);
+
+    const wrong = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/change-password',
+      headers: auth,
+      payload: { currentPassword: 'xato-parol-1', newPassword: 'yangi-parol-2026' },
+    });
+    expect(wrong.statusCode).toBe(400);
+
+    const changed = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/change-password',
+      headers: auth,
+      cookies: { [REFRESH_COOKIE]: cur.cookie },
+      payload: { currentPassword: DEFAULT_SEED_PASSWORD, newPassword: 'yangi-parol-2026' },
+    });
+    expect(changed.statusCode).toBe(200);
+    expect(
+      (await app.inject({ method: 'GET', url: '/__test/admin-only', headers: auth })).statusCode,
+    ).toBe(200);
+
+    // boshqa qurilma sessiyasi yopildi, joriysi ishlaydi
+    const otherRefresh = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/refresh',
+      cookies: { [REFRESH_COOKIE]: other.cookie },
+    });
+    expect(otherRefresh.statusCode).toBe(401);
+    const curRefresh = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/refresh',
+      cookies: { [REFRESH_COOKIE]: cur.cookie },
+    });
+    expect(curRefresh.statusCode).toBe(200);
+
+    expect((await login(phone, DEFAULT_SEED_PASSWORD, '10.9.9.9')).statusCode).toBe(401);
+    expect((await login(phone, 'yangi-parol-2026', '10.9.9.9')).statusCode).toBe(200);
+    await app.close();
+  });
+
+  it('PATCH /auth/me — til saqlanadi', async () => {
+    const { accessToken } = await loginOk(phoneOf('ADMIN'));
+    const res = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/auth/me',
+      headers: { authorization: `Bearer ${accessToken}` },
+      payload: { locale: 'ru' },
+    });
+    expect(res.json()).toMatchObject({ locale: 'ru' });
+    await app.close();
+  });
+
+  it('diler arizasi: saqlanadi; bot tuzog‘i — saqlanmaydi', async () => {
+    const payload = {
+      companyName: 'MOCK Ariza MChJ',
+      contactName: 'Test',
+      phone: '+998 91 111 22 33',
+      region: 'Surxondaryo',
+      district: 'Qumqo‘rg‘on',
+      message: 'MOCK',
+    };
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/public/dealer-application',
+      payload,
+    });
+    expect(res.statusCode).toBe(201);
+    const bot = await app.inject({
+      method: 'POST',
+      url: '/api/v1/public/dealer-application',
+      payload: { ...payload, companyName: 'BOT', website: 'http://spam' },
+    });
+    expect(bot.statusCode).toBe(201);
+    const rows = await database.db.select().from(s.dealerApplications);
+    expect(rows.map((r) => r.companyName)).toEqual(['MOCK Ariza MChJ']);
+    expect(rows[0]).toMatchObject({
+      phone: '+998911112233',
+      region: 'Surxondaryo, Qumqo‘rg‘on',
+      status: 'NEW',
+    });
+    await app.close();
+  });
+
+  it('refresh_tokens: bazada xom token emas, faqat xesh', async () => {
+    const { cookie } = await loginOk(phoneOf('ADMIN'));
+    const rows = await database.db
+      .select()
+      .from(s.refreshTokens)
+      .where(isNull(s.refreshTokens.revokedAt));
+    expect(rows.some((r) => r.tokenHash === cookie)).toBe(false);
+    expect(rows.every((r) => /^[0-9a-f]{64}$/.test(r.tokenHash))).toBe(true);
+    await app.close();
+  });
+});
+
+describe.skipIf(!url)('Swagger productionda — faqat ADMIN', () => {
+  it('anonim 403, ADMIN cookie/Bearer bilan 200, DEALER 403', async () => {
+    const env = loadEnv({
+      NODE_ENV: 'production',
+      DATABASE_URL: url,
+      DOCS_ENABLED: 'true',
+      JWT_ACCESS_SECRET: 'a'.repeat(40),
+      JWT_REFRESH_SECRET: 'b'.repeat(40),
+    });
+    const app = await buildApp({ env, database: createDatabase(url ?? ''), logger: false });
+    const adminPhone = SEED_STAFF[0]?.phone ?? '';
+    const loginRes = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      payload: { phone: adminPhone, password: 'yangi-parol-2026' },
+    });
+    // ADMIN paroli oldingi testda o'zgarmagan — standart parol.
+    const res =
+      loginRes.statusCode === 200
+        ? loginRes
+        : await app.inject({
+            method: 'POST',
+            url: '/api/v1/auth/login',
+            payload: { phone: adminPhone, password: DEFAULT_SEED_PASSWORD },
+          });
+    expect(res.statusCode).toBe(200);
+    const cookie = refreshCookie(res);
+    expect(cookie?.secure).toBe(true);
+    const access = authTokenResponseSchema.parse(res.json()).accessToken;
+
+    expect((await app.inject({ method: 'GET', url: '/api/docs/json' })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'GET', url: '/api/docs/' })).statusCode).toBe(403);
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: '/api/docs/json',
+          cookies: { [REFRESH_COOKIE]: cookie?.value ?? '' },
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: '/api/docs/json',
+          headers: { authorization: `Bearer ${access}` },
+        })
+      ).statusCode,
+    ).toBe(200);
+
+    const dealer = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      payload: { phone: DEALER_PHONE, password: DEFAULT_SEED_PASSWORD },
+    });
+    const dc = refreshCookie(dealer)?.value ?? '';
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: '/api/docs/json',
+          cookies: { [REFRESH_COOKIE]: dc },
+        })
+      ).statusCode,
+    ).toBe(403);
+    await app.close();
+  });
+});

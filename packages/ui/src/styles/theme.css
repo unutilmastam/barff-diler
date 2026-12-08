@@ -1,0 +1,294 @@
+/* Qorong'i tema — <html data-theme="dark"> (ThemeProvider boshqaradi). */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Tailwind'ning standart palitrasi o'chiriladi — faqat BARFF tokenlari ishlatiladi (CLAUDE.md §9). */
+@theme {
+  --color-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --radius-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --default-font-family: var(--font-body);
+  --default-mono-font-family: var(--font-mono);
+  --ease-*: initial;
+  --animate-*: initial;
+}
+
+/*
+ * `inline` — utility to'g'ridan-to'g'ri var(--token) ni ishlatadi, shuning uchun
+ * data-theme="dark" almashganda hamma narsa avtomatik yangilanadi.
+ */
+@theme inline {
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-brf-50: var(--brf-50);
+  --color-brf-100: var(--brf-100);
+  --color-brf-200: var(--brf-200);
+  --color-brf-300: var(--brf-300);
+  --color-brf-400: var(--brf-400);
+  --color-brf-500: var(--brf-500);
+  --color-brf-600: var(--brf-600);
+  --color-brf-700: var(--brf-700);
+  --color-brf-800: var(--brf-800);
+  --color-brf-900: var(--brf-900);
+  --color-brf-950: var(--brf-950);
+
+  --color-juice-granat: var(--juice-granat);
+  --color-juice-apelsin: var(--juice-apelsin);
+  --color-juice-olcha: var(--juice-olcha);
+  --color-juice-shaftoli: var(--juice-shaftoli);
+  --color-juice-olma: var(--juice-olma);
+  --color-juice-multifrukt: var(--juice-multifrukt);
+  --color-juice-qulupnay: var(--juice-qulupnay);
+
+  --color-bg: var(--bg);
+  --color-bg-elevated: var(--bg-elevated);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-overlay: var(--overlay);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-press: var(--primary-press);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-ring: var(--primary-ring);
+  --color-on-primary: var(--on-primary);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-fg: var(--text);
+  --color-fg-2: var(--text-2);
+  --color-fg-3: var(--text-3);
+  --color-fg-inverse: var(--text-inverse);
+
+  --color-st-new: var(--st-new);
+  --color-st-new-bg: var(--st-new-bg);
+  --color-st-confirmed: var(--st-confirmed);
+  --color-st-confirmed-bg: var(--st-confirmed-bg);
+  --color-st-picking: var(--st-picking);
+  --color-st-picking-bg: var(--st-picking-bg);
+  --color-st-issue: var(--st-issue);
+  --color-st-issue-bg: var(--st-issue-bg);
+  --color-st-ready: var(--st-ready);
+  --color-st-ready-bg: var(--st-ready-bg);
+  --color-st-assigned: var(--st-assigned);
+  --color-st-assigned-bg: var(--st-assigned-bg);
+  --color-st-accepted: var(--st-accepted);
+  --color-st-accepted-bg: var(--st-accepted-bg);
+  --color-st-way: var(--st-way);
+  --color-st-way-bg: var(--st-way-bg);
+  --color-st-done: var(--st-done);
+  --color-st-done-bg: var(--st-done-bg);
+  --color-st-failed: var(--st-failed);
+  --color-st-failed-bg: var(--st-failed-bg);
+  --color-st-rejected: var(--st-rejected);
+  --color-st-rejected-bg: var(--st-rejected-bg);
+  --color-st-cancelled: var(--st-cancelled);
+  --color-st-cancelled-bg: var(--st-cancelled-bg);
+  --color-pay-paid: var(--pay-paid);
+  --color-pay-paid-bg: var(--pay-paid-bg);
+  --color-pay-cash: var(--pay-cash);
+  --color-pay-cash-bg: var(--pay-cash-bg);
+  --color-pay-credit: var(--pay-credit);
+  --color-pay-credit-bg: var(--pay-credit-bg);
+
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+  --shadow-primary: var(--shadow-primary);
+  --shadow-inset: var(--shadow-inset);
+  --shadow-ring: var(--ring);
+
+  --radius-xs: var(--r-xs);
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-xl);
+  --radius-full: var(--r-full);
+
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-mono: var(--font-mono);
+
+  --text-xs: var(--fs-xs);
+  --text-xs--line-height: var(--lh-xs);
+  --text-sm: var(--fs-sm);
+  --text-sm--line-height: var(--lh-sm);
+  --text-md: var(--fs-md);
+  --text-md--line-height: var(--lh-md);
+  --text-lg: var(--fs-lg);
+  --text-lg--line-height: var(--lh-lg);
+  --text-xl: var(--fs-xl);
+  --text-xl--line-height: var(--lh-xl);
+  --text-2xl: var(--fs-2xl);
+  --text-2xl--line-height: var(--lh-2xl);
+  --text-3xl: var(--fs-3xl);
+  --text-3xl--line-height: var(--lh-3xl);
+  --text-4xl: var(--fs-4xl);
+  --text-4xl--line-height: var(--lh-4xl);
+
+  --ease-out: var(--ease-out);
+  --ease-spring: var(--ease-spring);
+
+  --animate-shimmer: barff-shimmer 1.4s linear infinite;
+  --animate-pulse-dot: barff-pulse-dot 1.6s var(--ease-out) infinite;
+  --animate-glow: barff-glow 1.8s var(--ease-out) infinite;
+  --animate-spin: barff-spin 0.8s linear infinite;
+  --animate-fade-in: barff-fade-in var(--dur) var(--ease-out);
+  --animate-fade-out: barff-fade-out var(--dur-fast) var(--ease-out);
+  --animate-zoom-in: barff-zoom-in var(--dur) var(--ease-out);
+  --animate-zoom-out: barff-zoom-out var(--dur-fast) var(--ease-out);
+  --animate-slide-up: barff-slide-up var(--dur-slow) var(--ease-out);
+  --animate-slide-down-out: barff-slide-down-out var(--dur) var(--ease-out);
+  --animate-slide-left: barff-slide-left var(--dur-slow) var(--ease-out);
+  --animate-slide-right-out: barff-slide-right-out var(--dur) var(--ease-out);
+  --animate-pop-in: barff-pop-in var(--dur) var(--ease-out);
+}
+
+@keyframes barff-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes barff-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes barff-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes barff-zoom-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.96);
+  }
+}
+@keyframes barff-zoom-out {
+  to {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.96);
+  }
+}
+@keyframes barff-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes barff-slide-down-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes barff-slide-left {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes barff-slide-right-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes barff-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+@keyframes barff-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes barff-pulse-dot {
+  0% {
+    box-shadow: 0 0 0 0 currentColor;
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+
+@keyframes barff-glow {
+  50% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+
+/* Matn ranglari uchun qisqa nomlar: text-1 / text-2 / text-3. */
+@utility text-1 {
+  color: var(--text);
+}
+@utility text-2 {
+  color: var(--text-2);
+}
+@utility text-3 {
+  color: var(--text-3);
+}
+
+/* Gradient va shisha fonlar (docs/05 §2). */
+@utility bg-grad-brand {
+  background-image: var(--grad-brand);
+}
+@utility bg-grad-fresh {
+  background-image: var(--grad-fresh);
+}
+@utility bg-grad-mesh {
+  background-image: var(--grad-mesh);
+}
+@utility glass {
+  background-image: var(--grad-glass);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+/* Skeleton "porlashi". */
+@utility shimmer {
+  background-image: linear-gradient(
+    90deg,
+    var(--surface-2) 0%,
+    var(--surface-3) 50%,
+    var(--surface-2) 100%
+  );
+  background-size: 200% 100%;
+}
+
+/* Sarlavha tipografiyasi: Manrope 800, qisiq harf oralig'i. */
+@utility font-heading {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* iPhone safe-area (docs/08). */
+@utility pt-safe {
+  padding-top: var(--safe-top);
+}
+@utility pb-safe {
+  padding-bottom: var(--safe-bottom);
+}
+@utility px-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}

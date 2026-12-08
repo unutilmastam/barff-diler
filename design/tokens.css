@@ -2,7 +2,7 @@
    BARFF DILER — Design tokens (yagona manba)
    Yo'nalish: "Fresh Premium" — yangi uzilgan meva tazeligi + B2B ishonchlilik.
    Asosiy rang BARFF yashil, urg'u ranglari — mahsulot ta'mlaridan.
-   Tailwind v4 @theme shu o'zgaruvchilarga bog'lanadi (apps/web/src/styles).
+   Tailwind v4 @theme shu o'zgaruvchilarga bog'lanadi (packages/ui/src/styles/theme.css).
    ========================================================================= */
 
 :root {

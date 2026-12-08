@@ -1,0 +1,132 @@
+import { APPS, type AppInfo } from '@barff/shared';
+import type { QueryClient } from '@tanstack/react-query';
+import {
+  createRootRouteWithContext,
+  createRoute,
+  createRouter,
+  Outlet,
+  redirect,
+  type AnyRoute,
+} from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
+import { z } from 'zod';
+import type { AuthSession } from '../auth/session';
+import { ChangePasswordPage } from '../pages/ChangePasswordPage';
+import { ComingSoonPage } from '../pages/ComingSoonPage';
+import { LoginPage } from '../pages/LoginPage';
+import { NotFoundPage } from '../pages/NotFoundPage';
+import { SettingsPage } from '../pages/SettingsPage';
+import { WrongAppPage } from '../pages/WrongAppPage';
+import { AppLayout } from './AppLayout';
+import { allNavItems, type AppDefinition, type AppNavItem } from './definition';
+import { redirectIfAuthenticated, requireAppUser } from './guards';
+
+export interface RouterContext {
+  session: AuthSession;
+  queryClient: QueryClient;
+  app: AppInfo;
+}
+
+const loginSearch = z.object({ redirect: z.string().max(500).optional().catch(undefined) });
+
+function NavPage({ item }: { item: AppNavItem }) {
+  const { t } = useTranslation();
+  const Page = item.component;
+  if (Page) return <Page />;
+  return <ComingSoonPage title={t(item.label)} greet={item.to === '/'} />;
+}
+
+/**
+ * Har bir ilova uchun bir xil marshrut skeleti (docs/06 "Umumiy"):
+ *   /login, /wrong-app, /change-password — ochiq maket (AuthLayout)
+ *   /_app → menyu bandlari + /settings — himoyalangan (AppShell)
+ */
+export function buildRouteTree(def: AppDefinition) {
+  const rootRoute = createRootRouteWithContext<RouterContext>()({
+    component: Outlet,
+    notFoundComponent: NotFoundPage,
+  });
+
+  const loginRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/login',
+    validateSearch: loginSearch,
+    beforeLoad: ({ context, search }) =>
+      redirectIfAuthenticated(context.session, context.app, search.redirect),
+    component: LoginPage,
+  });
+
+  const wrongAppRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/wrong-app',
+    beforeLoad: async ({ context }) => {
+      await context.session.bootstrap();
+      const user = context.session.user;
+      if (!user) throw redirect({ to: '/login' });
+      if (context.app.roles.includes(user.role)) throw redirect({ to: '/' });
+    },
+    component: WrongAppPage,
+  });
+
+  const changePasswordRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/change-password',
+    beforeLoad: async ({ context }) => {
+      await context.session.bootstrap();
+      const user = context.session.user;
+      if (!user) throw redirect({ to: '/login' });
+      if (!user.mustChangePassword) throw redirect({ to: '/' });
+    },
+    component: ChangePasswordPage,
+  });
+
+  const appRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    id: '_app',
+    beforeLoad: ({ context, location }) => requireAppUser(context.session, context.app, location),
+    component: AppLayout,
+  });
+
+  const settingsRoute = createRoute({
+    getParentRoute: () => appRoute,
+    path: '/settings',
+    component: SettingsPage,
+  });
+
+  const navRoutes: AnyRoute[] = allNavItems(def)
+    .filter((it) => it.to !== '/settings')
+    .map((item) =>
+      createRoute({
+        getParentRoute: () => appRoute,
+        path: item.to,
+        beforeLoad: ({ context }: { context: RouterContext }) => {
+          // Menyuda ko'rinmaydigan rol to'g'ridan-to'g'ri yo'lni ochsa — bosh sahifaga.
+          const role = context.session.user?.role;
+          if (item.roles && role && !item.roles.includes(role)) throw redirect({ to: '/' });
+        },
+        component: () => <NavPage item={item} />,
+      }),
+    );
+
+  return rootRoute.addChildren([
+    loginRoute,
+    wrongAppRoute,
+    changePasswordRoute,
+    appRoute.addChildren([settingsRoute, ...navRoutes]),
+  ]);
+}
+
+export function createAppRouter(
+  def: AppDefinition,
+  ctx: { session: AuthSession; queryClient: QueryClient; basepath: string },
+) {
+  return createRouter({
+    routeTree: buildRouteTree(def),
+    basepath: ctx.basepath,
+    context: { session: ctx.session, queryClient: ctx.queryClient, app: APPS[def.id] },
+    defaultPreload: 'intent',
+    scrollRestoration: true,
+  });
+}
+
+export type AppRouter = ReturnType<typeof createAppRouter>;
