@@ -16,6 +16,7 @@ import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import * as s from '../../db/schema';
 import { AppError } from '../../lib/errors';
+import { clientIp } from '../../lib/runtime';
 import { Throttle } from '../../lib/throttle';
 import { requireAuth } from '../../plugins/auth';
 import {
@@ -45,7 +46,7 @@ function db(req: FastifyRequest) {
 }
 
 function clientInfo(req: FastifyRequest) {
-  return { userAgent: req.headers['user-agent'], ip: req.ip };
+  return { userAgent: req.headers['user-agent'], ip: clientIp(req) };
 }
 
 /**
@@ -85,7 +86,7 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
     },
     async (req, reply) => {
       const { phone, password } = req.body;
-      const key = `${req.ip}|${phone}`;
+      const key = `${clientIp(req)}|${phone}`;
       const check = throttle.check(key);
       if (!check.allowed) {
         void reply.header('retry-after', String(check.retryAfterSec));

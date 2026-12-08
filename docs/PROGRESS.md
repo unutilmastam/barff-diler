@@ -7,7 +7,7 @@
 | B02 | ✅ tayyor | 2026-12-08 | dizayn tizimi, UI komponentlar, /admin/dev/ui |
 | B03 | ✅ tayyor | 2026-12-08 | backend asos, baza (Drizzle), seed, holat mashinasi |
 | B04 | ✅ tayyor | 2026-12-08 | auth, rollar, login, layoutlar, sozlamalar, ariza |
-| B05 | ⏳ kutilmoqda | | |
+| B05 | ✅ tayyor | 2026-12-08 | avtomatik deploy (GitHub Actions → cPanel) |
 
 ## B01 — Monorepo skeleti + CI
 
@@ -116,10 +116,66 @@
 **Tekshirildi:** `pnpm lint && pnpm typecheck && pnpm test && pnpm build` — yashil (api 46 — shu jumladan MySQL bilan auth integratsiyasi, core 29, shared 903, ui 51, ilovalar 3×4, portal 3). Playwright (haqiqiy API + MySQL): 390px / 900px / 1024px / 1280px, yorug'/qorong'i — login, redirect (`?redirect` query bilan), sahifa yangilanganda sessiya saqlanadi, cookie `httpOnly/Strict/Path=/api`, MANAGER `/users` ga kira olmaydi, diler Kuryer ilovasida — "Bu ilova Kuryer uchun"; konsol xatosi yo'q, gorizontal toshish yo'q.
 
 **Qoldi / keyingi bosqichlarga**
-- B05 deploy: serverda `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` o'rnatilishi shart (aks holda API ishga tushmaydi).
+- ~~B05 deploy: serverda `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` o'rnatilishi shart~~ → B05: `.env` (DEPLOY.md 5-qadam).
 - `/install` (PWA o'rnatish yo'riqnomasi), `/notifications` — B13/B16.
 - Admin tomonidan parolni tiklash (va `must_change_password = 1`) — B15 (xodimlar/dilerlar boshqaruvi).
 - Bundle hajmi: ~800 KB (gzip ~250 KB) bitta chunk — B16 da marshrutlar bo'yicha bo'lish (lazy) va vendor chunk.
 - `ru` / `uz-Cyrl` tarjimalarini ona tilida so'zlashuvchi tekshirishi — B16.
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #19–23.
+
+## B05 — Avtomatik deploy
+
+**Qilindi**
+- `.github/workflows/deploy.yml` — `main` da CI yashil bo'lgach (`workflow_run`, faqat `push`) yoki qo'lda (Actions → Deploy → Run workflow):
+  1. Secrets tekshiruvi — yetishmasa, tushunarli xato va DEPLOY.md qadami.
+  2. CI tekshirgan aynan shu commit build qilinadi (`BUILD_SHA`).
+  3. SSH: kalit, `known_hosts` (`SSH_KNOWN_HOSTS` yoki `ssh-keyscan`), serverda `rsync` borligi.
+  4. API → `~/.barff-deploy/api` (staging) → `scripts/deploy-remote.sh`: Node'ni cPanel nodevenv'dan topadi (≥ 20), **yangi kod bilan migratsiya**. Faqat muvaffaqiyatli bo'lsa `barff-diler-api/` ga ko'chiradi (`.env`, `tmp/`, loglar, `node_modules` saqlanadi), so'ng `touch tmp/restart.txt`.
+  5. `/api/v1/health` — `status: ok` va **yangi versiya** (`+<sha7>`) kelguncha 3 daqiqagacha kutadi.
+  6. Veb: avval yangi xeshlangan fayllar, keyin `index.html`/`sw.js` + eskilarni o'chirish (`--delete --delay-updates`). `api/`, `.well-known/`, `cgi-bin/` ga tegilmaydi; cPanel ildiz `.htaccess` ga Passenger blokini yozgan bo'lsa — saqlanadi.
+  7. Tekshiruv: `/`, `/apply/`, 4 ilova, `sw.js`, manifest va har bir ilovaning asosiy JS fayli — 200.
+  - Istalgan xato → workflow qizil. Bir vaqtda bitta deploy (`concurrency`), SSH kaliti oxirida o'chiriladi.
+- `apps/portal/public/.htaccess` (portal dist → `public_html/diler/.htaccess`):
+  - HTTP → HTTPS (`.well-known` dan tashqari);
+  - `/api` va mavjud fayllar o'zgarishsiz;
+  - `/mijoz` → `/mijoz/`; har bir ilova va `/apply/` uchun SPA fallback;
+  - topilmagan `assets/*` uchun haqiqiy 404 (index.html emas);
+  - `assets/` — 1 yil `immutable`, `*.html`/`sw.js`/`registerSW.js`/`workbox-*`/manifest — `no-cache`;
+  - MIME turlari (webmanifest, webp, woff2), gzip, `-Indexes`;
+  - xavfsizlik sarlavhalari: `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` (kamera/geolokatsiya — faqat o'zi);
+  - nuqtali/`.env`/`.log`/`.map`/`.sql` fayllar yopiq.
+- `scripts/assemble-web.sh` — portal + 4 ilovani bitta `deploy/web` papkaga yig'adi va tekshiradi: `index.html`, `sw.js`, manifest va `/<app>/` bazasi bo'lishi; `.map` fayllar olib tashlanadi. CI ham ishlatadi.
+- API — cPanel Passenger'ga moslash:
+  - `dist/app.cjs` startup fayli (CommonJS → `import('./server.js')`);
+  - `PORT` — raqam yoki unix socket yo'li;
+  - `.env` ilova papkasidan o'qiladi (`BARFF_ENV_FILE` — staging migratsiya uchun; mavjud o'zgaruvchilar ustun);
+  - Passenger yuklaganda argv e'tiborsiz (doim `start`);
+  - `/v1/...` (prefiks kesilgan) → `/api/v1/...`;
+  - `req.ip` bo'sh bo'lganda (unix socket) mijoz IP — `X-Forwarded-For` / `X-Real-IP` dan. Rate-limit va login throttle bu holatda **yiqilardi** — tuzatildi.
+- `node server.js create-admin <telefon> "<ism>"` — productionda birinchi ADMIN:
+  - faqat faol ADMIN yo'q bo'lsa ishlaydi;
+  - 14 belgili vaqtinchalik parol beradi;
+  - `must_change_password = 1`;
+  - `audit_logs` ga yoziladi.
+- CI: bundle `app.cjs` unix socket orqali ishga tushiriladi, `/api/v1/health` (db ok) va `/v1/health` tekshiriladi; `assemble-web.sh` tekshiruvi.
+- `docs/DEPLOY.md` — telefondan bajariladigan 10 qadam: subdomen + SSL, MySQL, Terminal/SSH, Setup Node.js App, `.env` (JWT kalitlari bitta buyruq bilan yaratiladi), deploy SSH kaliti, GitHub Secrets/Variables, birinchi deploy, birinchi admin, tekshiruv + UptimeRobot, muammolar jadvali, kundalik ish/orqaga qaytarish.
+- docs/07, `.env.example` yangilandi (`app.cjs`, `.env` fayli, `openssl rand -hex 32`).
+
+**Tekshirildi**
+- `pnpm lint && pnpm typecheck && pnpm test && pnpm build` — yashil (api 55: `runtime`, `create-admin` — MySQL bilan; shared 903, ui 51, core 29, ilovalar 3×4, portal 3).
+- **Haqiqiy Apache 2.4** (mod_rewrite/headers/deflate) bilan `.htaccess`: barcha SPA yo'llari, 301/404/403, kesh sarlavhalari, gzip, ACME fayli.
+- Deploy oqimi lokal "server"da boshidan oxirigacha ikki marta: workflow qadamlari o'zgarishsiz, `ssh`/`rsync` mahalliy almashtiruvchi bilan, Apache + `restart.txt` ni kuzatuvchi "Passenger" simulyatori. Natijalar:
+  - migratsiya → almashtirish → restart → health (yangi versiya) → veb → tekshiruv yashil;
+  - buzilgan migratsiyada API almashtirilmadi;
+  - cPanel `.htaccess` bloki saqlandi, `api/`, `.well-known` ga tegilmadi.
+- Playwright: Apache orqali `/admin/users` → login → qaytish → sahifa yangilanganda sessiya saqlanadi.
+- `create-admin`: bo'sh production bazada yaratish, ikkinchi marta rad, noto'g'ri kiritish → tushunarli xato, vaqtinchalik parol bilan login.
+
+**Qoldi (foydalanuvchi bajaradi — docs/DEPLOY.md)**
+- cPanel: subdomen, MySQL, Node.js App, `.env`, SSH kalit; GitHub Secrets; Claude tarmog'ini `main` ga merge; birinchi admin.
+- Haqiqiy serverda birinchi deploy natijasi bo'yicha: SAVOLLAR #15 (Passenger prefiksi), #17 (MySQL plagini), #28 (SSH IP cheklovi).
+- Staging (`dev` → `test-diler`) — SAVOLLAR #24.
+- Xatolarni Telegram'ga yuborish (docs/07 §5) — B13 (bildirishnomalar).
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #24–28.

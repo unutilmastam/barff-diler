@@ -8,7 +8,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 const BASE = '/ombor/';
 
 // Sozlamalar sahifasidagi versiya: CI'da commit sha.
-const APP_VERSION = process.env.GITHUB_SHA ? `0.0.0+${process.env.GITHUB_SHA.slice(0, 7)}` : 'dev';
+// BUILD_SHA — deploy.yml (workflow_run'da GITHUB_SHA boshqa commitni ko'rsatishi mumkin).
+const BUILD_SHA = process.env.BUILD_SHA ?? process.env.GITHUB_SHA;
+const APP_VERSION = BUILD_SHA ? `0.0.0+${BUILD_SHA.slice(0, 7)}` : 'dev';
 
 export default defineConfig({
   base: BASE,

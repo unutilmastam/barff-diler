@@ -9,6 +9,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { authSecrets, loadEnv, type Env } from './config';
 import type { Database } from './db/client';
+import { normalizeApiUrl } from './lib/runtime';
 import { TokenService } from './lib/tokens';
 import type { Throttle } from './lib/throttle';
 import { authRoutes } from './modules/auth/routes';
@@ -49,6 +50,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       return typeof h === 'string' && /^[\w-]{8,64}$/.test(h) ? h : randomUUID();
     },
     bodyLimit: 1024 * 1024,
+    // Passenger `/api` prefiksini olib tashlasa ham yo'llar ishlaydi (docs/DEPLOY.md).
+    rewriteUrl: (req) => normalizeApiUrl(req.url ?? '/'),
   }).withTypeProvider<ZodTypeProvider>();
 
   app.setValidatorCompiler(validatorCompiler);

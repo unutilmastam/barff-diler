@@ -9,7 +9,12 @@ const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     HOST: z.string().default('0.0.0.0'),
-    PORT: z.coerce.number().int().positive().default(3000),
+    /** Port raqami yoki Passenger bergan unix socket yo'li (lib/runtime.ts listenTarget). */
+    PORT: z
+      .string()
+      .trim()
+      .regex(/^(\d{1,5}|[/\\].+)$/, 'port raqami yoki socket yo‘li')
+      .default('3000'),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).optional(),
     APP_URL: z.url().default('http://localhost:5173'),
     DATABASE_URL: z

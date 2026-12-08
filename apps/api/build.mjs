@@ -1,6 +1,6 @@
 // API ni bitta dist/server.js fayliga bundle qiladi — serverda `npm install` shart emas (docs/07).
 // dist/ tarkibi = cPanel'dagi barff-diler-api/ papkasi:
-//   server.js, migrations/, docs-static/ (Swagger UI), package.json
+//   server.js, app.cjs (cPanel startup fayli), migrations/, docs-static/ (Swagger UI), package.json
 import { execSync } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -11,7 +11,9 @@ const require = createRequire(import.meta.url);
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
 
 function gitSha() {
-  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.slice(0, 7);
+  // BUILD_SHA — deploy.yml (workflow_run'da GITHUB_SHA boshqa commitni ko'rsatishi mumkin).
+  const sha = process.env.BUILD_SHA ?? process.env.GITHUB_SHA;
+  if (sha) return sha.slice(0, 7);
   try {
     return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
       .toString()
@@ -52,6 +54,20 @@ await build({
   logLevel: 'info',
 });
 
+// cPanel "Setup Node.js App" startup fayli. Passenger ilovani `require()` bilan yuklaydi —
+// CommonJS o'ram ESM bundle'ni import() qiladi (Node 20 ning barcha versiyalarida ishlaydi).
+writeFileSync(
+  'dist/app.cjs',
+  [
+    '// cPanel / Phusion Passenger startup fayli (docs/DEPLOY.md). Tahrirlamang — build.mjs yaratadi.',
+    "import('./server.js').catch((error) => {",
+    '  console.error(error);',
+    '  process.exit(1);',
+    '});',
+    '',
+  ].join('\n'),
+);
+
 // Migratsiyalar (node server.js migrate)
 cpSync('migrations', 'dist/migrations', { recursive: true });
 
@@ -64,7 +80,14 @@ cpSync(join(swaggerUiDir, 'static'), 'dist/docs-static', { recursive: true });
 writeFileSync(
   'dist/package.json',
   JSON.stringify(
-    { name: 'barff-diler-api', version, private: true, type: 'module', engines: { node: '>=20' } },
+    {
+      name: 'barff-diler-api',
+      version,
+      private: true,
+      type: 'module',
+      main: 'app.cjs',
+      engines: { node: '>=20' },
+    },
     null,
     2,
   ) + '\n',

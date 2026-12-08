@@ -2,6 +2,7 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import type { FastifyInstance } from 'fastify';
 import fp from 'fastify-plugin';
+import { clientIp } from '../lib/runtime';
 
 /**
  * Xavfsizlik sarlavhalari va so'rovlar chegarasi (docs/07 §1).
@@ -28,6 +29,7 @@ export const securityPlugin = fp(
       max: opts.rateLimitMax,
       timeWindow: '1 minute',
       allowList: (req) => req.url.endsWith('/health'),
+      keyGenerator: (req) => clientIp(req),
     });
   },
   { name: 'security' },

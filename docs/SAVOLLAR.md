@@ -15,8 +15,8 @@
 | 11 | Domen: `diler.barff.uz` mi yoki `partner.barff.uz`? | ochiq |
 | 12 | Hisob-faktura rekvizitlari (INN, bank, manzil) | ochiq |
 | 13 | Direktorning asosiy maqsadi nima — faqat buyurtma tizimimi yoki keyin ishlab chiqarish/ombor nazorati ham? (oldingi loyihadan saboq) | ochiq |
-| 14 | hostmaster.uz cPanel'dagi Node.js versiyasi qaysi? Node 20 2026-aprelda EOL bo'lgan; API bundle hozir `node20` ga mo'ljallangan, CI esa Node 22 da. Iloji bo'lsa cPanel'da Node 22 tanlansin | ochiq — default: node20 target |
-| 15 | cPanel Passenger `Application URL = /api` bo'lganda so'rov yo'li API'ga `/api/v1/...` ko'rinishida yetib keladimi yoki prefiks kesiladimi? | ochiq — B05 deployda tekshiriladi; default: to'liq yo'l `/api/v1` |
+| 14 | hostmaster.uz cPanel'dagi Node.js versiyasi qaysi? Node 20 2026-aprelda EOL bo'lgan; API bundle hozir `node20` ga mo'ljallangan, CI esa Node 22 da. Iloji bo'lsa cPanel'da Node 22 tanlansin | ochiq — default: node20 target; DEPLOY.md 22.x ni tavsiya qiladi, deploy Node < 20 bo'lsa to'xtaydi |
+| 15 | cPanel Passenger `Application URL = /api` bo'lganda so'rov yo'li API'ga `/api/v1/...` ko'rinishida yetib keladimi yoki prefiks kesiladimi? | ikkalasi qo'llab-quvvatlanadi (B05): API `/v1/...` kelsa `/api/v1/...` ga qaytaradi (`normalizeApiUrl`); birinchi deployda haqiqiy xatti-harakat tasdiqlanadi |
 | 16 | `MapView` / `AddressPicker` Yandex Maps JS API kalitini talab qiladi (#10). Kalit kelguncha B02 da qilinmadi — B07 da qo'shiladi | ochiq — default: kalitsiz `NavigateButton` tayyor |
 | 17 | hostmaster.uz cPanel'dagi MySQL versiyasi (8.0 yoki MariaDB 10.x?) va foydalanuvchi autentifikatsiya plagini. mysql2 TLS'siz `caching_sha2_password` bilan ulanmaydi (`PUBLIC_KEY_RETRIEVAL`) | ochiq — default: MySQL 8 + `mysql_native_password` (docker-compose shunday); B05 deployda tekshiriladi |
 | 18 | Seed ma'lumotlari (xodimlar, dilerlar, telefonlar `+99890000000x`, narxlar, qoldiq) — hammasi `MOCK`. Haqiqiy dilerlar ro'yxati va narxlar BARFF dan kerak | ochiq — default: MOCK, productionda seed taqiqlangan |
@@ -25,3 +25,8 @@
 | 21 | docs/06 da Admin `/admin/settings` (tizim sozlamalari) va umumiy `/settings` (shaxsiy) bir xil yo'lda edi | qaror — shaxsiy: `/settings`, tizim: `/admin/system-settings` |
 | 22 | Diler arizasida viloyat + tuman bitta `region` ustunida (`"Surxondaryo, Denov"`, docs/03 da `district` yo'q) | qaror — default: bitta ustun; B15 da kerak bo'lsa ajratiladi |
 | 23 | Rus va o'zbek (kirill) tarjimalari dasturchi tomonidan qilingan — BARFF tomonidan tekshirilishi kerak | ochiq — B16 |
+| 24 | Staging (`dev` → `test-diler.barff.uz`, alohida baza) — docs/07 da "tavsiya etiladi". B05 da faqat production (`main`) qilindi | ochiq — kerak bo'lsa: subdomen + baza + Node app yaratiladi, `deploy.yml` ga `dev` uchun `environment: staging` qo'shiladi |
+| 25 | cPanel startup fayli: docs/07 da `server.js` edi. Passenger ilovani `require()` bilan yuklaydi, ESM bundle esa ba'zi Node 20.x versiyalarida `require` bilan yuklanmaydi | qaror — startup fayli `app.cjs` (CommonJS o'ram → `import('./server.js')`); `server.js` CLI sifatida qoladi |
+| 26 | Server sozlamalari cPanel "Environment variables" da emas, `~/barff-diler-api/.env` faylida: SSH orqali `migrate` ham ularni ko'rishi kerak (cPanel UI qiymatlari faqat Passenger jarayoniga beriladi) | qaror — `.env` (chmod 600), server.js o'zi o'qiydi; mavjud muhit o'zgaruvchilari ustun |
+| 27 | Productionda birinchi ADMIN qanday yaratiladi? (seed productionda taqiqlangan) | qaror — `node server.js create-admin <telefon> "<ism>"`: faqat faol ADMIN yo'q bo'lsa, vaqtinchalik parol + birinchi kirishda almashtirish majburiy, audit yoziladi |
+| 28 | GitHub Actions → cPanel SSH: hosting tashqi (GitHub) IP'lardan SSH'ni bloklamaydimi? Ba'zi shared hostinglar SSH portini faqat ruxsat berilgan IP'larga ochadi | ochiq — birinchi deployda aniqlanadi; bloklasa: hosting bilan kelishiladi |
