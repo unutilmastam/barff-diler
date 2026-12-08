@@ -57,7 +57,7 @@ Har bir blok — karta. To'ldirilgani yashil ✓ bilan belgilanadi. Pastda yopis
 
 ### 5.1 Magazin
 **A) Saqlangan magazinni tanlash** (standart):
-- Qidiruv: nom, egasi, telefon (raqam bo'yicha ham).
+- Qidiruv: nom, egasi, telefon (raqam bo'yicha ham). **Barcha dilerlar barcha magazinlarni ko'radi** (qaror, `agent_can_see_all_shops=true`); "Mening magazinlarim" — filtr sifatida.
 - Tartib: **yaqinlik bo'yicha** (GPS), keyin oxirgi buyurtma sanasi.
 - Har bir qator: nom, egasi, manzil (1 qator), masofa, qarz badge (bo'lsa).
 - Tanlangach karta: nom, egasi, telefon (qo'ng'iroq tugmasi), **manzil + mini-xarita**, qarz/limit, oxirgi buyurtma. Ma'lumot **avtomatik** to'ladi.
@@ -130,7 +130,17 @@ Ixtiyoriy matn + tez chiplar: "Orqa eshikdan", "Ertalab", "Qo'ng'iroq qiling".
 - Kamida 40 ta haqiqiy namuna testlari (Denov, Termiz, Sherobod, Toshkent ko'chalari).
 - Xarita yorliqlari tili: `uz_UZ` qo'llab-quvvatlansa — shu, aks holda `ru_RU`. B09 da tekshiriladi va natija `docs/SAVOLLAR.md` ga yoziladi.
 
-**Litsenziya va so'rovlar soni:** Yandex Maps tijorat foydalanish shartlari va narxi BARFF/ITcoDe tomonidan tekshirilishi kerak (`SAVOLLAR.md`). So'rovlarni tejash: teskari geokodlash faqat xarita to'xtaganda va keshlanadi; saqlangan magazin uchun geokoder umuman chaqirilmaydi.
+### 7.1 Bepul Yandex kaliti — limitlar ichida ishlash (qaror: hozircha bepul versiya)
+- Bepul kalitning kunlik so'rov limiti bor (aniq raqam Yandex kabinetida ko'rinadi — `YANDEX_DAILY_LIMIT` sozlamasiga yoziladi). Tizim shu limitdan **chiqmasligi** kerak:
+  1. Teskari geokodlash faqat xarita **to'xtaganda** (500 ms), har bir sudrashda emas; bitta "Yangi magazin" ≈ 1–3 so'rov.
+  2. **Server keshi** (`geo_cache`: koordinata ~10 m ga yaxlitlangan → javob, 90 kun) — bir joy ikki marta so'ralmaydi. Brauzer keshi ham bor.
+  3. Saqlangan magazinlar uchun geokoder **umuman chaqirilmaydi** — koordinata va manzil bazada.
+  4. Qidiruv/suggest: kamida 3 belgi, debounce 400 ms.
+  5. **So'rovlar hisoblagichi** (`geo_usage` kunlik): limitning 80% ida adminga ogohlantirish; 100% da geokoder o'chadi, AddressPicker **qo'lda rejimga** o'tadi (pin qo'yiladi, manzil matni qo'lda yoziladi, `geo_precision = manual`) — ish to'xtamaydi.
+  6. Xarita plitkalari (ko'rinish) va geokoder alohida hisoblanadi; xarita faqat kerakli ekranda yuklanadi.
+- Kalit faqat serverda (`YANDEX_GEOCODER_KEY`) — geokoder so'rovlari `/geo/*` proksi orqali. Xarita JS kaliti (`VITE_YANDEX_MAPS_KEY`) domen bo'yicha cheklanadi (Yandex kabinetida `diler.barff.uz`).
+- Keyin pullik tarifga o'tilsa — faqat kalit almashadi, kod o'zgarmaydi.
+
 
 ## 8. Buyurtmalarim
 - Tablar: **Bugun · Faol · Hammasi**. Filtr: magazin, holat.

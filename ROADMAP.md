@@ -139,8 +139,8 @@ docs/13 §5.1, §6, §7, §11 ni to'liq o'qi. B09:
 - packages/ui/map: loadYmaps (Yandex JS API v3, ymaps3 + @yandex/ymaps3-reactify + @yandex/ymaps3-types, dinamik bir martalik yuklash), MapView (o'z stil — yorug'/qorong'i customization, shisha boshqaruvlar), SVG markerlar, klasterlash, NavigateButton.
 - AddressPicker: markazda qotgan pin (ko'tarilish/tushish animatsiyasi), to'xtagandan 500 ms keyin teskari geokodlash (AbortController, kesh), qidiruv/suggest, "Mening joyim" (aniqlik ogohlantirishi), uy raqami topilmasa qo'lda kiritish, geo_precision.
 - packages/shared/address-format.ts: Yandex (lang=ru_RU) komponentlari → "Denov, Amir Temur ko'chasi, 11-uy" (kirill→lotin, ko'cha turlari, uy/bino) + ≥40 haqiqiy namuna testi.
-- API: /geo/reverse, /geo/suggest (server proksi, kalit brauzerga chiqmaydi, kesh, rate limit); /shops CRUD, /shops/sync, dublikat tekshiruvi (50 m + nom/telefon o'xshashligi → 409 SHOP_DUPLICATE_SUSPECT), shop_change_requests.
-- Diler ilovasi: Magazinlar (ro'yxat ⇄ xarita, filtrlar, yaqinlik), magazin sahifasi, "Yangi magazin" Sheet'i (docs/13 §5.1 B).
+- API: /geo/reverse, /geo/suggest (server proksi, kalit brauzerga chiqmaydi, geo_cache 90 kun, rate limit); **bepul Yandex kaliti** — docs/13 §7.1: geo_usage hisoblagichi, 80% da adminga ogohlantirish, 100% da AddressPicker qo'lda rejimga o'tadi; /shops CRUD, /shops/sync, dublikat tekshiruvi (50 m + nom/telefon o'xshashligi → 409 SHOP_DUPLICATE_SUSPECT), shop_change_requests.
+- Diler ilovasi: Magazinlar (barcha dilerlar barcha magazinlarni ko'radi; "Mening" — filtr) (ro'yxat ⇄ xarita, filtrlar, yaqinlik), magazin sahifasi, "Yangi magazin" Sheet'i (docs/13 §5.1 B).
 - Xarita yorliqlari uchun uz_UZ qo'llab-quvvatlanishini tekshir, natijani docs/SAVOLLAR.md ga yoz.
 Faqat B09. Commit: "B09: magazinlar va xarita".
 ```

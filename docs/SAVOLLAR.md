@@ -37,8 +37,8 @@
 | 33 | Nechta kuryer/mashina? Mashinalarda allaqachon GPS treker bormi (qaysi model)? | ochiq |
 | 34 | GPS qurilma uchun SIM karta (operator, oylik tarif) — kim to'laydi? | ochiq |
 | 35 | Joylashuv tarixi necha kun saqlansin (standart 90)? Tezlik chegarasi? | ochiq |
-| 36 | Yandex Maps / Geocoder tijorat litsenziyasi: tizim ichki biznes vositasi — bepul shartlar to'g'ri keladimi yoki pullik kalit kerakmi? Kalit kim nomiga? | ochiq — B09 gacha |
-| 37 | Dilerlar barcha magazinlarni ko'radimi yoki faqat o'zi qo'shganlarini / o'z hududini? | ochiq — default: hammasini (`agent_can_see_all_shops=true`) |
-| 38 | Bluetooth termo-printer modeli (58 yoki 80 mm)? Dilerlarda iPhone bo'lsa Bluetooth chop etish ishlamaydi — rasm/havola orqali | ochiq |
+| 36 | Yandex Maps / Geocoder tijorat litsenziyasi: tizim ichki biznes vositasi — bepul shartlar to'g'ri keladimi yoki pullik kalit kerakmi? Kalit kim nomiga? | qaror — hozircha **bepul kalit** (limitli). Kesh va so'rovlarni tejash majburiy (docs/13 §7.1); keyin pullikka o'tish mumkin |
+| 37 | Dilerlar barcha magazinlarni ko'radimi yoki faqat o'zi qo'shganlarini / o'z hududini? | qaror — **barcha dilerlar barcha magazinlarni ko'radi** (`agent_can_see_all_shops=true`) |
+| 38 | Bluetooth termo-printer modeli (58 yoki 80 mm)? Dilerlarda iPhone bo'lsa Bluetooth chop etish ishlamaydi — rasm/havola orqali | ochiq — printer hali tanlanmagan: universal ESC/POS (58 va 80 mm sozlamadan), asosiy usul — rasm/havola orqali ulashish |
 | 39 | Admin tasdig'i majburiy bo'lsinmi (`require_admin_confirmation`)? | qaror — default: yo'q, ombor o'zi qabul qiladi (mijoz talabi) |
 | 40 | Fiskal (soliq) chek kerakmi? Hozirgi chek — "Fiskal chek emas" | ochiq — B21+ |

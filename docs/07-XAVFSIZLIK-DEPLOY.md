@@ -40,7 +40,8 @@ VENDOR_BOT_TOKEN=             # ITcoDe boti — faqat obuna xabarlari
 ESKIZ_EMAIL=
 ESKIZ_PASSWORD=
 ```
-Frontend (`packages/core/.env.example`, 4 ilova uchun umumiy): `VITE_YANDEX_MAPS_KEY=`, `VITE_VAPID_PUBLIC_KEY=`
+Frontend (`packages/core/.env.example`, 5 ilova uchun umumiy): `VITE_YANDEX_MAPS_KEY=` (domen bilan cheklangan), `VITE_VAPID_PUBLIC_KEY=`
+Server qo'shimcha: `YANDEX_GEOCODER_KEY=` (faqat server, `/geo/*` proksi), `YANDEX_DAILY_LIMIT=` (bepul kalit limiti — docs/13 §7.1)
 
 ## 3. Hosting tuzilishi (hostmaster.uz cPanel)
 

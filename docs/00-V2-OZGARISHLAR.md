@@ -89,7 +89,7 @@ export const TRANSITIONS = {
 - `orders`: `dealer_id` → `shop_id`; yangi ustunlar `agent_id`, `source enum(AGENT, ADMIN)`, `created_lat`, `created_lng`, `created_distance_m` (buyurtma magazindan qancha uzoqda rasmiylashtirilgani), `offline_created_at null` (offline olingan bo'lsa haqiqiy vaqt), `receipt_code char(10) unique` (ommaviy chek havolasi).
 - `ledger_entries.dealer_id` → `shop_id`.
 - `users.role`: `DEALER` → `AGENT`; `VENDOR` va `ACCOUNTANT` qo'shiladi.
-- `settings`: `require_admin_confirmation`, `agent_can_see_all_shops` (standart `true`), `order_far_from_shop_m` (standart 300), `receipt_enabled_agent` / `receipt_enabled_courier`, `receipt_footer_text`.
+- `settings`: `require_admin_confirmation`, `agent_can_see_all_shops` (standart va qaror: `true` — barcha dilerlar barcha magazinlarni ko'radi), `order_far_from_shop_m` (standart 300), `receipt_enabled_agent` / `receipt_enabled_courier`, `receipt_footer_text`.
 - Yangi: `activity_log` (docs/15), `receipts` (docs/14).
 
 ## 7. Yangi hujjatlar
