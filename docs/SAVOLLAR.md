@@ -21,3 +21,6 @@
 | 15 | Kassalar ro'yxati (naqd, bank hisob) va xarajat kategoriyalari | ochiq |
 | 16 | Mahsulot tannarxi (foyda hisobi uchun) — BARFF beradimi? | ochiq |
 | 17 | Buxgalter (ACCOUNTANT) alohida xodim bormi? | ochiq |
+| 18 | Nechta kuryer/mashina? Mashinalarda allaqachon GPS treker bormi (qaysi model)? | ochiq |
+| 19 | GPS qurilma uchun SIM karta (operator, oylik tarif) — kim to'laydi? | ochiq |
+| 20 | Joylashuv tarixi necha kun saqlansin (standart 90)? Tezlik chegarasi? | ochiq |

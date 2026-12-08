@@ -15,7 +15,7 @@ BARFF sok mevali sharbatlar zavodi uchun **dilerlar buyurtma tizimi**: diler ilo
 
 Har birining o'z ikonkasi, nomi, manifesti, service worker'i va kirish sahifasi bor — telefonda alohida ilova bo'lib turadi. Hammasi bitta API orqali real vaqtda bog'langan: diler buyurtma bersa — Admin'da paydo bo'ladi, admin tasdiqlasa — Ombor'da, ombor "tayyor" desa — Admin'da, admin kuryerga bersa — Kuryer'da, kuryer harakati — Mijoz ilovasida.
 
-Brauzerdan ochiladi va "Bosh ekranga qo'shish" orqali haqiqiy ilova kabi o'rnatiladi; iPhone'dagi talablar — `docs/08-PWA-IPHONE.md`. App Store / Play Market shart emas (keyinchalik Capacitor — B18+).
+Brauzerdan ochiladi va "Bosh ekranga qo'shish" orqali haqiqiy ilova kabi o'rnatiladi; iPhone'dagi talablar — `docs/08-PWA-IPHONE.md`. App Store / Play Market shart emas (keyinchalik Capacitor — B19+).
 
 ## 2. Umumiy sxema
 
@@ -41,7 +41,8 @@ flowchart LR
     WP["Web Push\n(FCM / APNs)"]
     TG["Telegram Bot API"]
     SMS["Eskiz.uz SMS\n(ixtiyoriy)"]
-    PAY["Click / Payme\n(B19+)"]
+    PAY["Click / Payme\n(B20+)"]
+    GPS["Mashina GPS qurilmasi\nESP32 + 4G → HTTPS\n(yoki OsmAnd / Traccar)"]
   end
 
   D & A & W & K -->|HTTPS| S
@@ -54,6 +55,7 @@ flowchart LR
   API --> SMS
   API <--> PAY
   D & K --> YM
+  GPS -->|har 10 s| API
 ```
 
 ## 3. Texnologiya steki
@@ -85,7 +87,7 @@ flowchart LR
 | CI/CD | **GitHub Actions** → SSH/rsync → cPanel | telefondan ishlash uchun — push qilsang, o'zi deploy bo'ladi |
 
 > **Nega AWS/VPS emas:** hosting hostmaster.uz cPanel. Bundan tashqari, O'zbekiston qonuni bo'yicha fuqarolarning shaxsiy ma'lumotlari O'zbekiston hududidagi serverlarda saqlanishi kerak — mahalliy hosting bu talabga mos.
-> Agar keyinchalik yuklama oshsa, kod o'zgarmagan holda VPS'ga ko'chiriladi (Docker fayl — B19+).
+> Agar keyinchalik yuklama oshsa, kod o'zgarmagan holda VPS'ga ko'chiriladi (Docker fayl — B20+).
 
 ## 4. Monorepo tuzilishi
 
@@ -155,7 +157,8 @@ Shared hostingda (Passenger) WebSocket ishonchsiz. Shuning uchun uch qatlamli yo
 | Admin — buyurtma tekshirish | Manzil xaritada ko'rinadi, dilerning saqlangan nuqtasi bilan solishtiriladi |
 | Admin — kuryerga berish | Tayyor buyurtmalar xaritada, kuryerlar ro'yxati yonida |
 | Kuryer — qabul qilish | **Qabul qilish bosilishi bilan** Yandex Navigator avtomatik ochiladi |
-| Diler — kuzatish | Kuryer yo'lda bo'lsa, oxirgi ma'lum joylashuv (ixtiyoriy, B13) |
+| Diler — kuzatish | Kuryer yo'lda bo'lsa — jonli xarita, masofa, ETA, "yetib keldi" (docs/11, B14) |
+| Admin — jonli kuzatuv | Barcha kuryerlar jonli, iz, tarix pleyeri (docs/11, B14) |
 
 Kuryer navigatsiyasi (`packages/ui/src/map/NavigateButton.tsx`):
 

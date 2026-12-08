@@ -30,9 +30,9 @@ Pastki tab bar: **Katalog · Buyurtmalar · Balans · Profil**
 | `/mijoz/profile` | Kompaniya ma'lumotlari, xodimlar (egasi uchun), sozlamalar |
 
 ## 2. Admin ilovasi — BARFF Admin (`/admin/`) — kompyuter birinchi
-Sidebar: **Bosh sahifa · Buyurtmalar · Yetkazish · Xarita · Ombor · Mahsulotlar · Narxlar · Dilerlar · Arizalar · Kuryerlar · Moliya · Hisobotlar · Xodimlar · Sozlamalar · Audit** (+ **Litsenziya** faqat VENDOR uchun)
+Sidebar: **Bosh sahifa · Buyurtmalar · Yetkazish · Jonli kuzatuv · Xarita · Ombor · Mahsulotlar · Narxlar · Dilerlar · Arizalar · Kuryerlar · Moliya · Hisobotlar · Xodimlar · Sozlamalar · Audit** (+ **Litsenziya** faqat VENDOR uchun)
 
-To'liq Moliya bo'limi va Mijozlar xaritasi — `docs/10-MOLIYA-VA-XARITA.md`. Obuna ekranlari — `docs/09-OBUNA-LITSENZIYA.md`.
+To'liq Moliya bo'limi va Mijozlar xaritasi — `docs/10-MOLIYA-VA-XARITA.md`. Obuna ekranlari — `docs/09-OBUNA-LITSENZIYA.md`. Jonli kuzatuv (admin va diler) — `docs/11-JONLI-KUZATUV-GPS.md`.
 
 | Marshrut | Tarkib |
 |---|---|

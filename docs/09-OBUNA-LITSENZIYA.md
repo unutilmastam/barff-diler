@@ -47,7 +47,7 @@ Holat **hisoblanadi**, alohida saqlanmaydi. Uni `paid_until`, `grace_days`, `man
 4. Cron ishlari (bildirishnomalar, eslatmalar) `SUSPENDED` holatda to'xtaydi. Faqat obuna eslatmalari ishlayveradi.
 5. Frontend: `packages/core` dagi API client `402 SUBSCRIPTION_EXPIRED` ni ushlaydi va 4 ilovada ham `SuspendedScreen` ni ko'rsatadi. `GET /license/status` ilova ochilganda va har 5 daqiqada chaqiriladi.
 
-> Server ITcoDe'ning hostmaster.uz hostingida turadi. Mijozda server va `.env` ga kirish yo'q, shuning uchun himoya ishonchli. Agar kelajakda tizim mijozning o'z serveriga o'rnatilsa, qo'shimcha ravishda masofaviy tekshiruv (`license.itcode.uz`) qo'shiladi — B19+.
+> Server ITcoDe'ning hostmaster.uz hostingida turadi. Mijozda server va `.env` ga kirish yo'q, shuning uchun himoya ishonchli. Agar kelajakda tizim mijozning o'z serveriga o'rnatilsa, qo'shimcha ravishda masofaviy tekshiruv (`license.itcode.uz`) qo'shiladi — B20+.
 
 ## 4. Eslatmalar
 

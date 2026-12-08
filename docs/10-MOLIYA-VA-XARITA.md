@@ -27,7 +27,7 @@ Ichki tablar: **Umumiy · To'lovlar · Qarzdorlar · Kassa · Xarajatlar · Foyd
 - Avtomatik qoida (sozlanadi): qarz N kundan oshsa, "Qarzga" to'lov usuli yopiladi.
 
 ### A4. Kassa
-- Kassalar (`cash_accounts`): **Asosiy naqd kassa**, **Bank hisob raqami**, **Click/Payme** (B19+); qo'shimcha kassa qo'shish mumkin.
+- Kassalar (`cash_accounts`): **Asosiy naqd kassa**, **Bank hisob raqami**, **Click/Payme** (B20+); qo'shimcha kassa qo'shish mumkin.
 - Har bir kassa: joriy qoldiq, kirim/chiqim harakatlari.
 - **Kuryerdan qabul:** reys bo'yicha kutilgan va haqiqiy summa, farq bo'lsa izoh majburiy.
 - **Kassalar orasida o'tkazma:** masalan naqddan bankka topshirish.

@@ -18,12 +18,13 @@ Har bir bosqich oxirida Claude Code `docs/PROGRESS.md` ni yangilaydi.
 | B11 | Ombor: yig'ish va tayyor | yig'ish varag'i, kamomad, nakladnoy |
 | B12 | Dispetcher: kuryerga berish | xarita + drag & drop |
 | B13 | Kuryer ilovasi | qabul → Yandex → topshirish |
-| B14 | Bildirishnomalar | push, Telegram, cron |
-| B15 | To'liq Moliya bo'limi | to'lovlar, qarzdorlar, kassa, xarajatlar, foyda, akt-sverka |
-| B16 | Dashboard, Mijozlar xaritasi, boshqaruv | KPI, xarita, Excel, dilerlar, xodimlar, audit |
-| B17 | PWA sayqal | offline, 3 til, tema, animatsiya, Lighthouse |
-| B18 | Sinov va ishga tushirish | E2E, xavfsizlik, zaxira, real ma'lumot |
-| B19+ | Kengaytmalar | Click/Payme, Play Market/App Store, shtrix-kod |
+| B14 | Jonli GPS kuzatuv | admin jonli xarita, diler kuryerni ko'radi, mashina GPS qurilmasi |
+| B15 | Bildirishnomalar | push, Telegram, cron |
+| B16 | To'liq Moliya bo'limi | to'lovlar, qarzdorlar, kassa, xarajatlar, foyda, akt-sverka |
+| B17 | Dashboard, Mijozlar xaritasi, boshqaruv | KPI, xarita, Excel, dilerlar, xodimlar, audit |
+| B18 | PWA sayqal | offline, 3 til, tema, animatsiya, Lighthouse |
+| B19 | Sinov va ishga tushirish | E2E, xavfsizlik, zaxira, real ma'lumot |
+| B20+ | Kengaytmalar | Click/Payme, Play Market/App Store, shtrix-kod |
 
 ---
 
@@ -74,7 +75,7 @@ docs/07 §1 va docs/06 "Umumiy" ni o'qi. B04:
 - /login ekrani (premium: mesh gradient, mahsulotlar kollaji, logo, ilova nomi), portal sahifasida /apply ariza formasi.
 - Layoutlar (packages/ui): telefon — BottomTabBar (shisha effekt, safe-area), planshet — rail, kompyuter — Sidebar (preview.html dagi qorong'i yashil sidebar). Har bir rol uchun menyu docs/06 dan.
 - /settings: til, tema, parol, chiqish.
-- i18next: uz asosiy; ru va uz-Cyrl uchun kalitlar tayyor (tarjima B17 da).
+- i18next: uz asosiy; ru va uz-Cyrl uchun kalitlar tayyor (tarjima B18 da).
 Faqat B04. Commit: "B04: auth va layoutlar".
 ```
 
@@ -100,7 +101,7 @@ docs/09-OBUNA-LITSENZIYA.md ni to'liq o'qi. B06:
 - API: /license/status, /license/payments, /vendor/* (docs/09 §6), kvitansiya PDF.
 - packages/core: 402 ni ushlash, /license/status ni ochilishda va 5 daqiqada tekshirish; packages/ui: SubscriptionBanner (EXPIRING sariq, GRACE qizil — faqat ADMIN/OWNER), SuspendedScreen (rolga qarab matn) — 4 ilovaga ulansin.
 - Admin ilovasi: Litsenziya bo'limi (faqat VENDOR) va Sozlamalar → Obuna (ADMIN/OWNER, faqat ko'rish).
-- Cron: 7/3/1 kun, GRACE, SUSPENDED eslatmalari (push + Telegram; B14 tayyor bo'lmaguncha — navbatga yoziladi).
+- Cron: 7/3/1 kun, GRACE, SUSPENDED eslatmalari (push + Telegram; B15 tayyor bo'lmaguncha — navbatga yoziladi).
 - .env.example ga LICENSE_SECRET, VENDOR_TELEGRAM_CHAT_ID.
 - Testlar: har bir holatda API javobi, istisno endpointlar ishlashi, imzo buzilishi, uzaytirish muddati to'g'ri hisoblanishi (muddati o'tgan bo'lsa bugundan, o'tmagan bo'lsa paid_until dan).
 Faqat B06. Commit: "B06: oylik obuna".
@@ -173,41 +174,57 @@ B13: docs/02 §4.5, docs/01 §7 va docs/06 Kuryer.
 Faqat B13. Commit: "B13: kuryer ilovasi".
 ```
 
-## B14 — Bildirishnomalar
+## B14 — Jonli GPS kuzatuv
 ```
-B14: docs/01 §8 matritsa.
+docs/11-JONLI-KUZATUV-GPS.md ni to'liq o'qi. B14:
+- packages/shared/tracking.ts: pickPosition() (qurilma ≤60 s → telefon ≤60 s → oxirgi ma'lum), haversine, geofence, sakrash filtri + unit testlar.
+- Baza: gps_devices, positions, courier_live, tracking_alerts, order_tracking (migratsiya); positions uchun 90 kunlik tozalash (cron).
+- API: /gps/ingest (ESP32, X-Device-Key, paket), /gps/osmand, /gps/traccar, /courier/location, /admin/tracking/live, /admin/tracking/:id/trail, /admin/tracking/report, /admin/gps-devices CRUD, /orders/:id/tracking (faqat ON_THE_WAY va faqat buyurtma egasiga).
+- Geofence: ≤1 km "yaqinlashdi", ≤150 m "yetib keldi" (bir martalik push, order_tracking).
+- Ogohlantirishlar: signal yo'qoldi, uzoq to'xtash, tezlik oshishi, quvvat uzildi.
+- Kuryer ilovasi: "Ishdaman" → roziligi oynasi → watchPosition (10 s / 30 m), wakeLock, "Dam" da to'xtaydi; GPS holati indikatori.
+- Admin ilovasi /admin/kuzatuv: jonli xarita (5 s, silliq interpolatsiya, yo'nalishli markerlar, ranglar), kuryerlar paneli, "kuzatib borish", marshrut, bugungi iz, tarix pleyeri (×10/×30), hisobot (km, vaqt); /admin/kuzatuv/qurilmalar.
+- Mijoz ilovasi /mijoz/orders/:id: ON_THE_WAY da jonli xarita kartasi, masofa + ETA (Yandex multiRouter, 30 s), "Yaqinlashmoqda"/"Yetib keldi", to'liq ekran rejimi, "Sizdan oldin N ta yetkazish".
+- firmware/gps-tracker/: ESP32 + GPS + A7670E (4G) PlatformIO loyihasi (docs/11 §2.1): HTTPS POST, offline bufer, dinamik interval, ACC kirishi, quvvat uzilishi; README — ulanish sxemasi va qism ro'yxati. CI da `pio run` bilan build.
+- Testlar: ingest autentifikatsiyasi, manba tanlash, geofence bir martaligi, diler boshqa buyurtmani kuzata olmasligi, "Dam" da telefon nuqtasi qabul qilinmasligi.
+Faqat B14. Commit: "B14: jonli GPS kuzatuv".
+```
+
+## B15 — Bildirishnomalar
+```
+B15: docs/01 §8 matritsa.
 - notifications navbati (jadval), web-push (VAPID), Telegram Bot API (admin va ombor guruhlari), ilova ichidagi qo'ng'iroqcha + /notifications.
 - Service worker: push → bildirishnoma, bosilganda tegishli buyurtma ochiladi.
 - iPhone uchun: push faqat o'rnatilgan PWA'da — /install sahifasiga yo'naltirish.
 - Cron: /api/v1/cron/tick (X-Cron-Key) — navbat yuborish, eslatmalar (30 daq NEW, 15 daq ASSIGNED), qoldiq ogohlantirishi; docs/DEPLOY.md ga cPanel cron qatori.
-Faqat B14. Commit: "B14: bildirishnomalar".
+Faqat B15. Commit: "B15: bildirishnomalar".
 ```
 
-## B15 — To'liq Moliya bo'limi
+## B16 — To'liq Moliya bo'limi
 ```
-docs/10-MOLIYA-VA-XARITA.md §A, docs/03 ledger_entries va docs/02 §6 ni o'qi. B15:
+docs/10-MOLIYA-VA-XARITA.md §A, docs/03 ledger_entries va docs/02 §6 ni o'qi. B16:
 - Baza: cash_accounts, cash_movements, expense_categories, expenses, payment_allocations, cash_closings, products.cost_price, ledger_entries.cash_account_id va reversal_of_id (migratsiya); ACCOUNTANT rolining ruxsatlari (docs/10 ruxsatlar jadvali).
 - DELIVERED da ORDER_DEBIT + PAYMENT_CASH (kuryer kassasi orqali); dealers.balance keshi tranzaksiyada; qarz limiti; N kundan eski qarz → "Qarzga" yopiladi (sozlama).
 - Admin /admin/moliya tablari: Umumiy (KPI, grafik, qarz eskirishi), To'lovlar (FIFO/qo'lda taqsimlash, storno, kvitansiya), Qarzdorlar (eslatma yuborish), Kassa (kuryerdan qabul, o'tkazma, Z-hisobot), Xarajatlar (chek rasmi), Foyda (tannarx bo'lmasa — taxmin qilinmaydi), Akt-sverka (PDF/Excel), Hisobotlar.
 - Mijoz ilovasi /mijoz/balance: balans, limit progress, harakatlar, akt-sverka PDF.
 - Har bir ekran telefonda ham ishlasin (jadval → kartalar).
 - Testlar: balans = SUM(ledger), kassa qoldig'i = SUM(movements), FIFO taqsimlash, storno, limit chegarasi, rol ruxsatlari.
-Faqat B15. Commit: "B15: to'liq moliya".
+Faqat B16. Commit: "B16: to'liq moliya".
 ```
 
-## B16 — Dashboard, hisobotlar, boshqaruv
+## B17 — Dashboard, hisobotlar, boshqaruv
 ```
-B16: docs/06 Admin qolgan ekranlari va docs/10 §B.
+B17: docs/06 Admin qolgan ekranlari va docs/10 §B (kuryerlar qatlami — courier_live dan, B14).
 - /admin dashboard: KPI, savdo grafigi (Recharts, ta'm ranglari), top dilerlar/mahsulotlar, "Diqqat talab", mini-xarita.
 - **Mijozlar xaritasi /admin/xarita** (docs/10 §B): barcha dilerlar Yandex xaritada, holat ranglari, aylanma bo'yicha o'lcham, klasterlash, qatlamlar (dilerlar, bugungi buyurtmalar, kuryerlar, zavod, issiqlik xaritasi), filtrlar, diler kartasi va tugmalari, joylashuvi yo'q dilerlar ro'yxati, Excel eksport; GET /admin/dealers/map (yengil GeoJSON).
 - Hisobotlar: savdo, mahsulot, diler, kuryer samaradorligi, qarzlar + Excel eksport (exceljs).
 - Dilerlar profili, arizalarni tasdiqlash (login yaratish, Telegram/SMS orqali parol), kuryerlar, xodimlar, sozlamalar, audit jurnali, OWNER faqat-ko'rish rejimi.
-Faqat B16. Commit: "B16: dashboard, xarita va boshqaruv".
+Faqat B17. Commit: "B17: dashboard, xarita va boshqaruv".
 ```
 
-## B17 — PWA sayqal
+## B18 — PWA sayqal
 ```
-B17:
+B18:
 - docs/08-PWA-IPHONE.md dagi BARCHA talablarni 4 ilovada bajar va §6 tekshiruv ro'yxatini o'tkaz.
 - vite-plugin-pwa har bir ilovada: o'z manifesti (nom, ikonka, scope), offline shell, katalog keshi, internet yo'q banneri, kuryer harakatlari offline navbati (internet qaytganda yuboriladi).
 - Har bir ilovada /install sahifa (Android tugma, iPhone 3 qadam rasm bilan).
@@ -215,22 +232,23 @@ B17:
 - Animatsiyalar sayqali (sahifa o'tishlari, ro'yxat paydo bo'lishi), prefers-reduced-motion.
 - Kirish imkoniyati: kontrast, focus, aria; Lighthouse: Performance, Accessibility, Best Practices, PWA ≥ 90 (telefon rejimida).
 - 360 / 390 / 768 / 1024 / 1280 kengliklarda Playwright skrinshot testlari.
-Faqat B17. Commit: "B17: PWA sayqal".
+Faqat B18. Commit: "B18: PWA sayqal".
 ```
 
-## B18 — Sinov va ishga tushirish
+## B19 — Sinov va ishga tushirish
 ```
-B18:
+B19:
 - Playwright E2E to'liq oqim: diler buyurtma → admin tasdiq → ombor tayyor → admin kuryerga → kuryer qabul/topshirdi → diler "Yetkazildi" ko'radi, balans to'g'ri.
 - Xavfsizlik tekshiruvi: har bir endpoint uchun rol testlari (boshqa dilerning buyurtmasini ko'ra olmaslik va h.k.).
+- GPS E2E: soxta qurilma nuqtalari → admin xaritasida kuryer harakatlanadi → diler buyurtmasida masofa kamayadi → "Yetib keldi" push.
 - Obuna E2E: muddat tugashi → banner → GRACE → SUSPENDED (4 ilovada SuspendedScreen) → VENDOR uzaytiradi → hammasi ishlaydi, ma'lumotlar joyida.
 - Zaxira nusxa skripti + cron, tiklash yo'riqnomasi.
 - MOCK ma'lumotlarni tozalash skripti, haqiqiy mahsulot/diler importi (Excel shablon).
 - docs/QOLLANMA.md: har bir rol uchun qisqa foydalanish qo'llanmasi.
-Faqat B18. Commit: "B18: ishga tushirishga tayyor".
+Faqat B19. Commit: "B19: ishga tushirishga tayyor".
 ```
 
-## B19+ — Kengaytmalar (keyin)
+## B20+ — Kengaytmalar (keyin)
 - Click / Payme onlayn to'lov (diler oldindan to'laydi → `payment_status=PAID`)
 - Capacitor: Play Market va App Store ilovasi (native push, fon geolokatsiya)
 - Ombor shtrix-kod skaneri (kamera)
