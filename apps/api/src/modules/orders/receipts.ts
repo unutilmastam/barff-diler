@@ -95,6 +95,18 @@ async function findOrderForReceipt(db: Db, auth: AuthContext, publicId: string) 
   return row;
 }
 
+/** Yetkazish cheki uchun: qabul qiluvchi (DELIVERED hodisasi meta'sidan). */
+async function deliveryFacts(db: Db, orderId: number): Promise<{ receivedBy: string | null }> {
+  const [ev] = await db
+    .select({ meta: s.orderEvents.meta })
+    .from(s.orderEvents)
+    .where(and(eq(s.orderEvents.orderId, orderId), eq(s.orderEvents.toStatus, 'DELIVERED')))
+    .orderBy(desc(s.orderEvents.id))
+    .limit(1);
+  const by = ev?.meta?.receivedBy;
+  return { receivedBy: typeof by === 'string' ? by : null };
+}
+
 /** POST /orders/:id/receipts — chek yaratish (yoki o'zgarmagan bo'lsa mavjudini qaytarish). */
 export async function createReceipt(
   db: Db,
@@ -104,9 +116,11 @@ export async function createReceipt(
   now = new Date(),
 ): Promise<{ receipt: Receipt; created: boolean }> {
   const cfg = await receiptSettings(db);
-  if (kind === 'DELIVERY') {
-    // Yetkazish cheki — B12 (kuryer). Hozircha faqat buyurtma cheki.
-    throw new AppError(409, ErrorCode.CONFLICT, 'Yetkazish cheki hali mavjud emas');
+  // Kuryer faqat yetkazish chekini beradi (docs/14 §3), diler — buyurtma chekini.
+  if (auth.role === 'COURIER' && kind !== 'DELIVERY') throw AppError.forbidden();
+  if (auth.role === 'AGENT' && kind !== 'ORDER') throw AppError.forbidden();
+  if (auth.role === 'COURIER' && !cfg.courier) {
+    throw AppError.forbidden('Chek o‘chirilgan (admin sozlamalari)');
   }
   if (auth.role === 'AGENT' && !cfg.agent) {
     throw AppError.forbidden('Chek o‘chirilgan (admin sozlamalari)');
@@ -121,6 +135,9 @@ export async function createReceipt(
   }
   if (order.status === 'CANCELLED' || order.status === 'REJECTED') {
     throw new AppError(409, ErrorCode.CONFLICT, 'Bekor qilingan buyurtmaga chek berilmaydi');
+  }
+  if (kind === 'DELIVERY' && order.status !== 'DELIVERED') {
+    throw new AppError(409, ErrorCode.CONFLICT, 'Yetkazish cheki faqat topshirilgandan keyin');
   }
 
   // Buyurtma o'zgarmagan bo'lsa — o'sha chek (kod barqaror qoladi).
@@ -147,6 +164,7 @@ export async function createReceipt(
     lineTotal: i.lineTotal,
   }));
   const totals = orderTotals(lines);
+  const delivery = kind === 'DELIVERY' ? await deliveryFacts(db, order.id) : null;
   const snapshot: ReceiptSnapshot = {
     kind,
     orderNumber: order.number,
@@ -166,9 +184,10 @@ export async function createReceipt(
     deliverySlot: order.deliverySlot,
     agentName: agentName ?? null,
     courierName: courierName ?? null,
-    cashCollected: null,
-    debtAfter: null,
-    receivedBy: null,
+    cashCollected: delivery ? (order.cashCollected ?? 0) : null,
+    // Magazin qarzi (balans manfiy — qarz) chek paytidagi holatda.
+    debtAfter: delivery ? Math.max(-shop.balance, 0) : null,
+    receivedBy: delivery?.receivedBy ?? null,
     footerText: cfg.footer,
   };
 

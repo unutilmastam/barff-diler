@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { listResponseSchema, localizedNameSchema, moneySchema } from './catalog';
 import { ORDER_STATUS_VALUES, PAYMENT_METHODS, PAYMENT_STATUSES, ROLE_VALUES } from './enums';
+import { courierGeoSchema, deliveredLineSchema, FAIL_REASONS } from './courier';
 import { latSchema, lngSchema, shopSchema, ulidSchema } from './shops';
 import { addDays, tashkentDate, type CalendarDate } from './subscription';
 
@@ -222,6 +223,19 @@ export const orderTransitionSchema = z.object({
   courierId: z.string().min(1).optional(),
   /** B12: `READY` — tayyor yuk rasmi (`POST /orders/:id/packed-photo` kaliti), ixtiyoriy. */
   photoKey: z.string().max(80).optional(),
+  /** B14 kuryer: o'tish paytidagi joylashuv (`order_events.lat/lng`). */
+  geo: courierGeoSchema.optional(),
+  /** B14 `DELIVERED` (naqd): olingan summa; kutilgandan farq qilsa `note` majburiy. */
+  cashCollected: moneySchema.optional(),
+  /** B14 `DELIVERED`: dalil rasmi (`POST /courier/proof-photos`) va imzo (`POST /courier/signatures`). */
+  proofPhotoKey: z.string().max(80).optional(),
+  signatureKey: z.string().max(80).optional(),
+  /** B14 `DELIVERED`: qabul qilgan shaxs (chekda). */
+  receivedBy: z.string().trim().max(80).optional(),
+  /** B14 `DELIVERED`: haqiqatda topshirilgan yashiklar (kam bo'lsa qolgani omborga qaytadi). */
+  delivered: z.array(deliveredLineSchema).max(200).optional(),
+  /** B14 `FAILED`: sabab (kuryer uchun majburiy). */
+  failReason: z.enum(FAIL_REASONS).optional(),
 });
 export type OrderTransition = z.input<typeof orderTransitionSchema>;
 

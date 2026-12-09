@@ -48,13 +48,28 @@ const table: TransitionTable = TRANSITIONS;
 export interface MachineOptions {
   /** `require_admin_confirmation` (standart: false). true — NEW dan CONFIRMED/PICKING faqat ADMIN/MANAGER. */
   requireAdminConfirmation?: boolean;
+  /**
+   * `courier_accept_is_departure` (B14, standart: false). true — kuryer ASSIGNED dan to'g'ridan
+   * ON_THE_WAY ga o'tadi (bitta qadam), ACCEPTED hodisasi avtomatik yoziladi.
+   */
+  acceptIsDeparture?: boolean;
 }
 
 /** Sozlama yoqilganda NEW dan faqat admin chiqara oladigan maqsadlar. */
 const ADMIN_GATED_FROM_NEW: readonly OrderStatus[] = [OrderStatus.CONFIRMED, OrderStatus.PICKING];
 const CONFIRMERS: readonly Role[] = [ADMIN, MANAGER];
 
+/** Sozlamaga bog'liq qo'shimcha o'tish: ASSIGNED → ON_THE_WAY (kuryer, bitta qadam). */
+function isDirectDeparture(from: OrderStatus, to: OrderStatus, opts: MachineOptions): boolean {
+  return (
+    opts.acceptIsDeparture === true &&
+    from === OrderStatus.ASSIGNED &&
+    to === OrderStatus.ON_THE_WAY
+  );
+}
+
 function rolesFor(from: OrderStatus, to: OrderStatus, opts: MachineOptions): readonly Role[] {
+  if (isDirectDeparture(from, to, opts)) return [COURIER];
   const roles = table[from]?.[to] ?? [];
   if (
     opts.requireAdminConfirmation &&
@@ -89,7 +104,13 @@ export function allowedTransitions(
   role: Role,
   opts: MachineOptions = {},
 ): OrderStatus[] {
-  return nextStatuses(from).filter((to) => rolesFor(from, to, opts).includes(role));
+  const targets = nextStatuses(from);
+  if (opts.acceptIsDeparture && from === OrderStatus.ASSIGNED) {
+    // Bitta qadam: "Qabul qilish" o'rniga darhol "Yo'lga chiqdim".
+    const i = targets.indexOf(OrderStatus.ACCEPTED);
+    if (i >= 0) targets.splice(i, 1, OrderStatus.ON_THE_WAY);
+  }
+  return targets.filter((to) => rolesFor(from, to, opts).includes(role));
 }
 
 /** Holatdan umuman mumkin bo'lgan o'tishlar (rolsiz). */
@@ -144,6 +165,12 @@ export interface TransitionStep {
  * Ruxsatni tekshirmaydi — avval `assertTransition`.
  */
 export function transitionSteps(from: OrderStatus, to: OrderStatus): TransitionStep[] {
+  if (from === OrderStatus.ASSIGNED && to === OrderStatus.ON_THE_WAY) {
+    return [
+      { from: OrderStatus.ASSIGNED, to: OrderStatus.ACCEPTED, auto: true },
+      { from: OrderStatus.ACCEPTED, to: OrderStatus.ON_THE_WAY, auto: false },
+    ];
+  }
   if (from === OrderStatus.NEW && to === OrderStatus.PICKING) {
     return [
       { from: OrderStatus.NEW, to: OrderStatus.CONFIRMED, auto: true },

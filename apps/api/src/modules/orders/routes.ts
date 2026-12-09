@@ -30,7 +30,7 @@ import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { AppError } from '../../lib/errors';
-import type { PackedPhotoStore } from '../../lib/files';
+import type { PackedPhotoStore, ProofPhotoStore, SignatureStore } from '../../lib/files';
 import { requireRole } from '../../plugins/auth';
 import * as admin from './admin';
 import * as agent from './agent';
@@ -86,6 +86,9 @@ const nearQuery = z
 export interface OrderRoutesOptions {
   /** Tayyor yuk rasmi (B12): READY `photoKey` tekshiruvi. */
   packedPhotos?: PackedPhotoStore;
+  /** Kuryer dalillari (B14): DELIVERED `proofPhotoKey` / `signatureKey`. */
+  proofPhotos?: ProofPhotoStore;
+  signatures?: SignatureStore;
 }
 
 export const orderRoutes: FastifyPluginCallbackZod<OrderRoutesOptions> = (app, opts, done) => {
@@ -153,7 +156,7 @@ export const orderRoutes: FastifyPluginCallbackZod<OrderRoutesOptions> = (app, o
   app.post(
     '/orders/:id/transition',
     {
-      preHandler: requireRole(...ORDER_TAKE, 'WAREHOUSE'),
+      preHandler: requireRole(...ORDER_TAKE, 'WAREHOUSE', 'COURIER'),
       schema: {
         tags: ['orders'],
         summary:
@@ -172,6 +175,10 @@ export const orderRoutes: FastifyPluginCallbackZod<OrderRoutesOptions> = (app, o
         req.params.id,
         { ...req.body, ...(version !== undefined ? { version } : {}) },
         (key) => opts.packedPhotos?.exists(key) ?? false,
+        {
+          proofExists: (key) => opts.proofPhotos?.exists(key) ?? false,
+          signatureExists: (key) => opts.signatures?.exists(key) ?? false,
+        },
       );
     },
   );
@@ -337,7 +344,7 @@ export const orderRoutes: FastifyPluginCallbackZod<OrderRoutesOptions> = (app, o
   app.post(
     '/orders/:id/receipts',
     {
-      preHandler: requireRole(...ORDER_TAKE),
+      preHandler: requireRole(...ORDER_TAKE, 'COURIER'),
       schema: {
         tags: ['receipts'],
         summary: 'Chek yaratish (snapshot). Buyurtma o‘zgarmagan bo‘lsa — mavjud chek 200',

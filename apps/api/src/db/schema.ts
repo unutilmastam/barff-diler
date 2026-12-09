@@ -361,6 +361,22 @@ export const deliveryTrips = mysqlTable(
   (t) => [index('delivery_trips_courier_date_idx').on(t.courierId, t.date)],
 );
 
+/**
+ * Kuryerning oxirgi ma'lum joylashuvi (docs/11 §3; B14 — telefondan, B15 — GPS qurilma ham).
+ * Har nuqtada yangilanadi; jonli xarita faqat shu kichik jadvaldan o'qiydi.
+ */
+export const courierLive = mysqlTable('courier_live', {
+  courierId: fk('courier_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  lat: latLng('lat').notNull(),
+  lng: latLng('lng').notNull(),
+  accuracyM: int('accuracy_m'),
+  source: mysqlEnum('source', ['DEVICE', 'PHONE']).notNull().default('PHONE'),
+  recordedAt: utc('recorded_at').notNull(),
+  ...timestamps,
+});
+
 export const orders = mysqlTable(
   'orders',
   {

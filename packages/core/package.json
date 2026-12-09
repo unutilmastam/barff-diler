@@ -6,6 +6,7 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
+    "./receipt": "./src/receipt/index.ts",
     "./test/setup": "./src/test/setup.ts",
     "./test": "./src/test/fake-api.ts"
   },

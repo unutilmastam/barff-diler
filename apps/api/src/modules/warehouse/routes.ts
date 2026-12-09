@@ -20,7 +20,7 @@ import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginCallbackZod, ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { AppError } from '../../lib/errors';
-import { imageUrl, type PackedPhotoStore } from '../../lib/files';
+import { imageUrl, PHOTO_CONTENT_TYPES, type PackedPhotoStore } from '../../lib/files';
 import { renderInvoicePdf } from '../../lib/invoice-pdf';
 import { requireRole } from '../../plugins/auth';
 import * as svc from './service';
@@ -215,20 +215,20 @@ export const warehouseRoutes: FastifyPluginCallbackZod<WarehouseRoutesOptions> =
       },
     },
     async (req, reply) => {
-      const data = await opts.packedPhotos.read(req.params.name);
-      if (!data) throw AppError.notFound('Rasm topilmadi');
+      const file = await opts.packedPhotos.read(req.params.name);
+      if (!file) throw AppError.notFound('Rasm topilmadi');
       return reply
-        .header('content-type', 'image/webp')
+        .header('content-type', file.contentType)
         .header('cache-control', 'private, max-age=31536000, immutable')
         .header('x-content-type-options', 'nosniff')
-        .send(data);
+        .send(file.data);
     },
   );
 
   app.register((scope, _o, next) => {
     const up = scope.withTypeProvider<ZodTypeProvider>();
     up.addContentTypeParser(
-      'image/webp',
+      [...PHOTO_CONTENT_TYPES],
       { parseAs: 'buffer', bodyLimit: PACKED_PHOTO_MAX_BYTES },
       (_req, body, cb) => {
         cb(null, body);
@@ -242,7 +242,7 @@ export const warehouseRoutes: FastifyPluginCallbackZod<WarehouseRoutesOptions> =
         schema: {
           tags: ['warehouse'],
           summary:
-            'Tayyor yuk rasmi (image/webp, ≤ 2 MB; brauzer siqadi). Kalit → transition READY `photoKey`',
+            'Tayyor yuk rasmi (WebP/JPEG/PNG, ≤ 2 MB; brauzer siqadi). Kalit → transition READY `photoKey`',
           response: { 201: shopImageResponseSchema },
         },
         config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
@@ -253,7 +253,7 @@ export const warehouseRoutes: FastifyPluginCallbackZod<WarehouseRoutesOptions> =
           throw AppError.badRequest('Rasm fayli yuborilmadi');
         }
         const saved = await opts.packedPhotos.save(body);
-        if (!saved) throw AppError.badRequest('Faqat WebP rasm');
+        if (!saved) throw AppError.badRequest('Faqat rasm (WebP, JPEG, PNG)');
         return reply.status(201).send({ key: saved.key, url: imageUrl(saved.key) });
       },
     );

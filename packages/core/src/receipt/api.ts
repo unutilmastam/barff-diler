@@ -1,10 +1,11 @@
-import type { AuthSession } from '@barff/core';
-import { receiptSchema, type ReceiptMethod } from '@barff/shared';
+import type { AuthSession } from '../auth/session';
+import { receiptSchema, type ReceiptKind, type ReceiptMethod } from '@barff/shared';
 
-export function createReceipt(session: AuthSession, orderId: string) {
+/** Chek yaratish (docs/14): diler — ORDER, kuryer — DELIVERY. */
+export function createReceipt(session: AuthSession, orderId: string, kind: ReceiptKind = 'ORDER') {
   return session.request(`/orders/${encodeURIComponent(orderId)}/receipts`, receiptSchema, {
     method: 'POST',
-    body: { kind: 'ORDER' },
+    body: { kind },
   });
 }
 

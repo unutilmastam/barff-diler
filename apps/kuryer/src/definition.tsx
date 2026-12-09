@@ -1,6 +1,13 @@
-import { ProfilePage, type AppDefinition } from '@barff/core';
+import { ProfilePage, lazyPage, type AppDefinition } from '@barff/core';
 import { Icon } from '@barff/ui';
 import { History, UserRound } from 'lucide-react';
+
+// Marshrut bo'yicha kod bo'lish (docs/15 §C.1).
+const TasksPage = lazyPage(() => import('./tasks/TasksPage'), 'TasksPage');
+const TaskPage = lazyPage(() => import('./tasks/TaskPage'), 'TaskPage');
+const DeliverPage = lazyPage(() => import('./tasks/DeliverPage'), 'DeliverPage');
+const CashPage = lazyPage(() => import('./tasks/CashPage'), 'CashPage');
+const HistoryPage = lazyPage(() => import('./tasks/HistoryPage'), 'HistoryPage');
 
 /** BARFF Kuryer — Topshiriqlar · Kassa · Tarix · Profil (docs/06 §4). */
 export const definition: AppDefinition = {
@@ -10,9 +17,27 @@ export const definition: AppDefinition = {
   groups: [
     {
       items: [
-        { key: 'tasks', to: '/', label: 'nav.tasks', icon: <Icon.RouteNavigate aria-hidden /> },
-        { key: 'cash', to: '/cash', label: 'nav.cash', icon: <Icon.CashCollect aria-hidden /> },
-        { key: 'history', to: '/history', label: 'nav.history', icon: <History aria-hidden /> },
+        {
+          key: 'tasks',
+          to: '/',
+          label: 'nav.tasks',
+          icon: <Icon.RouteNavigate aria-hidden />,
+          component: TasksPage,
+        },
+        {
+          key: 'cash',
+          to: '/cash',
+          label: 'nav.cash',
+          icon: <Icon.CashCollect aria-hidden />,
+          component: CashPage,
+        },
+        {
+          key: 'history',
+          to: '/history',
+          label: 'nav.history',
+          icon: <History aria-hidden />,
+          component: HistoryPage,
+        },
         {
           key: 'profile',
           to: '/profile',
@@ -22,5 +47,9 @@ export const definition: AppDefinition = {
         },
       ],
     },
+  ],
+  routes: [
+    { path: '/task/$id', component: TaskPage, navKey: 'tasks' },
+    { path: '/task/$id/deliver', component: DeliverPage, navKey: 'tasks' },
   ],
 };

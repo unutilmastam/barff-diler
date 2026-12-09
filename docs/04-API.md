@@ -123,12 +123,26 @@ Reys: kuryerga berilganda kuryerning shu kundagi `PLANNED` reysi (yo'q bo'lsa ya
 
 Xodim admin bergan parol bilan o'z ilovasiga kiradi (`POST /auth/login`): Agent → `/diler/`, Omborchi → `/ombor/`, Kuryer → `/kuryer/`, Menejer → `/admin/`.
 
-## Kuryer
-| GET | `/courier/orders` | COURIER | o'ziga biriktirilgan faol buyurtmalar |
-| GET | `/courier/history` | COURIER | |
-| GET | `/courier/cash` | COURIER | bugungi naqd jami |
-| PATCH | `/courier/status` | COURIER | FREE / OFF |
-| POST | `/courier/location` | COURIER | `{lat,lng}` — faqat ON_THE_WAY paytida, 60 s da bir |
+## Kuryer (B14)
+Holat o'zgarishi — yagona `POST /orders/:id/transition` (COURIER faqat o'ziga biriktirilganlarini ko'radi va o'tkazadi). Kuryerga xos maydonlar (`packages/shared/src/courier.ts`, `orderTransitionSchema`):
+- hammasiga ixtiyoriy `geo: {lat, lng, accuracyM?}` → `order_events.lat/lng`, admin uchun `meta.distanceM` (magazingacha masofa; dilerga ko'rinmaydi).
+- `ACCEPTED` / `ON_THE_WAY`: reys `ACTIVE`, kuryer `BUSY`. Sozlama `courier_accept_is_departure=true` bo'lsa `ASSIGNED → ON_THE_WAY` bitta qadam (`ACCEPTED` avtomatik yoziladi).
+- `DELIVERED`: `cashCollected` (faqat CASH — majburiy; kutilgandan farq qilsa `note` majburiy, boshqa to'lovda > 0 — 400), `proofPhotoKey` (`courier_photo_required`), `signatureKey` (`courier_signature_mode`: off/optional/required), `receivedBy` (≤ 80), `delivered:[{productId, qty}]` — kam topshirilgan qatorlar (qolgani band'dan chiqariladi, summa qayta hisoblanadi; hammasi 0 — 409). Qarz jurnali: `ORDER_DEBIT −total`, `PAYMENT_CASH +naqd`, `shops.balance += naqd − total`; `paidAmount`, `paymentStatus`. Reysda faol buyurtma qolmasa — `DONE`, `cashTotal`.
+- `FAILED`: `failReason` (CLOSED, NO_ANSWER, REFUSED, WRONG_ADDRESS, OTHER — OTHER uchun `note` majburiy). Yuk band qoladi (ombor/admin `READY` ga qaytaradi).
+
+| Metod | Yo'l | Rol | Izoh |
+|---|---|---|---|
+| GET | `/courier/orders` | COURIER | `{items, courierStatus, config{acceptIsDeparture, signatureMode, photoRequired, receiptEnabled}, cashOnHand, serverTime}`. Karta: magazin, manzil, `lat/lng`, oraliq, `late` (oraliq tugagan), `cashToCollect`, yashik, `weightKg`, agent telefoni. Tartib: yo'ldagi, qabul qilingan, yangi |
+| GET | `/courier/orders/:id` | COURIER | + `items`, `allowedTransitions`, `deliveredAt`, `cashCollected`, `failReason`. Boshqa kuryerniki — 404 |
+| GET | `/courier/cash?date=` | COURIER | kun (Toshkent) bo'yicha naqd buyurtmalar: `{total, onHand, handedOver, orders[{amount, expected, handedOver}]}` |
+| GET | `/courier/history?page=` | COURIER | yakunlanganlar (DELIVERED/FAILED), 30 tadan, `hasMore` |
+| PATCH | `/courier/status` | COURIER | `{status: FREE\|OFF}`. Faol buyurtma bo'lsa OFF — 409; FREE so'ralsa va faol bo'lsa — BUSY |
+| POST | `/courier/location` | COURIER | `{lat, lng, accuracyM?}` → `{saved}`. Faqat oxirgi nuqta (`courier_live`); 20 s dan tez — `saved:false`; GPS qurilma (B15) yaqinda yozgan bo'lsa — bosmaydi. Ilova faqat yo'lda, 30 s da bir yuboradi |
+| POST | `/courier/proof-photos` | COURIER | rasm (WebP/JPEG/PNG, ≤ 2 MB, xom tana) → `{key, url}` |
+| POST | `/courier/signatures` | COURIER | imzo PNG → `{key, url}` |
+| GET | `/files/proofs/:name`, `/files/signatures/:name` | COURIER, ADMIN, MANAGER, OWNER, ACCOUNTANT | dalil fayllari |
+| POST | `/admin/trips/:id/handover` | ADMIN, MANAGER | reys naqdi kuryerdan qabul qilindi → `{id, cashTotal, handedOverAt}`; qayta — 409 |
+| POST | `/orders/:id/receipts` `{kind: DELIVERY}` | COURIER | yetkazish cheki (admin `receipt_enabled_courier` yoqqan bo'lsa, faqat DELIVERED): `cashCollected`, `debtAfter` (magazin qarzi), `receivedBy`. Kuryer ORDER chek bera olmaydi, agent DELIVERY bera olmaydi |
 
 ## Admin
 | GET | `/admin/orders` | ADMIN, MANAGER, OWNER | B11: `?view=active\|all&status=A,B&dateFrom&dateTo&agentId&courierId&paymentMethod&q&page&limit≤300` → `{items[karta: agent, courier, farFromShop, lastEvent{to, actorName, actorRole, at}, version], total, page, agents, couriers, serverTime}`. `q` — raqam, magazin, egasi, telefon (≥4 raqam) |

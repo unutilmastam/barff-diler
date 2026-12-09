@@ -6,11 +6,10 @@ import { Button, toast } from '@barff/ui';
 import { ReceiptText } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createReceipt } from './api';
 
 // Chek oynasi (QR, ESC/POS, canvas) — alohida chunk, faqat bosilganda (docs/15 §C).
 const ReceiptSheet = lazy(() =>
-  import('./ReceiptSheet').then((m) => ({ default: m.ReceiptSheet })),
+  import('@barff/core/receipt').then((m) => ({ default: m.ReceiptSheet })),
 );
 
 /** [Chek berish] (docs/14 §1): muvaffaqiyat ekrani va buyurtma sahifasida. */
@@ -24,7 +23,8 @@ export function ReceiptButton({ order, className }: { order: OrderDetail; classN
   const open = async () => {
     setBusy(true);
     try {
-      setReceipt(await createReceipt(session, order.id));
+      const { createReceipt } = await import('@barff/core/receipt');
+      setReceipt(await createReceipt(session, order.id, 'ORDER'));
     } catch (e) {
       toast.error(errorMessage(t, e));
     } finally {

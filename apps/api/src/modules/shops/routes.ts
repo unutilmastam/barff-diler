@@ -20,7 +20,12 @@ import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginCallbackZod, ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { AppError } from '../../lib/errors';
-import { imageUrl, SHOP_PHOTO_MAX_BYTES, type ShopPhotoStore } from '../../lib/files';
+import {
+  imageUrl,
+  PHOTO_CONTENT_TYPES,
+  SHOP_PHOTO_MAX_BYTES,
+  type ShopPhotoStore,
+} from '../../lib/files';
 import { requireRole } from '../../plugins/auth';
 import type { GeoService } from '../geo/service';
 import * as svc from './service';
@@ -196,20 +201,20 @@ export const shopRoutes: FastifyPluginCallbackZod<ShopRoutesOptions> = (app, opt
       },
     },
     async (req, reply) => {
-      const data = await opts.photos.read(req.params.name);
-      if (!data) throw AppError.notFound('Rasm topilmadi');
+      const file = await opts.photos.read(req.params.name);
+      if (!file) throw AppError.notFound('Rasm topilmadi');
       return reply
-        .header('content-type', 'image/webp')
+        .header('content-type', file.contentType)
         .header('cache-control', 'public, max-age=31536000, immutable')
         .header('x-content-type-options', 'nosniff')
-        .send(data);
+        .send(file.data);
     },
   );
 
   app.register((scope, _o, next) => {
     const up = scope.withTypeProvider<ZodTypeProvider>();
     up.addContentTypeParser(
-      'image/webp',
+      [...PHOTO_CONTENT_TYPES],
       { parseAs: 'buffer', bodyLimit: SHOP_PHOTO_MAX_BYTES },
       (_req, body, cb) => {
         cb(null, body);
@@ -222,7 +227,7 @@ export const shopRoutes: FastifyPluginCallbackZod<ShopRoutesOptions> = (app, opt
         bodyLimit: SHOP_PHOTO_MAX_BYTES,
         schema: {
           tags: ['shops'],
-          summary: 'Magazin rasmi (image/webp, ≤ 2 MB; brauzer siqadi)',
+          summary: 'Magazin rasmi (WebP/JPEG/PNG, ≤ 2 MB; brauzer siqadi)',
           response: { 201: shopImageResponseSchema },
         },
         config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
@@ -233,7 +238,7 @@ export const shopRoutes: FastifyPluginCallbackZod<ShopRoutesOptions> = (app, opt
           throw AppError.badRequest('Rasm fayli yuborilmadi');
         }
         const saved = await opts.photos.save(body);
-        if (!saved) throw AppError.badRequest('Faqat WebP rasm');
+        if (!saved) throw AppError.badRequest('Faqat rasm (WebP, JPEG, PNG)');
         return reply.status(201).send({ key: saved.key, url: imageUrl(saved.key) });
       },
     );

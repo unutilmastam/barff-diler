@@ -9,7 +9,13 @@ import {
 import { randomUUID } from 'node:crypto';
 import { authSecrets, licenseSecret, loadEnv, uploadDir, type Env } from './config';
 import type { Database } from './db/client';
-import { PackedPhotoStore, ProductImageStore, ShopPhotoStore } from './lib/files';
+import {
+  PackedPhotoStore,
+  ProductImageStore,
+  ProofPhotoStore,
+  ShopPhotoStore,
+  SignatureStore,
+} from './lib/files';
 import { normalizeApiUrl } from './lib/runtime';
 import { TokenService } from './lib/tokens';
 import type { Throttle } from './lib/throttle';
@@ -18,6 +24,7 @@ import { catalogRoutes } from './modules/catalog/routes';
 import { GeoService } from './modules/geo/service';
 import { licenseRoutes } from './modules/license/routes';
 import { warehouseRoutes } from './modules/warehouse/routes';
+import { courierRoutes } from './modules/courier/routes';
 import { dispatchRoutes } from './modules/dispatch/routes';
 import { staffRoutes } from './modules/staff/routes';
 import { orderRoutes } from './modules/orders/routes';
@@ -144,10 +151,13 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         photos: new ShopPhotoStore(uploads.dir),
       });
       const packedPhotos = new PackedPhotoStore(uploads.dir);
-      await api.register(orderRoutes, { packedPhotos });
+      const proofPhotos = new ProofPhotoStore(uploads.dir);
+      const signatures = new SignatureStore(uploads.dir);
+      await api.register(orderRoutes, { packedPhotos, proofPhotos, signatures });
       await api.register(warehouseRoutes, { packedPhotos });
       await api.register(dispatchRoutes);
       await api.register(staffRoutes);
+      await api.register(courierRoutes, { proofPhotos, signatures });
     },
     { prefix: API_PREFIX },
   );

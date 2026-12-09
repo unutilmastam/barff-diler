@@ -42,6 +42,13 @@ import { pruneEmptyTrip } from '../dispatch/trips';
 import type { AuthContext } from '../../plugins/auth';
 import { logActivity } from '../activity/log';
 import { agentCanSeeAllShops } from '../catalog/service';
+import {
+  afterCourierStep,
+  applyDeliveredQuantities,
+  courierConfig,
+  courierStep,
+  type CourierFiles,
+} from '../courier/step';
 import { warehouseStep } from './pick';
 import { applyStockEffect, orderStockLines } from './stock';
 
@@ -532,7 +539,7 @@ export function canEditOrder(order: OrderRow, auth: AuthContext): boolean {
 
 export async function getOrder(db: Db, auth: AuthContext, publicId: string): Promise<OrderDetail> {
   const order = await findOrder(db, auth, publicId);
-  const [[shop], items, events, [people], adminGate] = await Promise.all([
+  const [[shop], items, events, [people], adminGate, courierCfg] = await Promise.all([
     db.select().from(s.shops).where(eq(s.shops.id, order.shopId)).limit(1),
     db
       .select({ item: s.orderItems, productPublicId: s.products.publicId })
@@ -558,6 +565,7 @@ export async function getOrder(db: Db, auth: AuthContext, publicId: string): Pro
       .where(eq(s.orders.id, order.id))
       .limit(1),
     requireAdminConfirmation(db),
+    courierConfig(db),
   ]);
   if (!shop) throw AppError.notFound('Magazin topilmadi');
   const isAdmin = auth.role === 'ADMIN' || auth.role === 'MANAGER' || auth.role === 'OWNER';
@@ -631,6 +639,7 @@ export async function getOrder(db: Db, auth: AuthContext, publicId: string): Pro
     version: order.version,
     allowedTransitions: allowedTransitions(order.status, auth.role, {
       requireAdminConfirmation: adminGate,
+      acceptIsDeparture: courierCfg.acceptIsDeparture,
     }),
     canEdit: canEditOrder(order, auth),
     priceChanges,
@@ -840,18 +849,26 @@ export async function transitionOrder(
   publicId: string,
   input: OrderTransitionInput,
   photoExists: (key: string) => boolean = () => false,
+  files: CourierFiles = { proofExists: () => false, signatureExists: () => false },
 ): Promise<OrderDetail> {
   const found = await findOrder(db, auth, publicId);
   const to = input.to;
-  if (requiresReason(to) && !input.note) throw AppError.badRequest('Sabab majburiy');
-  const adminGate = await requireAdminConfirmation(db);
+  // Kuryer "Yetkazilmadi" da tayyor sababni tanlaydi — izoh faqat "Boshqa" uchun majburiy.
+  const reasonGiven =
+    !!input.note || (to === 'FAILED' && !!input.failReason && input.failReason !== 'OTHER');
+  if (requiresReason(to) && !reasonGiven) throw AppError.badRequest('Sabab majburiy');
+  const [adminGate, cfg] = await Promise.all([requireAdminConfirmation(db), courierConfig(db)]);
+  const machineOpts = {
+    requireAdminConfirmation: adminGate,
+    acceptIsDeparture: cfg.acceptIsDeparture,
+  };
   const isManager = auth.role === 'ADMIN' || auth.role === 'MANAGER';
   const now = new Date();
   await db.transaction(async (tx) => {
     const order = await lockOrder(tx, found.id);
     if (input.version !== undefined && input.version !== order.version) throw versionConflict();
     try {
-      assertTransition(order.status, to, auth.role, { requireAdminConfirmation: adminGate });
+      assertTransition(order.status, to, auth.role, machineOpts);
     } catch (e) {
       const code =
         e instanceof Error && 'code' in e && e.code === 'INVALID_TRANSITION'
@@ -863,6 +880,11 @@ export async function transitionOrder(
       });
     }
     const steps = transitionSteps(order.status, to);
+    // Kam topshirilgan bo'lsa — qoldiq ta'siridan oldin qatorlar kamaytiriladi.
+    const delivered =
+      to === 'DELIVERED'
+        ? await applyDeliveredQuantities(tx, auth, order, input)
+        : { set: {}, meta: {} };
     const shortages = await applyStockEffect(
       tx,
       stockEffect(order.status, to),
@@ -878,8 +900,20 @@ export async function transitionOrder(
       },
     );
     const wh = await warehouseStep(tx, auth, order, to, input, photoExists);
+    const cr = await courierStep(
+      tx,
+      auth,
+      order,
+      to,
+      input,
+      cfg,
+      files,
+      delivered.set.total ?? order.total,
+    );
     const set: Partial<typeof s.orders.$inferInsert> = {
       ...wh.set,
+      ...delivered.set,
+      ...cr.set,
       status: to,
       version: sql`${s.orders.version} + 1` as unknown as number,
     };
@@ -893,7 +927,7 @@ export async function transitionOrder(
     if (order.tripId !== null && 'tripId' in set && set.tripId !== order.tripId) {
       await pruneEmptyTrip(tx, order.tripId);
     }
-    const stepMeta = wh.meta;
+    const stepMeta = { ...wh.meta, ...delivered.meta, ...cr.meta };
     for (const step of steps) {
       await tx.insert(s.orderEvents).values({
         orderId: order.id,
@@ -902,6 +936,8 @@ export async function transitionOrder(
         actorId: auth.userId,
         actorRole: auth.role,
         note: step.auto ? null : (input.note ?? null),
+        lat: step.auto ? null : cr.lat,
+        lng: step.auto ? null : cr.lng,
         meta: step.auto
           ? { auto: true }
           : Object.keys(stepMeta).length > 0 || shortages.length > 0
@@ -927,6 +963,21 @@ export async function transitionOrder(
         amount: order.total,
       });
     }
+    if (to === 'DELIVERED' || to === 'FAILED') {
+      const amount = delivered.set.total ?? order.total;
+      await logActivity(tx, auth, {
+        action: to,
+        entity: 'order',
+        entityId: order.publicId,
+        summary:
+          to === 'DELIVERED'
+            ? `${order.number}${cr.set.cashCollected ? ` · naqd ${formatMoney(cr.set.cashCollected)}` : ''}`
+            : `${order.number} — ${input.failReason ?? ''}${input.note ? ` ${input.note}` : ''}`.trim(),
+        amount,
+        ...(cr.lat !== null && cr.lng !== null ? { lat: cr.lat, lng: cr.lng } : {}),
+      });
+    }
+    await afterCourierStep(tx, order, to, now);
     if (to === 'CANCELLED' || (order.status === 'PICK_ISSUE' && to === 'PICKING')) {
       await logActivity(tx, auth, {
         action: to === 'CANCELLED' ? 'ORDER_CANCELLED' : 'ORDER_CONTINUED',

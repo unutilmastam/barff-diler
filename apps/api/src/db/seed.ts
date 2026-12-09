@@ -52,6 +52,7 @@ const ALL_TABLES = [
   'order_items',
   'orders',
   'delivery_trips',
+  'courier_live',
   'stock',
   'price_list_items',
   'products',

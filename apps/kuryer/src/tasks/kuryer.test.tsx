@@ -1,0 +1,297 @@
+// @vitest-environment jsdom
+import { BarffApp, createBarffApp } from '@barff/core';
+import { apiError, fakeUser, json, mockApi, signedInRoutes } from '@barff/core/test';
+import type {
+  CourierCash,
+  CourierHistory,
+  CourierTask,
+  CourierTaskDetail,
+  CourierTasks,
+} from '@barff/shared';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { definition } from '../definition';
+
+const ID = '01ORD00000000000000000000A';
+const P1 = '01PROD0000000000000000000A';
+const P2 = '01PROD0000000000000000000B';
+
+function task(over: Partial<CourierTask> = {}): CourierTask {
+  return {
+    id: ID,
+    number: 'B-000101',
+    status: 'ASSIGNED',
+    shopName: 'MOCK Baraka market',
+    ownerFullName: 'MOCK Aziz',
+    ownerPhone: '+998901234567',
+    addressText: 'MOCK Chilonzor 1',
+    landmark: 'MOCK maktab yonida',
+    lat: 41.3,
+    lng: 69.2,
+    deliveryDate: '2026-12-09',
+    deliverySlot: '09:00-13:00',
+    late: false,
+    paymentMethod: 'CASH',
+    paymentStatus: 'UNPAID',
+    total: 1_250_000,
+    cashToCollect: 1_250_000,
+    totalPacks: 8,
+    totalPieces: 96,
+    weightKg: 104,
+    agentName: 'MOCK Bobur',
+    agentPhone: '+998907654321',
+    comment: 'Darvoza orqa tomonda',
+    version: 4,
+    ...over,
+  };
+}
+
+function tasks(items: CourierTask[], over: Partial<CourierTasks> = {}): CourierTasks {
+  return {
+    items,
+    courierStatus: 'FREE',
+    config: {
+      acceptIsDeparture: false,
+      signatureMode: 'optional',
+      photoRequired: false,
+      receiptEnabled: false,
+    },
+    cashOnHand: 0,
+    serverTime: '2026-12-09T05:00:00.000Z',
+    ...over,
+  };
+}
+
+function detail(over: Partial<CourierTaskDetail> = {}): CourierTaskDetail {
+  return {
+    ...task(),
+    items: [
+      {
+        productId: P1,
+        name: 'MOCK Anor',
+        volumeMl: 1000,
+        imageUrl: '/a.webp',
+        qtyPacks: 5,
+        packSize: 12,
+        unitPrice: 150_000,
+      },
+      {
+        productId: P2,
+        name: 'MOCK Olma',
+        volumeMl: 1000,
+        imageUrl: '/b.webp',
+        qtyPacks: 3,
+        packSize: 12,
+        unitPrice: 166_667,
+      },
+    ],
+    allowedTransitions: ['ACCEPTED'],
+    deliveredAt: null,
+    cashCollected: null,
+    failReason: null,
+    ...over,
+  };
+}
+
+function start(path = '/') {
+  window.history.replaceState(null, '', path);
+  render(<BarffApp ctx={createBarffApp(definition, '/')} />);
+}
+
+const transitions = (api: ReturnType<typeof mockApi>) =>
+  api.calls.filter((c) => c.path === `/orders/${ID}/transition`);
+
+afterEach(() => {
+  localStorage.clear();
+});
+
+describe('Kuryer — topshiriqlar', () => {
+  it('karta: do‘kon, katta naqd bloki, yuk; bo‘sh holat', async () => {
+    mockApi({
+      ...signedInRoutes(fakeUser('COURIER')),
+      'GET /courier/orders': () => json(tasks([task({ late: true })], { cashOnHand: 300_000 })),
+    });
+    start();
+    expect(await screen.findByText('MOCK Baraka market')).toBeTruthy();
+    expect(screen.getByText('Olinadigan naqd')).toBeTruthy();
+    expect(screen.getAllByText(/1 250 000/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Kechikmoqda/)).toBeTruthy();
+    expect(screen.getByText(/8 yashik/)).toBeTruthy();
+    expect(screen.getByText(/300 000/)).toBeTruthy();
+  });
+
+  it('bo‘sh — empty state; xato — qayta urinish', async () => {
+    let fail = true;
+    mockApi({
+      ...signedInRoutes(fakeUser('COURIER')),
+      'GET /courier/orders': () => (fail ? apiError(500, 'INTERNAL', 'x') : json(tasks([]))),
+    });
+    start();
+    expect(await screen.findByText("Topshiriqlarni yuklab bo'lmadi")).toBeTruthy();
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: /Qayta/ }));
+    expect(await screen.findByText("Hozircha topshiriq yo'q")).toBeTruthy();
+  });
+
+  it('Dam rejimi: PATCH /courier/status', async () => {
+    const api = mockApi({
+      ...signedInRoutes(fakeUser('COURIER')),
+      'GET /courier/orders': () => json(tasks([])),
+      'PATCH /courier/status': () => json({ status: 'OFF' }),
+    });
+    start();
+    fireEvent.click(await screen.findByRole('radio', { name: 'Dam' }));
+    await waitFor(() => {
+      expect(api.calls.some((c) => c.path === '/courier/status')).toBe(true);
+    });
+    expect(api.calls.find((c) => c.path === '/courier/status')?.body).toEqual({ status: 'OFF' });
+  });
+});
+
+describe('Kuryer — tafsilot va topshirish', () => {
+  it('ASSIGNED → surib qabul (If-Match) ; ON_THE_WAY — navigator, topshirish, yetkazilmadi', async () => {
+    let current = detail();
+    const api = mockApi({
+      ...signedInRoutes(fakeUser('COURIER')),
+      'GET /courier/orders': () => json(tasks([task()])),
+      [`GET /courier/orders/${ID}`]: () => json(current),
+      [`POST /orders/${ID}/transition`]: () => {
+        current = detail({
+          status: 'ON_THE_WAY',
+          version: 6,
+          allowedTransitions: ['DELIVERED', 'FAILED'],
+        });
+        return json({});
+      },
+    });
+    start(`/task/${ID}`);
+    expect(await screen.findByText('Darvoza orqa tomonda')).toBeTruthy();
+    expect(screen.getByText('MOCK Anor')).toBeTruthy();
+    const swipe = screen.getByRole('button', { name: /Surib qabul qiling/ });
+    fireEvent.keyDown(swipe, { key: 'Enter' });
+    await waitFor(() => {
+      expect(transitions(api)).toHaveLength(1);
+    });
+    const call = transitions(api)[0];
+    expect(call?.headers.get('if-match')).toBe('4');
+    expect((call?.body as { to: string }).to).toBe('ACCEPTED');
+
+    expect(await screen.findByRole('button', { name: "Yo'lni ko'rsatish" })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Topshirish/ })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Yetkazilmadi' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Magazin yopiq' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yuborish' }));
+    await waitFor(() => {
+      expect(transitions(api)).toHaveLength(2);
+    });
+    expect(transitions(api)[1]?.body).toMatchObject({ to: 'FAILED', failReason: 'CLOSED' });
+  });
+
+  it('topshirish: kam miqdor → summa qayta hisoblanadi, farq bo‘lsa izoh', async () => {
+    const api = mockApi({
+      ...signedInRoutes(fakeUser('COURIER')),
+      'GET /courier/orders': () => json(tasks([task({ status: 'ON_THE_WAY' })])),
+      [`GET /courier/orders/${ID}`]: () =>
+        json(
+          detail({
+            status: 'ON_THE_WAY',
+            total: 1_250_001,
+            cashToCollect: 1_250_001,
+            allowedTransitions: ['DELIVERED', 'FAILED'],
+          }),
+        ),
+      [`POST /orders/${ID}/transition`]: () => json({}),
+    });
+    start(`/task/${ID}/deliver`);
+    const cash = await screen.findByLabelText('Olingan naqd');
+    expect((cash as HTMLInputElement).value).toBe('1 250 001');
+    // P2 dan 1 yashik kam: −166 667
+    const minus = screen.getAllByRole('button', { name: 'Kamaytirish' })[1];
+    if (!minus) throw new Error('stepper');
+    fireEvent.pointerDown(minus);
+    fireEvent.pointerUp(minus);
+    await waitFor(() => {
+      expect((cash as HTMLInputElement).value).toBe('1 083 334');
+    });
+    expect(screen.getByText(/Omborga qaytadi: 1 yashik/)).toBeTruthy();
+
+    fireEvent.change(cash, { target: { value: '1 000 000' } });
+    expect(await screen.findByText(/Farq:/)).toBeTruthy();
+    const swipe = screen.getByRole('button', { name: /Surib topshiring/ });
+    fireEvent.keyDown(swipe, { key: 'Enter' });
+    // izohsiz yuborilmaydi
+    await new Promise((r) => setTimeout(r, 50));
+    expect(transitions(api)).toHaveLength(0);
+
+    fireEvent.change(screen.getByLabelText('Izoh'), { target: { value: 'Mayda yo‘q' } });
+    fireEvent.keyDown(screen.getByRole('button', { name: /Surib topshiring/ }), { key: 'Enter' });
+    await waitFor(() => {
+      expect(transitions(api)).toHaveLength(1);
+    });
+    expect(transitions(api)[0]?.body).toMatchObject({
+      to: 'DELIVERED',
+      cashCollected: 1_000_000,
+      note: 'Mayda yo‘q',
+      delivered: [{ productId: P2, qty: 2 }],
+    });
+    expect(await screen.findByText('Topshirildi!')).toBeTruthy();
+  });
+});
+
+describe('Kuryer — kassa va tarix', () => {
+  it('kassa: jami, qo‘lda, ro‘yxat', async () => {
+    const cash: CourierCash = {
+      date: '2026-12-09',
+      total: 2_000_000,
+      onHand: 1_200_000,
+      handedOver: false,
+      orders: [
+        {
+          id: ID,
+          number: 'B-000101',
+          shopName: 'MOCK Baraka market',
+          amount: 1_200_000,
+          expected: 1_250_000,
+          deliveredAt: '2026-12-09T07:30:00.000Z',
+          handedOver: false,
+        },
+      ],
+    };
+    mockApi({
+      ...signedInRoutes(fakeUser('COURIER')),
+      'GET /courier/cash': () => json(cash),
+    });
+    start('/cash');
+    expect(await screen.findByText('MOCK Baraka market')).toBeTruthy();
+    expect(screen.getByText('Adminga topshirilmagan')).toBeTruthy();
+    expect(screen.getByText(/Kutilgan: 1 250 000/)).toBeTruthy();
+  });
+
+  it('tarix: sabab bilan', async () => {
+    const hist: CourierHistory = {
+      items: [
+        {
+          id: ID,
+          number: 'B-000101',
+          status: 'FAILED',
+          shopName: 'MOCK Baraka market',
+          addressText: 'MOCK',
+          total: 1_000_000,
+          cashCollected: null,
+          paymentMethod: 'CASH',
+          at: '2026-12-09T07:30:00.000Z',
+          failReason: 'NO_ANSWER',
+        },
+      ],
+      page: 1,
+      hasMore: false,
+    };
+    mockApi({
+      ...signedInRoutes(fakeUser('COURIER')),
+      'GET /courier/history?page=1': () => json(hist),
+    });
+    start('/history');
+    expect(await screen.findByText('Telefon javob bermadi')).toBeTruthy();
+  });
+});

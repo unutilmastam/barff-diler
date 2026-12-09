@@ -1,4 +1,4 @@
-import { useSession } from '@barff/core';
+import { useSession } from '../auth/context';
 import { RECEIPT_WIDTHS, type Receipt, type ReceiptWidth } from '@barff/shared';
 import { Button, SegmentedControl, Sheet, toast } from '@barff/ui';
 import {

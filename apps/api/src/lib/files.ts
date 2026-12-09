@@ -161,12 +161,15 @@ export class ProductImageStore {
 
 /* ------------------------------------------------------------------ magazin rasmlari (B09) */
 
-const PHOTO_NAME_RE = /^[0-9A-HJKMNP-TV-Z]{26}\.webp$/;
+const PHOTO_NAME_RE = /^[0-9A-HJKMNP-TV-Z]{26}\.(webp|jpg|png)$/;
 export const SHOP_PHOTO_MAX_BYTES = 2 * 1024 * 1024;
+/** Brauzer yuboradigan rasm turlari (iPhone Safari WebP yozolmaydi — JPEG/PNG keladi). */
+export const PHOTO_CONTENT_TYPES = ['image/webp', 'image/jpeg', 'image/png'] as const;
 
 /**
- * WebP rasm ombori (brauzer siqadi): `UPLOAD_DIR/<folder>/<ULID>.webp`, kalit `<folder>/<ULID>.webp`,
- * URL `/api/v1/files/<folder>/<ULID>.webp`. Nom taxmin qilib bo'lmaydi (ULID) — `<img>` sarlavhasiz.
+ * Rasm ombori (brauzer siqadi): `UPLOAD_DIR/<folder>/<ULID>.<webp|jpg|png>`, kalit
+ * `<folder>/<ULID>.<ext>`, URL `/api/v1/files/<folder>/<nom>`. Turi mazmundan aniqlanadi.
+ * Nom taxmin qilib bo'lmaydi (ULID) — `<img>` sarlavhasiz.
  */
 export class WebpPhotoStore {
   constructor(
@@ -175,18 +178,21 @@ export class WebpPhotoStore {
   ) {}
 
   async save(buf: Buffer): Promise<{ key: string } | null> {
-    if (sniffImage(buf) !== 'webp') return null;
+    const ext = sniffImage(buf);
+    if (!ext) return null;
     const dir = join(this.uploadDir, this.folder);
     await mkdir(dir, { recursive: true });
-    const name = `${ulid()}.webp`;
+    const name = `${ulid()}.${ext}`;
     await writeFile(join(dir, name), buf, { flag: 'wx' });
     return { key: `${this.folder}/${name}` };
   }
 
-  async read(name: string): Promise<Buffer | null> {
-    if (!PHOTO_NAME_RE.test(name)) return null;
+  async read(name: string): Promise<{ data: Buffer; contentType: string } | null> {
+    const m = PHOTO_NAME_RE.exec(name);
+    if (!m) return null;
     try {
-      return await readFile(join(this.uploadDir, this.folder, name));
+      const data = await readFile(join(this.uploadDir, this.folder, name));
+      return { data, contentType: CONTENT_TYPES[m[1] as ImageExt] };
     } catch {
       return null;
     }
@@ -211,5 +217,19 @@ export class ShopPhotoStore extends WebpPhotoStore {
 export class PackedPhotoStore extends WebpPhotoStore {
   constructor(uploadDir: string) {
     super(uploadDir, 'packed');
+  }
+}
+
+/** Yetkazish dalili (B14): yuk joyida rasm — `UPLOAD_DIR/proofs/<ULID>.<ext>`. */
+export class ProofPhotoStore extends WebpPhotoStore {
+  constructor(uploadDir: string) {
+    super(uploadDir, 'proofs');
+  }
+}
+
+/** Qabul qiluvchi imzosi (B14, PNG) — `UPLOAD_DIR/signatures/<ULID>.png`. */
+export class SignatureStore extends WebpPhotoStore {
+  constructor(uploadDir: string) {
+    super(uploadDir, 'signatures');
   }
 }

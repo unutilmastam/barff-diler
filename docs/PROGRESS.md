@@ -501,3 +501,40 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #88–89.
 
+
+## B14 — Kuryer ilovasi + yetkazish cheki (2026-12-09)
+
+**Qilindi**
+- **Server** (`apps/api/src/modules/courier`): `GET /courier/orders`, `/courier/orders/:id`, `/courier/cash`, `/courier/history`, `PATCH /courier/status`, `POST /courier/location`, `POST /courier/proof-photos`, `/courier/signatures`, `POST /admin/trips/:id/handover`. Hujjat: docs/04 "Kuryer (B14)".
+- **O'tishlar** order-machine orqali (`POST /orders/:id/transition`, endi COURIER ham):
+  - `ACCEPTED` / `ON_THE_WAY` — joylashuv bilan; reys `ACTIVE`, kuryer `BUSY`.
+  - `DELIVERED` — naqd (farq bo'lsa izoh majburiy), dalil rasmi, imzo, qabul qiluvchi ismi, kam topshirilgan yashiklar (qolgani omborga qaytadi, summa qayta hisoblanadi).
+  - Qarz jurnali birinchi marta yoziladi (`ledger_entries`, `shops.balance`), `paidAmount` va `paymentStatus` yangilanadi.
+  - `FAILED` — tayyor sabab (yopiq, javob yo'q, rad etdi, manzil noto'g'ri, boshqa); yuk band qoladi.
+  - Reys tugasa — `DONE`, naqd jami; kuryer yana `FREE`.
+- **Sozlamalar** (migratsiya `0009_b14_courier`): "qabul = yo'lga chiqish", imzo (o'chiq / ixtiyoriy / majburiy), rasm majburiy. Yangi jadval `courier_live` — kuryerning oxirgi joylashuvi (B15 jonli xarita uchun).
+- **Yetkazish cheki** (docs/14): kuryer `DELIVERY` chek beradi — olingan naqd, magazin qarzi, qabul qiluvchi. Chek oynasi umumiy kodga ko'chirildi (`@barff/core/receipt`, lazy) — Agent ham, Kuryer ham ishlatadi.
+- **Kuryer ilovasi** (`apps/kuryer`):
+  - Topshiriqlar: katta kartalar, katta to'lov bloki (naqd — to'q sariq), kechikkani qizil, yashik, og'irlik, masofa. "Ishdaman / Dam" tugmasi, qo'ldagi naqd.
+  - Yangi topshiriq kelganda ovoz va tebranish.
+  - Tafsilot: xarita, magazin va agentga qo'ng'iroq, yuk ro'yxati.
+    - "Surib qabul qilish" → "Yo'lni ko'rsatish" (Yandex Navigator; 1.5 s da ochilmasa Yandex Xaritalar) → "Yo'lga chiqdim" → "Topshirish" / "Yetkazilmadi".
+  - Topshirish: yashik sonini kamaytirish, naqd (avtomatik kutilgan summa), izoh, rasm, imzo, kim qabul qildi → surib tasdiqlash → "Topshirildi!" va chek.
+  - Kassa (bugungi naqd, adminga topshirilmagani), Tarix (sabablari bilan).
+  - Sozlamalar: navigator tanlovi (Yandex Navigator / Yandex Xaritalar / Google Maps), ovoz.
+  - Yo'lda joylashuv 30 s da bir yuboriladi (faqat yetkazish paytida).
+  - Har ekran 4 holatda; 3 tilda.
+- **Tuzatildi:** yuk va magazin rasmlari faqat WebP qabul qilardi, iPhone esa JPEG yuboradi — endi WebP, JPEG, PNG qabul qilinadi.
+- **Testlar:**
+  - API: `courier.integration.test.ts` (6).
+  - shared: `courier.test.ts` (6).
+  - Kuryer jsdom (7).
+  - Playwright `kuryer.spec.ts` (360 va 390px; to'liq yo'l: qabul → yo'lga chiqish → topshirish).
+  - Hammasi: lint, typecheck, test (API 160), build, size (kuryer 175.5 KB), e2e 76 — yashil.
+
+**Qoldi**
+- Admin ekranida "Naqdni qabul qildim" tugmasi (API tayyor: `POST /admin/trips/:id/handover`) — Moliya bo'limi bilan (docs/10).
+- Admin sozlamalar ekranida kuryer sozlamalari (qabul = yo'lga chiqish, imzo, rasm) uchun tugmalar — hozir standart qiymatlar ishlaydi, o'zgartirish faqat bazada.
+- Jonli xarita va GPS qurilma — B15.
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #90–95.
