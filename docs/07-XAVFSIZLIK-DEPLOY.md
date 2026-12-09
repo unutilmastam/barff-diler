@@ -19,7 +19,7 @@
 
 ## 2. Muhit o'zgaruvchilari (`apps/api/.env.example`)
 
-Serverda — `~/barff-diler-api/.env` faylida (chmod 600; deploy unga tegmaydi). `server.js` uni o'zi o'qiydi, shuning uchun SSH orqali `migrate` ham shu sozlamalar bilan ishlaydi. Qadam-baqadam: `docs/DEPLOY.md`.
+Serverda — `~/barff-diler-api/.env` faylida (chmod 600; deploy unga tegmaydi). `server.js` uni o'zi o'qiydi, shuning uchun deploy skripti (`server-pull.sh`) yoki Terminaldagi `migrate` ham shu sozlamalar bilan ishlaydi. Qadam-baqadam: `docs/DEPLOY.md`.
 
 ```
 NODE_ENV=production
@@ -84,20 +84,23 @@ cPanel Node.js App: Node 22 (kamida 20), Application root `barff-diler-api`, App
 
 ## 4. CI/CD (GitHub Actions) — telefondan ishlash uchun
 
+Hosting SSH'ni tashqi IP'lardan bloklaydi (B05b) — shuning uchun **server o'zi tortadi** (pull):
+
 ```mermaid
 flowchart LR
   P["git push main\n(Claude Code)"] --> CI["ci.yml\nlint · typecheck · test · build"]
-  CI -->|yashil| DEP["deploy.yml"]
-  DEP --> W["rsync mijoz, admin,\nombor, kuryer, portal →\npublic_html/diler/*"]
-  DEP --> A["rsync api/dist →\nbarff-diler-api"]
-  A --> M["ssh: node server.js migrate"]
-  M --> R["ssh: touch tmp/restart.txt"]
-  R --> H["curl /api/v1/health ✓"]
+  CI -->|yashil| REL["release.yml\nbuild → deploy branchi\n(web/ + api/ + server-pull.sh)"]
+  CRON["cPanel Cron\nhar 5 daqiqa"] --> SP["server-pull.sh\ngit fetch deploy"]
+  REL -.-> SP
+  SP --> M["migratsiya\n(yangi kod)"]
+  M --> S["api → ~/barff-diler-api\nweb → public_html/diler"]
+  S --> H["tmp/restart.txt →\n/api/v1/health ✓"]
+  H -->|xato| RB["zaxiradan eski versiya"]
 ```
 
-GitHub → Settings → Secrets: `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_PRIVATE_KEY`, `CPANEL_HOME` (+ ixtiyoriy `SSH_KNOWN_HOSTS`).
-Workflow: `.github/workflows/deploy.yml`; serverdagi qism: `scripts/deploy-remote.sh` (migratsiya yangi kod bilan staging papkada → muvaffaqiyatli bo'lsa almashtirish → restart). Qadam-baqadam: `docs/DEPLOY.md`.
-SSH kalit juftligi Easy SSH ilovasida yoki cPanel → SSH Access → Generate Key orqali yaratiladi.
+- `deploy` branchi — faqat build fayllari, har deployda bitta commit bilan almashtiriladi (force push). GitHub Secrets kerak emas (ixtiyoriy: `YANDEX_MAPS_KEY`).
+- `scripts/server-pull.sh` — lock, yangi commit bo'lmasa jim chiqadi; migratsiya xato bo'lsa ishlab turgan versiyaga tegilmaydi; health xato bo'lsa zaxiradan qaytaradi; xato commit qayta urinilmaydi (yangi commit yoki `--force`); log `~/barff-diler-deploy.log`. `.env`, `tmp/`, `uploads/`, loglar, `public_html/diler/api/` saqlanadi.
+- Ixtiyoriy eski usul — `deploy.yml` (SSH + rsync, `scripts/deploy-remote.sh`): faqat qo'lda yoki repo variable `DEPLOY_MODE=ssh`. Qadam-baqadam: `docs/DEPLOY.md`.
 
 - `main` → production (`diler.barff.uz`)
 - `dev` → staging (`test-diler.barff.uz`, alohida baza) — tavsiya etiladi
