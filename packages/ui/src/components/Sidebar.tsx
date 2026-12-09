@@ -22,7 +22,7 @@ export interface SidebarProps {
   smyVariant?: 'mark' | 'full';
 }
 
-/** Admin chap paneli — to'q yashil fon (preview.html). */
+/** Admin chap paneli — yorug', havodor (qorong'i temada — to'q). */
 export function Sidebar({
   groups,
   activeKey,
@@ -37,32 +37,32 @@ export function Sidebar({
     <aside
       data-collapsed={collapsed || undefined}
       className={cn(
-        'flex h-full shrink-0 flex-col gap-1 overflow-y-auto bg-brf-950 px-3 py-4.5 text-brf-200 pt-[max(var(--safe-top),18px)]',
+        'flex h-full shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-sidebar-border bg-sidebar px-3 py-4.5 text-sidebar-fg pt-[max(var(--safe-top),18px)]',
         'transition-[width] duration-(--dur-slow) ease-out',
         collapsed ? 'w-(--sidebar-w-collapsed) items-center' : 'w-(--sidebar-w)',
         className,
       )}
     >
       {header ? <div className={cn('mb-4', collapsed ? 'px-0' : 'px-2')}>{header}</div> : null}
-      <nav aria-label="Bo‘limlar" className="flex flex-1 flex-col gap-1">
+      <nav aria-label="Bo‘limlar" className="flex flex-1 flex-col gap-0.5">
         {groups.map((g, gi) => (
-          <div key={g.title ?? gi} className="flex flex-col gap-1">
+          <div key={g.title ?? gi} className="flex flex-col gap-0.5">
             {g.title && !collapsed ? (
-              <div className="px-3 pt-3.5 pb-1.5 text-[10.5px] font-bold tracking-[0.08em] text-brf-400/80 uppercase">
+              <div className="px-3 pt-4 pb-1 text-[11.5px] font-medium text-sidebar-muted">
                 {g.title}
               </div>
             ) : g.title ? (
-              <div aria-hidden className="mx-auto my-2 h-px w-8 bg-brf-800" />
+              <div aria-hidden className="mx-auto my-2 h-px w-8 bg-sidebar-border" />
             ) : null}
             {g.items.map((it) => {
               const active = it.key === activeKey;
               const cls = cn(
-                'relative flex h-11 cursor-pointer items-center gap-3 rounded-md text-[13.5px] font-semibold',
-                'transition-colors duration-(--dur) [&_svg]:size-5 [&_svg]:shrink-0',
+                'relative flex h-11 cursor-pointer items-center gap-3 rounded-sm text-[14px] font-medium',
+                'transition-colors duration-(--dur-fast) [&_svg]:size-[18px] [&_svg]:shrink-0',
                 collapsed ? 'w-11 justify-center' : 'px-3',
                 active
-                  ? 'bg-brf-500/16 text-fg-inverse shadow-[inset_3px_0_0_var(--brf-400)]'
-                  : 'text-brf-300 hover:bg-brf-500/8 hover:text-brf-100',
+                  ? 'bg-sidebar-active text-sidebar-active-fg shadow-sidebar-active [&_svg]:text-primary'
+                  : 'text-sidebar-fg hover:bg-sidebar-hover [&_svg]:text-sidebar-muted',
               );
               const content = (
                 <>
@@ -75,7 +75,7 @@ export function Sidebar({
                   {it.badge ? (
                     <span
                       className={cn(
-                        'rounded-sm bg-brf-500 px-1.75 py-0.5 text-[11px] font-extrabold text-brf-950 tabular-nums',
+                        'rounded-full bg-primary px-1.75 py-0.5 text-[11px] font-semibold text-on-primary tabular-nums',
                         collapsed ? 'absolute -top-1 -right-1' : 'ml-auto',
                       )}
                     >

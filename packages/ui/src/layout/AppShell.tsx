@@ -184,10 +184,10 @@ export function PageHeader({ title, subtitle, actions, leading, className }: Pag
       <div className="mx-auto flex max-w-(--content-max) items-center gap-3">
         {leading}
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-heading text-xl font-extrabold tracking-tight md:text-2xl">
+          <h1 className="truncate font-heading text-xl font-bold tracking-tight md:text-[26px]">
             {title}
           </h1>
-          {subtitle ? <p className="truncate text-sm text-2">{subtitle}</p> : null}
+          {subtitle ? <p className="truncate text-sm text-3">{subtitle}</p> : null}
         </div>
         {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
       </div>

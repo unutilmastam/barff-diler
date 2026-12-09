@@ -283,9 +283,7 @@ function Detail({ detail }: { detail: AdminOrderDetail }) {
         <Card className="flex flex-col gap-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs font-semibold tracking-wide text-3 uppercase">
-                {t('adminOrders.detail.shop')}
-              </p>
+              <p className="text-[13px] font-medium text-3">{t('adminOrders.detail.shop')}</p>
               <h2 className="truncate font-heading text-lg font-bold">{o.shop.name}</h2>
               <p className="text-sm text-2">
                 {o.shop.ownerFullName} ·{' '}
@@ -363,9 +361,7 @@ function Detail({ detail }: { detail: AdminOrderDetail }) {
 
         {/* Diler */}
         <Card className="flex flex-col gap-2">
-          <p className="text-xs font-semibold tracking-wide text-3 uppercase">
-            {t('adminOrders.detail.agent')}
-          </p>
+          <p className="text-[13px] font-medium text-3">{t('adminOrders.detail.agent')}</p>
           {detail.agent ? (
             <div className="flex items-center justify-between gap-3">
               <span className="font-semibold">{detail.agent.name}</span>
@@ -465,7 +461,7 @@ function Detail({ detail }: { detail: AdminOrderDetail }) {
           </div>
           <div className="flex items-baseline justify-between border-t border-border pt-2">
             <span className="text-sm text-2">{t('adminOrders.detail.total')}</span>
-            <span className="font-heading text-xl font-extrabold tabular-nums">
+            <span className="font-heading text-xl font-bold tabular-nums">
               {formatMoney(o.total)}
             </span>
           </div>

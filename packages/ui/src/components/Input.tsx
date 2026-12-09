@@ -37,7 +37,7 @@ export function Input({
     >
       {({ id, describedBy, invalid }) => (
         <div
-          className={cn(controlBoxClass, controlStateClass(invalid, disabled), 'h-12', className)}
+          className={cn(controlBoxClass, controlStateClass(invalid, disabled), 'h-11', className)}
         >
           {iconLeft ? <span className="flex text-3 [&_svg]:size-5">{iconLeft}</span> : null}
           <input

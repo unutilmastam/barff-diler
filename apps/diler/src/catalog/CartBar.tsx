@@ -37,7 +37,7 @@ export function CartBar({ totals }: { totals: CartTotals }) {
           </span>
         </span>
         <span className="min-w-0 flex-1 leading-tight">
-          <Money value={totals.sum} className="block font-display text-md font-extrabold" />
+          <Money value={totals.sum} className="block font-display text-md font-bold" />
           <span className="block truncate text-xs opacity-80">
             {t('cart.summary', { packs: totals.packs, units: totals.units })}
           </span>

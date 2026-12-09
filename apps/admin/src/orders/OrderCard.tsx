@@ -15,21 +15,21 @@ export function OrderCard({ order, fresh }: { order: AdminOrderCard; fresh: bool
       params={{ id: order.id }}
       data-order-card={order.id}
       className={cn(
-        'block rounded-lg border border-border bg-surface p-3 shadow-sm',
+        'block rounded-md border border-border/70 bg-surface p-3 shadow-xs',
         'transition-[box-shadow,background-color,border-color] duration-(--dur-slow)',
-        'hover:border-border-strong hover:shadow-md focus-visible:shadow-ring focus-visible:outline-none',
+        'hover:border-border hover:shadow-md focus-visible:shadow-ring focus-visible:outline-none',
         fresh && 'border-primary bg-primary-soft shadow-md',
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="font-mono text-xs font-semibold text-2">{order.number}</span>
+        <span className="font-mono text-[11px] font-medium text-3">{order.number}</span>
         {order.status === 'PICK_ISSUE' || order.status === 'FAILED' ? (
           <StatusBadge status={order.status} size="sm" />
         ) : null}
       </div>
-      <p className="mt-1 truncate font-semibold text-1">{order.shopName}</p>
+      <p className="mt-1 truncate text-[15px] font-semibold text-1">{order.shopName}</p>
       <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-2">
-        <span className="font-heading text-md font-bold whitespace-nowrap tabular-nums">
+        <span className="text-[15px] font-semibold whitespace-nowrap tabular-nums">
           {formatMoney(order.total)}
         </span>
         <span className="text-xs whitespace-nowrap text-3">
@@ -53,7 +53,7 @@ export function OrderCard({ order, fresh }: { order: AdminOrderCard; fresh: bool
         <p className="mt-1 truncate text-xs text-3">{order.agent.name.replace(/^MOCK\s+/, '')}</p>
       ) : null}
       {last ? (
-        <p className="mt-2 truncate border-t border-border pt-2 text-xs text-2">{last}</p>
+        <p className="mt-2 truncate border-t border-border/70 pt-2 text-xs text-3">{last}</p>
       ) : null}
     </Link>
   );

@@ -99,7 +99,7 @@ export function Combobox({
             className={cn(
               controlBoxClass,
               controlStateClass(invalid, disabled),
-              'h-12 cursor-pointer justify-between text-left text-md',
+              'h-11 cursor-pointer justify-between text-left text-md',
               'focus-visible:border-primary focus-visible:shadow-ring focus-visible:outline-none',
             )}
           >
@@ -133,7 +133,7 @@ export function Combobox({
                     setActive(0);
                   }}
                   onKeyDown={onKeyDown}
-                  className="h-12 min-w-0 flex-1 bg-transparent text-md outline-none placeholder:text-3"
+                  className="h-11 min-w-0 flex-1 bg-transparent text-md outline-none placeholder:text-3"
                 />
               </div>
               <ul id={listId} role="listbox" className="max-h-72 overflow-y-auto p-1">

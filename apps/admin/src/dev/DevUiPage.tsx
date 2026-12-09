@@ -523,12 +523,12 @@ function CardsSection() {
       <div className="mt-4 grid gap-4 md:grid-cols-3">
         <Card interactive className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <b className="font-display text-lg font-extrabold">BRF-0042</b>
+            <b className="font-display text-lg font-bold">BRF-0042</b>
             <StatusBadge status={OrderStatus.ON_THE_WAY} />
           </div>
           <p className="text-sm text-2">MOCK Denov Savdo · 12 yashik</p>
           <div className="flex items-center justify-between">
-            <Money value={3_450_000} className="font-display font-extrabold" />
+            <Money value={3_450_000} className="font-display font-bold" />
             <PaymentBadge kind={PaymentBadgeKind.CASH} />
           </div>
         </Card>
@@ -801,7 +801,7 @@ function TableSection() {
               {r.dealer} · {r.boxes} yashik
             </div>
             <div className="flex items-center justify-between">
-              <Money value={r.total} className="font-display font-extrabold" />
+              <Money value={r.total} className="font-display font-bold" />
               <PaymentBadge kind={r.payment} />
             </div>
           </div>
@@ -907,7 +907,7 @@ function CourierSection() {
               <small className="block text-[10.5px] font-bold tracking-[0.06em]">
                 NAQD OLINADI
               </small>
-              <Money value={3_450_000} className="font-display text-xl font-extrabold" />
+              <Money value={3_450_000} className="font-display text-xl font-bold" />
             </div>
           </div>
           <SwipeToConfirm

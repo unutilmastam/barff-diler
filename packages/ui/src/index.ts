@@ -34,7 +34,10 @@ export {
   type ButtonVariant,
 } from './components/Button';
 export { Card, type CardProps } from './components/Card';
+export { Switch, type SwitchProps } from './components/Switch';
 export {
+  ChoiceList,
+  type ChoiceListProps,
   ListButtonRow,
   ListGroup,
   ListRow,

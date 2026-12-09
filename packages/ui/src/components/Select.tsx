@@ -61,7 +61,7 @@ export function Select({
             className={cn(
               controlBoxClass,
               controlStateClass(invalid, disabled),
-              'h-12 cursor-pointer justify-between text-left text-md data-[placeholder]:text-3',
+              'h-11 cursor-pointer justify-between text-left text-md data-[placeholder]:text-3',
               'focus-visible:border-primary focus-visible:shadow-ring focus-visible:outline-none',
             )}
           >

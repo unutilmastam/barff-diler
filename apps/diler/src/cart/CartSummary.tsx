@@ -32,7 +32,7 @@ export function CartSummary({
         </span>
         <span className="text-right">
           <span className="block text-xs text-3">{t('cart.total')}</span>
-          <Money value={totals.sum} className="font-display text-2xl font-extrabold" />
+          <Money value={totals.sum} className="font-display text-2xl font-bold" />
         </span>
       </div>
       {minOrderAmount ? (

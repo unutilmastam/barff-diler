@@ -18,7 +18,7 @@ function Line({ l }: { l: ReceiptLine }) {
       className={cn(
         'whitespace-pre',
         (l.kind === 'center' || l.kind === 'title') && 'text-center',
-        l.kind === 'title' && 'font-heading text-lg font-extrabold',
+        l.kind === 'title' && 'font-heading text-lg font-bold',
         l.kind === 'total' && 'font-bold',
         l.kind === 'small' && 'text-[0.85em] opacity-70',
       )}

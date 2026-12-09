@@ -43,8 +43,8 @@ export function StatCard({
         </div>
       ) : null}
       <div className="min-w-0">
-        <div className="text-xs text-3">{label}</div>
-        <div className="font-display text-xl font-extrabold tabular-nums">{value}</div>
+        <div className="text-[13px] text-3">{label}</div>
+        <div className="font-display text-xl font-bold tracking-tight tabular-nums">{value}</div>
         {delta ? (
           <div className={cn('text-[11px] font-bold', deltaClass[deltaTone])}>{delta}</div>
         ) : null}

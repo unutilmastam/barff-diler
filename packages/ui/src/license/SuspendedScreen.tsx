@@ -66,7 +66,7 @@ export function SuspendedScreen({
         <div className="flex flex-col gap-2">
           <h1
             id="suspended-title"
-            className="font-heading text-2xl font-extrabold tracking-tight text-fg-inverse"
+            className="font-heading text-2xl font-bold tracking-tight text-fg-inverse"
           >
             {title}
           </h1>
@@ -76,9 +76,7 @@ export function SuspendedScreen({
         {amount ? (
           <div className="w-full rounded-lg border border-brf-500/20 bg-brf-500/5 px-4 py-3">
             {amountLabel ? <p className="text-xs text-brf-300">{amountLabel}</p> : null}
-            <p className="font-heading text-xl font-extrabold text-fg-inverse tabular-nums">
-              {amount}
-            </p>
+            <p className="font-heading text-xl font-bold text-fg-inverse tabular-nums">{amount}</p>
           </div>
         ) : null}
 

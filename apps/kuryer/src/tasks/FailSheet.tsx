@@ -1,5 +1,5 @@
 import { FAIL_REASONS, type FailReason } from '@barff/shared';
-import { Button, Sheet, Textarea, haptic, toast } from '@barff/ui';
+import { Button, ChoiceList, Sheet, Textarea, haptic, toast } from '@barff/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCourierTransition } from './hooks';
@@ -54,26 +54,16 @@ export function FailSheet({
           });
         }}
       >
-        <div role="radiogroup" aria-label={t('courier.failSheet.title')} className="grid gap-2">
-          {FAIL_REASONS.map((r) => (
-            <button
-              key={r}
-              type="button"
-              role="radio"
-              aria-checked={reason === r}
-              onClick={() => {
-                setReason(r);
-              }}
-              className={
-                reason === r
-                  ? 'min-h-12 rounded-lg border-2 border-danger bg-danger-soft px-4 text-left font-semibold text-1 focus-visible:shadow-ring focus-visible:outline-none'
-                  : 'min-h-12 rounded-lg border border-border bg-bg-elevated px-4 text-left text-1 focus-visible:shadow-ring focus-visible:outline-none'
-              }
-            >
-              {t(`courier.failSheet.reasons.${r}`)}
-            </button>
-          ))}
-        </div>
+        <ChoiceList
+          aria-label={t('courier.failSheet.title')}
+          tone="danger"
+          value={reason}
+          onValueChange={setReason}
+          items={FAIL_REASONS.map((r) => ({
+            value: r,
+            label: t(`courier.failSheet.reasons.${r}`),
+          }))}
+        />
         <Textarea
           label={t('courier.failSheet.note')}
           value={note}

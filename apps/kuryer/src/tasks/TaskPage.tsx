@@ -200,7 +200,7 @@ function TaskView({ task, back }: { task: CourierTaskDetail; back: React.ReactNo
           </Card>
 
           <Card className="flex flex-col gap-2">
-            <p className="flex items-center justify-between text-xs font-semibold tracking-wide text-3 uppercase">
+            <p className="flex items-center justify-between text-[13px] font-medium text-3">
               <span>{t('courier.items')}</span>
               <span className="tabular-nums">
                 {t('courier.packs', { count: task.totalPacks })} ·{' '}

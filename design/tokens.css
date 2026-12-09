@@ -128,6 +128,16 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 
+  /* ---------- Yon panel (admin): yorug', havodor — qorong'i temada to'q ---------- */
+  --sidebar-bg:        #FAFAFB;
+  --sidebar-border:    #E9E9ED;
+  --sidebar-fg:        #3A3A3F;
+  --sidebar-muted:     #8A8A90;
+  --sidebar-hover:     rgb(0 0 0 / 0.04);
+  --sidebar-active-bg: #FFFFFF;
+  --sidebar-active-fg: #1C1C1E;
+  --sidebar-active-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 0 0 1px rgb(0 0 0 / 0.04);
+
   /* ---------- SMY belgisi (docs/15 §B): kichik, xira, hech narsani to'smaydi ---------- */
   --smy-mark-fs: 10px;
   --smy-mark-tracking: 0.24em;
@@ -189,6 +199,15 @@
   --shadow-xl: 0 4px 10px rgb(0 0 0 / 0.4), 0 32px 72px rgb(0 0 0 / 0.55);
   --shadow-primary: 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-inset: inset 0 1px 0 rgb(255 255 255 / 0.04);
+
+  --sidebar-bg:        #111113;
+  --sidebar-border:    #232327;
+  --sidebar-fg:        #C7C7CC;
+  --sidebar-muted:     #7C7C82;
+  --sidebar-hover:     rgb(255 255 255 / 0.05);
+  --sidebar-active-bg: rgb(255 255 255 / 0.08);
+  --sidebar-active-fg: #F5F5F7;
+  --sidebar-active-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
 
   color-scheme: dark;
 }

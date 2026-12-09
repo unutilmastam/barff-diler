@@ -88,14 +88,14 @@ function Sent({ id }: { id: string }) {
     <>
       <Check />
       <div>
-        <h1 className="font-heading text-xl font-extrabold">{t('orders.success.title')}</h1>
+        <h1 className="font-heading text-xl font-bold">{t('orders.success.title')}</h1>
         <p className="mt-1 font-display text-lg font-bold tabular-nums" data-testid="order-number">
           {o.number}
         </p>
       </div>
       <Card className="flex w-full flex-col gap-1">
         <p className="font-semibold">{o.shopName}</p>
-        <Money value={o.total} className="font-display text-2xl font-extrabold" />
+        <Money value={o.total} className="font-display text-2xl font-bold" />
         <p className="text-sm text-2">
           {t('cart.summary', {
             packs: o.totalPacks,
@@ -117,14 +117,14 @@ function Queued({ id }: { id: string }) {
     <>
       <Check queued />
       <div>
-        <h1 className="font-heading text-xl font-extrabold">{t('orders.success.queuedTitle')}</h1>
+        <h1 className="font-heading text-xl font-bold">{t('orders.success.queuedTitle')}</h1>
         <p className="mt-1 text-sm text-2">{t('orders.success.queuedText')}</p>
       </div>
       {entry ? (
         <Card className="flex w-full flex-col gap-1">
           <p className="font-semibold">{entry.label}</p>
           {entry.amount !== null ? (
-            <Money value={entry.amount} className="font-display text-2xl font-extrabold" />
+            <Money value={entry.amount} className="font-display text-2xl font-bold" />
           ) : null}
         </Card>
       ) : null}

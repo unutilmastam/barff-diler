@@ -19,15 +19,15 @@ export function PaymentBlock({
   const { t } = useTranslation();
   if (task.cashToCollect > 0) {
     return (
-      <div className="flex items-center gap-3 rounded-lg bg-pay-cash-bg px-3 py-2 text-pay-cash">
+      <div className="flex items-center gap-3 rounded-md bg-pay-cash-bg px-3 py-2.5 text-pay-cash">
         <Icon.CashCollect aria-hidden className={size === 'lg' ? 'size-8' : 'size-6'} />
         <div className="min-w-0">
-          <p className="text-xs font-semibold tracking-wide uppercase">{t('courier.collect')}</p>
+          <p className="text-[12px] font-medium">{t('courier.collect')}</p>
           <Money
             value={task.cashToCollect}
             className={cn(
-              'block font-heading font-extrabold tabular-nums',
-              size === 'lg' ? 'text-3xl' : 'text-2xl',
+              'block font-heading font-bold tracking-tight tabular-nums',
+              size === 'lg' ? 'text-3xl' : 'text-xl',
             )}
           />
         </div>
@@ -36,20 +36,19 @@ export function PaymentBlock({
   }
   const paid = task.paymentStatus === 'PAID';
   return (
-    <div
-      className={cn(
-        'flex items-center gap-3 rounded-lg px-3 py-2',
-        paid ? 'bg-pay-paid-bg text-pay-paid' : 'bg-pay-credit-bg text-pay-credit',
-      )}
-    >
-      {paid ? (
-        <Icon.PaymentPaid aria-hidden className="size-6" />
-      ) : (
-        <Icon.CreditDebt aria-hidden className="size-6" />
-      )}
+    <div className={cn('flex items-center gap-3 rounded-md bg-surface-2 px-3 py-2.5')}>
+      <span
+        aria-hidden
+        className={cn(
+          'grid size-8 shrink-0 place-items-center rounded-sm [&_svg]:size-4.5',
+          paid ? 'bg-pay-paid-bg text-pay-paid' : 'bg-pay-credit-bg text-pay-credit',
+        )}
+      >
+        {paid ? <Icon.PaymentPaid /> : <Icon.CreditDebt />}
+      </span>
       <div>
-        <p className="text-xs font-semibold tracking-wide uppercase">{t('courier.noCash')}</p>
-        <p className="font-heading text-lg font-bold">
+        <p className="text-[12px] text-3">{t('courier.noCash')}</p>
+        <p className="text-[15px] font-semibold text-1">
           {paid ? t('courier.paid') : t(`courier.pay.${task.paymentMethod}`)}
         </p>
       </div>
@@ -65,15 +64,17 @@ export function TaskCard({ task, distanceM }: { task: CourierTask; distanceM: nu
       to="/task/$id"
       params={{ id: task.id }}
       className={cn(
-        'flex flex-col gap-3 rounded-xl border bg-bg-elevated p-4 shadow-sm transition-shadow duration-(--dur) hover:shadow-md focus-visible:shadow-ring focus-visible:outline-none',
-        task.late ? 'border-danger' : 'border-border',
+        'flex flex-col gap-3 rounded-lg border bg-surface p-4 shadow-xs transition-shadow duration-(--dur) hover:shadow-md focus-visible:shadow-ring focus-visible:outline-none',
+        task.late ? 'border-danger' : 'border-border/70',
         task.status === 'ON_THE_WAY' && !task.late && 'border-primary',
       )}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-mono text-xs font-semibold text-2">{task.number}</p>
-          <p className="truncate font-heading text-lg font-bold text-1">{task.shopName}</p>
+          <p className="font-mono text-[11px] font-medium text-3">{task.number}</p>
+          <p className="truncate text-[17px] font-semibold tracking-tight text-1">
+            {task.shopName}
+          </p>
         </div>
         <StatusBadge status={task.status} size="sm" />
       </div>

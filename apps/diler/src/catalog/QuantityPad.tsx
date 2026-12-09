@@ -59,7 +59,7 @@ export function QuantityPad({ open, onOpenChange, name, value, onSubmit }: Quant
         <output
           aria-live="polite"
           className={cn(
-            'rounded-lg bg-surface-2 px-4 py-3 text-right font-display text-4xl font-extrabold tabular-nums',
+            'rounded-lg bg-surface-2 px-4 py-3 text-right font-display text-4xl font-bold tabular-nums',
             draft.fresh && 'text-3',
             over && 'text-danger',
           )}

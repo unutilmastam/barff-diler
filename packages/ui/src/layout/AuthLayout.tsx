@@ -82,7 +82,7 @@ function Showcase({ appName, tagline }: { appName: string; tagline?: ReactNode }
           />
         ) : null}
       </div>
-      <p className="font-heading text-3xl leading-tight font-extrabold tracking-tight">{appName}</p>
+      <p className="font-heading text-3xl leading-tight font-bold tracking-tight">{appName}</p>
       {tagline ? <p className="mt-2 max-w-sm text-brf-100">{tagline}</p> : null}
     </div>
   );
@@ -123,13 +123,13 @@ export function AuthLayout({
                   {appIcon}
                 </span>
               ) : null}
-              <span className="truncate font-heading text-sm font-extrabold tracking-tight">
+              <span className="truncate font-heading text-sm font-bold tracking-tight">
                 {appName}
               </span>
             </div>
           </div>
           {title ? (
-            <h1 className="font-heading text-2xl font-extrabold tracking-tight">{title}</h1>
+            <h1 className="font-heading text-2xl font-bold tracking-tight">{title}</h1>
           ) : null}
           {subtitle ? <p className="mt-1 text-sm text-2">{subtitle}</p> : null}
           <div className={cn(title || subtitle ? 'mt-6' : undefined)}>{children}</div>

@@ -321,6 +321,14 @@ function group(items: readonly AdminOrderCard[]): Record<KanbanColumn, AdminOrde
   return out;
 }
 
+const colDot: Record<KanbanColumn, string> = {
+  NEW: 'bg-st-new',
+  CONFIRMED: 'bg-st-confirmed',
+  PICKING: 'bg-st-picking',
+  READY: 'bg-st-ready',
+  ON_THE_WAY: 'bg-st-way',
+};
+
 function Board({ items, fresh }: { items: readonly AdminOrderCard[]; fresh: ReadonlySet<string> }) {
   const { t } = useTranslation();
   const cols = group(items);
@@ -332,11 +340,12 @@ function Board({ items, fresh }: { items: readonly AdminOrderCard[]; fresh: Read
             key={c}
             aria-label={t(`adminOrders.col.${c}`)}
             data-kanban-column={c}
-            className="flex min-w-0 flex-col gap-2 rounded-lg bg-surface-2 p-2"
+            className="flex min-w-0 flex-col gap-2 rounded-lg bg-surface-2/70 p-2"
           >
-            <h2 className="flex items-center justify-between px-1 pt-1 text-sm font-bold text-1">
+            <h2 className="flex items-center gap-2 px-1.5 pt-1 pb-0.5 text-[13px] font-semibold text-1">
+              <span aria-hidden className={cn('size-2 rounded-full', colDot[c])} />
               {t(`adminOrders.col.${c}`)}
-              <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-semibold text-2 tabular-nums">
+              <span className="ml-auto text-xs font-medium text-3 tabular-nums">
                 {cols[c].length}
               </span>
             </h2>

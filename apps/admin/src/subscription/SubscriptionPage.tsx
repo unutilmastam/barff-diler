@@ -77,9 +77,7 @@ export function SubscriptionPage() {
             {t('license.readOnly')}
           </p>
           <div className="flex flex-col gap-1">
-            <span className="text-xs font-semibold tracking-wide text-3 uppercase">
-              {t('license.contacts')}
-            </span>
+            <span className="text-[13px] font-medium text-3">{t('license.contacts')}</span>
             <span className="font-semibold text-1">
               {VENDOR_CONTACT.name} · {VENDOR_CONTACT.brand}
             </span>

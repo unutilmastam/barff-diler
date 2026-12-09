@@ -8,6 +8,7 @@ import {
   PageBody,
   PageHeader,
   SegmentedControl,
+  Switch,
   Skeleton,
   SkeletonGroup,
   toast,
@@ -69,10 +70,6 @@ function ReceiptForm({ initial }: { initial: ReceiptSettings }) {
   const [v, setV] = useState(initial);
   const [busy, setBusy] = useState(false);
   const readOnly = user?.role !== Role.ADMIN;
-  const onOff = [
-    { value: 'on', label: t('adminSettings.on') },
-    { value: 'off', label: t('adminSettings.off') },
-  ];
 
   const save = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -100,27 +97,27 @@ function ReceiptForm({ initial }: { initial: ReceiptSettings }) {
           <p className="text-sm text-2">{t('adminSettings.receiptsHint')}</p>
         </div>
         <fieldset disabled={readOnly || busy} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold">{t('adminSettings.agentReceipt')}</span>
-            <SegmentedControl
-              aria-label={t('adminSettings.agentReceipt')}
-              items={onOff}
-              value={v.enabledAgent ? 'on' : 'off'}
-              onValueChange={(x) => {
-                setV({ ...v, enabledAgent: x === 'on' });
-              }}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold">{t('adminSettings.courierReceipt')}</span>
-            <SegmentedControl
-              aria-label={t('adminSettings.courierReceipt')}
-              items={onOff}
-              value={v.enabledCourier ? 'on' : 'off'}
-              onValueChange={(x) => {
-                setV({ ...v, enabledCourier: x === 'on' });
-              }}
-            />
+          <div className="divide-y divide-border/70 overflow-hidden rounded-md border border-border/70">
+            <label className="flex min-h-13 cursor-pointer items-center justify-between gap-3 px-4 py-2">
+              <span className="text-[15px] font-medium">{t('adminSettings.agentReceipt')}</span>
+              <Switch
+                aria-label={t('adminSettings.agentReceipt')}
+                checked={v.enabledAgent}
+                onCheckedChange={(x) => {
+                  setV({ ...v, enabledAgent: x });
+                }}
+              />
+            </label>
+            <label className="flex min-h-13 cursor-pointer items-center justify-between gap-3 px-4 py-2">
+              <span className="text-[15px] font-medium">{t('adminSettings.courierReceipt')}</span>
+              <Switch
+                aria-label={t('adminSettings.courierReceipt')}
+                checked={v.enabledCourier}
+                onCheckedChange={(x) => {
+                  setV({ ...v, enabledCourier: x });
+                }}
+              />
+            </label>
           </div>
           <Input
             label={t('adminSettings.phone')}
@@ -143,6 +140,7 @@ function ReceiptForm({ initial }: { initial: ReceiptSettings }) {
           <div className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold">{t('adminSettings.width')}</span>
             <SegmentedControl
+              className="self-start"
               aria-label={t('adminSettings.width')}
               items={RECEIPT_WIDTHS.map((w) => ({ value: String(w), label: `${String(w)} mm` }))}
               value={String(v.defaultWidth)}

@@ -22,7 +22,7 @@ export function Field({ label, hint, error, required, className, children }: Fie
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
       {label ? (
-        <label htmlFor={id} className="text-sm font-semibold text-2">
+        <label htmlFor={id} className="text-[13px] font-medium text-2">
           {label}
           {required ? (
             <span className="text-danger" aria-hidden>

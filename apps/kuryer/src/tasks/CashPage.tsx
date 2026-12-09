@@ -52,20 +52,16 @@ export function CashPage() {
             <>
               <div className="grid grid-cols-2 gap-3">
                 <Card className="flex flex-col gap-1">
-                  <span className="text-xs font-semibold tracking-wide text-3 uppercase">
-                    {t('courier.cash.total')}
-                  </span>
+                  <span className="text-[13px] font-medium text-3">{t('courier.cash.total')}</span>
                   <Money value={q.data.total} className="font-heading text-2xl font-bold" />
                 </Card>
                 <Card
                   className={cn(
                     'flex flex-col gap-1',
-                    q.data.onHand > 0 && 'border-2 border-pay-cash bg-pay-cash-bg text-pay-cash',
+                    q.data.onHand > 0 && 'border border-pay-cash/30 bg-pay-cash-bg text-pay-cash',
                   )}
                 >
-                  <span className="text-xs font-semibold tracking-wide uppercase">
-                    {t('courier.cash.onHand')}
-                  </span>
+                  <span className="text-[13px] font-medium">{t('courier.cash.onHand')}</span>
                   <Money value={q.data.onHand} className="font-heading text-2xl font-bold" />
                 </Card>
               </div>

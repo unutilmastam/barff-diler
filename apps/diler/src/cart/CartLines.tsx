@@ -142,7 +142,7 @@ function CartLine({
             />
             <span className="text-right">
               <span className="sr-only">{t('cart.lineSum')}: </span>
-              <Money value={qty * price} className="font-display font-extrabold" />
+              <Money value={qty * price} className="font-display font-bold" />
             </span>
           </div>
         </div>

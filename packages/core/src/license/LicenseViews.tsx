@@ -115,7 +115,7 @@ export function LicenseSuspendedView({ license }: { license: LicenseState }) {
         ? {
             payments: (
               <section aria-label={t('license.recentPayments')}>
-                <h2 className="mb-2 text-xs font-semibold tracking-wide text-brf-300 uppercase">
+                <h2 className="mb-2 text-[13px] font-medium text-brf-300">
                   {t('license.recentPayments')}
                 </h2>
                 <ul className="divide-y divide-brf-500/15 rounded-lg border border-brf-500/20">

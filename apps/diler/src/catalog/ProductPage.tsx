@@ -175,7 +175,7 @@ export function ProductDetails({
               </span>
             ) : null}
           </div>
-          <h2 className="font-heading text-2xl font-extrabold tracking-tight">{name}</h2>
+          <h2 className="font-heading text-2xl font-bold tracking-tight">{name}</h2>
           <p className="mt-1 text-sm text-2">
             {t('catalog.packInfo', {
               volume: f.volume(product.volumeMl),
@@ -186,7 +186,7 @@ export function ProductDetails({
 
         <div className="flex items-end justify-between gap-3">
           <div>
-            <Money value={price} suffix={false} className="font-display text-3xl font-extrabold" />
+            <Money value={price} suffix={false} className="font-display text-3xl font-bold" />
             <span className="block text-sm text-3">{t('units.perPack')}</span>
           </div>
           <div className="text-right">
@@ -244,7 +244,7 @@ export function ProductDetails({
             <span>{t('units.pcs', { count: value * product.packSize })}</span>
             <span>
               {t('product.total')}:{' '}
-              <Money value={value * price} className="font-display text-lg font-extrabold text-1" />
+              <Money value={value * price} className="font-display text-lg font-bold text-1" />
             </span>
           </div>
           {inCart > 0 && !changed ? (

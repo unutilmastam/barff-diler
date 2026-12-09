@@ -77,21 +77,21 @@ export function AppLayout() {
   const userCard = user ? (
     <Link
       to="/settings"
-      className="flex items-center gap-3 rounded-md p-2 text-brf-100 transition-colors duration-(--dur) hover:bg-brf-500/10 focus-visible:shadow-ring focus-visible:outline-none"
+      className="flex items-center gap-3 rounded-md p-2 text-sidebar-fg transition-colors duration-(--dur) hover:bg-sidebar-hover focus-visible:shadow-ring focus-visible:outline-none"
     >
       <span
         aria-hidden
-        className="grid size-10 shrink-0 place-items-center rounded-full bg-brf-500 font-bold text-brf-950"
+        className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-sm font-semibold text-primary"
       >
         {initials(user.fullName)}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold text-fg-inverse">
+        <span className="block truncate text-sm font-medium text-sidebar-active-fg">
           {user.fullName}
         </span>
-        <span className="block truncate text-xs text-brf-300">{t(`roles.${user.role}`)}</span>
+        <span className="block truncate text-xs text-sidebar-muted">{t(`roles.${user.role}`)}</span>
       </span>
-      <Settings aria-hidden className="size-4.5 text-brf-300" />
+      <Settings aria-hidden className="size-4 text-sidebar-muted" />
       <span className="sr-only">{t('settings.title')}</span>
     </Link>
   ) : null;
@@ -100,7 +100,7 @@ export function AppLayout() {
     <Link
       to="/settings"
       title={t('settings.title')}
-      className="mx-auto grid size-11 place-items-center rounded-full bg-brf-500 font-bold text-brf-950 focus-visible:shadow-ring focus-visible:outline-none"
+      className="mx-auto grid size-11 place-items-center rounded-full bg-primary-soft text-sm font-semibold text-primary focus-visible:shadow-ring focus-visible:outline-none"
     >
       <span aria-hidden>{initials(user.fullName)}</span>
       <span className="sr-only">{t('settings.title')}</span>
@@ -125,17 +125,19 @@ export function AppLayout() {
       moreLabel={t('common.more')}
       sidebarHeader={
         <div className="flex items-center gap-3">
-          <Logo variant="onDark" className="h-12" />
+          <Logo className="h-10" />
           <span className="min-w-0">
-            <span className="block font-heading text-md font-extrabold text-fg-inverse">BARFF</span>
-            <span className="block truncate text-xs font-semibold text-brf-300">{app.name}</span>
+            <span className="block font-heading text-[15px] font-bold tracking-tight text-sidebar-active-fg">
+              BARFF
+            </span>
+            <span className="block truncate text-xs text-sidebar-muted">{app.name}</span>
           </span>
         </div>
       }
       railHeader={
         <span
           title={app.name}
-          className="grid size-11 place-items-center rounded-lg bg-grad-brand text-fg-inverse shadow-primary [&_svg]:size-6"
+          className="grid size-11 place-items-center rounded-md bg-primary text-on-primary shadow-primary [&_svg]:size-5.5"
         >
           {def.icon}
           <span className="sr-only">{app.name}</span>

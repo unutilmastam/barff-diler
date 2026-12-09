@@ -191,7 +191,7 @@ function OrderDetails({ order }: { order: OrderDetail }) {
           <span className="text-sm text-2 tabular-nums">{formatDateTime(order.createdAt)}</span>
         </div>
         <p className="font-semibold">{order.shopName}</p>
-        <Money value={order.total} className="font-display text-2xl font-extrabold" />
+        <Money value={order.total} className="font-display text-2xl font-bold" />
         <p className="text-sm text-2">
           {t('cart.summary', { packs: order.totalPacks, units })} ·{' '}
           {t(`orders.pay.${order.paymentMethod === 'ONLINE' ? 'TRANSFER' : order.paymentMethod}`)} ·{' '}

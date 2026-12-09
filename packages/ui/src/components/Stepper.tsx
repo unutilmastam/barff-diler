@@ -147,7 +147,7 @@ export function Stepper({
           disabled={disabled}
           aria-label={`${valueClickLabel}: ${String(value)}${unit ? ` ${unit}` : ''}`}
           className={cn(
-            'relative cursor-pointer rounded-sm px-1 text-center font-display font-extrabold tabular-nums',
+            'relative cursor-pointer rounded-sm px-1 text-center font-display font-bold tabular-nums',
             'underline decoration-current/30 decoration-dotted underline-offset-4',
             'focus-visible:shadow-ring focus-visible:outline-none',
             size === 'sm' && 'h-9 min-w-7 text-sm',
@@ -161,7 +161,7 @@ export function Stepper({
         <output
           aria-live="polite"
           className={cn(
-            'px-1 text-center font-display font-extrabold tabular-nums',
+            'px-1 text-center font-display font-bold tabular-nums',
             size === 'sm' && 'min-w-7 text-sm',
             size === 'md' && 'min-w-12 text-lg',
             size === 'lg' && 'min-w-12 text-2xl',

@@ -332,7 +332,7 @@ function PickView({ order, back }: { order: WarehouseOrderDetail; back: ReactNod
             {editable || order.status === 'PICK_ISSUE' ? (
               <div>
                 <p className="text-xs text-3">{t('ombor.pick.done')}</p>
-                <p className="font-heading text-3xl font-extrabold tabular-nums">
+                <p className="font-heading text-3xl font-bold tabular-nums">
                   {done} / {lines.length}
                 </p>
                 <div
@@ -486,7 +486,7 @@ function PickLine({
           {line.location}
         </span>
       ) : null}
-      <span className="min-w-10 text-right font-heading text-2xl sm:min-w-14 sm:text-3xl leading-none font-extrabold tabular-nums">
+      <span className="min-w-10 text-right font-heading text-2xl sm:min-w-14 sm:text-3xl leading-none font-bold tabular-nums">
         {line.qtyPacks}
         <small className="block text-xs font-normal text-3">{t('ombor.packUnit')}</small>
       </span>

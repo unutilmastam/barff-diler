@@ -129,3 +129,68 @@ export function ListButtonRow({
     </button>
   );
 }
+
+export interface ChoiceListProps<T extends string> {
+  items: readonly { value: T; label: ReactNode }[];
+  value: T | null;
+  onValueChange: (value: T) => void;
+  'aria-label': string;
+  /** Tanlangan belgi rangi (masalan "Yetkazilmadi" sababi — danger). */
+  tone?: 'primary' | 'danger';
+  className?: string;
+}
+
+/** iOS uslubidagi bitta tanlov ro'yxati: qatorlar + tanlanganida ✓ belgisi. */
+export function ChoiceList<T extends string>({
+  items,
+  value,
+  onValueChange,
+  tone = 'primary',
+  className,
+  ...aria
+}: ChoiceListProps<T>) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={aria['aria-label']}
+      className={cn(
+        'divide-y divide-border/70 overflow-hidden rounded-lg border border-border/70 bg-surface',
+        className,
+      )}
+    >
+      {items.map((it) => {
+        const on = it.value === value;
+        return (
+          <button
+            key={it.value}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => {
+              onValueChange(it.value);
+            }}
+            className={cn(
+              'flex min-h-13 w-full cursor-pointer items-center justify-between gap-3 px-4 py-2 text-left text-[15px] text-1',
+              'transition-colors duration-(--dur-fast) hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none',
+              on && 'font-medium',
+            )}
+          >
+            {it.label}
+            {on ? (
+              <svg
+                aria-hidden
+                viewBox="0 0 24 24"
+                className={cn(
+                  'size-5 shrink-0 fill-none stroke-current stroke-[2.25]',
+                  tone === 'danger' ? 'text-danger' : 'text-primary',
+                )}
+              >
+                <path d="M5 12.5l4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

@@ -570,5 +570,12 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - **Sozlamalar** iOS uslubida qayta qilindi: profil kartasi, guruhlangan ixcham qatorlar (`ListGroup`/`ListRow`/`ListButtonRow` — `packages/ui`), til — tizim ro'yxati, mavzu — kichik ikonka tugmalar, parol va chiqish — qatorlar.
 - Testlar: API staff 7 (o'chirish, rasm), admin xodimlar 6.
 
+- **Butun tizim** (mijoz: "bitta oyna emas, butun tizim"): 5 ta ilova demo ma'lumot bilan rasmga olinib, birma-bir ko'rib chiqildi.
+  - Admin yon paneli yorug' va havodor (qorong'i temada — to'q), `--sidebar-*` tokenlari; logo temaga qarab.
+  - Yangi komponentlar: `Switch` (iOS o'chirgich), `ChoiceList` (✓ belgili tanlov ro'yxati) — tizim sozlamalari (cheklar), kuryer sozlamalari (navigator, ovoz), "Yetkazilmadi" sabablari.
+  - Profil sahifalari (agent, kuryer) — guruhlangan ro'yxat; Kanban ustunlarida holat rangidagi nuqta, ixcham kartalar; kuryer kartasida "naqd olinmaydi" bloki vazmin (naqd olinadigani — ko'zga tashlanadigan, docs/06 §4).
+  - Hamma joyda: og'ir (extrabold) shrift → bold, KATTA HARFLI yorliqlar → oddiy, 2 px chegaralar → 1 px, maydonlar 44 px, sarlavhalar ixchamroq.
+- Tekshiruv: lint, typecheck, test (API 165, admin 30, ui 70, core 44...), build, size (admin 179.3 KB), e2e 76 — yashil.
+
 **Qoldi**
-- Boshqa ekranlarni ham shu uslubga bosqichma-bosqich o'tkazish (bosh sahifa kartalari, jadval).
+- Hali qurilmagan bo'limlar ("Tez orada": admin bosh sahifa, magazinlar, agentlar, hisobotlar...) o'z bosqichida shu uslubda qilinadi.

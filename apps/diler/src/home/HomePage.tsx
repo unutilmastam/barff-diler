@@ -164,7 +164,7 @@ export function HomePage() {
   return (
     <PageBody className="flex max-w-3xl flex-col gap-5 pt-5 pb-6">
       <header>
-        <h1 className="font-heading text-2xl font-extrabold">
+        <h1 className="font-heading text-2xl font-bold">
           {t(`home.greet.${greetingKey(now)}`, { name: firstName })}
         </h1>
         <p className="text-sm text-2 first-letter:uppercase">{dateText}</p>
@@ -176,7 +176,7 @@ export function HomePage() {
           setChoosing(true);
         }}
         className={cn(
-          'flex h-16 w-full items-center justify-center gap-2 rounded-xl bg-grad-brand font-heading text-lg font-extrabold text-fg-inverse shadow-lg',
+          'flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary text-[17px] font-semibold text-on-primary shadow-primary',
           'transition-transform duration-(--dur-fast) active:scale-[0.98] focus-visible:shadow-ring focus-visible:outline-none',
         )}
       >

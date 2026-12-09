@@ -32,7 +32,7 @@ function el<K extends keyof HTMLElementTagNameMap>(
 function lineEl(l: ReceiptLine): HTMLElement {
   const cls = ['whitespace-pre'];
   if (l.kind === 'center' || l.kind === 'title') cls.push('text-center');
-  if (l.kind === 'title') cls.push('font-heading text-lg font-extrabold');
+  if (l.kind === 'title') cls.push('font-heading text-lg font-bold');
   if (l.kind === 'total') cls.push('font-bold');
   if (l.kind === 'small') cls.push('opacity-70');
   return el('div', cls.join(' '), l.text || ' ');

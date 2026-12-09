@@ -88,7 +88,7 @@ export function OutboxPage() {
               <Card className="flex flex-col gap-2">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-3 uppercase">
+                    <p className="text-[13px] font-medium text-3">
                       {t(e.kind === 'shop' ? 'orders.outbox.kindShop' : 'orders.outbox.kindOrder')}
                     </p>
                     <p className="truncate font-semibold">{e.label}</p>

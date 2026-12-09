@@ -78,7 +78,7 @@ export function ProductCard({
       <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-2 gap-y-2 px-2.5 pt-2 pb-2.5">
         <div className="min-w-0 flex-1 leading-tight">
           {price !== null ? (
-            <Money value={price} suffix={false} className="font-display text-md font-extrabold" />
+            <Money value={price} suffix={false} className="font-display text-md font-bold" />
           ) : null}
           <span className="block truncate text-xs text-3">{t('units.perPack')}</span>
         </div>

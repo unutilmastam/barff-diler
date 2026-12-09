@@ -504,7 +504,7 @@ function CheckoutForm({
               <Money
                 value={totals.sum}
                 data-testid="checkout-total"
-                className="font-display text-2xl font-extrabold"
+                className="font-display text-2xl font-bold"
               />
             </span>
           </div>

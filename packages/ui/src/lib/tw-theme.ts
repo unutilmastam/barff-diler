@@ -26,6 +26,13 @@ export const THEME_COLORS: readonly string[] = [
   ...['granat', 'apelsin', 'olcha', 'shaftoli', 'olma', 'multifrukt', 'qulupnay'].map(
     (j) => `juice-${j}`,
   ),
+  'sidebar',
+  'sidebar-border',
+  'sidebar-fg',
+  'sidebar-muted',
+  'sidebar-hover',
+  'sidebar-active',
+  'sidebar-active-fg',
   'bg',
   'bg-elevated',
   'surface',
@@ -57,5 +64,15 @@ export const THEME_COLORS: readonly string[] = [
 ];
 
 export const THEME_FONT_SIZES = ['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl'] as const;
-export const THEME_SHADOWS = ['xs', 'sm', 'md', 'lg', 'xl', 'primary', 'inset', 'ring'] as const;
+export const THEME_SHADOWS = [
+  'xs',
+  'sm',
+  'md',
+  'lg',
+  'xl',
+  'primary',
+  'inset',
+  'ring',
+  'sidebar-active',
+] as const;
 export const THEME_RADII = ['xs', 'sm', 'md', 'lg', 'xl', 'full'] as const;

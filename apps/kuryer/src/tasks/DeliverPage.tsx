@@ -264,7 +264,7 @@ function DeliverForm({
           </Card>
 
           {isCash ? (
-            <Card className="flex flex-col gap-2 border-2 border-pay-cash">
+            <Card className="flex flex-col gap-2 border-pay-cash/40">
               <MoneyInput
                 label={t('courier.deliverPage.cash')}
                 value={cashValue}
