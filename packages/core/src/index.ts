@@ -4,6 +4,7 @@ import './i18n/types';
 export { ApiRequestError, isApiError } from './api/errors';
 export { http, type HttpOptions } from './api/http';
 export { errorMessage } from './api/messages';
+export { openPdf } from './api/pdf';
 
 // Auth
 export { CoreProvider, useAppInfo, useAuth, useSession } from './auth/context';
@@ -104,4 +105,8 @@ export { WrongAppPage } from './router/lazyCorePages';
 export { APP_VERSION } from './version';
 
 // Katalog formatlash
-export { pickName, useCatalogFormat, volumeParts } from './catalog';
+export { pickName, pickUzRuName, useCatalogFormat, volumeParts } from './catalog';
+
+// Qoldiq (B12): Ombor ilovasi va Admin → Ombor.
+export { STOCK_KEY } from './stock/api';
+export { StockScreen } from './stock/StockScreen';

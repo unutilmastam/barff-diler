@@ -15,10 +15,11 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { RequisitesCard } from './RequisitesCard';
 
 const KEY = ['admin', 'settings', 'receipts'];
 
-/** Tizim sozlamalari → Cheklar (docs/14 §5). Boshqa bo'limlar keyingi bosqichlarda. */
+/** Tizim sozlamalari → Cheklar (docs/14 §5), nakladnoy rekvizitlari (B12). */
 export function SystemSettingsPage() {
   const { t } = useTranslation();
   const session = useSession();
@@ -52,7 +53,10 @@ export function SystemSettingsPage() {
   return (
     <>
       <PageHeader title={t('nav.systemSettings')} />
-      <PageBody className="flex max-w-2xl flex-col gap-4 pb-6">{body}</PageBody>
+      <PageBody className="flex max-w-2xl flex-col gap-4 pb-6">
+        {body}
+        <RequisitesCard />
+      </PageBody>
     </>
   );
 }

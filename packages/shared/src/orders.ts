@@ -202,12 +202,26 @@ export const orderUpdateSchema = orderBodyBase.extend({
 export type OrderUpdate = z.input<typeof orderUpdateSchema>;
 
 /** POST /orders/:id/transition */
+/** Yig'ish varag'i qatori (B12: `PICK_ISSUE` / `READY` payload). */
+export const pickLineInputSchema = z.object({
+  productId: z.string().min(1),
+  pickedQty: z.number().int().min(0).max(100_000),
+  note: z.string().trim().max(255).optional(),
+});
+export type PickLineInput = z.input<typeof pickLineInputSchema>;
+
 export const orderTransitionSchema = z.object({
   to: z.enum(ORDER_STATUS_VALUES),
   note: z.string().trim().max(500).optional(),
   version: z.number().int().positive().optional(),
   /** ADMIN/MANAGER: qoldiq yetmasa ham tasdiqlash (kamomad `meta.shortage` ga yoziladi). */
   allowShortage: z.boolean().optional(),
+  /** B12: `PICK_ISSUE` (majburiy) va `READY` — har qator uchun yig'ilgan miqdor. */
+  items: z.array(pickLineInputSchema).max(200).optional(),
+  /** B12: `ASSIGNED` — kuryer (public id). */
+  courierId: z.string().min(1).optional(),
+  /** B12: `READY` — tayyor yuk rasmi (`POST /orders/:id/packed-photo` kaliti), ixtiyoriy. */
+  photoKey: z.string().max(80).optional(),
 });
 export type OrderTransition = z.input<typeof orderTransitionSchema>;
 

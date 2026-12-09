@@ -67,6 +67,46 @@ async function userIdByPublic(db: Db, publicId: string | undefined): Promise<num
   return u?.id ?? -1;
 }
 
+/** Oxirgi hodisa (kim, nima, qachon) — bitta so'rovda ("Ombor qabul qildi — Bobur, 09:31"). */
+export async function lastEventsOf(
+  db: Db,
+  ids: number[],
+): Promise<Map<number, AdminOrderCard['lastEvent']>> {
+  const last = new Map<number, AdminOrderCard['lastEvent']>();
+  if (ids.length > 0) {
+    const latest = db
+      .select({
+        orderId: s.orderEvents.orderId,
+        maxId: sql<number>`MAX(${s.orderEvents.id})`.as('max_id'),
+      })
+      .from(s.orderEvents)
+      .where(inArray(s.orderEvents.orderId, ids))
+      .groupBy(s.orderEvents.orderId)
+      .as('latest');
+    const evs = await db
+      .select({
+        orderId: s.orderEvents.orderId,
+        to: s.orderEvents.toStatus,
+        actorName: actorU.fullName,
+        actorRole: s.orderEvents.actorRole,
+        at: s.orderEvents.createdAt,
+      })
+      .from(s.orderEvents)
+      .innerJoin(latest, eq(latest.maxId, s.orderEvents.id))
+      .leftJoin(actorU, eq(actorU.id, s.orderEvents.actorId));
+    for (const e of evs) {
+      last.set(e.orderId, {
+        to: e.to,
+        actorName: e.actorName,
+        actorRole: e.actorRole,
+        at: e.at.toISOString(),
+      });
+    }
+  }
+
+  return last;
+}
+
 export async function adminOrders(db: Db, q: AdminOrdersQuery): Promise<AdminOrderList> {
   const [agentId, courierId] = await Promise.all([
     userIdByPublic(db, q.agentId),
@@ -137,39 +177,10 @@ export async function adminOrders(db: Db, q: AdminOrdersQuery): Promise<AdminOrd
       .orderBy(asc(s.users.fullName)),
   ]);
 
-  // Oxirgi hodisa (kim, nima, qachon) — bitta so'rovda.
-  const ids = rows.map((r) => r.order.id);
-  const last = new Map<number, AdminOrderCard['lastEvent']>();
-  if (ids.length > 0) {
-    const latest = db
-      .select({
-        orderId: s.orderEvents.orderId,
-        maxId: sql<number>`MAX(${s.orderEvents.id})`.as('max_id'),
-      })
-      .from(s.orderEvents)
-      .where(inArray(s.orderEvents.orderId, ids))
-      .groupBy(s.orderEvents.orderId)
-      .as('latest');
-    const evs = await db
-      .select({
-        orderId: s.orderEvents.orderId,
-        to: s.orderEvents.toStatus,
-        actorName: actorU.fullName,
-        actorRole: s.orderEvents.actorRole,
-        at: s.orderEvents.createdAt,
-      })
-      .from(s.orderEvents)
-      .innerJoin(latest, eq(latest.maxId, s.orderEvents.id))
-      .leftJoin(actorU, eq(actorU.id, s.orderEvents.actorId));
-    for (const e of evs) {
-      last.set(e.orderId, {
-        to: e.to,
-        actorName: e.actorName,
-        actorRole: e.actorRole,
-        at: e.at.toISOString(),
-      });
-    }
-  }
+  const last = await lastEventsOf(
+    db,
+    rows.map((r) => r.order.id),
+  );
 
   return {
     items: rows.map((r) => ({

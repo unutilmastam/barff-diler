@@ -161,36 +161,55 @@ export class ProductImageStore {
 
 /* ------------------------------------------------------------------ magazin rasmlari (B09) */
 
-const SHOP_PHOTO_NAME_RE = /^[0-9A-HJKMNP-TV-Z]{26}\.webp$/;
+const PHOTO_NAME_RE = /^[0-9A-HJKMNP-TV-Z]{26}\.webp$/;
 export const SHOP_PHOTO_MAX_BYTES = 2 * 1024 * 1024;
 
 /**
- * Magazin fasadi rasmi (docs/13 §5.1 B.6): faqat WebP (brauzer siqadi), `UPLOAD_DIR/shops/<ULID>.webp`.
- * Kalit `shops/<ULID>.webp`, URL `/api/v1/files/shops/<ULID>.webp`. Maxfiy emas — `<img>` sarlavhasiz.
+ * WebP rasm ombori (brauzer siqadi): `UPLOAD_DIR/<folder>/<ULID>.webp`, kalit `<folder>/<ULID>.webp`,
+ * URL `/api/v1/files/<folder>/<ULID>.webp`. Nom taxmin qilib bo'lmaydi (ULID) — `<img>` sarlavhasiz.
  */
-export class ShopPhotoStore {
-  constructor(private readonly uploadDir: string) {}
+export class WebpPhotoStore {
+  constructor(
+    private readonly uploadDir: string,
+    readonly folder: string,
+  ) {}
 
   async save(buf: Buffer): Promise<{ key: string } | null> {
     if (sniffImage(buf) !== 'webp') return null;
-    const dir = join(this.uploadDir, 'shops');
+    const dir = join(this.uploadDir, this.folder);
     await mkdir(dir, { recursive: true });
     const name = `${ulid()}.webp`;
     await writeFile(join(dir, name), buf, { flag: 'wx' });
-    return { key: `shops/${name}` };
+    return { key: `${this.folder}/${name}` };
   }
 
   async read(name: string): Promise<Buffer | null> {
-    if (!SHOP_PHOTO_NAME_RE.test(name)) return null;
+    if (!PHOTO_NAME_RE.test(name)) return null;
     try {
-      return await readFile(join(this.uploadDir, 'shops', name));
+      return await readFile(join(this.uploadDir, this.folder, name));
     } catch {
       return null;
     }
   }
 
   exists(key: string): boolean {
-    const name = key.replace(/^shops\//, '');
-    return SHOP_PHOTO_NAME_RE.test(name) && existsSync(join(this.uploadDir, 'shops', name));
+    const prefix = `${this.folder}/`;
+    if (!key.startsWith(prefix)) return false;
+    const name = key.slice(prefix.length);
+    return PHOTO_NAME_RE.test(name) && existsSync(join(this.uploadDir, this.folder, name));
+  }
+}
+
+/** Magazin fasadi rasmi (docs/13 §5.1 B.6): `UPLOAD_DIR/shops/<ULID>.webp`. */
+export class ShopPhotoStore extends WebpPhotoStore {
+  constructor(uploadDir: string) {
+    super(uploadDir, 'shops');
+  }
+}
+
+/** Tayyor yuk rasmi (B12, docs/02 §4.3): `UPLOAD_DIR/packed/<ULID>.webp`. */
+export class PackedPhotoStore extends WebpPhotoStore {
+  constructor(uploadDir: string) {
+    super(uploadDir, 'packed');
   }
 }

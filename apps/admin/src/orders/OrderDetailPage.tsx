@@ -1,4 +1,4 @@
-import { errorMessage, isApiError, useAuth, useSession } from '@barff/core';
+import { errorMessage, isApiError, openPdf, useAuth, useSession } from '@barff/core';
 import {
   ORDER_STATUS_META,
   formatMoney,
@@ -36,6 +36,7 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  FileText,
   MapPinOff,
   Pencil,
   Phone,
@@ -534,6 +535,20 @@ function Detail({ detail }: { detail: AdminOrderDetail }) {
               {t('adminOrders.detail.cancel')}
             </Button>
           ) : null}
+          <Button
+            variant="ghost"
+            fullWidth
+            iconLeft={<FileText aria-hidden />}
+            onClick={() => {
+              openPdf(session, `/orders/${encodeURIComponent(o.id)}/invoice.pdf`).catch(
+                (e: unknown) => {
+                  toast.error(errorMessage(t, e));
+                },
+              );
+            }}
+          >
+            {t('adminOrders.detail.invoice')}
+          </Button>
           {detail.canForce ? (
             <Button
               variant="ghost"

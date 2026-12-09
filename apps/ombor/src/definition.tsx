@@ -1,6 +1,11 @@
-import type { AppDefinition } from '@barff/core';
+import { lazyPage, type AppDefinition } from '@barff/core';
 import { Icon } from '@barff/ui';
 import { Settings } from 'lucide-react';
+
+// Marshrut bo'yicha kod bo'lish (docs/15 §C.1).
+const QueuePage = lazyPage(() => import('./queue/QueuePage'), 'QueuePage');
+const PickPage = lazyPage(() => import('./queue/PickPage'), 'PickPage');
+const StockPage = lazyPage(() => import('./StockPage'), 'StockPage');
 
 /** BARFF Ombor — planshet birinchi: Navbat · Qoldiq · Sozlamalar (docs/06 §3). */
 export const definition: AppDefinition = {
@@ -10,10 +15,23 @@ export const definition: AppDefinition = {
   groups: [
     {
       items: [
-        { key: 'queue', to: '/', label: 'nav.queue', icon: <Icon.PickList aria-hidden /> },
-        { key: 'stock', to: '/stock', label: 'nav.stock', icon: <Icon.StockLevel aria-hidden /> },
+        {
+          key: 'queue',
+          to: '/',
+          label: 'nav.queue',
+          icon: <Icon.PickList aria-hidden />,
+          component: QueuePage,
+        },
+        {
+          key: 'stock',
+          to: '/stock',
+          label: 'nav.stock',
+          icon: <Icon.StockLevel aria-hidden />,
+          component: StockPage,
+        },
         { key: 'settings', to: '/settings', label: 'nav.settings', icon: <Settings aria-hidden /> },
       ],
     },
   ],
+  routes: [{ path: '/pick/$id', component: PickPage, navKey: 'queue' }],
 };

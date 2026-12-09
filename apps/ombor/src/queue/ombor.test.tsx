@@ -1,0 +1,308 @@
+// @vitest-environment jsdom
+import { BarffApp, createBarffApp } from '@barff/core';
+import { apiError, fakeUser, json, mockApi, signedInRoutes } from '@barff/core/test';
+import type {
+  StockRow,
+  WarehouseCourier,
+  WarehouseOrderCard,
+  WarehouseOrderDetail,
+  WarehouseQueue,
+} from '@barff/shared';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { definition } from '../definition';
+
+const ID = '01ORD00000000000000000000A';
+const P1 = '01PROD0000000000000000000A';
+const P2 = '01PROD0000000000000000000B';
+const COURIER = '01COUR0000000000000000000A';
+
+function card(over: Partial<WarehouseOrderCard> = {}): WarehouseOrderCard {
+  return {
+    id: ID,
+    number: 'B-000101',
+    status: 'NEW',
+    shopName: 'MOCK Baraka market',
+    addressText: 'MOCK Chilonzor 1',
+    deliveryDate: '2026-12-10',
+    deliverySlot: '09:00-13:00',
+    paymentMethod: 'CASH',
+    totalPacks: 8,
+    lines: 2,
+    pickedLines: 0,
+    comment: 'Darvoza orqa tomonda',
+    courier: null,
+    late: false,
+    lastEvent: null,
+    version: 3,
+    allowedTransitions: ['PICKING'],
+    ...over,
+  };
+}
+
+function queue(items: WarehouseOrderCard[]): WarehouseQueue {
+  return { items, requireAdminConfirmation: false, serverTime: '2026-12-09T05:00:00.000Z' };
+}
+
+function detail(over: Partial<WarehouseOrderDetail> = {}): WarehouseOrderDetail {
+  return {
+    ...card({ status: 'PICKING', allowedTransitions: ['READY', 'PICK_ISSUE'] }),
+    shopPhone: '+998901234567',
+    landmark: null,
+    agentName: 'MOCK Bobur',
+    packedPhotoUrl: null,
+    events: [],
+    items: [
+      {
+        productId: P1,
+        name: { uz: 'MOCK Anor', ru: 'MOCK Гранат' },
+        imageUrl: '/a.webp',
+        flavor: 'granat',
+        volumeMl: 1000,
+        packSize: 12,
+        qtyPacks: 5,
+        pickedQty: null,
+        pickNote: null,
+        location: 'A-03',
+        onHand: 40,
+      },
+      {
+        productId: P2,
+        name: { uz: 'MOCK Olma', ru: 'MOCK Яблоко' },
+        imageUrl: '/b.webp',
+        flavor: 'olma',
+        volumeMl: 1000,
+        packSize: 12,
+        qtyPacks: 3,
+        pickedQty: null,
+        pickNote: null,
+        location: 'B-01',
+        onHand: 2,
+      },
+    ],
+    ...over,
+  };
+}
+
+const courier: WarehouseCourier = {
+  id: COURIER,
+  name: 'MOCK Sardor',
+  phone: '+998901112233',
+  vehicle: 'Damas 01A123BC',
+  status: 'FREE',
+  activeOrders: 1,
+  activePacks: 6,
+  deliveredToday: 4,
+};
+
+function start(path = '/') {
+  window.history.replaceState(null, '', path);
+  render(<BarffApp ctx={createBarffApp(definition, '/')} />);
+}
+
+const transitions = (api: ReturnType<typeof mockApi>) =>
+  api.calls.filter((c) => c.path === `/orders/${ID}/transition`);
+
+afterEach(() => {
+  localStorage.clear();
+});
+
+describe('Ombor — navbat', () => {
+  it('NEW → "Qabul qilib yig\'ish" (If-Match) → yig\'ish sahifasi', async () => {
+    const api = mockApi({
+      ...signedInRoutes(fakeUser('WAREHOUSE')),
+      'GET /warehouse/queue': () => json(queue([card()])),
+      [`POST /orders/${ID}/transition`]: () => json({}),
+      [`GET /warehouse/orders/${ID}`]: () => json(detail()),
+    });
+    start();
+    expect(await screen.findByText('MOCK Baraka market')).toBeTruthy();
+    expect(screen.getByText('Darvoza orqa tomonda')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: "Qabul qilib yig'ish" }));
+    expect(await screen.findByRole('heading', { name: "Yig'ish · B-000101" })).toBeTruthy();
+    const [post] = transitions(api);
+    expect(post?.body).toEqual({ to: 'PICKING' });
+    expect(post?.headers.get('If-Match')).toBe('3');
+  });
+
+  it('qoldiq yetmasa — ro\'yxat va "Baribir boshlash" (allowShortage)', async () => {
+    let n = 0;
+    const api = mockApi({
+      ...signedInRoutes(fakeUser('WAREHOUSE')),
+      'GET /warehouse/queue': () => json(queue([card()])),
+      [`POST /orders/${ID}/transition`]: () => {
+        n += 1;
+        return n === 1
+          ? apiError(409, 'STOCK_NOT_ENOUGH', 'stock', {
+              lines: [{ productId: P2, name: 'MOCK Olma', need: 3, available: 2 }],
+            })
+          : json({});
+      },
+      [`GET /warehouse/orders/${ID}`]: () => json(detail()),
+    });
+    start();
+    fireEvent.click(await screen.findByRole('button', { name: "Qabul qilib yig'ish" }));
+    expect(await screen.findByText("Omborda yetarli qoldiq yo'q")).toBeTruthy();
+    expect(screen.getByText('kerak 3, bor 2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Baribir boshlash' }));
+    await waitFor(() => {
+      expect(n).toBe(2);
+    });
+    expect(transitions(api)[1]?.body).toEqual({ to: 'PICKING', allowShortage: true });
+  });
+
+  it("kechikkan buyurtma belgilanadi; bo'limlar soni", async () => {
+    mockApi({
+      ...signedInRoutes(fakeUser('WAREHOUSE')),
+      'GET /warehouse/queue': () =>
+        json(
+          queue([
+            card({ late: true }),
+            card({ id: '01ORD00000000000000000000B', number: 'B-000102', status: 'READY' }),
+          ]),
+        ),
+    });
+    start();
+    expect(await screen.findByText(/Kechikmoqda/)).toBeTruthy();
+    expect(document.querySelector('[data-late]')).toBeTruthy();
+    const tabs = screen.getByRole('tablist', { name: "Navbat bo'limlari" });
+    expect(within(tabs).getByRole('tab', { name: /Tayyor/ }).textContent).toContain('1');
+  });
+
+  it('READY → "Kuryerga berish": bo\'sh kuryer, yuklamasi bilan → ASSIGNED', async () => {
+    const api = mockApi({
+      ...signedInRoutes(fakeUser('WAREHOUSE')),
+      'GET /warehouse/queue': () =>
+        json(queue([card({ status: 'READY', allowedTransitions: ['ASSIGNED'] })])),
+      'GET /warehouse/couriers': () => json({ items: [courier] }),
+      [`POST /orders/${ID}/transition`]: () => json({}),
+    });
+    start();
+    // Radix Tabs mouseDown bilan almashadi.
+    fireEvent.mouseDown(await screen.findByRole('tab', { name: /Tayyor/ }), { button: 0 });
+    fireEvent.click(await screen.findByRole('button', { name: 'Kuryerga berish' }));
+    const option = await screen.findByRole('button', { name: /MOCK Sardor/ });
+    expect(option.textContent).toContain("Bo'sh");
+    expect(option.textContent).toContain('1 ta buyurtma, 6 yashik');
+    fireEvent.click(option);
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Kuryerga berish' }));
+    await waitFor(() => {
+      expect(transitions(api)).toHaveLength(1);
+    });
+    expect(transitions(api)[0]?.body).toEqual({ to: 'ASSIGNED', courierId: COURIER });
+  });
+});
+
+describe("Ombor — yig'ish", () => {
+  it('"Tayyor" faqat hamma qator belgilanganda; belgilar saqlanadi', async () => {
+    const api = mockApi({
+      ...signedInRoutes(fakeUser('WAREHOUSE')),
+      [`GET /warehouse/orders/${ID}`]: () => json(detail()),
+      [`POST /orders/${ID}/transition`]: () => json({}),
+      'GET /warehouse/queue': () => json(queue([])),
+    });
+    start(`/pick/${ID}`);
+    const ready = await screen.findByRole('button', { name: 'Tayyor' });
+    expect(ready).toHaveProperty('disabled', true);
+    expect(screen.getByText('0 / 2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'MOCK Anor — olindi' }));
+    expect(screen.getByText('1 / 2')).toBeTruthy();
+    expect(localStorage.getItem(`ombor:pick:${ID}`)).toContain(P1);
+    expect(ready).toHaveProperty('disabled', true);
+    fireEvent.click(screen.getByRole('button', { name: 'MOCK Olma — olindi' }));
+    expect(ready).toHaveProperty('disabled', false);
+    fireEvent.click(ready);
+    await waitFor(() => {
+      expect(transitions(api)).toHaveLength(1);
+    });
+    expect(transitions(api)[0]?.body).toEqual({
+      to: 'READY',
+      items: [
+        { productId: P1, pickedQty: 5 },
+        { productId: P2, pickedQty: 3 },
+      ],
+    });
+    // Muvaffaqiyatdan keyin navbatga qaytadi, belgilar tozalanadi.
+    expect(await screen.findByRole('heading', { name: 'Navbat' })).toBeTruthy();
+    expect(localStorage.getItem(`ombor:pick:${ID}`)).toBeNull();
+  });
+
+  it('kamomad: haqiqiy miqdor + izoh → "Kamomadni yuborish" (PICK_ISSUE)', async () => {
+    const api = mockApi({
+      ...signedInRoutes(fakeUser('WAREHOUSE')),
+      [`GET /warehouse/orders/${ID}`]: () => json(detail()),
+      [`POST /orders/${ID}/transition`]: () => json({}),
+    });
+    start(`/pick/${ID}`);
+    fireEvent.click(await screen.findByRole('button', { name: 'MOCK Olma: kamomadni belgilash' }));
+    const dialog = await screen.findByRole('dialog');
+    // Boshlang'ich qiymat — ombordagi qoldiq (2).
+    expect(within(dialog).getByText('2')).toBeTruthy();
+    fireEvent.change(within(dialog).getByLabelText('Izoh (ixtiyoriy)'), {
+      target: { value: 'Ikkitasi singan' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Belgilash' }));
+    expect(await screen.findByText(/3 o‘rniga 2 yashik/, { selector: 'span' })).toBeTruthy();
+    const send = screen.getByRole('button', { name: 'Kamomadni yuborish' });
+    expect(send).toHaveProperty('disabled', true);
+    fireEvent.click(screen.getByRole('button', { name: 'MOCK Anor — olindi' }));
+    expect(send).toHaveProperty('disabled', false);
+    fireEvent.click(send);
+    await waitFor(() => {
+      expect(transitions(api)).toHaveLength(1);
+    });
+    expect(transitions(api)[0]?.body).toEqual({
+      to: 'PICK_ISSUE',
+      items: [
+        { productId: P1, pickedQty: 5 },
+        { productId: P2, pickedQty: 2, note: 'Ikkitasi singan' },
+      ],
+    });
+  });
+});
+
+describe('Ombor — qoldiq', () => {
+  const row: StockRow = {
+    productId: P2,
+    name: { uz: 'MOCK Olma', ru: 'MOCK Яблоко' },
+    imageUrl: '/b.webp',
+    flavor: 'olma',
+    volumeMl: 1000,
+    packSize: 12,
+    isActive: true,
+    onHand: 2,
+    reserved: 3,
+    available: -1,
+    minLevel: 10,
+    location: 'B-01',
+    low: true,
+  };
+
+  it("kam qolganlar qizil; kirim qo'shish", async () => {
+    const api = mockApi({
+      ...signedInRoutes(fakeUser('WAREHOUSE')),
+      'GET /stock': () => json({ items: [row] }),
+      'GET /stock?low=true': () => json({ items: [row] }),
+      'POST /stock/movements': () => json({ ...row, onHand: 26, available: 23, low: false }, 201),
+    });
+    start('/stock');
+    expect(await screen.findByText('MOCK Olma')).toBeTruthy();
+    expect(document.querySelector('[data-low]')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Faqat kamlar' }));
+    await waitFor(() => {
+      expect(api.calls.some((c) => c.path === '/stock?low=true')).toBe(true);
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'MOCK Olma: kirim yoki tuzatish' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Kelgan miqdor'), { target: { value: '24' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Saqlash' }));
+    await waitFor(() => {
+      expect(api.calls.some((c) => c.method === 'POST' && c.path === '/stock/movements')).toBe(
+        true,
+      );
+    });
+    const post = api.calls.find((c) => c.method === 'POST' && c.path === '/stock/movements');
+    expect(post?.body).toEqual({ productId: P2, type: 'IN', qty: 24 });
+  });
+});

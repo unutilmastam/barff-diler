@@ -41,6 +41,7 @@ import { ulid } from '../../lib/ulid';
 import type { AuthContext } from '../../plugins/auth';
 import { logActivity } from '../activity/log';
 import { agentCanSeeAllShops } from '../catalog/service';
+import { warehouseStep } from './pick';
 import { applyStockEffect, orderStockLines } from './stock';
 
 /**
@@ -837,6 +838,7 @@ export async function transitionOrder(
   auth: AuthContext,
   publicId: string,
   input: OrderTransitionInput,
+  photoExists: (key: string) => boolean = () => false,
 ): Promise<OrderDetail> {
   const found = await findOrder(db, auth, publicId);
   const to = input.to;
@@ -867,11 +869,16 @@ export async function transitionOrder(
       {
         orderId: order.id,
         userId: auth.userId,
-        allowShortage: isManager && input.allowShortage === true,
+        // Omborchi ham yig'ishni boshlay oladi — keyin haqiqiy miqdorni kamomad sifatida belgilaydi.
+        allowShortage:
+          input.allowShortage === true &&
+          (isManager || (auth.role === 'WAREHOUSE' && to === 'PICKING')),
         note: `${order.number}: ${order.status} → ${to}`,
       },
     );
+    const wh = await warehouseStep(tx, auth, order, to, input, photoExists);
     const set: Partial<typeof s.orders.$inferInsert> = {
+      ...wh.set,
       status: to,
       version: sql`${s.orders.version} + 1` as unknown as number,
     };
@@ -881,6 +888,7 @@ export async function transitionOrder(
     }
     if (to === 'REJECTED' && input.note) set.rejectReason = input.note.slice(0, 255);
     await tx.update(s.orders).set(set).where(eq(s.orders.id, order.id));
+    const stepMeta = wh.meta;
     for (const step of steps) {
       await tx.insert(s.orderEvents).values({
         orderId: order.id,
@@ -889,7 +897,29 @@ export async function transitionOrder(
         actorId: auth.userId,
         actorRole: auth.role,
         note: step.auto ? null : (input.note ?? null),
-        meta: step.auto ? { auto: true } : shortages.length > 0 ? { shortage: shortages } : null,
+        meta: step.auto
+          ? { auto: true }
+          : Object.keys(stepMeta).length > 0 || shortages.length > 0
+            ? { ...stepMeta, ...(shortages.length > 0 ? { shortage: shortages } : {}) }
+            : null,
+      });
+    }
+    const whAction =
+      to === 'PICKING' && order.status !== 'PICK_ISSUE'
+        ? 'PICK_STARTED'
+        : to === 'READY' && order.status === 'PICKING'
+          ? 'PICK_DONE'
+          : to === 'ASSIGNED'
+            ? 'COURIER_ASSIGNED'
+            : null;
+    if (whAction) {
+      const courierName = typeof wh.meta.courierName === 'string' ? wh.meta.courierName : null;
+      await logActivity(tx, auth, {
+        action: whAction,
+        entity: 'order',
+        entityId: order.publicId,
+        summary: `${order.number}${courierName ? ` → ${courierName}` : ''}`,
+        amount: order.total,
       });
     }
     if (to === 'CANCELLED' || (order.status === 'PICK_ISSUE' && to === 'PICKING')) {

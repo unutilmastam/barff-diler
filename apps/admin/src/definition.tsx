@@ -24,6 +24,8 @@ const SubscriptionPage = lazyPage(
   'SubscriptionPage',
 );
 
+const WarehousePage = lazyPage(() => import('./warehouse/WarehousePage'), 'WarehousePage');
+
 const SystemSettingsPage = lazyPage(
   () => import('./settings/SystemSettingsPage'),
   'SystemSettingsPage',
@@ -67,6 +69,9 @@ export const definition: AppDefinition = {
           to: '/warehouse',
           label: 'nav.warehouse',
           icon: <Icon.Warehouse aria-hidden />,
+          // Qoldiq: admin/menejer ko'radi va (admin) tuzatadi, direktor — faqat ko'rish.
+          roles: [ADMIN, MANAGER, OWNER],
+          component: WarehousePage,
         },
       ],
     },

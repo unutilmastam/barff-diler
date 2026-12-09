@@ -32,3 +32,8 @@ export function useCatalogFormat() {
     [t, lang],
   );
 }
+
+/** Ombor/qoldiq qatorlari: faqat `uz` va `ru` nomlari keladi (kirillda — lotin nomi). */
+export function pickUzRuName(name: { uz: string; ru: string }, lang: string): string {
+  return lang === 'ru' ? name.ru : name.uz;
+}

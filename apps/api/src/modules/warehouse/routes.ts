@@ -1,0 +1,264 @@
+import {
+  PACKED_PHOTO_MAX_BYTES,
+  companyRequisitesSchema,
+  pickListQuerySchema,
+  pickListSchema,
+  shopImageResponseSchema,
+  stockListSchema,
+  stockMovementInputSchema,
+  stockMovementListSchema,
+  stockMovementsQuerySchema,
+  stockQuerySchema,
+  stockRowSchema,
+  ulidSchema,
+  warehouseCourierListSchema,
+  warehouseOrderDetailSchema,
+  warehouseQueueQuerySchema,
+  warehouseQueueSchema,
+} from '@barff/shared';
+import type { FastifyRequest } from 'fastify';
+import type { FastifyPluginCallbackZod, ZodTypeProvider } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { AppError } from '../../lib/errors';
+import { imageUrl, type PackedPhotoStore } from '../../lib/files';
+import { renderInvoicePdf } from '../../lib/invoice-pdf';
+import { requireRole } from '../../plugins/auth';
+import * as svc from './service';
+
+/** Ombor (B12; docs/04 "Ombor", docs/06 Ombor). */
+
+function db(req: FastifyRequest) {
+  const database = req.server.database;
+  if (!database) throw AppError.serviceUnavailable();
+  return database.db;
+}
+
+function authOf(req: FastifyRequest) {
+  if (!req.auth) throw AppError.unauthorized();
+  return req.auth;
+}
+
+/** Ombor ekranlarini ko'ruvchilar. */
+const WH_VIEW = ['WAREHOUSE', 'ADMIN', 'MANAGER', 'OWNER'] as const;
+/** Qoldiqni o'zgartiruvchilar (kirim, tuzatish). */
+const STOCK_EDIT = ['WAREHOUSE', 'ADMIN'] as const;
+const idParams = z.object({ id: ulidSchema });
+
+export interface WarehouseRoutesOptions {
+  packedPhotos: PackedPhotoStore;
+}
+
+export const warehouseRoutes: FastifyPluginCallbackZod<WarehouseRoutesOptions> = (
+  app,
+  opts,
+  done,
+) => {
+  app.get(
+    '/warehouse/queue',
+    {
+      preHandler: requireRole(...WH_VIEW),
+      schema: {
+        tags: ['warehouse'],
+        summary:
+          'Ombor navbati: NEW (admin tasdig‘i majburiy bo‘lmasa), CONFIRMED, PICKING, PICK_ISSUE, READY, ASSIGNED, FAILED — eng shoshilinchi tepada',
+        querystring: warehouseQueueQuerySchema,
+        response: { 200: warehouseQueueSchema },
+      },
+    },
+    async (req) => svc.warehouseQueue(db(req), authOf(req), req.query),
+  );
+
+  app.get(
+    '/warehouse/orders/:id',
+    {
+      preHandler: requireRole(...WH_VIEW),
+      schema: {
+        tags: ['warehouse'],
+        summary: 'Yig‘ish varag‘i: qatorlar (javon joyi, qoldiq, picked_qty), izoh, rasm, tarix',
+        params: idParams,
+        response: { 200: warehouseOrderDetailSchema },
+      },
+    },
+    async (req) => svc.warehouseOrder(db(req), authOf(req), req.params.id),
+  );
+
+  app.get(
+    '/warehouse/pick-list',
+    {
+      preHandler: requireRole(...WH_VIEW),
+      schema: {
+        tags: ['warehouse'],
+        summary: 'Kunlik jami: qaysi mahsulotdan nechta yashik (hali yig‘ilmagan buyurtmalar)',
+        querystring: pickListQuerySchema,
+        response: { 200: pickListSchema },
+      },
+    },
+    async (req) => svc.pickList(db(req), req.query),
+  );
+
+  app.get(
+    '/warehouse/couriers',
+    {
+      preHandler: requireRole('WAREHOUSE', 'ADMIN', 'MANAGER'),
+      schema: {
+        tags: ['warehouse'],
+        summary: 'Kuryerlar: holat, hozirgi yuklama, bugun yetkazilgan (bo‘shlar tepada)',
+        response: { 200: warehouseCourierListSchema },
+      },
+    },
+    async (req) => ({ items: await svc.warehouseCouriers(db(req)) }),
+  );
+
+  app.get(
+    '/orders/:id/invoice.pdf',
+    {
+      preHandler: requireRole('WAREHOUSE', 'ADMIN', 'MANAGER', 'ACCOUNTANT', 'OWNER'),
+      schema: { tags: ['warehouse'], summary: 'Nakladnoy (PDF, A4)', params: idParams },
+    },
+    async (req, reply) => {
+      const data = await svc.invoiceData(db(req), authOf(req), req.params.id);
+      const pdf = await renderInvoicePdf(data);
+      return reply
+        .header('content-type', 'application/pdf')
+        .header('content-disposition', `inline; filename="nakladnoy-${data.number}.pdf"`)
+        .header('cache-control', 'private, no-store')
+        .send(Buffer.from(pdf));
+    },
+  );
+
+  /* -------------------------------------------------------------- qoldiq */
+
+  app.get(
+    '/stock',
+    {
+      preHandler: requireRole(...WH_VIEW),
+      schema: {
+        tags: ['warehouse'],
+        summary:
+          'Qoldiq: on_hand / reserved / available, min daraja, javon joyi (`?low=true` — kamlar)',
+        querystring: stockQuerySchema,
+        response: { 200: stockListSchema },
+      },
+    },
+    async (req) => svc.stockList(db(req), req.query),
+  );
+
+  app.get(
+    '/stock/movements',
+    {
+      preHandler: requireRole(...WH_VIEW),
+      schema: {
+        tags: ['warehouse'],
+        summary: 'Qoldiq harakatlari tarixi (kirim, tuzatish, band, chiqim)',
+        querystring: stockMovementsQuerySchema,
+        response: { 200: stockMovementListSchema },
+      },
+    },
+    async (req) => svc.stockMovements(db(req), req.query),
+  );
+
+  app.post(
+    '/stock/movements',
+    {
+      preHandler: requireRole(...STOCK_EDIT),
+      schema: {
+        tags: ['warehouse'],
+        summary:
+          'Kirim (IN, > 0) yoki tuzatish (ADJUST, ±, sabab majburiy). on_hand manfiy bo‘lmaydi',
+        body: stockMovementInputSchema,
+        response: { 201: stockRowSchema },
+      },
+      config: { rateLimit: { max: 120, timeWindow: '1 minute' } },
+    },
+    async (req, reply) =>
+      reply.status(201).send(await svc.addStockMovement(db(req), authOf(req), req.body)),
+  );
+
+  /* -------------------------------------------------------------- rekvizitlar */
+
+  app.get(
+    '/admin/settings/requisites',
+    {
+      preHandler: requireRole('ADMIN', 'MANAGER', 'OWNER'),
+      schema: {
+        tags: ['admin'],
+        summary: 'Kompaniya rekvizitlari (nakladnoy sarlavhasi)',
+        response: { 200: companyRequisitesSchema },
+      },
+    },
+    async (req) => svc.companyRequisites(db(req)),
+  );
+
+  app.put(
+    '/admin/settings/requisites',
+    {
+      preHandler: requireRole('ADMIN'),
+      schema: {
+        tags: ['admin'],
+        summary: 'Kompaniya rekvizitlarini saqlash',
+        body: companyRequisitesSchema,
+        response: { 200: companyRequisitesSchema },
+      },
+    },
+    async (req) => svc.saveCompanyRequisites(db(req), req.body),
+  );
+
+  /* -------------------------------------------------------------- tayyor yuk rasmi */
+
+  app.get(
+    '/files/packed/:name',
+    {
+      schema: {
+        tags: ['warehouse'],
+        summary: 'Tayyor yuk rasmi (WebP, nom — ULID)',
+        params: z.object({ name: z.string().max(40) }),
+      },
+    },
+    async (req, reply) => {
+      const data = await opts.packedPhotos.read(req.params.name);
+      if (!data) throw AppError.notFound('Rasm topilmadi');
+      return reply
+        .header('content-type', 'image/webp')
+        .header('cache-control', 'private, max-age=31536000, immutable')
+        .header('x-content-type-options', 'nosniff')
+        .send(data);
+    },
+  );
+
+  app.register((scope, _o, next) => {
+    const up = scope.withTypeProvider<ZodTypeProvider>();
+    up.addContentTypeParser(
+      'image/webp',
+      { parseAs: 'buffer', bodyLimit: PACKED_PHOTO_MAX_BYTES },
+      (_req, body, cb) => {
+        cb(null, body);
+      },
+    );
+    up.post(
+      '/warehouse/packed-photos',
+      {
+        preHandler: requireRole('WAREHOUSE'),
+        bodyLimit: PACKED_PHOTO_MAX_BYTES,
+        schema: {
+          tags: ['warehouse'],
+          summary:
+            'Tayyor yuk rasmi (image/webp, ≤ 2 MB; brauzer siqadi). Kalit → transition READY `photoKey`',
+          response: { 201: shopImageResponseSchema },
+        },
+        config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+      },
+      async (req, reply) => {
+        const body: unknown = req.body;
+        if (!Buffer.isBuffer(body) || body.length === 0) {
+          throw AppError.badRequest('Rasm fayli yuborilmadi');
+        }
+        const saved = await opts.packedPhotos.save(body);
+        if (!saved) throw AppError.badRequest('Faqat WebP rasm');
+        return reply.status(201).send({ key: saved.key, url: imageUrl(saved.key) });
+      },
+    );
+    next();
+  });
+
+  done();
+};

@@ -93,6 +93,10 @@ for (const flavor of readdirSync('../../assets/products')) {
   }
 }
 
+// Nakladnoy logosi (src/lib/invoice-pdf.ts → dist/brand)
+mkdirSync('dist/brand', { recursive: true });
+cpSync('../../assets/brand/barff-logo-dark-360.png', 'dist/brand/barff-logo-dark-360.png');
+
 // Swagger UI statik fayllari (@fastify/swagger-ui baseDir)
 const swaggerUiDir = dirname(require.resolve('@fastify/swagger-ui/package.json'));
 mkdirSync('dist/docs-static', { recursive: true });

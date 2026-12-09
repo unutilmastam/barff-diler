@@ -75,20 +75,33 @@ Olish: `AGENT, ADMIN, MANAGER`. Ko'rish: shu rollar + ombor/kuryer/moliya — ha
 | GET | `/admin/settings/receipts` | ADMIN, MANAGER, OWNER | `{enabledAgent, enabledCourier, phone, footerText, defaultWidth: 58\|80}` |
 | PATCH | `/admin/settings/receipts` | ADMIN | shu maydonlar (qisman) |
 
-Keyingi bosqichlarda: `POST /orders/:id/assign` (kuryer), `GET /orders/:id/invoice.pdf`, ombor/kuryer ro'yxatlari.
+Kuryerga berish alohida endpoint emas — `transition` (`to: ASSIGNED, courierId`) orqali (B12).
 
 `transition` uchun `payload` misollari:
 - `REJECTED`: `{reason}` (majburiy)
-- `PICK_ISSUE`: `{items:[{itemId, pickedQty, note}]}`
-- `READY`: `{items:[{itemId, pickedQty}], photoFileId?}`
+- `PICKING` (ombor, B12): `{}` — `NEW` bo'lsa avval avtomatik `CONFIRMED` (qoldiq band qilinadi), keyin `PICKING`. Yetmasa 409 `STOCK_NOT_ENOUGH`; WAREHOUSE `allowShortage: true` bilan **faqat yig'ishni boshlashda** o'tkaza oladi (`meta.shortage`). `require_admin_confirmation` yoqilgan bo'lsa `NEW` ombor uchun 409 `FORBIDDEN_TRANSITION`.
+- `PICK_ISSUE`: `{items:[{productId, pickedQty, note?}]}` — `pickedQty ≤ qty`; kamida bitta qatorda kam bo'lishi shart (aks holda 400). `meta.issues[{productId, name, need, picked}]`.
+- `PICK_ISSUE → PICKING` (magazin kamaytirilgan miqdorga rozi): qatorlar `qty = pickedQty` ga tushadi (0 — o'chiriladi), farq bo'shatiladi (`UNRESERVE`), summa qayta hisoblanadi (`meta.reduced`, `totalBefore`, `totalAfter`). Hech narsa qolmasa — 409.
+- `READY`: `{items?:[{productId, pickedQty}], photoKey?}` — biror qator `pickedQty < qty` bo'lsa 409 (avval `PICK_ISSUE`). `photoKey` — `POST /warehouse/packed-photos` javobidan.
+- `ASSIGNED`: `{courierId}` (majburiy, faol COURIER). `ASSIGNED → ASSIGNED` — kuryerni almashtirish (`meta.reassigned`), xuddi shu kuryer — 400. `ASSIGNED/FAILED → READY` — kuryer va reys tozalanadi.
 - `DELIVERED`: `{cashCollected?, proofFileIds:[...], signatureFileId?}`
 - `FAILED`: `{reason: CLOSED|NO_ANSWER|REFUSED|OTHER, note}`
 
-## Ombor
-| GET | `/warehouse/queue` | WAREHOUSE | CONFIRMED + PICKING + PICK_ISSUE, vaqt bo'yicha |
-| GET | `/warehouse/pick-list?date=` | WAREHOUSE | kunlik jami: qaysi mahsulotdan nechta yashik |
-| GET | `/stock` | WAREHOUSE, ADMIN | |
-| POST | `/stock/movements` | WAREHOUSE, ADMIN | kirim (ishlab chiqarishdan), tuzatish |
+## Ombor (B12)
+| Metod | Yo'l | Kim | Izoh |
+|---|---|---|---|
+| GET | `/warehouse/queue?date=` | WAREHOUSE, ADMIN, MANAGER, OWNER | `{items, requireAdminConfirmation, serverTime}`. Holatlar: NEW (admin tasdig'i o'chiq bo'lsa), CONFIRMED, PICKING, PICK_ISSUE, READY, ASSIGNED, FAILED. Kartada `late` (oraliq boshlanishiga < 60 daq. qolgan, hali yig'ilmagan), `pickedLines/lines`, `courier`, `allowedTransitions`. Tartib: shoshilinchlari oldin |
+| GET | `/warehouse/orders/:id` | WAREHOUSE, ADMIN, MANAGER, OWNER | yig'ish ekrani: qatorlar (javon joyi, omborda bor, `pickedQty`, `pickNote`), magazin, izoh, tayyor yuk rasmi, tarix. WAREHOUSE faqat navbatdagi holatlarni ko'radi |
+| GET | `/warehouse/pick-list?date=` | WAREHOUSE, ADMIN, MANAGER, OWNER | kunlik jami: hali yig'ilmagan buyurtmalardagi mahsulot bo'yicha yashik, javon joyi tartibida |
+| GET | `/warehouse/couriers` | WAREHOUSE, ADMIN, MANAGER | faol kuryerlar: holat, hozirgi yuk (buyurtma/yashik), bugun yetkazgani; bo'shlari oldin |
+| POST | `/warehouse/packed-photos` | WAREHOUSE | tana — `image/webp` (≤ 2 MB) → 201 `{key, url}` |
+| GET | `/files/packed/:name` | ochiq | tayyor yuk rasmi (taxmin qilib bo'lmaydigan ULID nom) |
+| GET | `/orders/:id/invoice.pdf` | WAREHOUSE, ADMIN, MANAGER, ACCOUNTANT, OWNER | nakladnoy (A4, BARFF logo, rekvizitlar sozlamadan) |
+| GET | `/stock?q=&low=` | WAREHOUSE, ADMIN, MANAGER, OWNER | `{items:[{productId, name, onHand, reserved, available, minLevel, location, low}]}` |
+| POST | `/stock/movements` | WAREHOUSE, ADMIN | `{productId, type: IN\|ADJUST, qty, note?}` — IN > 0; ADJUST ±, sabab majburiy; qoldiq manfiy bo'lsa 409 → 201 yangilangan qator |
+| GET | `/stock/movements?productId=&page=&limit=` | WAREHOUSE, ADMIN, MANAGER, OWNER | harakatlar tarixi (yangilari oldin) |
+| GET | `/admin/settings/requisites` | ADMIN, MANAGER, OWNER | nakladnoy rekvizitlari (hozircha MOCK) |
+| PUT | `/admin/settings/requisites` | ADMIN | `{name, inn, address, phone, bank, account, mfo}` |
 
 ## Kuryer
 | GET | `/courier/orders` | COURIER | o'ziga biriktirilgan faol buyurtmalar |

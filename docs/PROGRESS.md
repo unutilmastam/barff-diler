@@ -15,6 +15,7 @@
 | B09 | ✅ tayyor | 2026-12-09 | magazinlar va xarita: AddressPicker, geo proksi + limit, /shops CRUD, dublikat, Diler Magazinlar |
 | B10 | ✅ tayyor | 2026-12-09 | diler buyurtma olish: Bosh, Rasmiylashtirish, offline navbat, Buyurtmalarim, cheklar |
 | B11 | ✅ tayyor | 2026-12-09 | admin tasdiqlash: Kanban ⇄ Jadval, tafsilot, qoldiq band qilish, If-Match, majburiy tuzatish |
+| B12 | ✅ tayyor | 2026-12-09 | ombor: navbat (NEW ham), kunlik jami, yig'ish ekrani, kamomad, kuryerga berish, qoldiq, nakladnoy PDF |
 
 > 2026-12-08: arxitekturaga qo'shildi — B06 Oylik obuna (yangi), B16 to'liq Moliya, B17 Mijozlar xaritasi. B06 dan keyingi bosqichlar raqami bittaga surildi (jami 18).
 
@@ -352,6 +353,28 @@
 - Haqiqiy Yandex kaliti bilan qurilmada sinov (stil, klaster, pin animatsiyasi) — kalit berilgach.
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #54–60.
+
+## B12 — Ombor
+
+**Qilindi**
+- **shared:** `warehouse.ts` — navbat holatlari va bo'limlar (Yig'ish / Tayyor / Kuryerda), kechikish (`isLate`: oraliq boshlanishiga < 60 daq., Toshkent vaqti), navbat/yig'ish/kunlik jami/kuryerlar/qoldiq/harakatlar sxemalari, `stockMovementInputSchema` (IN > 0, ADJUST ± sabab bilan), nakladnoy rekvizitlari (MOCK). `orderTransitionSchema` ga `items[{productId, pickedQty, note}]`, `courierId`, `photoKey`.
+- **API:** ombor admin kutmasdan ishlaydi — `NEW → PICKING` (avtomatik `CONFIRMED`, qoldiq band); `require_admin_confirmation` yoqilsa faqat `CONFIRMED`. `PICK_ISSUE` (kamomad qatorlari `meta.issues`), `READY` (hamma qator to'liq bo'lishi shart, ixtiyoriy tayyor yuk rasmi), `PICK_ISSUE → PICKING` (miqdor kamayadi, farq bo'shatiladi, summa qayta hisoblanadi), `ASSIGNED` (kuryer majburiy, almashtirish), `ASSIGNED/FAILED → READY`. Yangi: `/warehouse/queue`, `/warehouse/orders/:id`, `/warehouse/pick-list`, `/warehouse/couriers`, `/warehouse/packed-photos`, `/files/packed/:name`, `/stock`, `/stock/movements` (GET/POST), `/orders/:id/invoice.pdf`, `/admin/settings/requisites`. `activity_log`: yig'ishni boshladi / tayyorladi / kuryerga berdi. Hujjat: docs/04 "Ombor".
+- **Nakladnoy PDF:** A4, BARFF logo (`assets/brand/barff-logo-dark-360.png`), rekvizitlar sozlamadan, oluvchi, jadval (sahifalarga bo'linadi), jami, imzo joylari. `pdf-lib` (sof JS — SAVOLLAR #74).
+- **core:** umumiy `StockScreen` (qidiruv, "Faqat kamlar", bor/band/bo'sh/min, kamlar qizil, Kirim/Tuzatish oynasi, harakatlar tarixi) — Ombor ilovasi va Admin → Ombor; `openPdf` (Blob URL, iOS popup blokeri).
+- **Ombor ilovasi (planshet birinchi):** Navbat — kun (Bugun/Ertaga/Hammasi), bo'limlar soni bilan, kunlik jami (mahsulot bo'yicha yashik, javon tartibida), kartalar (kechikkani qizil chiziq, belgilangan qatorlar, izoh, kuryer), "Qabul qilib yig'ish" (qoldiq yetmasa ro'yxat + "Baribir boshlash"), "Kuryerga berish" (bo'sh kuryerlar oldin, yuklamasi va bugun yetkazgani bilan), kuryerni almashtirish, qaytarib olish, `FAILED → Tayyor`. Yig'ish ekrani (preview.html "Ombor planshet"): katta qatorlar, javon joyi, 44+ px belgilash tugmasi (belgilar planshetda saqlanadi), qatorni bosish — kamomad oynasi (haqiqiy miqdor + izoh), yon panel: "Bajarildi 3 / 4", kamomad va izoh eslatmalari, Nakladnoy, tayyor yuk rasmi (ixtiyoriy), "Tayyor" faqat hammasi belgilanganda / "Kamomadni yuborish"; telefon va tik planshetda asosiy tugma pastda yopishib turadi. Qoldiq sahifasi.
+- **Admin:** Ombor bo'limi (qoldiq, admin — kirim/tuzatish), buyurtma tafsilotida "Nakladnoy (PDF)", Tizim sozlamalari → Nakladnoy rekvizitlari.
+
+**Tekshirildi**
+- `pnpm lint && pnpm typecheck && pnpm test && pnpm build` — yashil: shared 2530, api 136 (MySQL: kirim/tuzatish/403, to'liq oqim navbat → kunlik jami → NEW→PICKING (avto CONFIRMED, band) → READY to'liq emas 409 → PICK_ISSUE → diler davom (miqdor/summa/band kamaydi) → rasm → READY → kuryer (yo'q → 400, bir xil → 400, almashtirish) → READY ga qaytarish; ombor kamomad bilan boshlash; admin tasdig'i yoqilganda NEW ko'rinmaydi; nakladnoy PDF; rekvizitlar), ui 70, core 43, diler 33, admin 15, ombor 10, smy 8, portal 4, kuryer 3.
+- `pnpm size` — 5/5 chegarada (admin 177,5 KB; ombor sahifalari lazy).
+- `pnpm e2e` — 68/68. Yangi: 1024 va 768 px — navbat → "Qabul qilib yig'ish" (If-Match) → belgilash → "Tayyor"; 360 px — kuryerga berish, yig'ish ekrani, qoldiq; hammasida gorizontal siljish yo'q (e2e 768/360 px da qator kengligi xatosini topdi — tuzatildi).
+
+**Qoldi / keyingi bosqichlarga**
+- Kuryer ilovasi (`ASSIGNED → ACCEPTED ...`), reyslar, dispetcher — o'z bosqichlarida.
+- Nakladnoyda kirill harflari (SAVOLLAR #74), haqiqiy rekvizitlar (#77).
+- Haqiqiy planshetda (iPad/Android) qo'lqop bilan sinov.
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #74–80.
 
 ## B11 — Admin tasdiqlash
 

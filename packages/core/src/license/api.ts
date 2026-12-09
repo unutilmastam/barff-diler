@@ -5,6 +5,7 @@ import {
   tashkentDate,
 } from '@barff/shared';
 import { queryOptions } from '@tanstack/react-query';
+import { openPdf } from '../api/pdf';
 import type { AuthSession } from '../auth/session';
 
 /** Ilova ochilganda va har 5 daqiqada tekshiriladi (docs/09 §3.5). */
@@ -38,19 +39,6 @@ export function formatIsoDay(ymd: string): string {
 }
 
 /** Kvitansiya PDF ni yangi oynada ochadi (Bearer bilan yuklab, Blob URL). */
-export async function openReceipt(session: AuthSession, paymentId: string): Promise<void> {
-  // Oynani darhol ochamiz (iOS Safari popup blokerini chetlab o'tish), keyin manzil beriladi.
-  const win = window.open('', '_blank');
-  try {
-    const blob = await session.download(`/vendor/payments/${paymentId}/receipt.pdf`);
-    const url = URL.createObjectURL(blob);
-    if (win) win.location.href = url;
-    else window.location.assign(url);
-    setTimeout(() => {
-      URL.revokeObjectURL(url);
-    }, 60_000);
-  } catch (e) {
-    win?.close();
-    throw e;
-  }
+export function openReceipt(session: AuthSession, paymentId: string): Promise<void> {
+  return openPdf(session, `/vendor/payments/${paymentId}/receipt.pdf`);
 }

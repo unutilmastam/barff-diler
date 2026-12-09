@@ -9,7 +9,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { authSecrets, licenseSecret, loadEnv, uploadDir, type Env } from './config';
 import type { Database } from './db/client';
-import { ProductImageStore, ShopPhotoStore } from './lib/files';
+import { PackedPhotoStore, ProductImageStore, ShopPhotoStore } from './lib/files';
 import { normalizeApiUrl } from './lib/runtime';
 import { TokenService } from './lib/tokens';
 import type { Throttle } from './lib/throttle';
@@ -17,6 +17,7 @@ import { authRoutes } from './modules/auth/routes';
 import { catalogRoutes } from './modules/catalog/routes';
 import { GeoService } from './modules/geo/service';
 import { licenseRoutes } from './modules/license/routes';
+import { warehouseRoutes } from './modules/warehouse/routes';
 import { orderRoutes } from './modules/orders/routes';
 import { shopRoutes } from './modules/shops/routes';
 import { LicenseService } from './modules/license/service';
@@ -140,7 +141,9 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
               : null,
         photos: new ShopPhotoStore(uploads.dir),
       });
-      await api.register(orderRoutes);
+      const packedPhotos = new PackedPhotoStore(uploads.dir);
+      await api.register(orderRoutes, { packedPhotos });
+      await api.register(warehouseRoutes, { packedPhotos });
     },
     { prefix: API_PREFIX },
   );

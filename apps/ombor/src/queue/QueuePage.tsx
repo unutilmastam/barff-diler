@@ -1,0 +1,471 @@
+import { errorMessage, pickUzRuName, useCatalogFormat, useSession } from '@barff/core';
+import {
+  WAREHOUSE_TABS,
+  WAREHOUSE_TAB_STATUSES,
+  type PickListLine,
+  type WarehouseOrderCard,
+  type WarehouseTab,
+} from '@barff/shared';
+import {
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  Icon,
+  IconButton,
+  PageBody,
+  PageHeader,
+  ProductArt,
+  SegmentedControl,
+  Skeleton,
+  StatusBadge,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  buttonClass,
+  cn,
+  toast,
+} from '@barff/ui';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { ChevronDown, Clock, FileText, Info, RotateCcw, UserRoundCog } from 'lucide-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { dayOf, openInvoice, pickListQuery, queueQuery, tashkentDay, type DayFilter } from './api';
+import { CourierSheet, type CourierTarget } from './CourierSheet';
+import { slotText, useDayLabel } from './format';
+import { StartPickButton } from './StartPickButton';
+import { useOrderTransition } from './useOrderTransition';
+
+const DAYS: readonly DayFilter[] = ['today', 'tomorrow', 'all'];
+
+/** Ombor → Navbat (docs/06 Ombor, B12): yig'ish · tayyor · kuryerda, kunlik jami. */
+export function QueuePage() {
+  const { t } = useTranslation();
+  const session = useSession();
+  const [day, setDay] = useState<DayFilter>('all');
+  const [tab, setTab] = useState<WarehouseTab>('pick');
+  const [courierFor, setCourierFor] = useState<CourierTarget | null>(null);
+  const queue = useQuery(queueQuery(session, day));
+  const items = queue.data?.items ?? [];
+
+  const byTab = (k: WarehouseTab) =>
+    items.filter((o) => WAREHOUSE_TAB_STATUSES[k].includes(o.status));
+
+  let body;
+  if (queue.isPending) {
+    body = (
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+        {Array.from({ length: 6 }, (_, i) => (
+          <Skeleton key={i} className="h-44 w-full" />
+        ))}
+      </div>
+    );
+  } else if (queue.isError) {
+    body = (
+      <ErrorState
+        title={t('ombor.loadError')}
+        description={errorMessage(t, queue.error)}
+        onRetry={() => void queue.refetch()}
+        retrying={queue.isFetching}
+      />
+    );
+  } else {
+    body = (
+      <Tabs
+        value={tab}
+        onValueChange={(v) => {
+          const next = WAREHOUSE_TABS.find((k) => k === v);
+          if (next) setTab(next);
+        }}
+      >
+        <TabsList aria-label={t('ombor.tabsLabel')} className="w-full overflow-x-auto">
+          {WAREHOUSE_TABS.map((k) => (
+            <TabsTrigger key={k} value={k} className="min-h-11 shrink-0">
+              {t(`ombor.tab.${k}`)}
+              <span className="ml-1.5 rounded-full bg-surface-3 px-1.5 text-xs tabular-nums">
+                {byTab(k).length}
+              </span>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {WAREHOUSE_TABS.map((k) => {
+          const list = byTab(k);
+          return (
+            <TabsContent key={k} value={k} className="pt-3">
+              {list.length === 0 ? (
+                <EmptyState
+                  icon={<Icon.PickList aria-hidden />}
+                  title={t(`ombor.empty.${k}`)}
+                  description={t('ombor.emptyText')}
+                />
+              ) : (
+                <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                  {list.map((o) => (
+                    <li key={o.id}>
+                      <QueueCard order={o} onCourier={setCourierFor} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </TabsContent>
+          );
+        })}
+      </Tabs>
+    );
+  }
+
+  return (
+    <>
+      <PageHeader
+        title={t('ombor.title')}
+        subtitle={queue.data ? t('ombor.subtitle', { count: byTab('pick').length }) : null}
+      />
+      <PageBody className="space-y-4">
+        <SegmentedControl
+          aria-label={t('ombor.dayLabel')}
+          value={day}
+          onValueChange={(v) => {
+            const next = DAYS.find((d) => d === v);
+            if (next) setDay(next);
+          }}
+          items={DAYS.map((d) => ({ value: d, label: t(`ombor.days.${d}`) }))}
+        />
+        {queue.data?.requireAdminConfirmation ? (
+          <p className="flex items-start gap-2 rounded-lg bg-info-soft p-3 text-sm text-info">
+            <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+            {t('ombor.adminGate')}
+          </p>
+        ) : null}
+        <PickListPanel date={dayOf(day) ?? tashkentDay(0)} />
+        {body}
+      </PageBody>
+      <CourierSheet
+        order={courierFor}
+        onClose={() => {
+          setCourierFor(null);
+        }}
+      />
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ karta */
+
+function QueueCard({
+  order,
+  onCourier,
+}: {
+  order: WarehouseOrderCard;
+  onCourier: (o: CourierTarget) => void;
+}) {
+  const { t } = useTranslation();
+  const dayLabel = useDayLabel();
+  const picking = order.status === 'PICKING' || order.status === 'PICK_ISSUE';
+  const progress = order.lines > 0 ? Math.round((order.pickedLines / order.lines) * 100) : 0;
+
+  return (
+    <article
+      data-order-card={order.id}
+      data-late={order.late || undefined}
+      className={cn(
+        'flex h-full flex-col rounded-lg border border-border bg-surface p-3 shadow-sm',
+        order.late && 'border-l-4 border-l-danger',
+        order.status === 'PICK_ISSUE' && 'border-st-issue bg-st-issue-bg/40',
+      )}
+    >
+      <Link
+        to="/pick/$id"
+        params={{ id: order.id }}
+        className="-m-1 block rounded-md p-1 focus-visible:shadow-ring focus-visible:outline-none"
+      >
+        <div className="flex items-start justify-between gap-2">
+          <span className="font-mono text-xs font-semibold text-2">{order.number}</span>
+          <StatusBadge status={order.status} size="sm" />
+        </div>
+        <p className="mt-1 truncate font-heading text-lg font-bold text-1">{order.shopName}</p>
+        <p className="truncate text-sm text-2">{order.addressText}</p>
+      </Link>
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <span
+          className={cn(
+            'inline-flex items-center gap-1',
+            order.late ? 'font-semibold text-danger' : 'text-2',
+          )}
+        >
+          <Clock aria-hidden className="size-4" />
+          {dayLabel(order.deliveryDate)} · {slotText(order.deliverySlot)}
+          {order.late ? ` · ${t('ombor.late')}` : ''}
+        </span>
+        <span className="font-semibold tabular-nums">
+          {t('ombor.packs', { count: order.totalPacks })}
+        </span>
+        <span className="text-3">{t('ombor.lines', { count: order.lines })}</span>
+      </div>
+      {picking ? (
+        <div className="mt-2">
+          <div className="flex justify-between text-xs text-3">
+            <span>{t('ombor.progress')}</span>
+            <span className="tabular-nums">
+              {order.pickedLines} / {order.lines}
+            </span>
+          </div>
+          <div
+            className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-3"
+            role="progressbar"
+            aria-valuenow={progress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={t('ombor.progress')}
+          >
+            <div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+      ) : null}
+      {order.courier ? (
+        <p className="mt-2 inline-flex items-center gap-1 text-sm text-2">
+          <Icon.Courier aria-hidden className="size-4" />
+          {order.courier.name}
+        </p>
+      ) : null}
+      {order.comment ? (
+        <p className="mt-2 line-clamp-2 rounded-md bg-surface-2 px-2 py-1 text-xs text-2">
+          {order.comment}
+        </p>
+      ) : null}
+      <div className="mt-auto pt-3">
+        <CardActions order={order} onCourier={onCourier} />
+      </div>
+    </article>
+  );
+}
+
+function CardActions({
+  order,
+  onCourier,
+}: {
+  order: WarehouseOrderCard;
+  onCourier: (o: CourierTarget) => void;
+}) {
+  const { t } = useTranslation();
+  const session = useSession();
+  const [confirmBack, setConfirmBack] = useState(false);
+  const can = (s: WarehouseOrderCard['status']) => order.allowedTransitions.includes(s);
+  const back = useOrderTransition({
+    onSuccess: () => {
+      toast.success(t('ombor.backDone'));
+    },
+  });
+  const invoice = (
+    <IconButton
+      variant="secondary"
+      label={t('ombor.invoice')}
+      icon={<FileText aria-hidden />}
+      onClick={() => {
+        openInvoice(session, order.id).catch((e: unknown) => {
+          toast.error(errorMessage(t, e));
+        });
+      }}
+    />
+  );
+
+  switch (order.status) {
+    case 'NEW':
+    case 'CONFIRMED':
+      return can('PICKING') ? <StartPickButton order={order} fullWidth /> : null;
+    case 'PICKING':
+    case 'PICK_ISSUE':
+      return (
+        <Link
+          to="/pick/$id"
+          params={{ id: order.id }}
+          className={buttonClass(order.status === 'PICKING' ? 'primary' : 'secondary', 'md', true)}
+        >
+          {order.status === 'PICKING' ? t('ombor.continue') : t('ombor.openIssue')}
+        </Link>
+      );
+    case 'READY':
+      return (
+        <div className="flex gap-2">
+          {can('ASSIGNED') ? (
+            <Button
+              fullWidth
+              iconLeft={<Icon.DeliveryTruck aria-hidden />}
+              onClick={() => {
+                onCourier(order);
+              }}
+            >
+              {t('ombor.giveCourier')}
+            </Button>
+          ) : null}
+          {invoice}
+        </div>
+      );
+    case 'FAILED':
+      return can('READY') ? (
+        <Button
+          fullWidth
+          variant="secondary"
+          loading={back.isPending}
+          iconLeft={<RotateCcw aria-hidden />}
+          onClick={() => {
+            back.mutate({ order, body: { to: 'READY' } });
+          }}
+        >
+          {t('ombor.failedBack')}
+        </Button>
+      ) : null;
+    case 'ASSIGNED':
+      return (
+        <div className="flex flex-wrap gap-2">
+          {can('ASSIGNED') ? (
+            <Button
+              className="flex-1"
+              variant="secondary"
+              iconLeft={<UserRoundCog aria-hidden />}
+              onClick={() => {
+                onCourier(order);
+              }}
+            >
+              {t('ombor.swapCourier')}
+            </Button>
+          ) : null}
+          {can('READY') ? (
+            <Button
+              className="flex-1"
+              variant="ghost"
+              iconLeft={<RotateCcw aria-hidden />}
+              onClick={() => {
+                setConfirmBack(true);
+              }}
+            >
+              {t('ombor.takeBack')}
+            </Button>
+          ) : null}
+          <ConfirmDialog
+            open={confirmBack}
+            onOpenChange={setConfirmBack}
+            title={t('ombor.takeBackTitle', { number: order.number })}
+            description={t('ombor.takeBackText')}
+            confirmLabel={t('ombor.takeBack')}
+            onConfirm={async () => {
+              await back.mutateAsync({ order, body: { to: 'READY' } });
+            }}
+          />
+        </div>
+      );
+    default:
+      return null;
+  }
+}
+
+/* ------------------------------------------------------------------ kunlik jami */
+
+function PickListPanel({ date }: { date: string }) {
+  const { t, i18n } = useTranslation();
+  const session = useSession();
+  const dayLabel = useDayLabel();
+  const [open, setOpen] = useState(false);
+  const q = useQuery({ ...pickListQuery(session, date), enabled: open });
+
+  let content = null;
+  if (open) {
+    if (q.isPending) {
+      content = (
+        <div className="grid gap-2 p-3" aria-busy="true">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-12 w-full" />
+          ))}
+        </div>
+      );
+    } else if (q.isError) {
+      content = (
+        <ErrorState
+          title={t('ombor.pickList.loadError')}
+          description={errorMessage(t, q.error)}
+          onRetry={() => void q.refetch()}
+          retrying={q.isFetching}
+        />
+      );
+    } else if (q.data.lines.length === 0) {
+      content = (
+        <EmptyState icon={<Icon.StockLevel aria-hidden />} title={t('ombor.pickList.empty')} />
+      );
+    } else {
+      content = (
+        <ul className="divide-y divide-border px-3 pb-2">
+          {q.data.lines.map((l) => (
+            <PickListRow key={l.productId} line={l} lang={i18n.language} />
+          ))}
+        </ul>
+      );
+    }
+  }
+
+  return (
+    <section
+      className="rounded-lg border border-border bg-surface"
+      aria-label={t('ombor.pickList.title')}
+    >
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen((o) => !o);
+        }}
+        className="flex min-h-14 w-full items-center gap-3 rounded-lg px-3 text-left focus-visible:shadow-ring focus-visible:outline-none"
+      >
+        <Icon.StockLevel aria-hidden className="size-5 text-primary" />
+        <span className="flex-1">
+          <span className="block font-semibold">
+            {t('ombor.pickList.title')} · {dayLabel(date)}
+          </span>
+          {q.data ? (
+            <span className="block text-xs text-3">
+              {t('ombor.pickList.summary', { packs: q.data.totalPacks, orders: q.data.orders })}
+            </span>
+          ) : (
+            <span className="block text-xs text-3">{t('ombor.pickList.hint')}</span>
+          )}
+        </span>
+        <ChevronDown
+          aria-hidden
+          className={cn('size-5 text-3 transition-transform', open && 'rotate-180')}
+        />
+      </button>
+      {content}
+    </section>
+  );
+}
+
+function PickListRow({ line, lang }: { line: PickListLine; lang: string }) {
+  const { t } = useTranslation();
+  const fmt = useCatalogFormat();
+  const short = line.available < 0 || line.onHand < line.packs;
+  return (
+    <li className="flex items-center gap-3 py-2">
+      <ProductArt src={line.imageUrl} alt="" flavor={line.flavor} size="sm" />
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-semibold">{pickUzRuName(line.name, lang)}</p>
+        <p className="text-xs text-3">
+          {fmt.volume(line.volumeMl)} · {t('ombor.pickList.orders', { count: line.orders })}
+          {short ? (
+            <span className="ml-1 font-semibold text-danger">
+              · {t('ombor.pickList.onHand', { count: line.onHand })}
+            </span>
+          ) : null}
+        </p>
+      </div>
+      {line.location ? (
+        <span className="rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-xs font-semibold text-2">
+          {line.location}
+        </span>
+      ) : null}
+      <span className="min-w-16 text-right font-heading text-xl font-bold tabular-nums">
+        {line.packs}
+        <small className="ml-1 text-xs font-normal text-3">{t('ombor.packUnit')}</small>
+      </span>
+    </li>
+  );
+}

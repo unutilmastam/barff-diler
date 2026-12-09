@@ -30,6 +30,7 @@ import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { AppError } from '../../lib/errors';
+import type { PackedPhotoStore } from '../../lib/files';
 import { requireRole } from '../../plugins/auth';
 import * as admin from './admin';
 import * as agent from './agent';
@@ -82,7 +83,12 @@ const nearQuery = z
   });
 
 /** docs/13 §11: /orders, /agent/*, /sync, cheklar (docs/14 §5). */
-export const orderRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
+export interface OrderRoutesOptions {
+  /** Tayyor yuk rasmi (B12): READY `photoKey` tekshiruvi. */
+  packedPhotos?: PackedPhotoStore;
+}
+
+export const orderRoutes: FastifyPluginCallbackZod<OrderRoutesOptions> = (app, opts, done) => {
   /* -------------------------------------------------------------- buyurtmalar */
 
   app.post(
@@ -160,10 +166,13 @@ export const orderRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
     },
     async (req) => {
       const version = versionFrom(req.headers['if-match'], req.body.version);
-      return svc.transitionOrder(db(req), authOf(req), req.params.id, {
-        ...req.body,
-        ...(version !== undefined ? { version } : {}),
-      });
+      return svc.transitionOrder(
+        db(req),
+        authOf(req),
+        req.params.id,
+        { ...req.body, ...(version !== undefined ? { version } : {}) },
+        (key) => opts.packedPhotos?.exists(key) ?? false,
+      );
     },
   );
 
