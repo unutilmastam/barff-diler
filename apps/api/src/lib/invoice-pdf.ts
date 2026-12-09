@@ -145,7 +145,7 @@ export async function renderInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
   field('Oluvchi', `${data.shopName} (${data.ownerName})`);
   field('Telefon', formatUzPhone(data.ownerPhone));
   field('Manzil', clip(data.address, right - left - 110, 10));
-  if (data.agentName) field('Diler', data.agentName);
+  if (data.agentName) field('Agent', data.agentName);
   field('Yetkazish', `${dmy(data.deliveryDate)}, ${data.deliverySlot.replace('-', ' - ')}`);
   field("To'lov", PAY_LABEL[data.paymentMethod] ?? data.paymentMethod);
   y -= 14;

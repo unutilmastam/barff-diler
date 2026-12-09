@@ -19,6 +19,7 @@ import { GeoService } from './modules/geo/service';
 import { licenseRoutes } from './modules/license/routes';
 import { warehouseRoutes } from './modules/warehouse/routes';
 import { dispatchRoutes } from './modules/dispatch/routes';
+import { staffRoutes } from './modules/staff/routes';
 import { orderRoutes } from './modules/orders/routes';
 import { shopRoutes } from './modules/shops/routes';
 import { LicenseService } from './modules/license/service';
@@ -146,6 +147,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       await api.register(orderRoutes, { packedPhotos });
       await api.register(warehouseRoutes, { packedPhotos });
       await api.register(dispatchRoutes);
+      await api.register(staffRoutes);
     },
     { prefix: API_PREFIX },
   );

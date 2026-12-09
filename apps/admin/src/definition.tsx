@@ -27,6 +27,7 @@ const SubscriptionPage = lazyPage(
 const DispatchPage = lazyPage(() => import('./dispatch/DispatchPage'), 'DispatchPage');
 const WarehousePage = lazyPage(() => import('./warehouse/WarehousePage'), 'WarehousePage');
 
+const StaffPage = lazyPage(() => import('./users/StaffPage'), 'StaffPage');
 const SystemSettingsPage = lazyPage(
   () => import('./settings/SystemSettingsPage'),
   'SystemSettingsPage',
@@ -149,6 +150,7 @@ export const definition: AppDefinition = {
           label: 'nav.users',
           icon: <UsersRound aria-hidden />,
           roles: [ADMIN],
+          component: StaffPage,
         },
         {
           key: 'systemSettings',

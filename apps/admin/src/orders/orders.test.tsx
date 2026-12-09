@@ -137,7 +137,7 @@ describe('Admin buyurtmalar (B11)', () => {
     start('/orders');
     const cards = await screen.findAllByText('B-000101');
     expect(cards.length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Diler oldi — Bobur/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Agent oldi — Bobur/).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Magazindan uzoqda').length).toBeGreaterThan(0);
   });
 

@@ -113,6 +113,16 @@ Kuryerga berish — `transition` (`to: ASSIGNED, courierId`, B12) yoki dispetche
 
 Reys: kuryerga berilganda kuryerning shu kundagi `PLANNED` reysi (yo'q bo'lsa yangisi). Almashtirish yoki `→ READY` da eski reys bo'sh qolsa o'chiriladi.
 
+## Xodimlar (admin qo'shadi va parol beradi)
+| Metod | Yo'l | Kim | Izoh |
+|---|---|---|---|
+| GET | `/admin/users?role=&q=` | ADMIN | `{items[{id, role, fullName, phone, vehicle, courierStatus, isActive, mustChangePassword, lastSeenAt, createdAt}]}` — faqat AGENT, WAREHOUSE, COURIER, MANAGER (ADMIN/OWNER/VENDOR ko'rinmaydi). `q` — ism yoki telefon (≥3 raqam) |
+| POST | `/admin/users` | ADMIN | `{role, fullName, phone, password (≥8), vehicle? (faqat COURIER), mustChangePassword=false}` → 201. Telefon band — 409 `CONFLICT`. Parol audit jurnaliga yozilmaydi |
+| PATCH | `/admin/users/:id` | ADMIN | `{fullName?, phone?, vehicle?, isActive?}`. Bloklash yoki telefon o'zgarsa — xodim sessiyalari darhol yopiladi |
+| POST | `/admin/users/:id/password` | ADMIN | `{password, mustChangePassword=false}` — yangi parol, eski sessiyalar yopiladi |
+
+Xodim admin bergan parol bilan o'z ilovasiga kiradi (`POST /auth/login`): Agent → `/diler/`, Omborchi → `/ombor/`, Kuryer → `/kuryer/`, Menejer → `/admin/`.
+
 ## Kuryer
 | GET | `/courier/orders` | COURIER | o'ziga biriktirilgan faol buyurtmalar |
 | GET | `/courier/history` | COURIER | |
@@ -125,7 +135,6 @@ Reys: kuryerga berilganda kuryerning shu kundagi `PLANNED` reysi (yo'q bo'lsa ya
 | GET | `/admin/orders/:id` | ADMIN, MANAGER, OWNER | `{order, shop{debt, creditLimit, creditAvailable, ordersCount, landmark, status}, agent, distanceM, farFromShop, adminNote, stock[{productId, onHand, reserved, available, heldByOrder}], editable, canForce, requireAdminConfirmation}` |
 | PATCH | `/admin/orders/:id/note` | ADMIN, MANAGER | ichki izoh `{note}` (dilerga ko'rinmaydi; versiya o'zgarmaydi). 204 |
 | GET/POST/PATCH | `/admin/dealers[/:id]` | ADMIN, MANAGER | limit, narx turi, holat |
-| GET/POST/PATCH | `/admin/users[/:id]` | ADMIN | xodimlar, parol tiklash |
 | GET | `/admin/couriers` | ADMIN, MANAGER | holat, bugungi yuklama |
 | POST | `/admin/payments` | ADMIN, MANAGER | `{dealerId, amount, method, orderId?, note}` |
 | POST | `/admin/trips/:id/handover` | ADMIN | kuryer kassasini qabul qilish |

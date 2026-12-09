@@ -141,7 +141,7 @@ for (const vp of VIEWPORTS) {
 
     test('portal', async ({ page }) => {
       await page.goto('/');
-      await expect(page.getByRole('link', { name: 'BARFF Diler' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'BARFF Agent' })).toBeVisible();
       await check(page, `portal-${vp.name}`);
     });
 

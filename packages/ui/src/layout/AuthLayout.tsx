@@ -5,7 +5,7 @@ import { cn } from '../lib/cn';
 import { PRODUCT_IMAGES } from './products';
 
 export interface AuthLayoutProps {
-  /** Ilova nomi: "BARFF Diler", "BARFF Admin" ... */
+  /** Ilova nomi: "BARFF Agent", "BARFF Admin" ... */
   appName: string;
   /** Ilova belgisi (SVG ikonka) — logo yonida. */
   appIcon?: ReactNode;

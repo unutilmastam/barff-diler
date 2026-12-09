@@ -1,0 +1,210 @@
+import { authTokenResponseSchema, staffListSchema, staffUserSchema } from '@barff/shared';
+import { eq } from 'drizzle-orm';
+import type { FastifyInstance } from 'fastify';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildApp } from '../../app';
+import { loadEnv } from '../../config';
+import { createDatabase, type Database } from '../../db/client';
+import { runMigrations } from '../../db/migrate';
+import * as s from '../../db/schema';
+import { DEFAULT_SEED_PASSWORD, seed } from '../../db/seed';
+import { SEED_STAFF } from '../../db/seed-data';
+
+const url = process.env.TEST_DATABASE_URL;
+const phone = (key: string) => SEED_STAFF.find((u) => u.key === key)?.phone ?? '';
+const ADMIN = phone('admin');
+const MANAGER = phone('manager');
+
+describe.skipIf(!url)('Xodimlar: admin qo‘shadi, parol beradi (MySQL)', () => {
+  let database: Database;
+  let app: FastifyInstance;
+  let adminToken = '';
+
+  const login = (p: string, password: string) =>
+    app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { phone: p, password } });
+
+  const tokenOf = async (p: string, password = DEFAULT_SEED_PASSWORD) => {
+    const res = await login(p, password);
+    expect(res.statusCode, res.body).toBe(200);
+    return authTokenResponseSchema.parse(res.json()).accessToken;
+  };
+
+  const as = (
+    token: string,
+    method: 'GET' | 'POST' | 'PATCH',
+    path: string,
+    payload?: Record<string, unknown>,
+  ) =>
+    app.inject({
+      method,
+      url: `/api/v1${path}`,
+      headers: { authorization: `Bearer ${token}` },
+      ...(payload ? { payload } : {}),
+    });
+
+  beforeAll(async () => {
+    database = createDatabase(url ?? '');
+    await runMigrations(database, () => undefined);
+    await seed(database, { reset: true, log: () => undefined });
+    app = await buildApp({
+      env: loadEnv({ NODE_ENV: 'test' }),
+      database: createDatabase(url ?? ''),
+    });
+    await app.ready();
+    adminToken = await tokenOf(ADMIN);
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await seed(database, { reset: true, log: () => undefined });
+    await database.close();
+  });
+
+  it('agent: admin bergan parol bilan darhol kiradi (almashtirish shart emas)', async () => {
+    const res = await as(adminToken, 'POST', '/admin/users', {
+      role: 'AGENT',
+      fullName: 'MOCK Agent Sardor',
+      phone: '90 555 11 22',
+      password: 'Sardor2026',
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    const u = staffUserSchema.parse(res.json());
+    expect(u).toMatchObject({ role: 'AGENT', phone: '+998905551122', isActive: true });
+    expect(u.mustChangePassword).toBe(false);
+
+    const ok = await login('+998905551122', 'Sardor2026');
+    expect(ok.statusCode, ok.body).toBe(200);
+    const auth = authTokenResponseSchema.parse(ok.json());
+    expect(auth.user).toMatchObject({ role: 'AGENT', mustChangePassword: false });
+
+    // Parol bazada ochiq saqlanmaydi, auditda yo'q
+    const [row] = await database.db
+      .select({ hash: s.users.passwordHash })
+      .from(s.users)
+      .where(eq(s.users.publicId, u.id));
+    expect(row?.hash).not.toContain('Sardor2026');
+    const logs = await database.db
+      .select({ after: s.auditLogs.after })
+      .from(s.auditLogs)
+      .where(eq(s.auditLogs.entityId, u.id));
+    expect(JSON.stringify(logs)).not.toContain('Sardor2026');
+
+    // Takror telefon — 409
+    const dup = await as(adminToken, 'POST', '/admin/users', {
+      role: 'WAREHOUSE',
+      fullName: 'MOCK Boshqa',
+      phone: '+998905551122',
+      password: 'Boshqa2026',
+    });
+    expect(dup.statusCode).toBe(409);
+  });
+
+  it('kuryer (mashina bilan) va omborchi; kiritish tekshiruvi; ro‘yxat filtri', async () => {
+    const c = await as(adminToken, 'POST', '/admin/users', {
+      role: 'COURIER',
+      fullName: 'MOCK Kuryer Alisher',
+      phone: '+998905551133',
+      password: 'Alisher2026',
+      vehicle: 'Damas 01A777AA',
+      mustChangePassword: true,
+    });
+    expect(c.statusCode, c.body).toBe(201);
+    expect(staffUserSchema.parse(c.json())).toMatchObject({
+      vehicle: 'Damas 01A777AA',
+      courierStatus: 'FREE',
+      mustChangePassword: true,
+    });
+    const w = await as(adminToken, 'POST', '/admin/users', {
+      role: 'WAREHOUSE',
+      fullName: 'MOCK Omborchi Ali',
+      phone: '+998905551144',
+      password: 'Omborchi2026',
+    });
+    expect(w.statusCode, w.body).toBe(201);
+    expect((await login('+998905551144', 'Omborchi2026')).statusCode).toBe(200);
+
+    const bad = (body: Record<string, unknown>) => as(adminToken, 'POST', '/admin/users', body);
+    const base = {
+      role: 'AGENT',
+      fullName: 'MOCK X',
+      phone: '+998905551199',
+      password: 'Parol2026',
+    };
+    expect((await bad({ ...base, password: 'qisqa' })).statusCode).toBe(400);
+    expect((await bad({ ...base, phone: '123' })).statusCode).toBe(400);
+    expect((await bad({ ...base, role: 'ADMIN' })).statusCode).toBe(400);
+    expect((await bad({ ...base, vehicle: 'Damas' })).statusCode).toBe(400);
+
+    const list = staffListSchema.parse(
+      (await as(adminToken, 'GET', '/admin/users?role=COURIER')).json(),
+    );
+    expect(list.items.every((u) => u.role === 'COURIER')).toBe(true);
+    expect(list.items.some((u) => u.fullName === 'MOCK Kuryer Alisher')).toBe(true);
+    const found = staffListSchema.parse(
+      (await as(adminToken, 'GET', '/admin/users?q=5551144')).json(),
+    );
+    expect(found.items.map((u) => u.fullName)).toEqual(['MOCK Omborchi Ali']);
+    const all = staffListSchema.parse((await as(adminToken, 'GET', '/admin/users')).json());
+    expect(all.items.some((u) => (u.role as string) === 'ADMIN')).toBe(false);
+  });
+
+  it('bloklash darhol ishlaydi; yangi parol — eskisi ishlamaydi', async () => {
+    const created = staffUserSchema.parse(
+      (
+        await as(adminToken, 'POST', '/admin/users', {
+          role: 'AGENT',
+          fullName: 'MOCK Agent Bekzod',
+          phone: '+998905551155',
+          password: 'Bekzod2026',
+        })
+      ).json(),
+    );
+    const agentToken = await tokenOf('+998905551155', 'Bekzod2026');
+    expect((await as(agentToken, 'GET', '/auth/me')).statusCode).toBe(200);
+
+    const off = await as(adminToken, 'PATCH', `/admin/users/${created.id}`, { isActive: false });
+    expect(off.statusCode, off.body).toBe(200);
+    expect((await as(agentToken, 'GET', '/auth/me')).statusCode).toBe(401);
+    expect((await login('+998905551155', 'Bekzod2026')).statusCode).toBe(403);
+
+    await as(adminToken, 'PATCH', `/admin/users/${created.id}`, {
+      isActive: true,
+      fullName: 'MOCK Agent Bekzod 2',
+    });
+    const pw = await as(adminToken, 'POST', `/admin/users/${created.id}/password`, {
+      password: 'YangiParol1',
+    });
+    expect(pw.statusCode, pw.body).toBe(200);
+    expect(staffUserSchema.parse(pw.json()).fullName).toBe('MOCK Agent Bekzod 2');
+    expect((await login('+998905551155', 'Bekzod2026')).statusCode).toBe(401);
+    expect((await login('+998905551155', 'YangiParol1')).statusCode).toBe(200);
+
+    // Telefonni band raqamga o'zgartirib bo'lmaydi
+    const clash = await as(adminToken, 'PATCH', `/admin/users/${created.id}`, { phone: ADMIN });
+    expect(clash.statusCode).toBe(409);
+    // Admin hisobini bu yerdan o'zgartirib bo'lmaydi
+    const [adm] = await database.db
+      .select({ id: s.users.publicId })
+      .from(s.users)
+      .where(eq(s.users.phone, ADMIN));
+    expect(
+      (await as(adminToken, 'PATCH', `/admin/users/${adm?.id ?? ''}`, { isActive: false }))
+        .statusCode,
+    ).toBe(404);
+  });
+
+  it('faqat ADMIN: menejer — 403', async () => {
+    const m = await tokenOf(MANAGER);
+    expect((await as(m, 'GET', '/admin/users')).statusCode).toBe(403);
+    expect(
+      (
+        await as(m, 'POST', '/admin/users', {
+          role: 'AGENT',
+          fullName: 'MOCK X',
+          phone: '+998905551188',
+          password: 'Parol2026',
+        })
+      ).statusCode,
+    ).toBe(403);
+  });
+});

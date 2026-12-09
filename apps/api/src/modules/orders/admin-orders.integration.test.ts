@@ -346,7 +346,7 @@ describe.skipIf(!url)('Admin nazorati va tasdiqlash (B11, MySQL)', () => {
     expect(list.items[0]).toMatchObject({
       id: o.id,
       status: 'CONFIRMED',
-      agent: { name: 'MOCK Diler Jasur' },
+      agent: { name: 'MOCK Agent Jasur' },
       lastEvent: { to: 'CONFIRMED', actorName: 'MOCK Admin', actorRole: 'ADMIN' },
     });
     expect(list.agents.length).toBeGreaterThan(0);
@@ -372,7 +372,7 @@ describe.skipIf(!url)('Admin nazorati va tasdiqlash (B11, MySQL)', () => {
     const d = adminOrderDetailSchema.parse(
       (await as(ADMIN, 'GET', `/admin/orders/${o.id}`)).json(),
     );
-    expect(d.agent?.name).toBe('MOCK Diler Jasur');
+    expect(d.agent?.name).toBe('MOCK Agent Jasur');
     expect(d.adminNote).toBe('MOCK qo‘ng‘iroq qilish');
     expect(d.stock[0]).toMatchObject({ onHand: 500, reserved: 7, available: 493, heldByOrder: 0 });
     expect(d.editable).toBe(true);

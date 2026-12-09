@@ -28,8 +28,8 @@ export default defineConfig({
       includeManifestIcons: false,
       manifest: {
         id: BASE,
-        name: 'BARFF Diler',
-        short_name: 'BARFF Diler',
+        name: 'BARFF Agent',
+        short_name: 'BARFF Agent',
         start_url: `${BASE}?source=pwa`,
         scope: BASE,
         display: 'standalone',

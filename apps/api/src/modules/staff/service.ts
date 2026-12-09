@@ -1,0 +1,201 @@
+import {
+  STAFF_ROLES,
+  type StaffList,
+  type StaffUser,
+  type staffCreateSchema,
+  type staffPasswordSchema,
+  type staffQuerySchema,
+  type staffUpdateSchema,
+} from '@barff/shared';
+import { and, asc, desc, eq, inArray, like, or, type SQL } from 'drizzle-orm';
+import type { z } from 'zod';
+import type { Db, DbExecutor } from '../../db/client';
+import * as s from '../../db/schema';
+import { AppError } from '../../lib/errors';
+import { ulid } from '../../lib/ulid';
+import type { AuthContext } from '../../plugins/auth';
+import { hashPassword, revokeAllUserTokens } from '../auth/service';
+
+/**
+ * Xodimlar (Admin → Foydalanuvchilar): admin Agent / Omborchi / Kuryer / Menejerni o'zi qo'shadi
+ * va parol beradi. Parol tiklansa yoki xodim bloklansa — ochiq sessiyalari yopiladi.
+ */
+
+type UserRow = typeof s.users.$inferSelect;
+type StaffRoleValue = (typeof STAFF_ROLES)[number];
+
+const isStaffRole = (r: string): r is StaffRoleValue =>
+  (STAFF_ROLES as readonly string[]).includes(r);
+
+function toStaff(u: UserRow): StaffUser {
+  if (!isStaffRole(u.role)) throw AppError.notFound('Xodim topilmadi');
+  return {
+    id: u.publicId,
+    role: u.role,
+    fullName: u.fullName,
+    phone: u.phone,
+    vehicle: u.vehicle,
+    courierStatus: u.courierStatus ?? null,
+    isActive: u.isActive,
+    mustChangePassword: u.mustChangePassword,
+    lastSeenAt: u.lastSeenAt?.toISOString() ?? null,
+    createdAt: u.createdAt.toISOString(),
+  };
+}
+
+const phoneTaken = () => AppError.conflict('Bu telefon raqami bilan xodim allaqachon bor');
+
+async function audit(
+  tx: DbExecutor,
+  auth: AuthContext,
+  ip: string,
+  action: string,
+  entityId: string,
+  before: unknown,
+  after: unknown,
+) {
+  await tx.insert(s.auditLogs).values({
+    userId: auth.userId,
+    action,
+    entity: 'user',
+    entityId,
+    before: before ?? null,
+    after: after ?? null,
+    ip: ip.slice(0, 45),
+  });
+}
+
+async function findStaff(db: DbExecutor, publicId: string): Promise<UserRow> {
+  const [u] = await db
+    .select()
+    .from(s.users)
+    .where(and(eq(s.users.publicId, publicId), inArray(s.users.role, [...STAFF_ROLES])))
+    .limit(1);
+  if (!u) throw AppError.notFound('Xodim topilmadi');
+  return u;
+}
+
+async function assertPhoneFree(db: DbExecutor, phone: string, exceptId?: number) {
+  const [u] = await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.phone, phone));
+  if (u && u.id !== exceptId) throw phoneTaken();
+}
+
+function escapeLike(v: string): string {
+  return v.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+export async function listStaff(db: Db, q: z.output<typeof staffQuerySchema>): Promise<StaffList> {
+  const conds: (SQL | undefined)[] = [inArray(s.users.role, q.role ? [q.role] : [...STAFF_ROLES])];
+  if (q.q) {
+    const p = `%${escapeLike(q.q)}%`;
+    const digits = q.q.replace(/\D/g, '');
+    conds.push(
+      or(
+        like(s.users.fullName, p),
+        digits.length >= 3 ? like(s.users.phone, `%${digits}%`) : undefined,
+      ),
+    );
+  }
+  const rows = await db
+    .select()
+    .from(s.users)
+    .where(and(...conds))
+    .orderBy(desc(s.users.isActive), asc(s.users.role), asc(s.users.fullName))
+    .limit(500);
+  return { items: rows.map(toStaff) };
+}
+
+export async function createStaff(
+  db: Db,
+  auth: AuthContext,
+  ip: string,
+  input: z.output<typeof staffCreateSchema>,
+): Promise<StaffUser> {
+  const passwordHash = await hashPassword(input.password);
+  const publicId = ulid();
+  const courier = input.role === 'COURIER';
+  await db.transaction(async (tx) => {
+    await assertPhoneFree(tx, input.phone);
+    await tx.insert(s.users).values({
+      publicId,
+      phone: input.phone,
+      passwordHash,
+      fullName: input.fullName,
+      role: input.role,
+      mustChangePassword: input.mustChangePassword,
+      vehicle: courier && input.vehicle ? input.vehicle : null,
+      courierStatus: courier ? 'FREE' : null,
+    });
+    // Parol auditga yozilmaydi.
+    await audit(tx, auth, ip, 'user.create', publicId, null, {
+      role: input.role,
+      fullName: input.fullName,
+      phone: input.phone,
+    });
+  });
+  return toStaff(await findStaff(db, publicId));
+}
+
+export async function updateStaff(
+  db: Db,
+  auth: AuthContext,
+  ip: string,
+  publicId: string,
+  input: z.output<typeof staffUpdateSchema>,
+): Promise<StaffUser> {
+  const before = await findStaff(db, publicId);
+  if (input.vehicle && before.role !== 'COURIER') {
+    throw AppError.badRequest('Mashina faqat kuryer uchun');
+  }
+  await db.transaction(async (tx) => {
+    if (input.phone && input.phone !== before.phone)
+      await assertPhoneFree(tx, input.phone, before.id);
+    const set: Partial<typeof s.users.$inferInsert> = {};
+    if (input.fullName !== undefined) set.fullName = input.fullName;
+    if (input.phone !== undefined) set.phone = input.phone;
+    if (input.vehicle !== undefined) set.vehicle = input.vehicle === '' ? null : input.vehicle;
+    if (input.isActive !== undefined) set.isActive = input.isActive;
+    await tx.update(s.users).set(set).where(eq(s.users.id, before.id));
+    await audit(
+      tx,
+      auth,
+      ip,
+      input.isActive === false && before.isActive ? 'user.deactivate' : 'user.update',
+      publicId,
+      {
+        fullName: before.fullName,
+        phone: before.phone,
+        vehicle: before.vehicle,
+        isActive: before.isActive,
+      },
+      input,
+    );
+  });
+  // Bloklandi yoki telefon (login) o'zgardi — barcha qurilmalardan chiqariladi.
+  if (input.isActive === false || (input.phone && input.phone !== before.phone)) {
+    await revokeAllUserTokens(db, before.id);
+  }
+  return toStaff(await findStaff(db, publicId));
+}
+
+export async function setStaffPassword(
+  db: Db,
+  auth: AuthContext,
+  ip: string,
+  publicId: string,
+  input: z.output<typeof staffPasswordSchema>,
+): Promise<StaffUser> {
+  const user = await findStaff(db, publicId);
+  const passwordHash = await hashPassword(input.password);
+  await db.transaction(async (tx) => {
+    await tx
+      .update(s.users)
+      .set({ passwordHash, mustChangePassword: input.mustChangePassword })
+      .where(eq(s.users.id, user.id));
+    await audit(tx, auth, ip, 'user.password_reset', publicId, null, {
+      mustChangePassword: input.mustChangePassword,
+    });
+  });
+  await revokeAllUserTokens(db, user.id);
+  return toStaff(await findStaff(db, publicId));
+}

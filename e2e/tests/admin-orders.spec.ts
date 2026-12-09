@@ -197,7 +197,7 @@ test.describe('Admin buyurtmalar — kompyuter', () => {
     const columns = page.locator('[data-kanban-column]');
     await expect(columns).toHaveCount(5);
     await expect(page.locator('[data-order-card]:visible')).toHaveCount(6);
-    await expect(page.getByText(/Diler oldi — Bobur/).first()).toBeVisible();
+    await expect(page.getByText(/Agent oldi — Bobur/).first()).toBeVisible();
     await expect(page.getByText('Magazindan uzoqda').first()).toBeVisible();
     expect(await noHorizontalScroll(page)).toBeLessThanOrEqual(0);
   });

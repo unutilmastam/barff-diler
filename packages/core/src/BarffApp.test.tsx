@@ -94,7 +94,7 @@ describe('BarffApp: marshrut himoyasi', () => {
     mockApi(signedInRoutes(fakeUser('AGENT')));
     start('/');
     expect(await screen.findByRole('heading', { name: /Bu ilova/ })).toBeTruthy();
-    const link = screen.getByRole('link', { name: /BARFF Diler/ });
+    const link = screen.getByRole('link', { name: /BARFF Agent/ });
     expect(link.getAttribute('href')).toBe('/diler/');
   });
 

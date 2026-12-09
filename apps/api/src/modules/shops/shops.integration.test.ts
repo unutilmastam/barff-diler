@@ -351,7 +351,7 @@ describe.skipIf(!url)('Magazinlar va geo API (MySQL)', () => {
         district: 'Denov tumani',
         isMine: true,
         canEdit: true,
-        createdByName: 'MOCK Diler Jasur',
+        createdByName: 'MOCK Agent Jasur',
         lat: 38.2801,
         lng: 67.9102,
       });

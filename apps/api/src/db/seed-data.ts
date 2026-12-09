@@ -41,8 +41,8 @@ export const SEED_STAFF: SeedUser[] = [
   { key: 'accountant', phone: '+998900000006', fullName: 'MOCK Buxgalter', role: 'ACCOUNTANT' },
   { key: 'owner', phone: '+998900000007', fullName: 'MOCK Direktor', role: 'OWNER' },
   // v2: Diler — savdo agenti (AGENT). VENDOR seed qilinmaydi: faqat `vendor:create` CLI (docs/09).
-  { key: 'agent1', phone: '+998900000011', fullName: 'MOCK Diler Jasur', role: 'AGENT' },
-  { key: 'agent2', phone: '+998900000012', fullName: 'MOCK Diler Bobur', role: 'AGENT' },
+  { key: 'agent1', phone: '+998900000011', fullName: 'MOCK Agent Jasur', role: 'AGENT' },
+  { key: 'agent2', phone: '+998900000012', fullName: 'MOCK Agent Bobur', role: 'AGENT' },
 ];
 
 export interface SeedShop {

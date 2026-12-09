@@ -158,7 +158,7 @@ node server.js create-admin +998901234567 "Ism Familiya"
 node server.js vendor:create --phone +998901234567 --name "SMY TECHNOLOGY"
 ```
 
-**Xodimlar** (diler, omborchi, kuryer, menejer) — Admin ilovasidagi "Foydalanuvchilar" bo'limi tayyor bo'lguncha shu buyruq bilan (Terminal, xuddi yuqoridagi papkada):
+**Xodimlar** (agent, omborchi, kuryer, menejer) — endi **Admin ilovasi → Xodimlar** bo'limida qo'shiladi: admin ism, telefon va parolni o'zi kiritadi, xodim shu parol bilan o'z ilovasiga kiradi (bloklash, yangi parol ham shu yerda). Zaxira yo'l — Terminal buyrug'i (xuddi yuqoridagi papkada):
 
 ```bash
 node server.js create-user --role AGENT --phone +998901234567 --name "Ism Familiya"
@@ -167,7 +167,7 @@ node server.js create-user --role COURIER --phone +998901234569 --name "Ism Fami
 node server.js create-user --role MANAGER --phone +998901234570 --name "Ism Familiya"
 ```
 
-- `--role`: `AGENT` (diler → `/diler/`), `WAREHOUSE` (omborchi → `/ombor/`), `COURIER` (kuryer → `/kuryer/`), `MANAGER` (menejer → `/admin/`). Katta-kichik harf farqi yo'q.
+- `--role`: `AGENT` (agent → `/diler/`), `WAREHOUSE` (omborchi → `/ombor/`), `COURIER` (kuryer → `/kuryer/`), `MANAGER` (menejer → `/admin/`). Katta-kichik harf farqi yo'q.
 - Telefon `+998…` yoki `90 123 45 67` ko'rinishida. `--vehicle` — faqat kuryer uchun (ixtiyoriy); kuryer "Bo'sh" holatida yaratiladi.
 - **Vaqtinchalik parol** bir marta chiqadi — yozib oling va xodimga bering. Birinchi kirishda xodim **yangi parol** o'rnatadi.
 - Bu telefon bilan foydalanuvchi bor bo'lsa — rad etiladi, hech narsa o'zgarmaydi. Har yaratish audit jurnaliga yoziladi.

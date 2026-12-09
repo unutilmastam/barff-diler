@@ -1,0 +1,300 @@
+import { errorMessage, useSession } from '@barff/core';
+import { STAFF_ROLES, formatUzPhone, type StaffRole, type StaffUser } from '@barff/shared';
+import {
+  Button,
+  Chip,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  Icon,
+  IconButton,
+  Input,
+  PageBody,
+  PageHeader,
+  Skeleton,
+  cn,
+  toast,
+} from '@barff/ui';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { KeyRound, Pencil, Search, ShieldOff, ShieldCheck, UserPlus } from 'lucide-react';
+import { useDeferredValue, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { STAFF_KEY, staffQuery, updateStaff } from './api';
+import {
+  CreateStaffSheet,
+  CredentialsDialog,
+  EditStaffSheet,
+  PasswordDialog,
+  type Credentials,
+} from './StaffDialogs';
+
+const roleTone: Record<StaffRole, string> = {
+  AGENT: 'bg-primary-soft text-primary',
+  WAREHOUSE: 'bg-st-picking-bg text-st-picking',
+  COURIER: 'bg-st-way-bg text-st-way',
+  MANAGER: 'bg-info-soft text-info',
+};
+
+/**
+ * Admin → Foydalanuvchilar: admin Agent, Omborchi, Kuryer va Menejerni o'zi qo'shadi va parol
+ * beradi; xodim shu parol bilan o'z ilovasiga kiradi. Yangi parol, tahrir, bloklash.
+ */
+export function StaffPage() {
+  const { t } = useTranslation();
+  const session = useSession();
+  const qc = useQueryClient();
+  const [role, setRole] = useState<StaffRole | ''>('');
+  const [search, setSearch] = useState('');
+  const q = useDeferredValue(search);
+  const list = useQuery(staffQuery(session, role, q));
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<StaffUser | null>(null);
+  const [pwFor, setPwFor] = useState<StaffUser | null>(null);
+  const [blockFor, setBlockFor] = useState<StaffUser | null>(null);
+  const [creds, setCreds] = useState<Credentials | null>(null);
+
+  const toggleActive = useMutation({
+    mutationFn: (u: StaffUser) => updateStaff(session, u.id, { isActive: !u.isActive }),
+    onSuccess: (u) => {
+      void qc.invalidateQueries({ queryKey: STAFF_KEY });
+      toast.success(t(u.isActive ? 'staff.activated' : 'staff.blocked', { name: u.fullName }));
+      setBlockFor(null);
+    },
+    onError: (e) => {
+      toast.error(errorMessage(t, e));
+    },
+  });
+
+  let body;
+  if (list.isPending) {
+    body = (
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+        {Array.from({ length: 6 }, (_, i) => (
+          <Skeleton key={i} className="h-36 w-full" />
+        ))}
+      </div>
+    );
+  } else if (list.isError) {
+    body = (
+      <ErrorState
+        title={t('staff.loadError')}
+        description={errorMessage(t, list.error)}
+        onRetry={() => void list.refetch()}
+        retrying={list.isFetching}
+      />
+    );
+  } else if (list.data.items.length === 0) {
+    body = (
+      <EmptyState
+        icon={<UserPlus aria-hidden />}
+        title={q || role ? t('staff.notFound') : t('staff.emptyTitle')}
+        description={q || role ? t('staff.notFoundText') : t('staff.emptyText')}
+        action={
+          q || role ? null : (
+            <Button
+              iconLeft={<UserPlus aria-hidden />}
+              onClick={() => {
+                setCreating(true);
+              }}
+            >
+              {t('staff.add')}
+            </Button>
+          )
+        }
+      />
+    );
+  } else {
+    body = (
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {list.data.items.map((u) => (
+          <li key={u.id}>
+            <article
+              data-staff={u.fullName}
+              className={cn(
+                'flex h-full flex-col rounded-lg border border-border bg-surface p-4 shadow-xs',
+                !u.isActive && 'bg-surface-2',
+              )}
+            >
+              <div className="flex items-start gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-2 text-2 [&_svg]:size-5">
+                  {u.role === 'COURIER' ? (
+                    <Icon.Courier aria-hidden />
+                  ) : u.role === 'WAREHOUSE' ? (
+                    <Icon.Warehouse aria-hidden />
+                  ) : (
+                    <Icon.DealerShop aria-hidden />
+                  )}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h3 className={cn('truncate font-semibold', !u.isActive && 'text-3')}>
+                    {u.fullName}
+                  </h3>
+                  <p className="text-sm tabular-nums text-2">{formatUzPhone(u.phone)}</p>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    <span
+                      className={cn(
+                        'rounded-full px-2 py-0.5 text-xs font-semibold',
+                        roleTone[u.role],
+                      )}
+                    >
+                      {t(`roles.${u.role}`)}
+                    </span>
+                    {!u.isActive ? (
+                      <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs font-semibold text-danger">
+                        {t('staff.inactive')}
+                      </span>
+                    ) : null}
+                    {u.mustChangePassword ? (
+                      <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">
+                        {t('staff.mustChangeBadge')}
+                      </span>
+                    ) : null}
+                  </div>
+                  {u.vehicle ? <p className="mt-1 text-xs text-3">{u.vehicle}</p> : null}
+                </div>
+              </div>
+              <div className="mt-auto flex flex-wrap gap-1 pt-3">
+                <IconButton
+                  variant="ghost"
+                  label={t('staff.edit', { name: u.fullName })}
+                  icon={<Pencil aria-hidden />}
+                  onClick={() => {
+                    setEditing(u);
+                  }}
+                />
+                <Button
+                  variant="ghost"
+                  iconLeft={<KeyRound aria-hidden />}
+                  aria-label={t('staff.newPasswordFor', { name: u.fullName })}
+                  onClick={() => {
+                    setPwFor(u);
+                  }}
+                >
+                  {t('staff.newPassword')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  className={cn('ml-auto', u.isActive && 'text-danger')}
+                  iconLeft={u.isActive ? <ShieldOff aria-hidden /> : <ShieldCheck aria-hidden />}
+                  aria-label={t(u.isActive ? 'staff.blockFor' : 'staff.activateFor', {
+                    name: u.fullName,
+                  })}
+                  onClick={() => {
+                    if (u.isActive) setBlockFor(u);
+                    else toggleActive.mutate(u);
+                  }}
+                >
+                  {u.isActive ? t('staff.block') : t('staff.activate')}
+                </Button>
+              </div>
+            </article>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  return (
+    <>
+      <PageHeader
+        title={t('staff.title')}
+        subtitle={t('staff.subtitle')}
+        actions={
+          <Button
+            iconLeft={<UserPlus aria-hidden />}
+            onClick={() => {
+              setCreating(true);
+            }}
+          >
+            {t('staff.add')}
+          </Button>
+        }
+      />
+      <PageBody className="space-y-4">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center">
+          <Input
+            type="search"
+            aria-label={t('staff.search')}
+            placeholder={t('staff.search')}
+            iconLeft={<Search aria-hidden />}
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+            }}
+            containerClassName="md:max-w-xs md:flex-1"
+          />
+          <div
+            className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]"
+            role="group"
+            aria-label={t('staff.role')}
+          >
+            <Chip
+              selected={role === ''}
+              onClick={() => {
+                setRole('');
+              }}
+            >
+              {t('staff.all')}
+            </Chip>
+            {STAFF_ROLES.map((r) => (
+              <Chip
+                key={r}
+                selected={role === r}
+                onClick={() => {
+                  setRole(r);
+                }}
+              >
+                {t(`roles.${r}`)}
+              </Chip>
+            ))}
+          </div>
+        </div>
+        {body}
+      </PageBody>
+
+      <CreateStaffSheet
+        open={creating}
+        onOpenChange={setCreating}
+        onCreated={(c) => {
+          setCreating(false);
+          setCreds(c);
+        }}
+      />
+      <EditStaffSheet
+        user={editing}
+        onClose={() => {
+          setEditing(null);
+        }}
+      />
+      <PasswordDialog
+        user={pwFor}
+        onClose={() => {
+          setPwFor(null);
+        }}
+        onDone={(c) => {
+          setPwFor(null);
+          setCreds(c);
+        }}
+      />
+      <CredentialsDialog
+        creds={creds}
+        onClose={() => {
+          setCreds(null);
+        }}
+      />
+      <ConfirmDialog
+        open={blockFor !== null}
+        onOpenChange={(o) => {
+          if (!o) setBlockFor(null);
+        }}
+        tone="danger"
+        title={t('staff.blockTitle', { name: blockFor?.fullName ?? '' })}
+        description={t('staff.blockText')}
+        confirmLabel={t('staff.block')}
+        onConfirm={async () => {
+          if (blockFor) await toggleActive.mutateAsync(blockFor).catch(() => undefined);
+        }}
+      />
+    </>
+  );
+}

@@ -58,7 +58,7 @@ function start(path = '/') {
   render(<BarffApp ctx={createBarffApp(definition, '/')} />);
 }
 
-describe('BARFF Diler', () => {
+describe('BARFF Agent', () => {
   beforeEach(() => {
     useCartStore.setState({ ownerId: null, lines: {}, shopId: null });
     sessionStorage.clear();
@@ -68,7 +68,7 @@ describe('BARFF Diler', () => {
     mockApi(anonymousRoutes());
     start();
     expect(await screen.findByRole('heading', { name: 'Kirish' })).toBeTruthy();
-    expect(screen.getAllByText('BARFF Diler').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('BARFF Agent').length).toBeGreaterThan(0);
   });
 
   it('AGENT — menyu (pastki panel, docs/13 §1)', async () => {

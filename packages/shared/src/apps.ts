@@ -22,7 +22,7 @@ export const APPS: Readonly<Record<AppId, AppInfo>> = {
     roles: [Role.ADMIN, Role.MANAGER, Role.ACCOUNTANT, Role.OWNER],
     inPortal: true,
   },
-  diler: { id: 'diler', name: 'BARFF Diler', base: '/diler/', roles: [Role.AGENT], inPortal: true },
+  diler: { id: 'diler', name: 'BARFF Agent', base: '/diler/', roles: [Role.AGENT], inPortal: true },
   ombor: {
     id: 'ombor',
     name: 'BARFF Ombor',

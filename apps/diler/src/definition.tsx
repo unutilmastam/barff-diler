@@ -18,7 +18,7 @@ const OutboxPage = lazyPage(() => import('./orders/OutboxPage'), 'OutboxPage');
 const StatsPage = lazyPage(() => import('./orders/StatsPage'), 'StatsPage');
 
 /**
- * BARFF Diler (v2, docs/13 §1) — savdo agenti ilovasi. Pastki tab bar:
+ * BARFF Agent (v2, docs/13 §1) — savdo agenti ilovasi. Pastki tab bar:
  * Bosh · Katalog · Magazinlar · Buyurtmalar · Profil.
  */
 export const definition: AppDefinition = {

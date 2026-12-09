@@ -147,7 +147,7 @@ describe.skipIf(!url)('Auth API (MySQL)', () => {
       headers: { authorization: `Bearer ${accessToken}` },
     });
     expect(me.statusCode).toBe(200);
-    expect(me.json()).toMatchObject({ role: 'AGENT', fullName: 'MOCK Diler Jasur' });
+    expect(me.json()).toMatchObject({ role: 'AGENT', fullName: 'MOCK Agent Jasur' });
     expect(me.json()).not.toHaveProperty('dealer');
 
     expect((await app.inject({ method: 'GET', url: '/api/v1/auth/me' })).statusCode).toBe(401);

@@ -54,7 +54,7 @@ describe('ilovalar va rollar', () => {
 
   it('v2: Diler — AGENT (/diler/), SMY — VENDOR (/smy/)', () => {
     expect(appForRole('AGENT').base).toBe('/diler/');
-    expect(APPS.diler.name).toBe('BARFF Diler');
+    expect(APPS.diler.name).toBe('BARFF Agent');
     expect(appForRole('VENDOR').base).toBe('/smy/');
     expect(APPS.smy.name).toBe('SMY Control');
   });

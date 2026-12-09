@@ -474,3 +474,16 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Shriftda yo'q belgi (masalan, xitoy harfi) `?` bo'ladi; tipografik apostrof/qo'shtirnoq oddiyga almashtiriladi.
 - Diler cheki (brauzer, Inter shrifti) va termoprinter (ESC/POS, CP866) kirillni avvaldan qo'llaydi — o'zgarmadi.
 - Testlar: `src/lib/pdf-fonts.test.ts` (4 ta).
+
+## Qo'shimcha — "Diler" → "Agent" va admin xodim qo'shadi (2026-12-09)
+
+**Mijoz talabi:** diler ilovasi nomi "Agent" bo'lsin; agent, omborchi va kuryerni admin o'zi ro'yxatdan o'tkazib parol bersin, ular shu parol bilan kirsin.
+
+**Qilindi**
+- Nom: ilova "BARFF Agent" (sarlavha, iPhone ikonka nomi, manifest, portal), barcha matnlar (uz, ru, uz-kirill) "diler" → "agent", nakladnoyda "Agent". Manzil `/diler/` o'zgarmadi (SAVOLLAR #85).
+- API: `GET/POST /admin/users`, `PATCH /admin/users/:id`, `POST /admin/users/:id/password` (faqat ADMIN, `packages/shared/src/staff.ts`). Bloklash, telefon yoki parol o'zgarsa — sessiyalar darhol yopiladi; har amal audit jurnaliga (parolsiz).
+- Admin → **Xodimlar**: ro'yxat (rol filtri, qidiruv), "Xodim qo'shish" (rol, ism, telefon, parol — "Parol yaratish" tugmasi, kuryerga mashina), keyin kirish ma'lumotlari oynasi (ilova manzili, telefon, parol, "Nusxa olish"). Tahrirlash, yangi parol, bloklash/faollashtirish. 4 holat (skeleton, bo'sh, xato, ma'lumot).
+- Testlar: `staff.integration.test.ts` (4 — agent/omborchi/kuryer admin bergan parol bilan kiradi, bloklash, yangi parol, ruxsat), `apps/admin/src/users/staff.test.tsx` (4).
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #85–87.
+

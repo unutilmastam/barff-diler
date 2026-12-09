@@ -1,0 +1,119 @@
+// @vitest-environment jsdom
+import { BarffApp, createBarffApp } from '@barff/core';
+import { apiError, fakeUser, json, mockApi, signedInRoutes } from '@barff/core/test';
+import type { StaffUser } from '@barff/shared';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { definition } from '../definition';
+
+function staff(n: number, over: Partial<StaffUser> = {}): StaffUser {
+  return {
+    id: `01STAFF000000000000000000${String(n)}`,
+    role: 'AGENT',
+    fullName: `MOCK Agent ${String(n)}`,
+    phone: `+99890111220${String(n)}`,
+    vehicle: null,
+    courierStatus: null,
+    isActive: true,
+    mustChangePassword: false,
+    lastSeenAt: null,
+    createdAt: '2026-12-01T05:00:00.000Z',
+    ...over,
+  };
+}
+
+function start() {
+  window.history.replaceState(null, '', '/users');
+  render(<BarffApp ctx={createBarffApp(definition, '/')} />);
+}
+
+describe('Admin → Xodimlar', () => {
+  it("yangi agent qo'shish: admin parol beradi → kirish ma'lumotlari ko'rsatiladi", async () => {
+    const api = mockApi({
+      ...signedInRoutes(fakeUser('ADMIN')),
+      'GET /admin/users': () => json({ items: [] }),
+      'POST /admin/users': () => json(staff(7, { fullName: 'MOCK Agent Yangi' }), 201),
+    });
+    start();
+    expect(await screen.findByText("Hali xodim yo'q")).toBeTruthy();
+    const [addBtn] = screen.getAllByRole('button', { name: "Xodim qo'shish" });
+    if (!addBtn) throw new Error('tugma yo‘q');
+    fireEvent.click(addBtn);
+
+    fireEvent.change(await screen.findByLabelText('F.I.Sh.'), {
+      target: { value: 'MOCK Agent Yangi' },
+    });
+    fireEvent.change(screen.getByLabelText('Telefon'), { target: { value: '901112207' } });
+    const pw = screen.getByLabelText('Parol');
+    fireEvent.change(pw, { target: { value: 'Sirli-parol-1' } });
+    fireEvent.click(screen.getByRole('button', { name: "Qo'shish" }));
+
+    await waitFor(() => {
+      expect(api.calls.some((c) => c.method === 'POST' && c.path === '/admin/users')).toBe(true);
+    });
+    const post = api.calls.find((c) => c.method === 'POST' && c.path === '/admin/users');
+    expect(post?.body).toEqual({
+      role: 'AGENT',
+      fullName: 'MOCK Agent Yangi',
+      phone: '+998 90 111 22 07',
+      password: 'Sirli-parol-1',
+      mustChangePassword: false,
+    });
+    const dialog = await screen.findByRole('dialog', { name: 'Kirish maʼlumotlari' });
+    expect(within(dialog).getByText('Sirli-parol-1')).toBeTruthy();
+    expect(within(dialog).getByText(/\/diler\/$/)).toBeTruthy();
+  });
+
+  it("validatsiya: qisqa parol va noto'g'ri telefon — so'rov ketmaydi", async () => {
+    const api = mockApi({
+      ...signedInRoutes(fakeUser('ADMIN')),
+      'GET /admin/users': () => json({ items: [staff(1)] }),
+    });
+    start();
+    await screen.findByText('MOCK Agent 1');
+    fireEvent.click(screen.getByRole('button', { name: "Xodim qo'shish" }));
+    fireEvent.change(await screen.findByLabelText('F.I.Sh.'), { target: { value: 'MOCK Ali' } });
+    fireEvent.change(screen.getByLabelText('Telefon'), { target: { value: '9011' } });
+    fireEvent.change(screen.getByLabelText('Parol'), { target: { value: 'abc' } });
+    fireEvent.click(screen.getByRole('button', { name: "Qo'shish" }));
+    expect(await screen.findByText("Telefon raqami noto'g'ri")).toBeTruthy();
+    expect(screen.getByText("Parol kamida 8 belgidan iborat bo'lsin")).toBeTruthy();
+    expect(api.calls.some((c) => c.method === 'POST' && c.path === '/admin/users')).toBe(false);
+  });
+
+  it('bloklash (tasdiq bilan) va yangi parol', async () => {
+    const api = mockApi({
+      ...signedInRoutes(fakeUser('ADMIN')),
+      'GET /admin/users': () =>
+        json({ items: [staff(1), staff(2, { role: 'COURIER', fullName: 'MOCK Kuryer 2' })] }),
+      [`PATCH /admin/users/${staff(1).id}`]: () => json(staff(1, { isActive: false })),
+      [`POST /admin/users/${staff(2).id}/password`]: () =>
+        json(staff(2, { role: 'COURIER', fullName: 'MOCK Kuryer 2' })),
+    });
+    start();
+    fireEvent.click(await screen.findByRole('button', { name: 'MOCK Agent 1 ni bloklash' }));
+    const confirm = await screen.findByRole('alertdialog');
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Bloklash' }));
+    await waitFor(() => {
+      expect(api.calls.find((c) => c.method === 'PATCH')?.body).toEqual({ isActive: false });
+    });
+    expect(await screen.findByText('MOCK Agent 1 bloklandi')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'MOCK Kuryer 2 uchun yangi parol' }));
+    fireEvent.change(await screen.findByLabelText('Parol'), { target: { value: 'Yangi-parol-2' } });
+    fireEvent.click(screen.getByRole('button', { name: "Parolni o'rnatish" }));
+    const dialog = await screen.findByRole('dialog', { name: 'Kirish maʼlumotlari' });
+    expect(within(dialog).getByText('Yangi-parol-2')).toBeTruthy();
+    expect(within(dialog).getByText(/\/kuryer\/$/)).toBeTruthy();
+  });
+
+  it('xato holati: qayta urinish tugmasi', async () => {
+    mockApi({
+      ...signedInRoutes(fakeUser('ADMIN')),
+      'GET /admin/users': () => apiError(500, 'INTERNAL', 'x'),
+    });
+    start();
+    expect(await screen.findByText("Xodimlar ro'yxatini yuklab bo'lmadi")).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Qayta urinish/ })).toBeTruthy();
+  });
+});
