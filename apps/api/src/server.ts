@@ -5,6 +5,8 @@
  *   node server.js seed [--reset] — MOCK ma'lumotlar (productionda taqiqlangan)
  *   node server.js create-admin <telefon> "<ism>" — birinchi ADMIN (vaqtinchalik parol)
  *   node server.js vendor:create --phone <telefon> [--name "<ism>"] — SMY (VENDOR), docs/09
+ *   node server.js create-user --role AGENT|WAREHOUSE|COURIER|MANAGER --phone <telefon> --name "<ism>"
+ *     [--vehicle "<mashina>"] — xodim (vaqtinchalik parol, birinchi kirishda almashtiriladi)
  *   node server.js license:remind — obuna eslatmalari (server o'zi ham soatiga bir tekshiradi)
  */
 import { realpathSync } from 'node:fs';
@@ -14,6 +16,7 @@ import { buildApp, loggerOptions } from './app';
 import { licenseSecret, loadEnv } from './config';
 import { createDatabase } from './db/client';
 import { createAdmin, createAdminInputSchema } from './db/create-admin';
+import { CLI_USER_ROLES, createUser, createUserInputSchema, parseUserArgs } from './db/create-user';
 import { createVendor, createVendorInputSchema, parseVendorArgs } from './db/create-vendor';
 import { runMigrations } from './db/migrate';
 import { seed } from './db/seed';
@@ -113,6 +116,34 @@ async function main() {
       }
       return;
     }
+    case 'create-user': {
+      const input = createUserInputSchema.safeParse(parseUserArgs(args));
+      if (!input.success) {
+        for (const issue of input.error.issues) console.error(`  - ${issue.message}`);
+        console.error(
+          `Foydalanish: node server.js create-user --role ${CLI_USER_ROLES.join('|')} --phone +998901234567 --name "Ism Familiya" [--vehicle "Damas 01A123BC"]`,
+        );
+        process.exitCode = 1;
+        return;
+      }
+      const database = createDatabase(requireDbUrl(), { connectionLimit: 1 });
+      try {
+        const result = await createUser(database, input.data);
+        if (!result.ok) {
+          console.error('Bu telefon raqami bilan foydalanuvchi allaqachon bor.');
+          process.exitCode = 1;
+          return;
+        }
+        console.log(`${result.role} yaratildi: ${result.phone}`);
+        console.log(`Vaqtinchalik parol: ${result.password}`);
+        console.log(
+          'Parolni hozir yozib oling — u qayta ko‘rsatilmaydi. Birinchi kirishda yangi parol so‘raladi.',
+        );
+      } finally {
+        await database.close();
+      }
+      return;
+    }
     case 'vendor:create': {
       const input = createVendorInputSchema.safeParse(parseVendorArgs(args));
       if (!input.success) {
@@ -195,7 +226,7 @@ async function main() {
     }
     default:
       console.error(
-        `Noma'lum buyruq: ${command}. Foydalanish: server.js [start|migrate|seed [--reset]|create-admin <telefon> "<ism>"|vendor:create --phone <telefon>|license:remind]`,
+        `Noma'lum buyruq: ${command}. Foydalanish: server.js [start|migrate|seed [--reset]|create-admin <telefon> "<ism>"|vendor:create --phone <telefon>|create-user --role <rol> --phone <telefon> --name "<ism>"|license:remind]`,
       );
       process.exit(1);
   }

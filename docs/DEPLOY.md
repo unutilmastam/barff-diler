@@ -158,6 +158,21 @@ node server.js create-admin +998901234567 "Ism Familiya"
 node server.js vendor:create --phone +998901234567 --name "SMY TECHNOLOGY"
 ```
 
+**Xodimlar** (diler, omborchi, kuryer, menejer) — Admin ilovasidagi "Foydalanuvchilar" bo'limi tayyor bo'lguncha shu buyruq bilan (Terminal, xuddi yuqoridagi papkada):
+
+```bash
+node server.js create-user --role AGENT --phone +998901234567 --name "Ism Familiya"
+node server.js create-user --role WAREHOUSE --phone +998901234568 --name "Ism Familiya"
+node server.js create-user --role COURIER --phone +998901234569 --name "Ism Familiya" --vehicle "Damas 01A123BC"
+node server.js create-user --role MANAGER --phone +998901234570 --name "Ism Familiya"
+```
+
+- `--role`: `AGENT` (diler → `/diler/`), `WAREHOUSE` (omborchi → `/ombor/`), `COURIER` (kuryer → `/kuryer/`), `MANAGER` (menejer → `/admin/`). Katta-kichik harf farqi yo'q.
+- Telefon `+998…` yoki `90 123 45 67` ko'rinishida. `--vehicle` — faqat kuryer uchun (ixtiyoriy); kuryer "Bo'sh" holatida yaratiladi.
+- **Vaqtinchalik parol** bir marta chiqadi — yozib oling va xodimga bering. Birinchi kirishda xodim **yangi parol** o'rnatadi.
+- Bu telefon bilan foydalanuvchi bor bo'lsa — rad etiladi, hech narsa o'zgarmaydi. Har yaratish audit jurnaliga yoziladi.
+- ADMIN — faqat `create-admin`, SMY — faqat `vendor:create`.
+
 **Oylik obuna:** birinchi ishga tushganda 30 kunlik sinov avtomatik yaratiladi; summa/muddat — SMY Control orqali. Qo'lda eslatma: `node server.js license:remind`.
 
 ☐ Admin ilovasiga kirildi.

@@ -354,6 +354,11 @@
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #54–60.
 
+## Qo'shimcha — CLI: create-user (2026-12-09)
+
+- `node server.js create-user --role AGENT|WAREHOUSE|COURIER|MANAGER --phone … --name "…" [--vehicle "…"]` — xodim yaratish (Admin "Foydalanuvchilar" bo'limi tayyor bo'lguncha). Vaqtinchalik parol bir marta chiqadi, birinchi kirishda almashtirish majburiy (`must_change_password`), kuryer `FREE` holatida, band telefon rad etiladi, `audit_logs` (`user.cli_create`). ADMIN/VENDOR/OWNER/ACCOUNTANT bu buyruq bilan yaratilmaydi.
+- Testlar: argumentlar va rol tekshiruvi + MySQL (4 rol, parol xeshi, audit, band telefon). Hujjat: docs/DEPLOY.md §5.
+
 ## B12 — Ombor
 
 **Qilindi**
