@@ -97,6 +97,12 @@ for (const flavor of readdirSync('../../assets/products')) {
 mkdirSync('dist/brand', { recursive: true });
 cpSync('../../assets/brand/barff-logo-dark-360.png', 'dist/brand/barff-logo-dark-360.png');
 
+// PDF shriftlari: kirill uchun DejaVu Sans (src/lib/pdf-fonts.ts → dist/fonts)
+mkdirSync('dist/fonts', { recursive: true });
+for (const f of ['DejaVuSans.ttf', 'DejaVuSans-Bold.ttf', 'LICENSE-DejaVu.txt']) {
+  cpSync(join('../../assets/fonts', f), join('dist/fonts', f));
+}
+
 // Swagger UI statik fayllari (@fastify/swagger-ui baseDir)
 const swaggerUiDir = dirname(require.resolve('@fastify/swagger-ui/package.json'));
 mkdirSync('dist/docs-static', { recursive: true });

@@ -1,9 +1,10 @@
 /**
  * Obuna to'lovi kvitansiyasi (docs/09 §6) — A5, sof JS (pdf-lib, native modul yo'q).
- * Standart Helvetica shrifti faqat lotin (WinAnsi) — matn shunga moslab tozalanadi.
+ * Shrift — DejaVu Sans (lotin + kirill, src/lib/pdf-fonts.ts).
  * ITcoDe.Uz rekvizitlari hali berilmagan — MOCK (SAVOLLAR #49).
  */
 import { VENDOR_CONTACT, formatMoney } from '@barff/shared';
+import { embedPdfFonts } from './pdf-fonts';
 
 export interface ReceiptData {
   number: string;
@@ -26,16 +27,6 @@ const METHOD_LABEL: Record<string, string> = {
   OTHER: 'Boshqa',
 };
 
-/** WinAnsi'da yo'q belgilar: o'zbek apostroflari → ', qolganlari → ?. */
-export function pdfSafe(text: string): string {
-  return text
-    .replace(/[ʻʼ‘’`´]/g, "'")
-    .replace(/[“”«»]/g, '"')
-    .replace(/[–—]/g, '-')
-    .replace(/\u00a0/g, ' ')
-    .replace(/[^\x20-\x7e\xa1-\xff]/g, '?');
-}
-
 const dmy = (iso: string) => iso.split('-').reverse().join('.');
 
 function tashkentDmy(d: Date): string {
@@ -46,14 +37,14 @@ function tashkentDmy(d: Date): string {
 
 export async function renderReceiptPdf(data: ReceiptData): Promise<Uint8Array> {
   // Og'ir kutubxona — faqat kvitansiya so'ralganda yuklanadi.
-  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+  const { PDFDocument, rgb } = await import('pdf-lib');
   const doc = await PDFDocument.create();
-  doc.setTitle(pdfSafe(`Kvitansiya ${data.number}`));
+  doc.setTitle(`Kvitansiya ${data.number}`);
   doc.setAuthor(VENDOR_CONTACT.name);
   doc.setProducer('BARFF Diler');
   const page = doc.addPage([420, 595]); // A5
-  const regular = await doc.embedFont(StandardFonts.Helvetica);
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const fonts = await embedPdfFonts(doc);
+  const { regular, bold } = fonts;
   const ink = rgb(0.07, 0.11, 0.09);
   const muted = rgb(0.42, 0.46, 0.44);
   const line = rgb(0.85, 0.87, 0.86);
@@ -62,10 +53,10 @@ export async function renderReceiptPdf(data: ReceiptData): Promise<Uint8Array> {
   const left = 36;
   const right = 384;
   const text = (s: string, x: number, size: number, font = regular, color = ink) => {
-    page.drawText(pdfSafe(s), { x, y, size, font, color });
+    page.drawText(fonts.text(s), { x, y, size, font, color });
   };
   const rightText = (s: string, size: number, font = regular, color = ink) => {
-    const safe = pdfSafe(s);
+    const safe = fonts.text(s);
     page.drawText(safe, { x: right - font.widthOfTextAtSize(safe, size), y, size, font, color });
   };
   const rule = () => {

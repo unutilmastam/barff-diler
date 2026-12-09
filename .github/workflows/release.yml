@@ -80,7 +80,7 @@ jobs:
           mkdir -p "$rel/api"
           cp -a apps/api/dist/. "$rel/api/"
           find "$rel" -name '*.map' -delete
-          [[ -f "$rel/api/server.js" && -f "$rel/api/app.cjs" && -d "$rel/api/migrations" ]] \
+          [[ -f "$rel/api/server.js" && -f "$rel/api/app.cjs" && -d "$rel/api/migrations" && -f "$rel/api/fonts/DejaVuSans.ttf" ]] \
             || { echo "::error::api/dist to'liq emas"; exit 1; }
           grep -q "+${BUILD_SHA:0:7}\"" "$rel/api/package.json" \
             || { echo "::error::API versiyasida commit yo'q"; exit 1; }

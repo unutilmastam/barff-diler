@@ -1,14 +1,14 @@
 /**
  * Nakladnoy (yuk xati, docs/02 §4.3) — A4, sof JS (pdf-lib, native modul yo'q).
- * Rekvizitlar `settings.company_requisites` dan (hali MOCK). Standart Helvetica — faqat lotin
- * (WinAnsi): kirill nomlar `?` bo'lib chiqadi (SAVOLLAR), shuning uchun mahsulot nomi o'zbek lotinda.
+ * Rekvizitlar `settings.company_requisites` dan (hali MOCK). Shrift — DejaVu Sans (lotin + kirill,
+ * src/lib/pdf-fonts.ts): magazin nomi, manzil, izoh kirillda bo'lsa ham to'g'ri chiqadi.
  */
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { formatMoney, formatUzPhone, type CompanyRequisites } from '@barff/shared';
-import { pdfSafe } from './receipt-pdf';
+import { embedPdfFonts } from './pdf-fonts';
 
 export interface InvoiceLine {
   name: string;
@@ -71,13 +71,13 @@ function tashkentDateTime(d: Date): string {
 const dmy = (iso: string) => iso.split('-').reverse().join('.');
 
 export async function renderInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
-  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+  const { PDFDocument, rgb } = await import('pdf-lib');
   const doc = await PDFDocument.create();
-  doc.setTitle(pdfSafe(`Nakladnoy ${data.number}`));
-  doc.setAuthor(pdfSafe(data.requisites.name));
+  doc.setTitle(`Nakladnoy ${data.number}`);
+  doc.setAuthor(data.requisites.name);
   doc.setProducer('BARFF Diler');
-  const regular = await doc.embedFont(StandardFonts.Helvetica);
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const fonts = await embedPdfFonts(doc);
+  const { regular, bold } = fonts;
   const ink = rgb(0.07, 0.11, 0.09);
   const muted = rgb(0.42, 0.46, 0.44);
   const rule = rgb(0.8, 0.82, 0.81);
@@ -92,14 +92,14 @@ export async function renderInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
   let y = H - 48;
 
   const text = (s: string, x: number, size: number, font = regular, color = ink) => {
-    page.drawText(pdfSafe(s), { x, y, size, font, color });
+    page.drawText(fonts.text(s), { x, y, size, font, color });
   };
   const rightText = (s: string, xr: number, size: number, font = regular, color = ink) => {
-    const safe = pdfSafe(s);
+    const safe = fonts.text(s);
     page.drawText(safe, { x: xr - font.widthOfTextAtSize(safe, size), y, size, font, color });
   };
   const clip = (s: string, width: number, size: number, font = regular) => {
-    const full = pdfSafe(s);
+    const full = fonts.text(s);
     if (font.widthOfTextAtSize(full, size) <= width) return full;
     let out = full;
     while (out.length > 1 && font.widthOfTextAtSize(`${out}...`, size) > width)
@@ -199,7 +199,7 @@ export async function renderInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
   y = Math.min(y - 50, 110);
   const sign = (label: string, x: number) => {
     page.drawLine({ start: { x, y }, end: { x: x + 200, y }, thickness: 0.6, color: ink });
-    page.drawText(pdfSafe(label), { x, y: y - 12, size: 8.5, font: regular, color: muted });
+    page.drawText(fonts.text(label), { x, y: y - 12, size: 8.5, font: regular, color: muted });
   };
   sign('Topshirdi (ombor): F.I.Sh., imzo', left);
   sign('Qabul qildi (magazin): F.I.Sh., imzo', right - 200);

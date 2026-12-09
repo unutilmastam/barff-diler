@@ -442,3 +442,12 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Serverda: klon + Cron (docs/DEPLOY.md 2–4-qadam), birinchi deployda SAVOLLAR #15, #17, #67 tasdiqlanadi.
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #67–69.
+
+## Qo'shimcha — PDF'da kirill harflari (2026-12-09)
+
+- Nakladnoy (`invoice-pdf.ts`) va obuna kvitansiyasi (`receipt-pdf.ts`) endi rus va o'zbek kirill harflarini chiqaradi.
+- Yondashuv: `assets/fonts/DejaVuSans*.ttf` (erkin litsenziya, `LICENSE-DejaVu.txt`) + `@pdf-lib/fontkit` (sof JS), faqat ishlatilgan harflar joylanadi (subset) — PDF ~50–80 KB.
+- `build.mjs` shriftlarni `dist/fonts` ga ko'chiradi; shrift topilmasa Helvetica zaxira (kirill o'rniga `?`).
+- Shriftda yo'q belgi (masalan, xitoy harfi) `?` bo'ladi; tipografik apostrof/qo'shtirnoq oddiyga almashtiriladi.
+- Diler cheki (brauzer, Inter shrifti) va termoprinter (ESC/POS, CP866) kirillni avvaldan qo'llaydi — o'zgarmadi.
+- Testlar: `src/lib/pdf-fonts.test.ts` (4 ta).
