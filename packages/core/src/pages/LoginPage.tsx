@@ -1,16 +1,28 @@
-import { canUseApp, loginRequestSchema, type LoginRequest } from '@barff/shared';
-import { AuthLayout, Button, PasswordInput, PhoneInput } from '@barff/ui';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { canUseApp, parseLoginIdentifier, toE164UzPhone } from '@barff/shared';
+import { AuthLayout, Button, Input, PasswordInput, PhoneInput, SegmentedControl } from '@barff/ui';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../api/messages';
 import { useAppInfo, useSession } from '../auth/context';
 import { safeRedirect } from '../router/guards';
 import { useAppDefinition, smyVariantFor } from '../router/definition';
 
-/** /login (docs/06 "Umumiy"): logo, telefon (+998 maska), parol, "Kirish". */
+type Mode = 'phone' | 'login';
+const MODE_KEY = 'barff.loginMode';
+
+function initialMode(): Mode {
+  try {
+    return localStorage.getItem(MODE_KEY) === 'login' ? 'login' : 'phone';
+  } catch {
+    return 'phone';
+  }
+}
+
+/**
+ * /login (docs/06 "Umumiy"): logo, telefon (+998 maska) yoki login (telefonsiz xodim — admin
+ * beradi), parol, "Kirish". Oxirgi tanlangan usul eslab qolinadi.
+ */
 export function LoginPage() {
   const { t } = useTranslation();
   const session = useSession();
@@ -18,29 +30,36 @@ export function LoginPage() {
   const def = useAppDefinition();
   const navigate = useNavigate();
   const search: { redirect?: string } = useSearch({ strict: false });
+  const [mode, setMode] = useState<Mode>(initialMode);
+  const [phone, setPhone] = useState('');
+  const [loginName, setLoginName] = useState('');
+  const [password, setPassword] = useState('');
+  const [errors, setErrors] = useState<{ ident?: string; password?: string }>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const {
-    control,
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<LoginRequest, unknown, { phone: string; password: string }>({
-    resolver: zodResolver(loginRequestSchema),
-    defaultValues: { phone: '', password: '' },
-  });
-
-  const onSubmit = handleSubmit(async (values) => {
+  const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
     setFormError(null);
+    const ident = mode === 'phone' ? toE164UzPhone(phone) : loginName.trim();
+    const next: typeof errors = {};
+    if (!ident) next.ident = t(mode === 'phone' ? 'auth.phoneRequired' : 'auth.loginRequired');
+    else if (mode === 'login' && !parseLoginIdentifier(ident)) next.ident = t('auth.invalid');
+    if (!password) next.password = t('auth.passwordRequired');
+    setErrors(next);
+    if (!ident || Object.keys(next).length > 0) return;
+    setSubmitting(true);
     try {
-      const user = await session.login(values);
+      const user = await session.login({ login: ident, password });
       if (!canUseApp(app.id, user.role)) await navigate({ to: '/wrong-app' });
       else if (user.mustChangePassword) await navigate({ to: '/change-password' });
       else await navigate({ href: safeRedirect(search.redirect), replace: true });
-    } catch (e) {
-      setFormError(errorMessage(t, e));
+    } catch (err) {
+      setFormError(errorMessage(t, err));
+    } finally {
+      setSubmitting(false);
     }
-  });
+  };
 
   return (
     <AuthLayout
@@ -53,34 +72,70 @@ export function LoginPage() {
       footer={<p className="text-center text-3">{t('auth.forgot')}</p>}
     >
       <form noValidate onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-4">
-        <Controller
-          control={control}
-          name="phone"
-          render={({ field, fieldState }) => (
-            <PhoneInput
-              label={t('auth.phone')}
-              name={field.name}
-              value={field.value}
-              onBlur={field.onBlur}
-              ref={field.ref}
-              onValueChange={(formatted) => {
-                field.onChange(formatted);
-              }}
-              error={fieldState.error?.message}
-              autoComplete="username"
-              autoFocus
-              required
-            />
-          )}
+        <SegmentedControl
+          aria-label={t('auth.mode')}
+          fullWidth
+          value={mode}
+          onValueChange={(v) => {
+            const m: Mode = v === 'login' ? 'login' : 'phone';
+            setMode(m);
+            setErrors({});
+            try {
+              localStorage.setItem(MODE_KEY, m);
+            } catch {
+              // private rejim — eslab qolinmaydi
+            }
+          }}
+          items={[
+            { value: 'phone', label: t('auth.modePhone') },
+            { value: 'login', label: t('auth.modeLogin') },
+          ]}
         />
+        {mode === 'phone' ? (
+          <PhoneInput
+            key="phone"
+            label={t('auth.phone')}
+            name="phone"
+            value={phone}
+            onValueChange={(formatted) => {
+              setPhone(formatted);
+            }}
+            error={errors.ident}
+            autoComplete="username"
+            autoFocus
+            required
+          />
+        ) : (
+          <Input
+            key="login"
+            label={t('auth.login')}
+            name="login"
+            value={loginName}
+            onChange={(e) => {
+              setLoginName(e.target.value);
+            }}
+            error={errors.ident}
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={32}
+            autoFocus
+            required
+          />
+        )}
         <PasswordInput
           label={t('auth.password')}
           showLabel={t('auth.showPassword')}
           hideLabel={t('auth.hidePassword')}
           autoComplete="current-password"
           required
-          error={errors.password?.message}
-          {...register('password')}
+          name="password"
+          value={password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+          }}
+          error={errors.password}
         />
         {formError ? (
           <p
@@ -90,7 +145,7 @@ export function LoginPage() {
             {formError}
           </p>
         ) : null}
-        <Button type="submit" size="lg" fullWidth loading={isSubmitting} className="mt-1">
+        <Button type="submit" size="lg" fullWidth loading={submitting} className="mt-1">
           {t('auth.submit')}
         </Button>
       </form>

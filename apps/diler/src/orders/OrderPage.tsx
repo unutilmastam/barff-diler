@@ -318,10 +318,12 @@ function OrderDetails({ order }: { order: OrderDetail }) {
         </a>
         {order.courier ? (
           <p className="mt-2 text-sm">
-            {t('orders.courier')}: <span className="font-semibold">{order.courier.name}</span> ·{' '}
-            <a href={`tel:${order.courier.phone}`} className="text-primary tabular-nums">
-              {formatUzPhone(order.courier.phone)}
-            </a>
+            {t('orders.courier')}: <span className="font-semibold">{order.courier.name}</span>{' '}
+            {order.courier.phone ? (
+              <a href={`tel:${order.courier.phone}`} className="text-primary tabular-nums">
+                {formatUzPhone(order.courier.phone)}
+              </a>
+            ) : null}
           </p>
         ) : null}
       </Card>

@@ -980,7 +980,13 @@ export const uzPages = {
     },
     fullName: 'F.I.Sh.',
     phone: 'Telefon',
-    phoneHint: 'Xodim shu raqam bilan kiradi',
+    login: 'Login',
+    loginHint: 'Ixtiyoriy. Telefonsiz xodim shu login bilan kiradi',
+    loginPlaceholder: 'masalan: kuryer1',
+    loginInvalid: 'Login: 3–32 belgi, lotin harfi bilan boshlanadi (a-z, 0-9, . _ -)',
+    loginTaken: 'Bu login band',
+    identRequired: 'Telefon yoki logindan kamida bittasini kiriting',
+    phoneHint: 'Ixtiyoriy. SMS kod yuborilmaydi — raqam shunchaki yoziladi',
     phoneChangeHint: "Raqam o'zgarsa, xodim tizimdan chiqariladi va yangi raqam bilan kiradi",
     vehicle: 'Mashina',
     vehiclePlaceholder: 'Damas · 01 A 123 BC',
@@ -1002,7 +1008,7 @@ export const uzPages = {
     credsTitle: 'Kirish maʼlumotlari',
     credsHint: "Parolni hozir xodimga bering — keyin u qayta ko'rsatilmaydi.",
     credsText:
-      '{{name}}, {{app}} ilovasiga kirish:\n{{url}}\nTelefon: {{phone}}\nParol: {{password}}',
+      '{{name}}, {{app}} ilovasiga kirish:\n{{url}}\nKirish: {{ident}}\nParol: {{password}}',
     appName: {
       AGENT: 'BARFF Agent',
       WAREHOUSE: 'BARFF Ombor',

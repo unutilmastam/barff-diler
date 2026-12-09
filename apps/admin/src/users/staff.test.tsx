@@ -12,6 +12,7 @@ function staff(n: number, over: Partial<StaffUser> = {}): StaffUser {
     role: 'AGENT',
     fullName: `MOCK Agent ${String(n)}`,
     phone: `+99890111220${String(n)}`,
+    login: null,
     vehicle: null,
     courierStatus: null,
     isActive: true,
@@ -79,6 +80,35 @@ describe('Admin → Xodimlar', () => {
     expect(await screen.findByText("Telefon raqami noto'g'ri")).toBeTruthy();
     expect(screen.getByText("Parol kamida 8 belgidan iborat bo'lsin")).toBeTruthy();
     expect(api.calls.some((c) => c.method === 'POST' && c.path === '/admin/users')).toBe(false);
+  });
+
+  it("telefonsiz xodim: faqat login → kirish ma'lumotlarida login ko'rinadi", async () => {
+    const api = mockApi({
+      ...signedInRoutes(fakeUser('ADMIN')),
+      'GET /admin/users': () => json({ items: [staff(1)] }),
+      'POST /admin/users': () =>
+        json(
+          staff(8, { role: 'COURIER', fullName: 'MOCK Kuryer', phone: null, login: 'kuryer8' }),
+          201,
+        ),
+    });
+    start();
+    await screen.findByText('MOCK Agent 1');
+    fireEvent.click(screen.getByRole('button', { name: "Xodim qo'shish" }));
+    fireEvent.change(await screen.findByLabelText('F.I.Sh.'), { target: { value: 'MOCK Kuryer' } });
+    fireEvent.change(screen.getByLabelText('Parol'), { target: { value: 'Kuryer-888' } });
+    // Ikkalasi ham bo'sh — xato, so'rov ketmaydi
+    fireEvent.click(screen.getByRole('button', { name: "Qo'shish" }));
+    expect(await screen.findByText('Telefon yoki logindan kamida bittasini kiriting')).toBeTruthy();
+    expect(api.calls.some((c) => c.method === 'POST' && c.path === '/admin/users')).toBe(false);
+
+    fireEvent.change(screen.getByLabelText('Login'), { target: { value: 'Kuryer8' } });
+    fireEvent.click(screen.getByRole('button', { name: "Qo'shish" }));
+    const dialog = await screen.findByRole('dialog', { name: 'Kirish maʼlumotlari' });
+    const post = api.calls.find((c) => c.method === 'POST' && c.path === '/admin/users');
+    expect(post?.body).toMatchObject({ login: 'kuryer8', password: 'Kuryer-888' });
+    expect(post?.body).not.toHaveProperty('phone');
+    expect(within(dialog).getByText('kuryer8')).toBeTruthy();
   });
 
   it('bloklash (tasdiq bilan) va yangi parol', async () => {

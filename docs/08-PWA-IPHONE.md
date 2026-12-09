@@ -44,10 +44,13 @@ Barcha yordamchilar `packages/core/src/pwa/` da, 4 ilova ham ishlatadi.
 
 | Ilova | `orientation` | Ikonka belgisi |
 |---|---|---|
-| Mijoz (BARFF Diler) | `portrait` | butilka |
-| Admin | `any` (iPad albom) | doska |
-| Ombor | `any` | yashik |
-| Kuryer | `portrait` | yuk mashinasi |
+| BARFF Agent | `portrait` | magazin, yashil fon |
+| Admin | `any` (iPad albom) | doska, to'q fon |
+| Ombor | `any` | ombor, sariq fon |
+| Kuryer | `portrait` | yuk mashinasi, ko'k fon |
+| SMY Control | `portrait` | qalqon, binafsha fon |
+
+Tayyor: `node scripts/gen-app-icons.mjs` → `apps/<ilova>/public/icons/` (icon-192/512, maskable-512, apple-touch-icon-180, favicon.svg). Rasmlar repoda; belgini o'zgartirsangiz skriptni qayta ishga tushiring.
 
 Ikonkalar: oq BARFF logo + ilova belgisi, `--grad-brand` fon, iOS uchun **shaffof emas** (iOS shaffof joyni qora qiladi), burchaklarni iOS o'zi yumaloqlaydi — rasmda yumaloqlash yo'q. Generatsiya: `@vite-pwa/assets-generator` (B19).
 

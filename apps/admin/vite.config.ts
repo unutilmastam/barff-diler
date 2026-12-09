@@ -23,8 +23,9 @@ export default defineConfig({
       injectRegister: 'auto',
       scope: BASE,
       base: BASE,
-      // Ikonkalar (PNG, @vite-pwa/assets-generator) — B16; docs/08 §2.
-      includeManifestIcons: false,
+      // Ilovaning o'z ikonkasi (docs/08 §2): `node scripts/gen-app-icons.mjs` → public/icons.
+      includeManifestIcons: true,
+      includeAssets: ['icons/favicon.svg', 'icons/apple-touch-icon-180.png'],
       manifest: {
         id: BASE,
         name: 'BARFF Admin',
@@ -36,7 +37,16 @@ export default defineConfig({
         background_color: '#F5F7F3',
         theme_color: '#2EB66A',
         lang: 'uz',
-        icons: [],
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          {
+            src: 'icons/maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
       },
       workbox: {
         navigateFallback: `${BASE}index.html`,

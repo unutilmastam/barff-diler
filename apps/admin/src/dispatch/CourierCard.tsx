@@ -70,13 +70,15 @@ export function CourierCard({
               : t('dispatch.noLoad')}
           </p>
         </div>
-        <a
-          href={`tel:${courier.phone}`}
-          aria-label={t('dispatch.call', { name: courier.name })}
-          className="flex size-11 shrink-0 items-center justify-center rounded-full text-2 hover:bg-surface-2 focus-visible:shadow-ring focus-visible:outline-none [&_svg]:size-5"
-        >
-          <Phone aria-hidden />
-        </a>
+        {courier.phone ? (
+          <a
+            href={`tel:${courier.phone}`}
+            aria-label={t('dispatch.call', { name: courier.name })}
+            className="flex size-11 shrink-0 items-center justify-center rounded-full text-2 hover:bg-surface-2 focus-visible:shadow-ring focus-visible:outline-none [&_svg]:size-5"
+          >
+            <Phone aria-hidden />
+          </a>
+        ) : null}
       </header>
 
       {trips.map((trip, i) => (

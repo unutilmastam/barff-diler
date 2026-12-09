@@ -18,6 +18,7 @@ export function fakeUser(role: Role, over: Partial<AuthUser> = {}): AuthUser {
   return {
     id: '01TESTUSER0000000000000000',
     phone: '+998900000001',
+    login: null,
     fullName: 'Test Foydalanuvchi',
     role,
     locale: 'uz',

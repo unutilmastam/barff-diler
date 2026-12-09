@@ -294,7 +294,7 @@ export const orderDetailSchema = orderSummarySchema.extend({
   comment: z.string().nullable(),
   rejectReason: z.string().nullable(),
   agentName: z.string().nullable(),
-  courier: z.object({ name: z.string(), phone: z.string() }).nullable(),
+  courier: z.object({ name: z.string(), phone: z.string().nullable() }).nullable(),
   offlineCreatedAt: z.string().nullable(),
   receiptCode: z.string().nullable(),
   version: z.number().int(),

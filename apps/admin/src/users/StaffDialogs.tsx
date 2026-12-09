@@ -1,6 +1,8 @@
 import { errorMessage, isApiError, useSession } from '@barff/core';
 import {
+  LOGIN_NAME_RE,
   PASSWORD_MIN,
+  extractUzLocalDigits,
   STAFF_ROLES,
   formatUzPhone,
   toE164UzPhone,
@@ -31,6 +33,77 @@ import {
 } from './api';
 
 /** Yaratilgan/yangilangan kirish ma'lumotlari — admin xodimga yetkazadi. */
+type FieldErrors = Partial<Record<'name' | 'phone' | 'login' | 'password' | 'ident', string>>;
+type IdentKey =
+  | 'staff.phoneInvalid'
+  | 'staff.loginInvalid'
+  | 'staff.identRequired'
+  | 'staff.phoneTaken'
+  | 'staff.loginTaken';
+type IdentErrors = Partial<Record<'phone' | 'login' | 'ident', IdentKey>>;
+
+/** "+998" (raqamsiz) — bo'sh hisoblanadi: telefon ixtiyoriy. */
+const phoneEmpty = (p: string) => extractUzLocalDigits(p) === '';
+
+/** Telefon va login: ikkalasi ixtiyoriy, lekin kamida bittasi bo'lsin. */
+function checkIdent(phone: string, login: string): IdentErrors {
+  const out: IdentErrors = {};
+  const hasPhone = !phoneEmpty(phone);
+  const l = login.trim().toLowerCase();
+  if (hasPhone && !toE164UzPhone(phone)) out.phone = 'staff.phoneInvalid';
+  if (l && !LOGIN_NAME_RE.test(l)) out.login = 'staff.loginInvalid';
+  if (!hasPhone && !l) out.ident = 'staff.identRequired';
+  return out;
+}
+
+/** 409: qaysi maydon band (server `details.field`). */
+function conflictErrors(e: unknown): IdentErrors | null {
+  if (!isApiError(e, 'CONFLICT')) return null;
+  const d = e.details;
+  const field = d && typeof d === 'object' && 'field' in d ? d.field : null;
+  return field === 'login' ? { login: 'staff.loginTaken' } : { phone: 'staff.phoneTaken' };
+}
+
+function useIdentErrors() {
+  const { t } = useTranslation();
+  return (keys: IdentErrors): FieldErrors => {
+    const out: FieldErrors = {};
+    if (keys.phone) out.phone = t(keys.phone);
+    if (keys.login) out.login = t(keys.login);
+    if (keys.ident) out.ident = t(keys.ident);
+    return out;
+  };
+}
+
+function LoginField({
+  value,
+  onChange,
+  error,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  error: string | null;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Input
+      label={t('staff.login')}
+      hint={t('staff.loginHint')}
+      placeholder={t('staff.loginPlaceholder')}
+      value={value}
+      autoComplete="off"
+      autoCapitalize="none"
+      autoCorrect="off"
+      spellCheck={false}
+      maxLength={32}
+      onChange={(e) => {
+        onChange(e.target.value.toLowerCase().replace(/\s/g, ''));
+      }}
+      error={error}
+    />
+  );
+}
+
 export interface Credentials {
   user: StaffUser;
   password: string;
@@ -129,17 +202,20 @@ function CreateForm({ onCreated }: { onCreated: (c: Credentials) => void }) {
   const [role, setRole] = useState<StaffRole>('AGENT');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
+  const [login, setLogin] = useState('');
   const [password, setPassword] = useState(suggestPassword);
   const [vehicle, setVehicle] = useState('');
   const [mustChange, setMustChange] = useState(false);
-  const [errors, setErrors] = useState<Partial<Record<'name' | 'phone' | 'password', string>>>({});
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const identErrors = useIdentErrors();
 
   const m = useMutation({
     mutationFn: () =>
       createStaff(session, {
         role,
         fullName: fullName.trim(),
-        phone,
+        ...(phoneEmpty(phone) ? {} : { phone }),
+        ...(login.trim() ? { login: login.trim() } : {}),
         password,
         ...(role === 'COURIER' && vehicle.trim() ? { vehicle: vehicle.trim() } : {}),
         mustChangePassword: mustChange,
@@ -149,7 +225,8 @@ function CreateForm({ onCreated }: { onCreated: (c: Credentials) => void }) {
       onCreated({ user, password });
     },
     onError: (e) => {
-      if (isApiError(e, 'CONFLICT')) setErrors({ phone: t('staff.phoneTaken') });
+      const c = conflictErrors(e);
+      if (c) setErrors(identErrors(c));
       else toast.error(errorMessage(t, e));
     },
   });
@@ -158,7 +235,7 @@ function CreateForm({ onCreated }: { onCreated: (c: Credentials) => void }) {
     e.preventDefault();
     const next: typeof errors = {};
     if (fullName.trim().length < 2) next.name = t('staff.nameInvalid');
-    if (!toE164UzPhone(phone)) next.phone = t('staff.phoneInvalid');
+    Object.assign(next, identErrors(checkIdent(phone, login)));
     if (password.length < PASSWORD_MIN)
       next.password = t('staff.passwordShort', { min: PASSWORD_MIN });
     setErrors(next);
@@ -200,6 +277,12 @@ function CreateForm({ onCreated }: { onCreated: (c: Credentials) => void }) {
         }}
         error={errors.phone ?? null}
       />
+      <LoginField value={login} onChange={setLogin} error={errors.login ?? null} />
+      {errors.ident ? (
+        <p role="alert" className="text-sm font-medium text-danger">
+          {errors.ident}
+        </p>
+      ) : null}
       <PasswordField value={password} onChange={setPassword} error={errors.password ?? null} />
       {role === 'COURIER' ? (
         <Input
@@ -246,14 +329,17 @@ function EditForm({ user, onDone }: { user: StaffUser; onDone: () => void }) {
   const session = useSession();
   const qc = useQueryClient();
   const [fullName, setFullName] = useState(user.fullName);
-  const [phone, setPhone] = useState(user.phone);
+  const [phone, setPhone] = useState(user.phone ?? '');
+  const [login, setLogin] = useState(user.login ?? '');
   const [vehicle, setVehicle] = useState(user.vehicle ?? '');
-  const [errors, setErrors] = useState<Partial<Record<'name' | 'phone', string>>>({});
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const identErrors = useIdentErrors();
   const m = useMutation({
     mutationFn: () =>
       updateStaff(session, user.id, {
         fullName: fullName.trim(),
-        phone,
+        phone: phoneEmpty(phone) ? null : phone,
+        login: login.trim() || null,
         ...(user.role === 'COURIER' ? { vehicle: vehicle.trim() || null } : {}),
       }),
     onSuccess: () => {
@@ -262,7 +348,8 @@ function EditForm({ user, onDone }: { user: StaffUser; onDone: () => void }) {
       onDone();
     },
     onError: (e) => {
-      if (isApiError(e, 'CONFLICT')) setErrors({ phone: t('staff.phoneTaken') });
+      const c = conflictErrors(e);
+      if (c) setErrors(identErrors(c));
       else toast.error(errorMessage(t, e));
     },
   });
@@ -270,7 +357,7 @@ function EditForm({ user, onDone }: { user: StaffUser; onDone: () => void }) {
     e.preventDefault();
     const next: typeof errors = {};
     if (fullName.trim().length < 2) next.name = t('staff.nameInvalid');
-    if (!toE164UzPhone(phone)) next.phone = t('staff.phoneInvalid');
+    Object.assign(next, identErrors(checkIdent(phone, login)));
     setErrors(next);
     if (Object.keys(next).length === 0) m.mutate();
   };
@@ -294,6 +381,12 @@ function EditForm({ user, onDone }: { user: StaffUser; onDone: () => void }) {
         }}
         error={errors.phone ?? null}
       />
+      <LoginField value={login} onChange={setLogin} error={errors.login ?? null} />
+      {errors.ident ? (
+        <p role="alert" className="text-sm font-medium text-danger">
+          {errors.ident}
+        </p>
+      ) : null}
       {user.role === 'COURIER' ? (
         <Input
           label={t('staff.vehicle')}
@@ -397,7 +490,7 @@ export function CredentialsDialog({
         name: creds.user.fullName,
         app: t(`staff.appName.${creds.user.role}`),
         url: appLinkFor(creds.user.role),
-        phone: formatUzPhone(creds.user.phone),
+        ident: creds.user.login ?? formatUzPhone(creds.user.phone ?? ''),
         password: creds.password,
       })
     : '';
@@ -415,8 +508,20 @@ export function CredentialsDialog({
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-lg bg-surface-2 p-4 text-sm">
             <dt className="text-3">{t('staff.app')}</dt>
             <dd className="break-all font-medium">{appLinkFor(creds.user.role)}</dd>
-            <dt className="text-3">{t('staff.phone')}</dt>
-            <dd className="font-medium tabular-nums">{formatUzPhone(creds.user.phone)}</dd>
+            {creds.user.login ? (
+              <>
+                <dt className="text-3">{t('staff.login')}</dt>
+                <dd className="font-mono font-semibold" data-login>
+                  {creds.user.login}
+                </dd>
+              </>
+            ) : null}
+            {creds.user.phone ? (
+              <>
+                <dt className="text-3">{t('staff.phone')}</dt>
+                <dd className="font-medium tabular-nums">{formatUzPhone(creds.user.phone)}</dd>
+              </>
+            ) : null}
             <dt className="text-3">{t('staff.password')}</dt>
             <dd className="font-mono text-base font-semibold" data-password>
               {creds.password}

@@ -13,7 +13,7 @@
 ## Auth
 | Metod | Yo'l | Rol | Izoh |
 |---|---|---|---|
-| POST | `/auth/login` | — | `{phone, password}` → `{access, user}` + cookie |
+| POST | `/auth/login` | — | `{login, password}` — `login`: telefon (`+998…`, `90 123 45 67`) yoki xodim logini (harf bilan boshlanadi, katta-kichik farqsiz). Eski `{phone, password}` ham qabul qilinadi. → `{access, user{phone|null, login|null, …}}` + cookie. SMS kod yo'q |
 | POST | `/auth/refresh` | — | cookie → yangi access |
 | POST | `/auth/logout` | hamma | |
 | GET | `/auth/me` | hamma | |
@@ -117,8 +117,8 @@ Reys: kuryerga berilganda kuryerning shu kundagi `PLANNED` reysi (yo'q bo'lsa ya
 | Metod | Yo'l | Kim | Izoh |
 |---|---|---|---|
 | GET | `/admin/users?role=&q=` | ADMIN | `{items[{id, role, fullName, phone, vehicle, courierStatus, isActive, mustChangePassword, lastSeenAt, createdAt}]}` — faqat AGENT, WAREHOUSE, COURIER, MANAGER (ADMIN/OWNER/VENDOR ko'rinmaydi). `q` — ism yoki telefon (≥3 raqam) |
-| POST | `/admin/users` | ADMIN | `{role, fullName, phone, password (≥8), vehicle? (faqat COURIER), mustChangePassword=false}` → 201. Telefon band — 409 `CONFLICT`. Parol audit jurnaliga yozilmaydi |
-| PATCH | `/admin/users/:id` | ADMIN | `{fullName?, phone?, vehicle?, isActive?}`. Bloklash yoki telefon o'zgarsa — xodim sessiyalari darhol yopiladi |
+| POST | `/admin/users` | ADMIN | `{role, fullName, phone?, login?, password (≥8), vehicle? (faqat COURIER), mustChangePassword=false}` → 201. Telefon ham, login ham ixtiyoriy — kamida bittasi. Band bo'lsa 409 `CONFLICT` (`details.field`: `phone` / `login`). Parol audit jurnaliga yozilmaydi |
+| PATCH | `/admin/users/:id` | ADMIN | `{fullName?, phone?\|null, login?\|null, vehicle?, isActive?}` (ikkalasini olib tashlab bo'lmaydi — 400). Bloklash, telefon yoki login o'zgarsa — xodim sessiyalari darhol yopiladi |
 | POST | `/admin/users/:id/password` | ADMIN | `{password, mustChangePassword=false}` — yangi parol, eski sessiyalar yopiladi |
 
 Xodim admin bergan parol bilan o'z ilovasiga kiradi (`POST /auth/login`): Agent → `/diler/`, Omborchi → `/ombor/`, Kuryer → `/kuryer/`, Menejer → `/admin/`.

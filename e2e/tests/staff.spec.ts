@@ -19,6 +19,7 @@ function user(i: number, role: string, fullName: string) {
     role,
     fullName,
     phone: `+99890111220${String(i)}`,
+    login: null,
     vehicle: role === 'COURIER' ? 'MOCK Damas 01A123BC' : null,
     courierStatus: role === 'COURIER' ? 'FREE' : null,
     isActive: true,

@@ -34,6 +34,7 @@ function toStaff(u: UserRow): StaffUser {
     role: u.role,
     fullName: u.fullName,
     phone: u.phone,
+    login: u.login,
     vehicle: u.vehicle,
     courierStatus: u.courierStatus ?? null,
     isActive: u.isActive,
@@ -43,7 +44,9 @@ function toStaff(u: UserRow): StaffUser {
   };
 }
 
-const phoneTaken = () => AppError.conflict('Bu telefon raqami bilan xodim allaqachon bor');
+const phoneTaken = () =>
+  AppError.conflict('Bu telefon raqami bilan xodim allaqachon bor', { field: 'phone' });
+const loginTaken = () => AppError.conflict('Bu login band', { field: 'login' });
 
 async function audit(
   tx: DbExecutor,
@@ -80,6 +83,11 @@ async function assertPhoneFree(db: DbExecutor, phone: string, exceptId?: number)
   if (u && u.id !== exceptId) throw phoneTaken();
 }
 
+async function assertLoginFree(db: DbExecutor, login: string, exceptId?: number) {
+  const [u] = await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.login, login));
+  if (u && u.id !== exceptId) throw loginTaken();
+}
+
 function escapeLike(v: string): string {
   return v.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
@@ -92,6 +100,7 @@ export async function listStaff(db: Db, q: z.output<typeof staffQuerySchema>): P
     conds.push(
       or(
         like(s.users.fullName, p),
+        like(s.users.login, `%${escapeLike(q.q.toLowerCase())}%`),
         digits.length >= 3 ? like(s.users.phone, `%${digits}%`) : undefined,
       ),
     );
@@ -115,10 +124,12 @@ export async function createStaff(
   const publicId = ulid();
   const courier = input.role === 'COURIER';
   await db.transaction(async (tx) => {
-    await assertPhoneFree(tx, input.phone);
+    if (input.phone) await assertPhoneFree(tx, input.phone);
+    if (input.login) await assertLoginFree(tx, input.login);
     await tx.insert(s.users).values({
       publicId,
-      phone: input.phone,
+      phone: input.phone ?? null,
+      login: input.login ?? null,
       passwordHash,
       fullName: input.fullName,
       role: input.role,
@@ -130,7 +141,8 @@ export async function createStaff(
     await audit(tx, auth, ip, 'user.create', publicId, null, {
       role: input.role,
       fullName: input.fullName,
-      phone: input.phone,
+      phone: input.phone ?? null,
+      login: input.login ?? null,
     });
   });
   return toStaff(await findStaff(db, publicId));
@@ -147,12 +159,19 @@ export async function updateStaff(
   if (input.vehicle && before.role !== 'COURIER') {
     throw AppError.badRequest('Mashina faqat kuryer uchun');
   }
+  const nextPhone = input.phone === undefined ? before.phone : input.phone;
+  const nextLogin = input.login === undefined ? before.login : input.login;
+  if (!nextPhone && !nextLogin) {
+    throw AppError.badRequest('Telefon yoki login qolishi kerak — aks holda xodim kira olmaydi');
+  }
+  const credsChanged = nextPhone !== before.phone || nextLogin !== before.login;
   await db.transaction(async (tx) => {
-    if (input.phone && input.phone !== before.phone)
-      await assertPhoneFree(tx, input.phone, before.id);
+    if (nextPhone && nextPhone !== before.phone) await assertPhoneFree(tx, nextPhone, before.id);
+    if (nextLogin && nextLogin !== before.login) await assertLoginFree(tx, nextLogin, before.id);
     const set: Partial<typeof s.users.$inferInsert> = {};
     if (input.fullName !== undefined) set.fullName = input.fullName;
     if (input.phone !== undefined) set.phone = input.phone;
+    if (input.login !== undefined) set.login = input.login;
     if (input.vehicle !== undefined) set.vehicle = input.vehicle === '' ? null : input.vehicle;
     if (input.isActive !== undefined) set.isActive = input.isActive;
     await tx.update(s.users).set(set).where(eq(s.users.id, before.id));
@@ -165,14 +184,15 @@ export async function updateStaff(
       {
         fullName: before.fullName,
         phone: before.phone,
+        login: before.login,
         vehicle: before.vehicle,
         isActive: before.isActive,
       },
       input,
     );
   });
-  // Bloklandi yoki telefon (login) o'zgardi — barcha qurilmalardan chiqariladi.
-  if (input.isActive === false || (input.phone && input.phone !== before.phone)) {
+  // Bloklandi yoki telefon/login o'zgardi — barcha qurilmalardan chiqariladi.
+  if (input.isActive === false || credsChanged) {
     await revokeAllUserTokens(db, before.id);
   }
   return toStaff(await findStaff(db, publicId));

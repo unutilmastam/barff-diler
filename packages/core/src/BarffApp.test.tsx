@@ -83,11 +83,34 @@ describe('BarffApp: marshrut himoyasi', () => {
     const { calls } = mockApi(anonymousRoutes());
     start('/login');
     await screen.findByRole('heading', { name: 'Kirish' });
-    await user.type(screen.getByLabelText(/Telefon/), '90123');
+    await user.type(screen.getByRole('textbox', { name: /Telefon raqami/ }), '90123');
     await user.type(screen.getByLabelText(/^Parol/, { selector: 'input' }), 'x');
     await user.click(screen.getByRole('button', { name: 'Kirish' }));
-    expect(await screen.findByText("Telefon raqami noto'g'ri")).toBeTruthy();
+    expect(await screen.findByText("Telefon raqamini to'liq kiriting")).toBeTruthy();
     expect(calls.some((c) => c.path === '/auth/login')).toBe(false);
+  });
+
+  it('login: telefonsiz xodim — "Login" usuli, login + parol yuboriladi', async () => {
+    const user = userEvent.setup();
+    const { calls } = mockApi({
+      ...anonymousRoutes(),
+      'POST /auth/login': () =>
+        json(tokenResponse(fakeUser('ADMIN', { phone: null, login: 'kuryer7' }))),
+    });
+    start('/login');
+    await screen.findByRole('heading', { name: 'Kirish' });
+    await user.click(screen.getByRole('radio', { name: 'Login' }));
+    await user.type(screen.getByRole('textbox', { name: 'Login' }), 'Kuryer7');
+    await user.type(screen.getByLabelText(/^Parol/, { selector: 'input' }), 'Kuryer-777');
+    await user.click(screen.getByRole('button', { name: 'Kirish' }));
+    await waitFor(() => {
+      expect(calls.find((c) => c.path === '/auth/login')?.body).toEqual({
+        login: 'Kuryer7',
+        password: 'Kuryer-777',
+      });
+    });
+    expect(localStorage.getItem('barff.loginMode')).toBe('login');
+    localStorage.removeItem('barff.loginMode');
   });
 
   it("boshqa rol (AGENT) admin ilovasiga → /wrong-app + to'g'ri ilovaga havola", async () => {

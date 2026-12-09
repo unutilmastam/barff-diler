@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { passwordSchema, uzPhoneSchema } from './auth';
+import { loginNameSchema, passwordSchema, uzPhoneSchema } from './auth';
 import { COURIER_STATUSES } from './enums';
 
 /**
@@ -20,7 +20,8 @@ export const staffUserSchema = z.object({
   id: z.string(),
   role: z.enum(STAFF_ROLES),
   fullName: z.string(),
-  phone: z.string(),
+  phone: z.string().nullable(),
+  login: z.string().nullable(),
   vehicle: z.string().nullable(),
   courierStatus: z.enum(COURIER_STATUSES).nullable(),
   isActive: z.boolean(),
@@ -40,7 +41,10 @@ export const staffCreateSchema = z
   .object({
     role: z.enum(STAFF_ROLES),
     fullName: fullNameSchema,
-    phone: uzPhoneSchema,
+    /** Ixtiyoriy: SMS kod yuborilmaydi, raqam shunchaki yoziladi. */
+    phone: uzPhoneSchema.optional(),
+    /** Ixtiyoriy login (telefonsiz xodim shu bilan kiradi). Telefon yoki login — kamida bittasi. */
+    login: loginNameSchema.optional(),
     password: passwordSchema,
     /** Faqat kuryer: mashina (ixtiyoriy). */
     vehicle: vehicleSchema.optional(),
@@ -50,13 +54,19 @@ export const staffCreateSchema = z
   .refine((v) => !v.vehicle || v.role === 'COURIER', {
     path: ['vehicle'],
     error: 'Mashina faqat kuryer uchun',
+  })
+  .refine((v) => Boolean(v.phone ?? v.login), {
+    path: ['login'],
+    error: 'Telefon yoki login kiriting',
   });
 export type StaffCreate = z.input<typeof staffCreateSchema>;
 
 export const staffUpdateSchema = z
   .object({
     fullName: fullNameSchema.optional(),
-    phone: uzPhoneSchema.optional(),
+    /** null — raqamni olib tashlash (login qolishi shart). */
+    phone: uzPhoneSchema.nullable().optional(),
+    login: loginNameSchema.nullable().optional(),
     vehicle: vehicleSchema.nullable().optional(),
     /** false — xodim kira olmaydi, ochiq sessiyalari yopiladi. */
     isActive: z.boolean().optional(),
@@ -65,6 +75,7 @@ export const staffUpdateSchema = z
     (v) =>
       v.fullName !== undefined ||
       v.phone !== undefined ||
+      v.login !== undefined ||
       v.vehicle !== undefined ||
       v.isActive !== undefined,
     {

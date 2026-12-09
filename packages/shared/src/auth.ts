@@ -25,11 +25,44 @@ export const uzPhoneSchema = z
     return e164;
   });
 
-export const loginRequestSchema = z.object({
-  phone: uzPhoneSchema,
-  // Login paytida faqat bo'sh emasligi tekshiriladi (eski qisqa parollar ham kirsin).
-  password: z.string().min(1, 'Parolni kiriting').max(PASSWORD_MAX),
-});
+/**
+ * Xodim logini (telefonsiz xodimlar uchun, admin beradi): 3–32 belgi, lotin harfi bilan
+ * boshlanadi — shuning uchun telefon raqamidan doim farqlanadi. Kichik harfga o'tkaziladi.
+ */
+export const LOGIN_NAME_MAX = 32;
+export const LOGIN_NAME_RE = /^[a-z][a-z0-9._-]{2,31}$/;
+export const loginNameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(LOGIN_NAME_RE, 'Login: 3–32 belgi, lotin harfi bilan boshlanadi (a-z, 0-9, . _ -)');
+
+/** Kirish identifikatori: telefon (`+998…`) yoki login. Harf bilan boshlansa — login. */
+export function parseLoginIdentifier(
+  input: string,
+): { kind: 'phone'; phone: string } | { kind: 'login'; login: string } | null {
+  const v = input.trim();
+  if (/^[a-z]/i.test(v)) {
+    const login = v.toLowerCase();
+    return LOGIN_NAME_RE.test(login) ? { kind: 'login', login } : null;
+  }
+  const phone = toE164UzPhone(v);
+  return phone ? { kind: 'phone', phone } : null;
+}
+
+export const loginRequestSchema = z
+  .object({
+    /** Telefon yoki login. */
+    login: z.string().trim().max(LOGIN_NAME_MAX).optional(),
+    /** Eski mijozlar (keshdagi ilova) uchun: faqat telefon. */
+    phone: z.string().trim().max(32).optional(),
+    // Login paytida faqat bo'sh emasligi tekshiriladi (eski qisqa parollar ham kirsin).
+    password: z.string().min(1, 'Parolni kiriting').max(PASSWORD_MAX),
+  })
+  .refine((v) => Boolean(v.login ?? v.phone), {
+    path: ['login'],
+    error: 'Telefon yoki loginni kiriting',
+  });
 export type LoginRequest = z.input<typeof loginRequestSchema>;
 
 export const changePasswordRequestSchema = z
@@ -50,7 +83,9 @@ export type UpdateMeRequest = z.infer<typeof updateMeRequestSchema>;
 
 export const authUserSchema = z.object({
   id: z.string(),
-  phone: z.string(),
+  /** Telefonsiz xodimda null (login bilan kiradi). */
+  phone: z.string().nullable(),
+  login: z.string().nullable().default(null),
   fullName: z.string(),
   role: z.enum(ROLE_VALUES),
   locale: z.enum(LOCALES),

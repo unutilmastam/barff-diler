@@ -74,7 +74,10 @@ export function SettingsPage() {
             <dl className="grid gap-1 text-sm">
               <dt className="sr-only">{t('auth.phone')}</dt>
               <dd className="font-heading text-lg font-bold">{user.fullName}</dd>
-              <dd className="text-2 tabular-nums">{formatUzPhone(user.phone)}</dd>
+              {user.phone ? (
+                <dd className="text-2 tabular-nums">{formatUzPhone(user.phone)}</dd>
+              ) : null}
+              {user.login ? <dd className="text-2">{user.login}</dd> : null}
               <dd className="text-2">{t(`roles.${user.role}`)}</dd>
             </dl>
           </Section>

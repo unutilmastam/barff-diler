@@ -487,3 +487,17 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #85–87.
 
+## Qo'shimcha — telefonsiz xodim (login) va ilova ikonkalari (2026-12-09)
+
+**Mijoz talabi:** har ilovaning o'z ikonkasi bo'lsin; ro'yxatdan o'tkazishda telefonga kod kelmasin, xodimning raqami ixtiyoriy bo'lsin.
+
+**Qilindi**
+- Baza: `users.phone` ixtiyoriy, yangi `users.login` (unikal) — migratsiya `0008_staff_login`.
+- Kirish: `POST /auth/login {login, password}` — telefon yoki login (eski `{phone}` ham ishlaydi). Kirish ekranida "Telefon / Login" tanlovi (oxirgisi eslab qolinadi). SMS kod yo'q.
+- Admin → Xodimlar: telefon va login ixtiyoriy (kamida bittasi), band login/telefon — maydon ostida xato; kirish ma'lumotlari oynasida login ko'rinadi. Profil va sozlamalarda telefon yoki login.
+- Telefonsiz kuryer/agent bo'lsa — dispetcher, buyurtma sahifalarida qo'ng'iroq tugmasi chiqmaydi.
+- Ikonkalar: `scripts/gen-app-icons.mjs` — Agent (yashil, magazin), Ombor (sariq, ombor), Kuryer (ko'k, yuk mashinasi), Admin (to'q, doska), SMY (binafsha, qalqon); manifest, iPhone `apple-touch-icon`, brauzer yorlig'i (SVG).
+- Testlar: staff integratsiya (+1: login bilan kirish, band login, olib tashlash), admin (+1), core kirish (+1).
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #88–89.
+

@@ -20,6 +20,7 @@ describe.skipIf(!url)('Xodimlar: admin qo‘shadi, parol beradi (MySQL)', () => 
   let app: FastifyInstance;
   let adminToken = '';
 
+  // Eski mijozlar `phone` maydonini yuboradi — u ham telefon yoki login qabul qiladi.
   const login = (p: string, password: string) =>
     app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { phone: p, password } });
 
@@ -206,5 +207,82 @@ describe.skipIf(!url)('Xodimlar: admin qo‘shadi, parol beradi (MySQL)', () => 
         })
       ).statusCode,
     ).toBe(403);
+  });
+
+  it('telefonsiz xodim: admin login beradi → login + parol bilan kiradi', async () => {
+    const res = await as(adminToken, 'POST', '/admin/users', {
+      role: 'COURIER',
+      fullName: 'MOCK Kuryer Telefonsiz',
+      login: 'Kuryer7',
+      password: 'Kuryer-777',
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    const u = staffUserSchema.parse(res.json());
+    expect(u).toMatchObject({ phone: null, login: 'kuryer7', role: 'COURIER' });
+
+    // Katta-kichik harf farqi yo'q; yangi `login` maydoni va eski `phone` maydoni ham ishlaydi
+    const ok = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      payload: { login: 'KURYER7', password: 'Kuryer-777' },
+    });
+    expect(ok.statusCode, ok.body).toBe(200);
+    expect(authTokenResponseSchema.parse(ok.json()).user).toMatchObject({
+      phone: null,
+      login: 'kuryer7',
+    });
+    expect((await login('kuryer7', 'Kuryer-777')).statusCode).toBe(200);
+    expect((await login('kuryer7', 'xato-parol')).statusCode).toBe(401);
+    expect((await login('nomalum', 'Kuryer-777')).statusCode).toBe(401);
+
+    // Yangi `login` maydonida telefon ham ishlaydi (istalgan ko'rinishda)
+    const withPhone = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      payload: { login: ADMIN.replace('+998', ''), password: DEFAULT_SEED_PASSWORD },
+    });
+    expect(withPhone.statusCode, withPhone.body).toBe(200);
+
+    // Login band → 409 (details.field = login)
+    const dup = await as(adminToken, 'POST', '/admin/users', {
+      role: 'AGENT',
+      fullName: 'MOCK Boshqa',
+      login: 'kuryer7',
+      password: 'Boshqa-777',
+    });
+    expect(dup.statusCode).toBe(409);
+    expect(dup.json()).toMatchObject({ error: { details: { field: 'login' } } });
+
+    // Na telefon, na login — 400; noto'g'ri login — 400
+    for (const payload of [
+      { role: 'AGENT', fullName: 'MOCK Hech', password: 'Hech-parol-1' },
+      { role: 'AGENT', fullName: 'MOCK Hech', login: '1abc', password: 'Hech-parol-1' },
+      { role: 'AGENT', fullName: 'MOCK Hech', login: 'ab', password: 'Hech-parol-1' },
+    ]) {
+      expect((await as(adminToken, 'POST', '/admin/users', payload)).statusCode).toBe(400);
+    }
+
+    // Loginni olib tashlab bo'lmaydi (telefon ham yo'q) → 400; telefon qo'shib, keyin login o'chirsa — 200
+    expect(
+      (await as(adminToken, 'PATCH', `/admin/users/${u.id}`, { login: null })).statusCode,
+    ).toBe(400);
+    const both = await as(adminToken, 'PATCH', `/admin/users/${u.id}`, {
+      phone: '+998905557788',
+      login: null,
+    });
+    expect(both.statusCode, both.body).toBe(200);
+    expect(staffUserSchema.parse(both.json())).toMatchObject({
+      phone: '+998905557788',
+      login: null,
+    });
+    expect((await login('kuryer7', 'Kuryer-777')).statusCode).toBe(401);
+    expect((await login('+998905557788', 'Kuryer-777')).statusCode).toBe(200);
+
+    // Qidiruv login bo'yicha ham
+    await as(adminToken, 'PATCH', `/admin/users/${u.id}`, { login: 'kuryer.sakkiz' });
+    const list = staffListSchema.parse(
+      (await as(adminToken, 'GET', '/admin/users?q=sakkiz')).json(),
+    );
+    expect(list.items.map((x) => x.id)).toEqual([u.id]);
   });
 });

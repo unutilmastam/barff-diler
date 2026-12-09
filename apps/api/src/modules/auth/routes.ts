@@ -4,6 +4,7 @@ import {
   changePasswordRequestSchema,
   ErrorCode,
   loginRequestSchema,
+  parseLoginIdentifier,
   REFRESH_COOKIE,
   REFRESH_TOKEN_TTL_SEC,
   updateMeRequestSchema,
@@ -84,8 +85,10 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
       config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
     },
     async (req, reply) => {
-      const { phone, password } = req.body;
-      const key = `${clientIp(req)}|${phone}`;
+      const { password } = req.body;
+      const raw = req.body.login ?? req.body.phone ?? '';
+      const ident = parseLoginIdentifier(raw);
+      const key = `${clientIp(req)}|${ident ? (ident.kind === 'phone' ? ident.phone : ident.login) : raw.toLowerCase()}`;
       const check = throttle.check(key);
       if (!check.allowed) {
         void reply.header('retry-after', String(check.retryAfterSec));
@@ -98,20 +101,31 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
       }
 
       const d = db(req);
-      const [user] = await d
-        .select({ id: s.users.id, passwordHash: s.users.passwordHash, isActive: s.users.isActive })
-        .from(s.users)
-        .where(eq(s.users.phone, phone))
-        .limit(1);
+      const [user] = ident
+        ? await d
+            .select({
+              id: s.users.id,
+              passwordHash: s.users.passwordHash,
+              isActive: s.users.isActive,
+            })
+            .from(s.users)
+            .where(
+              ident.kind === 'phone'
+                ? eq(s.users.phone, ident.phone)
+                : eq(s.users.login, ident.login),
+            )
+            .limit(1)
+        : [];
 
       const ok = await verifyPassword(password, user?.passwordHash ?? null);
       if (!user || !ok) {
         const after = throttle.fail(key);
-        req.log.warn(
-          { phoneTail: phone.slice(-4), blocked: !after.allowed },
-          'login: xato urinish',
+        req.log.warn({ identTail: raw.slice(-4), blocked: !after.allowed }, 'login: xato urinish');
+        throw new AppError(
+          401,
+          ErrorCode.INVALID_CREDENTIALS,
+          "Telefon (login) yoki parol noto'g'ri",
         );
-        throw new AppError(401, ErrorCode.INVALID_CREDENTIALS, "Telefon yoki parol noto'g'ri");
       }
       throttle.reset(key);
       if (!user.isActive) {

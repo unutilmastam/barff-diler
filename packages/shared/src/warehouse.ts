@@ -183,7 +183,7 @@ export type WarehouseOrderDetail = z.infer<typeof warehouseOrderDetailSchema>;
 export const warehouseCourierSchema = z.object({
   id: z.string(),
   name: z.string(),
-  phone: z.string(),
+  phone: z.string().nullable(),
   vehicle: z.string().nullable(),
   status: z.enum(COURIER_STATUSES).nullable(),
   /** Hozir kuryerdagi faol buyurtmalar (ASSIGNED, ACCEPTED, ON_THE_WAY). */

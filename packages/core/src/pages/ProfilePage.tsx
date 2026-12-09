@@ -29,7 +29,10 @@ export function ProfilePage() {
           </span>
           <div className="min-w-0">
             <p className="truncate font-heading text-lg font-bold">{user.fullName}</p>
-            <p className="text-sm text-2 tabular-nums">{formatUzPhone(user.phone)}</p>
+            {user.phone ? (
+              <p className="text-sm text-2 tabular-nums">{formatUzPhone(user.phone)}</p>
+            ) : null}
+            {user.login ? <p className="text-sm text-2">{user.login}</p> : null}
             <p className="truncate text-sm text-2">{t(`roles.${user.role}`)}</p>
           </div>
         </Card>

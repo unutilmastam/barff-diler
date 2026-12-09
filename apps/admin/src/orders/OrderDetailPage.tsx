@@ -369,13 +369,15 @@ function Detail({ detail }: { detail: AdminOrderDetail }) {
           {detail.agent ? (
             <div className="flex items-center justify-between gap-3">
               <span className="font-semibold">{detail.agent.name}</span>
-              <a
-                href={`tel:${detail.agent.phone}`}
-                className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
-              >
-                <Phone aria-hidden className="size-4" />
-                {formatUzPhone(detail.agent.phone)}
-              </a>
+              {detail.agent.phone ? (
+                <a
+                  href={`tel:${detail.agent.phone}`}
+                  className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary"
+                >
+                  <Phone aria-hidden className="size-4" />
+                  {formatUzPhone(detail.agent.phone)}
+                </a>
+              ) : null}
             </div>
           ) : (
             <p className="text-sm text-2">{t('adminOrders.detail.noAgent')}</p>

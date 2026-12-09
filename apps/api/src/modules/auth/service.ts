@@ -26,6 +26,7 @@ export async function loadAuthUser(db: Db, userId: number): Promise<AuthUser | n
     .select({
       publicId: s.users.publicId,
       phone: s.users.phone,
+      login: s.users.login,
       fullName: s.users.fullName,
       role: s.users.role,
       locale: s.users.locale,
@@ -38,6 +39,7 @@ export async function loadAuthUser(db: Db, userId: number): Promise<AuthUser | n
   return {
     id: row.publicId,
     phone: row.phone,
+    login: row.login,
     fullName: row.fullName,
     role: row.role,
     locale: row.locale,

@@ -71,7 +71,10 @@ export const users = mysqlTable(
   {
     id: id(),
     publicId: publicId(),
-    phone: varchar('phone', { length: 16 }).notNull().unique(),
+    /** Ixtiyoriy (telefonsiz xodim login bilan kiradi); kamida bittasi bo'ladi — ilova tekshiradi. */
+    phone: varchar('phone', { length: 16 }).unique(),
+    /** Admin bergan login (kichik harf, `LOGIN_NAME_RE`). */
+    login: varchar('login', { length: 32 }).unique(),
     passwordHash: varchar('password_hash', { length: 72 }).notNull(),
     fullName: varchar('full_name', { length: 120 }).notNull(),
     role: mysqlEnum('role', ROLE_VALUES).notNull(),

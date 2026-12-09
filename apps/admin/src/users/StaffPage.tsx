@@ -129,7 +129,14 @@ export function StaffPage() {
                   <h3 className={cn('truncate font-semibold', !u.isActive && 'text-3')}>
                     {u.fullName}
                   </h3>
-                  <p className="text-sm tabular-nums text-2">{formatUzPhone(u.phone)}</p>
+                  {u.phone ? (
+                    <p className="text-sm tabular-nums text-2">{formatUzPhone(u.phone)}</p>
+                  ) : null}
+                  {u.login ? (
+                    <p className="text-sm text-2">
+                      {t('staff.login')}: <span className="font-mono">{u.login}</span>
+                    </p>
+                  ) : null}
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     <span
                       className={cn(

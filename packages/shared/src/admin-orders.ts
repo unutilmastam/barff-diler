@@ -163,7 +163,7 @@ export const adminOrderDetailSchema = z.object({
     landmark: z.string().nullable(),
     status: z.string(),
   }),
-  agent: z.object({ id: z.string(), name: z.string(), phone: z.string() }).nullable(),
+  agent: z.object({ id: z.string(), name: z.string(), phone: z.string().nullable() }).nullable(),
   distanceM: z.number().int().nullable(),
   farFromShop: z.boolean(),
   adminNote: z.string().nullable(),

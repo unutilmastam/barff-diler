@@ -1,22 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import { APPS, APP_IDS, PORTAL_APPS, appForRole, canUseApp } from './apps';
-import { changePasswordRequestSchema, loginRequestSchema } from './auth';
+import {
+  changePasswordRequestSchema,
+  loginNameSchema,
+  loginRequestSchema,
+  parseLoginIdentifier,
+} from './auth';
 import { ROLES } from './roles';
 
 describe('auth sxemalari', () => {
-  it('login: telefon E.164 ga keltiriladi', () => {
-    expect(loginRequestSchema.parse({ phone: '+998 90 123 45 67', password: 'x' })).toEqual({
+  it('login identifikatori: telefon (har xil ko‘rinishda) yoki login', () => {
+    expect(parseLoginIdentifier('+998 90 123 45 67')).toEqual({
+      kind: 'phone',
       phone: '+998901234567',
-      password: 'x',
     });
-    expect(loginRequestSchema.parse({ phone: '90 123-45-67', password: 'x' }).phone).toBe(
-      '+998901234567',
-    );
+    expect(parseLoginIdentifier('90 123-45-67')).toEqual({ kind: 'phone', phone: '+998901234567' });
+    expect(parseLoginIdentifier(' Kuryer_1 ')).toEqual({ kind: 'login', login: 'kuryer_1' });
+    expect(parseLoginIdentifier('12345')).toBeNull();
+    expect(parseLoginIdentifier('ab')).toBeNull();
+    expect(parseLoginIdentifier('kuryer 1')).toBeNull();
   });
 
-  it("login: noto'g'ri telefon va bo'sh parol", () => {
-    expect(loginRequestSchema.safeParse({ phone: '12345', password: 'x' }).success).toBe(false);
-    expect(loginRequestSchema.safeParse({ phone: '901234567', password: '' }).success).toBe(false);
+  it("login so'rovi: login yoki eski phone maydoni; bo'sh parol — xato", () => {
+    expect(loginRequestSchema.safeParse({ login: 'kuryer1', password: 'x' }).success).toBe(true);
+    expect(loginRequestSchema.safeParse({ phone: '901234567', password: 'x' }).success).toBe(true);
+    expect(loginRequestSchema.safeParse({ password: 'x' }).success).toBe(false);
+    expect(loginRequestSchema.safeParse({ login: 'kuryer1', password: '' }).success).toBe(false);
+    expect(loginNameSchema.parse(' Agent.Ali ')).toBe('agent.ali');
+    expect(loginNameSchema.safeParse('9agent').success).toBe(false);
   });
 
   it('parol almashtirish: min 8, eskisidan farqli', () => {
