@@ -219,9 +219,7 @@ for (const width of [1024, 768]) {
       await expect(page.getByText('16 yashik · 2 ta buyurtma')).toBeVisible();
 
       await page.getByRole('button', { name: "Qabul qilib yig'ish" }).click();
-      await expect(
-        page.getByRole('heading', { name: "Yig'ish · BRF-261209-0001" }),
-      ).toBeVisible();
+      await expect(page.getByRole('heading', { name: "Yig'ish · BRF-261209-0001" })).toBeVisible();
       expect(api.transitions[0]?.body).toEqual({ to: 'PICKING' });
       expect(api.transitions[0]?.ifMatch).toBe('1');
 
@@ -260,7 +258,7 @@ test.describe('Ombor — telefon 360px', () => {
     });
   });
 
-  test("yig'ish ekrani: qatorlar sig'adi, \"Tayyor\" pastda", async ({ page }) => {
+  test('yig\'ish ekrani: qatorlar sig\'adi, "Tayyor" pastda', async ({ page }) => {
     await mockOmbor(page);
     await page.goto('/ombor/pick/01E2EORDER0000000000000002');
     await expect(page.getByRole('button', { name: 'MOCK Olma sharbati — olindi' })).toBeVisible();
