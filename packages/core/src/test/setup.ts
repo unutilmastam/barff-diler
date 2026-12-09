@@ -3,8 +3,8 @@ import { afterEach, vi } from 'vitest';
 
 /** Ilovalar va core testlari uchun umumiy jsdom sozlamasi. */
 
-// Sahifalar va matnlar lazy yuklanadi: CI yuklamasida standart 1 s kamlik qiladi (tasodifiy qizil).
-configure({ asyncUtilTimeout: 5000 });
+// Sahifalar va matnlar lazy yuklanadi: CI yuklamasida 1 s (keyin 5 s ham) kamlik qildi (tasodifiy qizil).
+configure({ asyncUtilTimeout: 10_000 });
 
 afterEach(() => {
   cleanup();
