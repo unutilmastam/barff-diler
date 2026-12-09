@@ -5,7 +5,7 @@
 - Format: JSON. Xato: `{ "error": { "code": "STOCK_NOT_ENOUGH", "message": "...", "details": {...} } }`
 - Auth: `Authorization: Bearer <access>`; refresh — httpOnly cookie `brf_rt`.
 - Ro'yxatlar: `?page=1&limit=20&sort=-created_at&q=...` → `{ items, total, page }`
-- Holat o'zgartirish so'rovlari `If-Match: <version>` yuboradi (ikki admin bir vaqtda bosmasligi uchun) → `409 CONFLICT`.
+- Holat o'zgartirish va tahrir so'rovlari `If-Match: <version>` yuboradi (ikki admin bir vaqtda bosmasligi uchun) → `409 VERSION_CONFLICT`. Body'dagi `version` bilan farq qilsa — 400.
 - Idempotentlik: `POST /orders` sarlavhasi `Idempotency-Key` (internet uzilsa ikki marta yaratilmasin).
 - Rate limit: login 5/daq, qolgani 120/daq foydalanuvchiga.
 - OpenAPI hujjati: `/api/docs` (faqat ADMIN).
@@ -59,8 +59,9 @@ Olish: `AGENT, ADMIN, MANAGER`. Ko'rish: shu rollar + ombor/kuryer/moliya — ha
 |---|---|---|---|
 | POST | `/orders` | olish | `{clientId (ULID), shopId \| shopClientId, items:[{productId, qtyPacks, expectedUnitPrice?}], deliveryDate, deliverySlot, paymentMethod: CASH\|CREDIT\|TRANSFER, comment?, createdLat?, createdLng?, offlineCreatedAt?}`. Sarlavha **`Idempotency-Key` = `clientId`** (mos kelmasa 400). Yangi — 201, takror — 200 + o'sha buyurtma. Narxlar serverda muzlatiladi (magazin narx turi); minimal summa (`ORDER_BELOW_MINIMUM`), kredit limiti (`CREDIT_LIMIT_EXCEEDED`), sana/oyna/cutoff tekshiruvi. Raqam `BRF-YYMMDD-NNNN` (Toshkent kuni). GPS → `created_distance_m` (dilerga ko'rinmaydi). `offlineCreatedAt` 72 soatdan eski bo'lsa e'tiborsiz. `order_events` + `activity_log`. 60/daq |
 | GET | `/orders/:id` | ko'rish | tarkib, `events`, `allowedTransitions`, `canEdit`, `priceChanges` (offline narx farqi), `version` |
-| PATCH | `/orders/:id` | olish | faqat `NEW`, diler — o'zinikini. `{items, deliveryDate, deliverySlot, paymentMethod, comment, version}` — `version` mos kelmasa 409 |
-| POST | `/orders/:id/transition` | olish, COURIER | `{to, note?, version?}` — **yagona** holat o'zgartirish yo'li (`order-machine.ts`). Diler: `NEW → CANCELLED`, `PICK_ISSUE → davom/bekor` |
+| PATCH | `/orders/:id` | olish | diler — faqat o'zining `NEW` buyurtmasi; **ADMIN/MANAGER — istalgan faol holatda** (B11; cutoff, minimal summa va kredit limiti tekshirilmaydi, faqat o'tgan sana taqiqlangan). `{items, deliveryDate, deliverySlot, paymentMethod, comment, version, allowShortage?}` + `If-Match`. Mavjud qatorlar narxi muzlatilgan qoladi, yangi qator — joriy narx. Qoldiq band bo'lsa — bo'shatilib qayta band qilinadi. Tarixga `from = to` + `meta.edited`. `version` mos kelmasa 409 |
+| POST | `/orders/:id/transition` | olish, WAREHOUSE, COURIER | `{to, note?, version?, allowShortage?}` + `If-Match` — **yagona** holat o'zgartirish yo'li (`order-machine.ts`). Bitta tranzaksiya: buyurtma qatori `FOR UPDATE` → versiya/holat qayta tekshiriladi → `order_events` → qoldiq (`stock` `FOR UPDATE`): `CONFIRMED` da band qilinadi (`RESERVE`), bekor/rad — bo'shatiladi (`UNRESERVE`), `DELIVERED` — chiqim (`OUT`). Yetmasa **409 `STOCK_NOT_ENOUGH`** `details.lines[{productId, name, need, available}]`; ADMIN/MANAGER `allowShortage: true` bilan baribir o'tkazadi (`meta.shortage`). Ikki admin bir vaqtda — biri 200, ikkinchisi 409. Diler: `NEW → CANCELLED`, `PICK_ISSUE → davom/bekor` |
+| POST | `/orders/:id/force-status` | ADMIN | majburiy holat tuzatish (B11): `{to, reason (3–500), version}` — holat mashinasidan tashqari; qoldiq effekti qo'llanadi, `order_events.meta.forced`, `audit_logs` (`ORDER_FORCE_STATUS`) |
 | GET | `/agent/config` | olish | yetkazish oynalari, cutoff, ish kunlari, minimal summa, chek sozlamalari (`receiptEnabled`, `receiptFooterText`, `receiptWidth`), `offlinePricePolicy`, izoh chiplari |
 | GET | `/agent/home` | AGENT | `?lat&lng` → `{today{orders, amount, newShops, delivered}, active[≤5], activeCount, nearby[≤3]}` |
 | GET | `/agent/orders` | AGENT | `?tab=all\|active\|done&status&shopId&page&limit≤100` |
@@ -97,6 +98,9 @@ Keyingi bosqichlarda: `POST /orders/:id/assign` (kuryer), `GET /orders/:id/invoi
 | POST | `/courier/location` | COURIER | `{lat,lng}` — faqat ON_THE_WAY paytida, 60 s da bir |
 
 ## Admin
+| GET | `/admin/orders` | ADMIN, MANAGER, OWNER | B11: `?view=active\|all&status=A,B&dateFrom&dateTo&agentId&courierId&paymentMethod&q&page&limit≤300` → `{items[karta: agent, courier, farFromShop, lastEvent{to, actorName, actorRole, at}, version], total, page, agents, couriers, serverTime}`. `q` — raqam, magazin, egasi, telefon (≥4 raqam) |
+| GET | `/admin/orders/:id` | ADMIN, MANAGER, OWNER | `{order, shop{debt, creditLimit, creditAvailable, ordersCount, landmark, status}, agent, distanceM, farFromShop, adminNote, stock[{productId, onHand, reserved, available, heldByOrder}], editable, canForce, requireAdminConfirmation}` |
+| PATCH | `/admin/orders/:id/note` | ADMIN, MANAGER | ichki izoh `{note}` (dilerga ko'rinmaydi; versiya o'zgarmaydi). 204 |
 | GET/POST/PATCH | `/admin/dealers[/:id]` | ADMIN, MANAGER | limit, narx turi, holat |
 | GET/POST/PATCH | `/admin/users[/:id]` | ADMIN | xodimlar, parol tiklash |
 | GET | `/admin/couriers` | ADMIN, MANAGER | holat, bugungi yuklama |

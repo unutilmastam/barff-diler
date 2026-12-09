@@ -1,0 +1,60 @@
+import { formatMoney, type AdminOrderCard } from '@barff/shared';
+import { Icon, StatusBadge, cn } from '@barff/ui';
+import { Link } from '@tanstack/react-router';
+import { MapPinOff } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { formatDay } from './format';
+import { useLastEventText } from './lastEvent';
+
+export function OrderCard({ order, fresh }: { order: AdminOrderCard; fresh: boolean }) {
+  const { t } = useTranslation();
+  const last = useLastEventText()(order.lastEvent);
+  return (
+    <Link
+      to="/orders/$id"
+      params={{ id: order.id }}
+      data-order-card={order.id}
+      className={cn(
+        'block rounded-lg border border-border bg-surface p-3 shadow-sm',
+        'transition-[box-shadow,background-color,border-color] duration-(--dur-slow)',
+        'hover:border-border-strong hover:shadow-md focus-visible:shadow-ring focus-visible:outline-none',
+        fresh && 'border-primary bg-primary-soft shadow-md',
+      )}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <span className="font-mono text-xs font-semibold text-2">{order.number}</span>
+        {order.status === 'PICK_ISSUE' || order.status === 'FAILED' ? (
+          <StatusBadge status={order.status} size="sm" />
+        ) : null}
+      </div>
+      <p className="mt-1 truncate font-semibold text-1">{order.shopName}</p>
+      <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-2">
+        <span className="font-heading text-md font-bold whitespace-nowrap tabular-nums">
+          {formatMoney(order.total)}
+        </span>
+        <span className="text-xs whitespace-nowrap text-3">
+          {t('adminOrders.packs', { count: order.totalPacks })}
+        </span>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-2">
+        <span className="inline-flex items-center gap-1">
+          <Icon.DeliveryTruck aria-hidden className="size-3.5" />
+          {formatDay(order.deliveryDate)} · {order.deliverySlot.replace('-', '–')}
+        </span>
+        <span>{t(`adminOrders.pay.${order.paymentMethod}`)}</span>
+        {order.farFromShop ? (
+          <span className="inline-flex items-center gap-1 font-semibold text-warning">
+            <MapPinOff aria-hidden className="size-3.5" />
+            {t('adminOrders.farFromShop')}
+          </span>
+        ) : null}
+      </div>
+      {order.agent ? (
+        <p className="mt-1 truncate text-xs text-3">{order.agent.name.replace(/^MOCK\s+/, '')}</p>
+      ) : null}
+      {last ? (
+        <p className="mt-2 truncate border-t border-border pt-2 text-xs text-2">{last}</p>
+      ) : null}
+    </Link>
+  );
+}

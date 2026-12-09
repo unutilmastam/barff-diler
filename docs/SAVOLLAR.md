@@ -68,4 +68,8 @@
 | 64 | Chek tili | qaror — hozircha faqat o'zbek (lotin); magazin egasi uchun eng tushunarli. Rus tili — talab bo'lsa |
 | 65 | Chekdagi kompaniya nomi va logo | qaror — matn "BARFF" (doimiy); logo vektor fayl kelgach (rasm ko'rinishida chop etish ESC/POS da og'ir) |
 | 66 | Offline yaratilgan (hali yuborilmagan) magazin uchun mini-xarita | qaror — ko'rsatilmaydi (manzil matni bor), magazin serverga yetgach odatdagidek |
+| 67 | Omborda qoldiq yetmasa buyurtmani tasdiqlash mumkinmi? | qaror — ombor va diler uchun **yo'q** (`409 STOCK_NOT_ENOUGH`); ADMIN/MANAGER ogohlantirishdan so'ng "Baribir tasdiqlash" qila oladi (tarixda "kamomad bilan"). Sabab: ombor kirimi (`/stock`) B12 da keladi, ungacha qoldiq 0 bo'lishi mumkin. B12 dan keyin qayta ko'rib chiqiladi |
+| 68 | Admin tahririda cutoff, minimal summa va kredit limiti tekshirilsinmi? | qaror — **yo'q** (admin — to'liq nazorat, docs/00 §4-5); faqat o'tgan sana taqiqlangan. Qarzga limitdan oshsa tafsilot sahifasida qizil ogohlantirish ko'rinadi |
+| 69 | `FAILED` (yetkazilmadi) holatida qoldiq bo'shatilsinmi? | qaror — **yo'q**, band qoladi (yuk omborga qaytib qayta yetkaziladi → `READY`); bekor/rad etilsa bo'shatiladi |
+| 70 | Majburiy holat tuzatish kimga ruxsat? | qaror — faqat ADMIN (MANAGER emas); sabab majburiy (≥ 3 belgi), `audit_logs` ga yoziladi, qoldiq effekti odatdagidek qo'llanadi |
 

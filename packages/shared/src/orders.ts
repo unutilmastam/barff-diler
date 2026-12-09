@@ -196,6 +196,8 @@ export type OrderCreate = z.input<typeof orderCreateSchema>;
 export const orderUpdateSchema = orderBodyBase.extend({
   /** Optimistik bloklash: o'qilgan versiya. */
   version: z.number().int().positive(),
+  /** ADMIN/MANAGER: tasdiqlangan buyurtmada qoldiq yetmasa ham saqlash. */
+  allowShortage: z.boolean().optional(),
 });
 export type OrderUpdate = z.input<typeof orderUpdateSchema>;
 
@@ -204,6 +206,8 @@ export const orderTransitionSchema = z.object({
   to: z.enum(ORDER_STATUS_VALUES),
   note: z.string().trim().max(500).optional(),
   version: z.number().int().positive().optional(),
+  /** ADMIN/MANAGER: qoldiq yetmasa ham tasdiqlash (kamomad `meta.shortage` ga yoziladi). */
+  allowShortage: z.boolean().optional(),
 });
 export type OrderTransition = z.input<typeof orderTransitionSchema>;
 

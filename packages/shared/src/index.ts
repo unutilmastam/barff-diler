@@ -16,4 +16,5 @@ export * from './regions';
 export * from './address-format';
 export * from './shops';
 export * from './orders';
+export * from './admin-orders';
 export * from './receipts';

@@ -13,6 +13,7 @@
 | B08 | ✅ tayyor | 2026-12-08 | katalog va narxlar: magazin narxi, savat, admin mahsulot/narx, offline kesh, bundle ≤ 180 KB |
 | B09 | ✅ tayyor | 2026-12-09 | magazinlar va xarita: AddressPicker, geo proksi + limit, /shops CRUD, dublikat, Diler Magazinlar |
 | B10 | ✅ tayyor | 2026-12-09 | diler buyurtma olish: Bosh, Rasmiylashtirish, offline navbat, Buyurtmalarim, cheklar |
+| B11 | ✅ tayyor | 2026-12-09 | admin tasdiqlash: Kanban ⇄ Jadval, tafsilot, qoldiq band qilish, If-Match, majburiy tuzatish |
 
 > 2026-12-08: arxitekturaga qo'shildi — B06 Oylik obuna (yangi), B16 to'liq Moliya, B17 Mijozlar xaritasi. B06 dan keyingi bosqichlar raqami bittaga surildi (jami 18).
 
@@ -350,6 +351,26 @@
 - Haqiqiy Yandex kaliti bilan qurilmada sinov (stil, klaster, pin animatsiyasi) — kalit berilgach.
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #54–60.
+
+## B11 — Admin tasdiqlash
+
+**Qilindi**
+- **shared:** `admin-orders.ts` — qoldiq effekti (`stockEffect`: band / bo'shatish / chiqim), `STOCK_HELD_STATUSES`, Kanban ustunlari (`KANBAN_COLUMNS`, telefonda tablar), `/admin/orders` so'rov/karta/tafsilot sxemalari, majburiy tuzatish va ichki izoh sxemalari; `allowShortage` transition va tahrirga qo'shildi.
+- **API:** `POST /orders/:id/transition` — bitta tranzaksiya: buyurtma `FOR UPDATE`, `If-Match` versiya, holat mashinasi, `order_events`, qoldiq `FOR UPDATE` + `stock_movements` (`RESERVE`/`UNRESERVE`/`OUT`); yetmasa `409 STOCK_NOT_ENOUGH` (admin/menejer `allowShortage` bilan o'tkazadi, tarixda belgi). `PATCH /orders/:id` — admin/menejer istalgan faol buyurtmani tahrirlaydi (narx muzlatilgan, qoldiq qayta band). `POST /orders/:id/force-status` (faqat ADMIN, sabab, audit). `GET /admin/orders`, `GET /admin/orders/:id`, `PATCH /admin/orders/:id/note`. Hujjat: docs/04.
+- **Admin:** `/orders` — Kanban (5 ustun: Yangi, Tasdiqlandi, Yig'ilmoqda, Tayyor, Yo'lda) ⇄ Jadval (holat filtri, "yakunlanganlar ham"), filtrlar (sana, diler, kuryer, to'lov), qidiruv, har 10 s yangilanish, yangi buyurtma ovozi (yoqish/o'chirish) + toast + kartani belgilash; kartada "kim harakat qildi" ("Ombor qabul qildi — Bobur, 09:31") va "Magazindan uzoqda"; telefonda Kanban → tablar. `/orders/:id` — magazin kartasi (qarz, limit, qolgan limit, qarzga limitdan oshsa ogohlantirish, xaritada manzil), buyurtmani olgan diler + masofa, qator bo'yicha qoldiq (✓/⚠), Tasdiqlash / Tahrirlash (Sheet: miqdor, mahsulot qo'shish, sana, oyna, to'lov, izoh) / Rad etish (sabab + chiplar) / Bekor qilish / Majburiy tuzatish, qoldiq yetmasa ogohlantirish oynasi, boshqa xodim o'zgartirsa xabar, ichki izoh, tarix (majburiy/kamomad/avtomatik belgilar), klaviatura: A, R, E, J/K.
+- **Tuzatildi:** i18n kalitlari ko'paygach diler `CartLines` da TS "excessively deep" — `t` funksiyaga uzatilmaydi, hook ishlatiladi.
+
+**Tekshirildi**
+- `pnpm lint && pnpm typecheck && pnpm test && pnpm build` — yashil: shared 2526, api 131 (MySQL: band/bo'shatish, **bir vaqtda ikki tasdiqlash → 200 + 409, qoldiq bir marta band**, eskirgan If-Match → 409, **yetarli bo'lmagan qoldiq → 409 / admin allowShortage**, admin tahriri (muzlatilgan narx), majburiy tuzatish (403/400/audit), ro'yxat filtrlari, tafsilot + izoh), ui 70, core 43, diler 33, admin 15, smy 8, portal 4, ombor 3, kuryer 3.
+- `pnpm size` — 5/5 chegarada (admin 177,2 KB; buyurtma sahifalari lazy).
+- `pnpm e2e` — 63/63. Yangi: 1280 px Kanban (5 ustun, gorizontal siljish yo'q), Jadval, tafsilot → A tugmasi → qoldiq ogohlantirishi → "Baribir tasdiqlash" (If-Match yuboriladi); 360 px — tablar.
+
+**Qoldi / keyingi bosqichlarga**
+- Ombor kirimi (`/stock`, B12) — hozircha qoldiq kam bo'lsa admin "Baribir tasdiqlash" bilan o'tkazadi (SAVOLLAR #67).
+- Kuryer biriktirish (`/dispatch`), ombor ekranlari — o'z bosqichlarida.
+- Telegram/push xabarnoma yangi buyurtma haqida — B-Telegram bosqichida (hozir admin ilovasida ovoz + polling).
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #67–70.
 
 ## B10 — Diler buyurtma olish
 

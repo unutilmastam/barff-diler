@@ -1,5 +1,10 @@
 import {
   STATS_PERIODS,
+  adminOrderDetailSchema,
+  adminOrderListSchema,
+  adminOrderNoteSchema,
+  adminOrdersQuerySchema,
+  orderForceStatusSchema,
   agentConfigSchema,
   agentHomeSchema,
   agentOrdersQuerySchema,
@@ -26,6 +31,7 @@ import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { AppError } from '../../lib/errors';
 import { requireRole } from '../../plugins/auth';
+import * as admin from './admin';
 import * as agent from './agent';
 import * as receipts from './receipts';
 import * as svc from './service';
@@ -55,6 +61,17 @@ const ORDER_VIEW = [
 ] as const;
 
 const idParams = z.object({ id: ulidSchema });
+
+/** Optimistik bloklash: `If-Match: 3` yoki `If-Match: "3"` (docs/04). */
+const ifMatchHeaders = z.object({ 'if-match': z.string().max(20).optional() });
+function versionFrom(header: string | undefined, body: number | undefined): number | undefined {
+  if (header === undefined) return body;
+  const v = Number(header.replace(/^W\//, '').replace(/"/g, '').trim());
+  if (!Number.isInteger(v) || v < 1) throw AppError.badRequest('If-Match: versiya raqami kerak');
+  if (body !== undefined && body !== v) throw AppError.badRequest('If-Match va version mos emas');
+  return v;
+}
+const ADMIN_VIEW = ['ADMIN', 'MANAGER', 'OWNER'] as const;
 const nearQuery = z
   .object({
     lat: z.coerce.number().min(-90).max(90).optional(),
@@ -112,28 +129,105 @@ export const orderRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
       preHandler: requireRole(...ORDER_TAKE),
       schema: {
         tags: ['orders'],
-        summary: 'Tahrirlash — faqat NEW holatda, `version` bilan',
+        summary:
+          'Tahrirlash: diler — o‘zinikini NEW da; ADMIN/MANAGER — istalgan faol buyurtmani (qoldiq qayta band qilinadi). `version` yoki If-Match',
         params: idParams,
+        headers: ifMatchHeaders,
         body: orderUpdateSchema,
         response: { 200: orderDetailSchema },
       },
     },
-    async (req) => svc.updateOrder(db(req), authOf(req), req.params.id, req.body),
+    async (req) =>
+      svc.updateOrder(db(req), authOf(req), req.params.id, {
+        ...req.body,
+        version: versionFrom(req.headers['if-match'], req.body.version) ?? req.body.version,
+      }),
   );
 
   app.post(
     '/orders/:id/transition',
     {
-      preHandler: requireRole(...ORDER_TAKE),
+      preHandler: requireRole(...ORDER_TAKE, 'WAREHOUSE'),
       schema: {
         tags: ['orders'],
-        summary: 'Holat o‘zgarishi (order-machine): diler — NEW→CANCELLED, PICK_ISSUE→PICKING',
+        summary:
+          'Yagona holat o‘zgartirish yo‘li (order-machine). Tranzaksiya: buyurtma FOR UPDATE, If-Match/version, qoldiq band/bo‘shatish, order_events. Qoldiq yetmasa 409 STOCK_NOT_ENOUGH (ADMIN/MANAGER: allowShortage)',
         params: idParams,
+        headers: ifMatchHeaders,
         body: orderTransitionSchema,
         response: { 200: orderDetailSchema },
       },
     },
-    async (req) => svc.transitionOrder(db(req), authOf(req), req.params.id, req.body),
+    async (req) => {
+      const version = versionFrom(req.headers['if-match'], req.body.version);
+      return svc.transitionOrder(db(req), authOf(req), req.params.id, {
+        ...req.body,
+        ...(version !== undefined ? { version } : {}),
+      });
+    },
+  );
+
+  app.post(
+    '/orders/:id/force-status',
+    {
+      preHandler: requireRole('ADMIN'),
+      schema: {
+        tags: ['orders'],
+        summary:
+          'Majburiy holat tuzatish — faqat ADMIN, sabab majburiy, audit_logs ga yoziladi (holat mashinasidan tashqari)',
+        params: idParams,
+        body: orderForceStatusSchema,
+        response: { 200: orderDetailSchema },
+      },
+    },
+    async (req) => svc.forceOrderStatus(db(req), authOf(req), req.params.id, req.body, req.ip),
+  );
+
+  /* -------------------------------------------------------------- admin nazorati (B11) */
+
+  app.get(
+    '/admin/orders',
+    {
+      preHandler: requireRole(...ADMIN_VIEW),
+      schema: {
+        tags: ['admin'],
+        summary: 'Kanban/jadval: filtrlar (holat, sana, diler, kuryer, to‘lov), qidiruv',
+        querystring: adminOrdersQuerySchema,
+        response: { 200: adminOrderListSchema },
+      },
+    },
+    async (req) => admin.adminOrders(db(req), req.query),
+  );
+
+  app.get(
+    '/admin/orders/:id',
+    {
+      preHandler: requireRole(...ADMIN_VIEW),
+      schema: {
+        tags: ['admin'],
+        summary: 'Tafsilot: magazin qarzi/limiti, diler, magazindan uzoqlik, qator qoldig‘i',
+        params: idParams,
+        response: { 200: adminOrderDetailSchema },
+      },
+    },
+    async (req) => admin.adminOrderDetail(db(req), authOf(req), req.params.id),
+  );
+
+  app.patch(
+    '/admin/orders/:id/note',
+    {
+      preHandler: requireRole('ADMIN', 'MANAGER'),
+      schema: {
+        tags: ['admin'],
+        summary: 'Ichki izoh (dilerga ko‘rinmaydi)',
+        params: idParams,
+        body: adminOrderNoteSchema,
+      },
+    },
+    async (req, reply) => {
+      await admin.setAdminNote(db(req), authOf(req), req.params.id, req.body.note);
+      return reply.code(204).send();
+    },
   );
 
   /* -------------------------------------------------------------- diler */

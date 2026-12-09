@@ -28,8 +28,9 @@ function removeWithUndo(product: CatalogProduct, text: { removed: string; undo: 
   });
 }
 
-function undoText(t: ReturnType<typeof useTranslation>['t'], name: string) {
-  return { removed: t('cart.removed', { name }), undo: t('cart.undo') };
+function useUndoText(): (name: string) => { removed: string; undo: string } {
+  const { t } = useTranslation();
+  return (name) => ({ removed: t('cart.removed', { name }), undo: t('cart.undo') });
 }
 
 function CartLine({
@@ -42,6 +43,7 @@ function CartLine({
   onEdit: () => void;
 }) {
   const { t } = useTranslation();
+  const undoText = useUndoText();
   const f = useCatalogFormat();
   const setQty = useCartStore((s) => s.setQty);
   const name = f.name(product.name);
@@ -73,7 +75,7 @@ function CartLine({
     const d = drag.current;
     drag.current = null;
     if (!d?.active) return;
-    if (dx <= -SWIPE_DELETE_PX) removeWithUndo(product, undoText(t, name));
+    if (dx <= -SWIPE_DELETE_PX) removeWithUndo(product, undoText(name));
     setDx(0);
   };
 
@@ -115,7 +117,7 @@ function CartLine({
               label={t('cart.remove', { name })}
               icon={<Trash2 aria-hidden className="size-4.5" />}
               onClick={() => {
-                removeWithUndo(product, undoText(t, name));
+                removeWithUndo(product, undoText(name));
               }}
               className="-mt-1 -mr-1 shrink-0 text-3 hover:text-danger"
             />
@@ -128,7 +130,7 @@ function CartLine({
               max={MAX_PACKS}
               onChange={(v) => {
                 haptic();
-                if (v === 0) removeWithUndo(product, undoText(t, name));
+                if (v === 0) removeWithUndo(product, undoText(name));
                 else setQty(product.id, v);
               }}
               onValueClick={onEdit}
@@ -158,6 +160,7 @@ export function CartLines({
   lines: Readonly<Record<string, number>>;
 }) {
   const { t } = useTranslation();
+  const undoText = useUndoText();
   const f = useCatalogFormat();
   const setQty = useCartStore((s) => s.setQty);
   const [editing, setEditing] = useState<CatalogProduct | null>(null);
@@ -187,7 +190,7 @@ export function CartLines({
           name={f.name(editing.name)}
           value={lines[editing.id] ?? 0}
           onSubmit={(v) => {
-            if (v === 0) removeWithUndo(editing, undoText(t, f.name(editing.name)));
+            if (v === 0) removeWithUndo(editing, undoText(f.name(editing.name)));
             else setQty(editing.id, v);
           }}
         />

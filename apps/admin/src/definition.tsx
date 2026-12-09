@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 
 // Marshrut bo'yicha kod bo'lish (docs/15 §C.1).
+const OrderDetailPage = lazyPage(() => import('./orders/OrderDetailPage'), 'OrderDetailPage');
+const OrdersPage = lazyPage(() => import('./orders/OrdersPage'), 'OrdersPage');
 const PriceListsPage = lazyPage(() => import('./price-lists/PriceListsPage'), 'PriceListsPage');
 const ProductFormPage = lazyPage(() => import('./products/ProductFormPage'), 'ProductFormPage');
 const ProductsPage = lazyPage(() => import('./products/ProductsPage'), 'ProductsPage');
@@ -46,7 +48,13 @@ export const definition: AppDefinition = {
           label: 'nav.dashboard',
           icon: <LayoutDashboard aria-hidden />,
         },
-        { key: 'orders', to: '/orders', label: 'nav.orders', icon: <Icon.OrderNew aria-hidden /> },
+        {
+          key: 'orders',
+          to: '/orders',
+          label: 'nav.orders',
+          icon: <Icon.OrderNew aria-hidden />,
+          component: OrdersPage,
+        },
         {
           key: 'dispatch',
           to: '/dispatch',
@@ -163,6 +171,7 @@ export const definition: AppDefinition = {
     },
   ],
   routes: [
+    { path: '/orders/$id', component: OrderDetailPage, navKey: 'orders' },
     { path: '/products/new', component: ProductFormPage, navKey: 'products', roles: STAFF },
     { path: '/products/$id', component: ProductFormPage, navKey: 'products', roles: STAFF },
   ],

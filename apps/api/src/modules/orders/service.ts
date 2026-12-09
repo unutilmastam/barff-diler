@@ -4,7 +4,10 @@ import {
   FINAL_STATUSES,
   OFFLINE_ORDER_MAX_AGE_H,
   OFFLINE_PRICE_POLICIES,
+  ACTIVE_ORDER_STATUSES,
+  STOCK_HELD_STATUSES,
   V2_SETTING_DEFAULTS,
+  stockEffect,
   allowedTransitions,
   assertTransition,
   distanceMeters,
@@ -38,6 +41,7 @@ import { ulid } from '../../lib/ulid';
 import type { AuthContext } from '../../plugins/auth';
 import { logActivity } from '../activity/log';
 import { agentCanSeeAllShops } from '../catalog/service';
+import { applyStockEffect, orderStockLines } from './stock';
 
 /**
  * Buyurtmalar (docs/13 §5, §8, §9, §11; B10). Holat o'zgarishi faqat order-machine orqali
@@ -55,7 +59,7 @@ const unprocessable = (code: ErrorCode, message: string, details?: unknown) =>
 
 /* ------------------------------------------------------------------ sozlamalar */
 
-async function readSettings(db: DbExecutor, keys: string[]): Promise<Map<string, unknown>> {
+export async function readSettings(db: DbExecutor, keys: string[]): Promise<Map<string, unknown>> {
   const rows = await db
     .select({ key: s.settings.key, value: s.settings.value })
     .from(s.settings)
@@ -106,7 +110,7 @@ export async function agentConfig(db: DbExecutor): Promise<AgentConfig> {
   };
 }
 
-async function requireAdminConfirmation(db: DbExecutor): Promise<boolean> {
+export async function requireAdminConfirmation(db: DbExecutor): Promise<boolean> {
   const m = await readSettings(db, ['require_admin_confirmation']);
   const v = m.get('require_admin_confirmation');
   return typeof v === 'boolean' ? v : V2_SETTING_DEFAULTS.require_admin_confirmation;
@@ -245,7 +249,7 @@ async function minOrderAmount(db: DbExecutor, shop: ShopRow): Promise<number | n
 }
 
 /** Yetkazilmagan qarzga buyurtmalar summasi (limit hisobida). */
-async function pendingCredit(
+export async function pendingCredit(
   db: DbExecutor,
   shopId: number,
   exceptOrderId?: number,
@@ -502,7 +506,11 @@ const actor = alias(s.users, 'actor');
 const agentUser = alias(s.users, 'agent_user');
 const courierUser = alias(s.users, 'courier_user');
 
-async function findOrder(db: DbExecutor, auth: AuthContext, publicId: string): Promise<OrderRow> {
+export async function findOrder(
+  db: DbExecutor,
+  auth: AuthContext,
+  publicId: string,
+): Promise<OrderRow> {
   const [row] = await db
     .select()
     .from(s.orders)
@@ -512,10 +520,12 @@ async function findOrder(db: DbExecutor, auth: AuthContext, publicId: string): P
   return row;
 }
 
-function canEditOrder(order: OrderRow, auth: AuthContext): boolean {
-  if (order.status !== 'NEW') return false;
-  if (auth.role === 'ADMIN' || auth.role === 'MANAGER') return true;
-  return auth.role === 'AGENT' && order.agentId === auth.userId;
+/** Diler — o'z buyurtmasini faqat NEW da; ADMIN/MANAGER — istalgan faol buyurtmani (docs/00 §5). */
+export function canEditOrder(order: OrderRow, auth: AuthContext): boolean {
+  if (auth.role === 'ADMIN' || auth.role === 'MANAGER') {
+    return ACTIVE_ORDER_STATUSES.includes(order.status);
+  }
+  return order.status === 'NEW' && auth.role === 'AGENT' && order.agentId === auth.userId;
 }
 
 export async function getOrder(db: Db, auth: AuthContext, publicId: string): Promise<OrderDetail> {
@@ -676,34 +686,69 @@ export async function updateOrder(
   input: OrderUpdateInput,
   now = new Date(),
 ): Promise<OrderDetail> {
-  const order = await findOrder(db, auth, publicId);
-  if (!canEditOrder(order, auth)) {
-    throw AppError.conflict('Buyurtmani faqat «Yangi» holatda tahrirlash mumkin');
+  const found = await findOrder(db, auth, publicId);
+  const isManager = auth.role === 'ADMIN' || auth.role === 'MANAGER';
+  if (!canEditOrder(found, auth)) {
+    throw AppError.conflict(
+      isManager
+        ? 'Yakunlangan buyurtmani tahrirlab bo‘lmaydi'
+        : 'Buyurtmani faqat «Yangi» holatda tahrirlash mumkin',
+    );
   }
-  if (order.version !== input.version) {
-    throw new AppError(409, ErrorCode.VERSION_CONFLICT, 'Buyurtma o‘zgargan — qayta oching');
-  }
-  const [shop] = await db.select().from(s.shops).where(eq(s.shops.id, order.shopId)).limit(1);
+  if (found.version !== input.version) throw versionConflict();
+  const [shop] = await db.select().from(s.shops).where(eq(s.shops.id, found.shopId)).limit(1);
   if (!shop) throw AppError.notFound('Magazin topilmadi');
-  const cfg = await agentConfig(db);
-  checkDelivery(cfg, input.deliveryDate, input.deliverySlot, now, now);
+  if (isManager) {
+    // Admin qabul vaqti/ish kuniga bog'lanmaydi — faqat o'tgan sana bo'lmasin.
+    if (input.deliveryDate < toIsoDay(tashkentDate(now))) {
+      throw unprocessable(ErrorCode.DELIVERY_DATE_UNAVAILABLE, 'Sana o‘tib ketgan');
+    }
+  } else {
+    checkDelivery(await agentConfig(db), input.deliveryDate, input.deliverySlot, now, now);
+  }
   const products = await pricedProducts(
     db,
     shop.priceListId,
     input.items.map((i) => i.productId),
   );
   const { lines } = priceLines(input.items, products, 'current', false);
+  // Admin tahririda mavjud qatorlarning narxi muzlatilgan holicha qoladi, yangilari — joriy narx.
+  const frozen = new Map(
+    (
+      await db
+        .select({ productId: s.orderItems.productId, unitPrice: s.orderItems.unitPrice })
+        .from(s.orderItems)
+        .where(eq(s.orderItems.orderId, found.id))
+    ).map((r) => [r.productId, r.unitPrice]),
+  );
+  const priced = lines.map((l) => ({
+    ...l,
+    unitPrice: isManager ? (frozen.get(l.product.id) ?? l.unitPrice) : l.unitPrice,
+  }));
   const totals = orderTotals(
-    lines.map((l) => ({
+    priced.map((l) => ({
       qtyPacks: l.qtyPacks,
       packSize: l.product.packSize,
       unitPrice: l.unitPrice,
     })),
   );
-  await checkBusinessRules(db, shop, totals.total, input.paymentMethod, order.id);
+  // Minimal summa va kredit limiti — diler uchun qat'iy; admin ogohlantirishni ekranda ko'radi.
+  if (!isManager) {
+    await checkBusinessRules(db, shop, totals.total, input.paymentMethod, found.id);
+  }
 
   await db.transaction(async (tx) => {
-    const [res] = await tx
+    const order = await lockOrder(tx, found.id);
+    if (order.version !== input.version || !canEditOrder(order, auth)) throw versionConflict();
+    const held = STOCK_HELD_STATUSES.includes(order.status);
+    const stockOpts = {
+      orderId: order.id,
+      userId: auth.userId,
+      allowShortage: isManager && input.allowShortage === true,
+      note: `${order.number}: tahrir`,
+    };
+    if (held) await applyStockEffect(tx, 'release', await orderStockLines(tx, order.id), stockOpts);
+    await tx
       .update(s.orders)
       .set({
         deliveryDate: input.deliveryDate,
@@ -714,19 +759,10 @@ export async function updateOrder(
         total: totals.total,
         version: sql`${s.orders.version} + 1`,
       })
-      .where(
-        and(
-          eq(s.orders.id, order.id),
-          eq(s.orders.version, input.version),
-          eq(s.orders.status, 'NEW'),
-        ),
-      );
-    if (res.affectedRows !== 1) {
-      throw new AppError(409, ErrorCode.VERSION_CONFLICT, 'Buyurtma o‘zgargan — qayta oching');
-    }
+      .where(eq(s.orders.id, order.id));
     await tx.delete(s.orderItems).where(eq(s.orderItems.orderId, order.id));
     await tx.insert(s.orderItems).values(
-      lines.map((l) => ({
+      priced.map((l) => ({
         orderId: order.id,
         productId: l.product.id,
         productSnapshot: {
@@ -742,15 +778,23 @@ export async function updateOrder(
         lineTotal: l.qtyPacks * l.unitPrice,
       })),
     );
+    const shortages = held
+      ? await applyStockEffect(tx, 'reserve', await orderStockLines(tx, order.id), stockOpts)
+      : [];
     // Holat o'zgarmaydi; tarixda "tahrirlandi" ko'rinsin.
     await tx.insert(s.orderEvents).values({
       orderId: order.id,
-      fromStatus: 'NEW',
-      toStatus: 'NEW',
+      fromStatus: order.status,
+      toStatus: order.status,
       actorId: auth.userId,
       actorRole: auth.role,
       note: null,
-      meta: { edited: true, totalBefore: order.total, totalAfter: totals.total },
+      meta: {
+        edited: true,
+        totalBefore: order.total,
+        totalAfter: totals.total,
+        ...(shortages.length > 0 ? { shortage: shortages } : {}),
+      },
     });
     await logActivity(tx, auth, {
       action: 'ORDER_EDITED',
@@ -774,35 +818,59 @@ const TIMESTAMP_ON: Partial<Record<OrderStatus, keyof typeof s.orders.$inferInse
   DELIVERED: 'deliveredAt',
 };
 
+/** Buyurtmani tranzaksiya ichida qulflab o'qish (parallel o'tishlar ketma-ket bajariladi). */
+async function lockOrder(tx: DbExecutor, orderId: number): Promise<OrderRow> {
+  const [row] = await tx.select().from(s.orders).where(eq(s.orders.id, orderId)).for('update');
+  if (!row) throw AppError.notFound('Buyurtma topilmadi');
+  return row;
+}
+
+const versionConflict = () =>
+  new AppError(409, ErrorCode.VERSION_CONFLICT, 'Buyurtma o‘zgargan — qayta oching');
+
+/**
+ * Yagona holat o'zgartirish yo'li (order-machine). Tranzaksiyada: buyurtma `FOR UPDATE`,
+ * versiya (`If-Match` yoki `version`), ruxsat, qoldiq band qilish/bo'shatish, `order_events`.
+ */
 export async function transitionOrder(
   db: Db,
   auth: AuthContext,
   publicId: string,
   input: OrderTransitionInput,
 ): Promise<OrderDetail> {
-  const order = await findOrder(db, auth, publicId);
+  const found = await findOrder(db, auth, publicId);
   const to = input.to;
-  try {
-    assertTransition(order.status, to, auth.role, {
-      requireAdminConfirmation: await requireAdminConfirmation(db),
-    });
-  } catch (e) {
-    const code =
-      e instanceof Error && 'code' in e && e.code === 'INVALID_TRANSITION'
-        ? ErrorCode.INVALID_TRANSITION
-        : ErrorCode.FORBIDDEN_TRANSITION;
-    throw new AppError(409, code, e instanceof Error ? e.message : 'O‘tish mumkin emas', {
-      from: order.status,
-      to,
-    });
-  }
   if (requiresReason(to) && !input.note) throw AppError.badRequest('Sabab majburiy');
-  if (input.version !== undefined && input.version !== order.version) {
-    throw new AppError(409, ErrorCode.VERSION_CONFLICT, 'Buyurtma o‘zgargan — qayta oching');
-  }
-  const steps = transitionSteps(order.status, to);
+  const adminGate = await requireAdminConfirmation(db);
+  const isManager = auth.role === 'ADMIN' || auth.role === 'MANAGER';
   const now = new Date();
   await db.transaction(async (tx) => {
+    const order = await lockOrder(tx, found.id);
+    if (input.version !== undefined && input.version !== order.version) throw versionConflict();
+    try {
+      assertTransition(order.status, to, auth.role, { requireAdminConfirmation: adminGate });
+    } catch (e) {
+      const code =
+        e instanceof Error && 'code' in e && e.code === 'INVALID_TRANSITION'
+          ? ErrorCode.INVALID_TRANSITION
+          : ErrorCode.FORBIDDEN_TRANSITION;
+      throw new AppError(409, code, e instanceof Error ? e.message : 'O‘tish mumkin emas', {
+        from: order.status,
+        to,
+      });
+    }
+    const steps = transitionSteps(order.status, to);
+    const shortages = await applyStockEffect(
+      tx,
+      stockEffect(order.status, to),
+      await orderStockLines(tx, order.id),
+      {
+        orderId: order.id,
+        userId: auth.userId,
+        allowShortage: isManager && input.allowShortage === true,
+        note: `${order.number}: ${order.status} → ${to}`,
+      },
+    );
     const set: Partial<typeof s.orders.$inferInsert> = {
       status: to,
       version: sql`${s.orders.version} + 1` as unknown as number,
@@ -812,13 +880,7 @@ export async function transitionOrder(
       if (col) (set as Record<string, unknown>)[col] = now;
     }
     if (to === 'REJECTED' && input.note) set.rejectReason = input.note.slice(0, 255);
-    const [res] = await tx
-      .update(s.orders)
-      .set(set)
-      .where(and(eq(s.orders.id, order.id), eq(s.orders.status, order.status)));
-    if (res.affectedRows !== 1) {
-      throw new AppError(409, ErrorCode.VERSION_CONFLICT, 'Buyurtma holati o‘zgargan — yangilang');
-    }
+    await tx.update(s.orders).set(set).where(eq(s.orders.id, order.id));
     for (const step of steps) {
       await tx.insert(s.orderEvents).values({
         orderId: order.id,
@@ -827,7 +889,7 @@ export async function transitionOrder(
         actorId: auth.userId,
         actorRole: auth.role,
         note: step.auto ? null : (input.note ?? null),
-        meta: step.auto ? { auto: true } : null,
+        meta: step.auto ? { auto: true } : shortages.length > 0 ? { shortage: shortages } : null,
       });
     }
     if (to === 'CANCELLED' || (order.status === 'PICK_ISSUE' && to === 'PICKING')) {
@@ -839,6 +901,65 @@ export async function transitionOrder(
         amount: order.total,
       });
     }
+  });
+  return getOrder(db, auth, publicId);
+}
+
+/**
+ * Majburiy holat tuzatish (docs/00 §5): faqat ADMIN, istalgan holatga, sabab majburiy.
+ * Holat mashinasini chetlab o'tadi — shuning uchun `audit_logs` ga oldin/keyin yoziladi,
+ * qoldiq esa baribir izchil saqlanadi (kamomadga ruxsat bilan).
+ */
+export async function forceOrderStatus(
+  db: Db,
+  auth: AuthContext,
+  publicId: string,
+  input: { to: OrderStatus; reason: string; version: number },
+  ip: string,
+): Promise<OrderDetail> {
+  if (auth.role !== 'ADMIN') throw AppError.forbidden();
+  const found = await findOrder(db, auth, publicId);
+  await db.transaction(async (tx) => {
+    const order = await lockOrder(tx, found.id);
+    if (order.version !== input.version) throw versionConflict();
+    if (order.status === input.to) throw AppError.badRequest('Buyurtma allaqachon shu holatda');
+    const shortages = await applyStockEffect(
+      tx,
+      stockEffect(order.status, input.to),
+      await orderStockLines(tx, order.id),
+      {
+        orderId: order.id,
+        userId: auth.userId,
+        allowShortage: true,
+        note: `${order.number}: majburiy ${order.status} → ${input.to}`,
+      },
+    );
+    const set: Partial<typeof s.orders.$inferInsert> = {
+      status: input.to,
+      version: sql`${s.orders.version} + 1` as unknown as number,
+    };
+    const col = TIMESTAMP_ON[input.to];
+    if (col) (set as Record<string, unknown>)[col] = new Date();
+    if (input.to === 'REJECTED') set.rejectReason = input.reason.slice(0, 255);
+    await tx.update(s.orders).set(set).where(eq(s.orders.id, order.id));
+    await tx.insert(s.orderEvents).values({
+      orderId: order.id,
+      fromStatus: order.status,
+      toStatus: input.to,
+      actorId: auth.userId,
+      actorRole: auth.role,
+      note: input.reason,
+      meta: { forced: true, ...(shortages.length > 0 ? { shortage: shortages } : {}) },
+    });
+    await tx.insert(s.auditLogs).values({
+      userId: auth.userId,
+      action: 'ORDER_FORCE_STATUS',
+      entity: 'order',
+      entityId: order.publicId,
+      before: { status: order.status, version: order.version },
+      after: { status: input.to, reason: input.reason },
+      ip: ip.slice(0, 45),
+    });
   });
   return getOrder(db, auth, publicId);
 }
