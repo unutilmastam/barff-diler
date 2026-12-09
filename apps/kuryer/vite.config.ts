@@ -53,6 +53,8 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // CI runneri sekin: birinchi testda lazy sahifa sovuq transform qilinadi (5 s yetmaydi).
+    testTimeout: 20_000,
     setupFiles: ['@barff/core/test/setup'],
   },
 });
