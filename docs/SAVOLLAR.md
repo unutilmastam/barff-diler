@@ -29,7 +29,7 @@
 | 25 | cPanel startup fayli: docs/07 da `server.js` edi. Passenger ilovani `require()` bilan yuklaydi, ESM bundle esa ba'zi Node 20.x versiyalarida `require` bilan yuklanmaydi | qaror — startup fayli `app.cjs` (CommonJS o'ram → `import('./server.js')`); `server.js` CLI sifatida qoladi |
 | 26 | Server sozlamalari cPanel "Environment variables" da emas, `~/barff-diler-api/.env` faylida: SSH orqali `migrate` ham ularni ko'rishi kerak (cPanel UI qiymatlari faqat Passenger jarayoniga beriladi) | qaror — `.env` (chmod 600), server.js o'zi o'qiydi; mavjud muhit o'zgaruvchilari ustun |
 | 27 | Productionda birinchi ADMIN qanday yaratiladi? (seed productionda taqiqlangan) | qaror — `node server.js create-admin <telefon> "<ism>"`: faqat faol ADMIN yo'q bo'lsa, vaqtinchalik parol + birinchi kirishda almashtirish majburiy, audit yoziladi |
-| 28 | GitHub Actions → cPanel SSH: hosting tashqi (GitHub) IP'lardan SSH'ni bloklamaydimi? Ba'zi shared hostinglar SSH portini faqat ruxsat berilgan IP'larga ochadi | ochiq — birinchi deployda aniqlanadi; bloklasa: hosting bilan kelishiladi |
+| 28 | GitHub Actions → cPanel SSH: hosting tashqi (GitHub) IP'lardan SSH'ni bloklamaydimi? Ba'zi shared hostinglar SSH portini faqat ruxsat berilgan IP'larga ochadi | qaror (B05b) — **bloklaydi** (tasdiqlandi). Deploy pull usuliga o'tkazildi: `release.yml` → `deploy` branchi → cPanel Cron (`server-pull.sh`, har 5 daqiqa). SSH deploy ixtiyoriy (`DEPLOY_MODE=ssh`) |
 | 29 | Oylik obuna summasi, to'lov sanasi, imtiyozli kunlar soni — shartnomada | ochiq |
 | 30 | Kassalar ro'yxati (naqd, bank hisob) va xarajat kategoriyalari | ochiq |
 | 31 | Mahsulot tannarxi (foyda hisobi uchun) — BARFF beradimi? | ochiq |
@@ -68,4 +68,6 @@
 | 64 | Chek tili | qaror — hozircha faqat o'zbek (lotin); magazin egasi uchun eng tushunarli. Rus tili — talab bo'lsa |
 | 65 | Chekdagi kompaniya nomi va logo | qaror — matn "BARFF" (doimiy); logo vektor fayl kelgach (rasm ko'rinishida chop etish ESC/POS da og'ir) |
 | 66 | Offline yaratilgan (hali yuborilmagan) magazin uchun mini-xarita | qaror — ko'rsatilmaydi (manzil matni bor), magazin serverga yetgach odatdagidek |
-
+| 67 | Pull deploy: server o'z domeniga (`https://diler.barff.uz/api/v1/health`) ichkaridan chiqa oladimi? | ochiq — default: ha (odatda shunday). Chiqolmasa har deploy orqaga qaytadi → `~/.barff-deploy/config` da `HEALTH_URL` (docs/DEPLOY.md 6-qadam); birinchi deployda tekshiriladi |
+| 68 | Pull deploy kechikishi — Cron eng kami 5 daqiqa (ba'zi hostinglar 15 daqiqadan tez cron'ni cheklaydi) | qaror — `*/5`; hosting cheklasa `*/15`, qolgani o'zgarmaydi |
+| 69 | `deploy` branchi tarixi saqlanadimi? | qaror — yo'q: har deploy bitta commit (force push), repo va serverdagi klon kichik qoladi. Orqaga qaytarish — Release workflow'ni eski `ref` bilan ishga tushirish + serverdagi avtomatik zaxira |

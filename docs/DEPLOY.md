@@ -1,290 +1,264 @@
-# DEPLOY — cPanel'ga birinchi o'rnatish (telefondan)
+# DEPLOY — SSH'siz avtomatik deploy (faqat cPanel, telefondan)
 
-Bu yo'riqnoma **bir marta** bajariladi. Keyin har bir `main` ga kelgan o'zgarish **o'zi** serverga chiqadi:
+Hosting SSH'ni tashqi IP'lardan bloklaydi, shuning uchun GitHub serverga **ulanmaydi**. Aksincha, **server o'zi** har 5 daqiqada GitHub'dan yangi versiyani tortib oladi:
 
 ```
-main'ga push → CI (lint · typecheck · test · build) yashil → Deploy:
-  API → staging papka → migratsiya → API almashtiriladi → Passenger restart → /api/v1/health ✓
-  → portal + 4 ilova → public_html/diler → sahifalar tekshiruvi ✓
+main'ga push → CI (lint · typecheck · test · build) yashil
+  → Release: build → "deploy" branchi (faqat tayyor fayllar)
+  → serverdagi Cron (har 5 daqiqa) → server-pull.sh:
+       yangi commit bormi? → zaxira → migratsiya → fayllar almashtiriladi
+       → Passenger restart → /api/v1/health ✓   (xato bo'lsa — eski versiya qaytariladi)
 ```
 
-Istalgan qadam xato bo'lsa — GitHub'da **qizil ✗** va emailga xabar keladi. Migratsiya xato bo'lsa, ishlab turgan versiyaga tegilmaydi.
+Hamma ish cPanel'ning o'zida: **Terminal**, **Git™ Version Control**, **Cron Jobs**, **File Manager**. SSH ilovasi, SSH kalit va GitHub Secrets **kerak emas**.
 
-> **Telefonda qulaylik:** cPanel va GitHub sozlamalarini brauzerda oching (Safari/Chrome). GitHub ilovasida *Settings* yo'q — brauzerda ⋯ → **"Kompyuter versiyasi" / "Request Desktop Website"** ni yoqing.
-> Quyida `diler.barff.uz` deb yozilgan — domen hali tasdiqlanmagan (SAVOLLAR #11). Boshqa domen bo'lsa, hamma joyda o'shani yozing va 7-qadamdagi `DEPLOY_URL` ni qo'shing.
+> **Telefonda qulaylik:** cPanel'ni brauzerda oching (Safari/Chrome). Terminalga matn qo'yish: maydonni bosib turing → **Paste** (yoki Terminal ichida o'ng tugma). Uzun buyruqni bitta qilib nusxalang.
+> Quyida `diler.barff.uz` va home papka `~` (masalan `/home/barffuz`) deb yozilgan. Domen boshqa bo'lsa, 6-qadamdagi `DEPLOY_URL` ni qo'shing.
 
-Har bir qadam oxirida ☐ belgisi bor — bajarganingizni shu yerda kuzating.
-
----
-
-## 1. Subdomen va SSL
-
-1. cPanel → **Domains** (Domenlar) → **Create A New Domain**.
-2. Domain: `diler.barff.uz`
-3. **"Share document root"** belgisini **olib tashlang**.
-4. Document Root: `public_html/diler` → **Submit**.
-5. cPanel → **SSL/TLS Status** → `diler.barff.uz` ni belgilang → **Run AutoSSL**. 5–15 daqiqada yashil qulf paydo bo'ladi.
-
-☐ `https://diler.barff.uz` ochiladi (hozircha bo'sh sahifa yoki 403 — normal).
+Har qadam oxirida ☐ — bajarganingizni belgilang.
 
 ---
 
-## 2. MySQL baza
+## 0. Allaqachon tayyor (tekshirish)
 
-1. cPanel → **MySQL® Database Wizard**.
-2. **Database name:** `diler` → Next. cPanel oldiga prefiks qo'shadi: masalan `barffuz_diler` — **to'liq nomni yozib oling**.
-3. **Username:** `diler`. Bu ham prefiks bilan saqlanadi, masalan `barffuz_diler`.
-4. **Password:** **Password Generator** → faqat harf va raqamdan iborat parol oling (`@ : / # %` belgilari bo'lmasin — aks holda `DATABASE_URL` buziladi) → yozib oling → Create User.
-5. **ALL PRIVILEGES** → Next.
+Quyidagilar oldin qilingan bo'lishi kerak:
 
-☐ Sizda 3 ta qiymat bor: baza nomi, foydalanuvchi, parol.
+| Nima | Qayerda | Qiymat |
+|---|---|---|
+| Subdomen | cPanel → **Domains** | `diler.barff.uz`, Document Root `public_html/diler`, SSL (AutoSSL) yoqilgan |
+| MySQL baza | cPanel → **MySQL® Databases** | baza + foydalanuvchi, ALL PRIVILEGES |
+| Node.js ilova | cPanel → **Setup Node.js App** | root `barff-diler-api`, Node **22**, URL `diler.barff.uz/api`, startup `app.cjs`, Production |
+| `.env` | `~/barff-diler-api/.env` | `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `LICENSE_SECRET`, `UPLOAD_DIR` ... |
 
-> Agar keyin deploy logida `PUBLIC_KEY_RETRIEVAL` yoki `caching_sha2_password` xatosi chiqsa — hosting (hostmaster.uz) qo'llab-quvvatlashiga yozing: *"MySQL foydalanuvchisi `barffuz_diler` uchun `mysql_native_password` plaginini yoqib bering"* (SAVOLLAR #17).
-
----
-
-## 3. SSH va Terminal
-
-1. cPanel → **Terminal**. Ochilsa — keyingi qadamlarga o'ting. Yo'q bo'lsa, hostingdan **"SSH (shell) access"** ni yoqishni so'rang.
-2. Hostingdan yoki cPanel o'ng panelidan quyidagilarni yozib oling:
-   - **Server nomi (SSH_HOST):** masalan `s12.hostmaster.uz`. *General Information → Server Name* yoki hosting xati.
-   - **SSH porti (SSH_PORT):** odatda `22`, ba'zi hostinglarda boshqa.
-   - **Foydalanuvchi (SSH_USER):** cPanel login nomi, masalan `barffuz`.
-   - **Home papka (CPANEL_HOME):** *General Information → Home Directory*, masalan `/home/barffuz`.
-
-☐ Terminal ochiladi, 4 ta qiymat yozilgan.
-
----
-
-## 4. Node.js ilova (API)
-
-1. cPanel → **Setup Node.js App** → **+ Create Application**.
-2. To'ldiring:
-
-   | Maydon | Qiymat |
-   |---|---|
-   | Node.js version | **22.x** (bo'lmasa — eng yuqori 20.x) |
-   | Application mode | **Production** |
-   | Application root | `barff-diler-api` |
-   | Application URL | `diler.barff.uz` / `api` |
-   | Application startup file | `app.cjs` |
-   | Passenger log file | `/home/barffuz/barff-diler-api/stderr.log` (o'z home papkangiz) |
-
-3. **Create**. "Run NPM Install" ni **bosmang** — kerak emas (API bitta fayl, kutubxonalar ichida).
-4. Sahifa tepasidagi **"Enter to the virtual environment"** buyrug'ini nusxalab oling. U taxminan shunday: `source /home/barffuz/nodevenv/barff-diler-api/22/bin/activate && cd /home/barffuz/barff-diler-api`.
-5. *Environment variables* bo'limiga hech narsa qo'shmang — sozlamalar keyingi qadamdagi `.env` faylida turadi.
-
-☐ Ilova ro'yxatda ko'rinadi (hozircha xato ko'rsatishi normal — kod hali yuklanmagan).
-
----
-
-## 5. Maxfiy sozlamalar (`.env`)
-
-cPanel → **Terminal**. Quyidagi blokni **to'liq** nusxalab qo'ying va **Enter** bosing. JWT kalitlari avtomatik yaratiladi:
+`.env` dagi kalitlar nomini (qiymatlarisiz) ko'rish — cPanel → **Terminal**:
 
 ```bash
-cd ~/barff-diler-api && umask 077 && mkdir -p ~/barff-diler-uploads && cat > .env <<EOF
-NODE_ENV=production
-APP_URL=https://diler.barff.uz
-DATABASE_URL=mysql://FOYDALANUVCHI:PAROL@localhost:3306/BAZA
-JWT_ACCESS_SECRET=$(openssl rand -hex 32)
-JWT_REFRESH_SECRET=$(openssl rand -hex 32)
-LICENSE_SECRET=$(openssl rand -hex 32)
-LOG_LEVEL=info
-TRUST_PROXY=true
-DOCS_ENABLED=false
-UPLOAD_DIR=$HOME/barff-diler-uploads
-EOF
-chmod 600 .env && echo "✓ .env yaratildi"
+grep -o '^[A-Z_]*=' ~/barff-diler-api/.env
 ```
 
-`UPLOAD_DIR` — yuklangan mahsulot rasmlari. Papka ilova va veb papkasidan **tashqarida** bo'lishi kerak, aks holda deploy rasmlarni o'chiradi. Agar `.env` allaqachon yaratilgan bo'lsa, bu qatorni qo'shing:
-
-```bash
-mkdir -p ~/barff-diler-uploads && echo "UPLOAD_DIR=$HOME/barff-diler-uploads" >> ~/barff-diler-api/.env
-```
-
-Qator bo'lmasa ham API ishlaydi: shu standart papka ishlatiladi va logda ogohlantirish chiqadi.
-
-`LICENSE_SECRET` — oylik obuna yozuvining imzo kaliti (docs/09). Agar `.env` B07 dan oldin yaratilgan bo'lsa, bu qatorni qo'shing (bir marta!):
+Kamida `NODE_ENV= APP_URL= DATABASE_URL= JWT_ACCESS_SECRET= JWT_REFRESH_SECRET= LICENSE_SECRET=` chiqishi kerak. `LICENSE_SECRET` yoki `UPLOAD_DIR` yo'q bo'lsa — bir marta qo'shing:
 
 ```bash
 grep -q '^LICENSE_SECRET=' ~/barff-diler-api/.env || echo "LICENSE_SECRET=$(openssl rand -hex 32)" >> ~/barff-diler-api/.env
+grep -q '^UPLOAD_DIR=' ~/barff-diler-api/.env || { mkdir -p ~/barff-diler-uploads && echo "UPLOAD_DIR=$HOME/barff-diler-uploads" >> ~/barff-diler-api/.env; }
+chmod 600 ~/barff-diler-api/.env && echo "✓ .env tayyor"
 ```
 
-> ⚠️ `LICENSE_SECRET` ni **hech qachon almashtirmang**: almashtirilsa, obuna yozuvi "buzilgan" deb topiladi va tizim to'xtaydi (faqat SMY qayta uzaytirib tiklaydi). Qatorsiz API productionda ishga tushmaydi.
+> ⚠️ `LICENSE_SECRET` ni **hech qachon almashtirmang** — obuna yozuvi "buzilgan" deb topiladi va tizim to'xtaydi (docs/09). `.env` ni skrinshot qilmang, hech kimga yubormang.
 
-Ixtiyoriy — SMY (ITcoDe) Telegram xabarlari (muddat tugadi, to'xtadi, buzilish): `VENDOR_BOT_TOKEN=...` va `VENDOR_TELEGRAM_CHAT_ID=...` qatorlari. Bo'lmasa xabarlar faqat logga yoziladi.
-
-Keyin `DATABASE_URL` qatoriga 2-qadamdagi qiymatlarni yozing:
-
-1. cPanel → **File Manager** → ⚙ **Settings** → **Show Hidden Files (dotfiles)** ✓.
-2. `barff-diler-api/.env` → **Edit**.
-3. `FOYDALANUVCHI`, `PAROL`, `BAZA` o'rniga o'z qiymatlaringizni yozing. Masalan: `mysql://barffuz_diler:Xk29fLq8@localhost:3306/barffuz_diler`.
-4. **Save Changes**.
-
-> ⚠️ `.env` ni hech kimga yubormang, skrinshot qilmang, GitHub'ga qo'ymang. JWT kalitlarini almashtirsangiz, hamma foydalanuvchi qayta kirishi kerak bo'ladi — boshqa zarari yo'q.
-
-☐ `.env` bor, `DATABASE_URL` to'ldirilgan.
+☐ `.env` dagi kalitlar joyida.
 
 ---
 
-## 6. GitHub uchun SSH kalit
+## 1. GitHub'da "deploy" branchi paydo bo'lishi
 
-Terminalga quyidagini qo'ying:
+`deploy` branchini GitHub Actions o'zi yaratadi — `main` ga har push'dan keyin (CI yashil bo'lgach).
+
+1. GitHub ilovasi yoki brauzer → **unutilmastam/barff-diler** → **Actions**.
+2. **CI** yashil ✓ bo'lgach **Release (deploy branch)** o'zi boshlanadi (~3 daqiqa).
+3. Hali bir marta ham ishlamagan bo'lsa — qo'lda: **Actions → Release (deploy branch) → Run workflow** → **Run workflow** (ref bo'sh qoladi = `main`).
+4. Tekshirish: repo sahifasida branchlar ro'yxatida **`deploy`** bor. Ichida: `web/`, `api/`, `server-pull.sh`, `RELEASE`.
+
+☐ `deploy` branchi bor.
+
+---
+
+## 2. Serverga klon qilish (bir marta)
+
+Repo ochiq (public), shuning uchun kalit yoki parol kerak emas.
+
+### A usul — Terminal (tavsiya, bitta buyruq)
+
+cPanel → **Terminal**:
 
 ```bash
-mkdir -p ~/.ssh && chmod 700 ~/.ssh
-ssh-keygen -t ed25519 -N "" -C github-deploy -f ~/.ssh/github_deploy
-cat ~/.ssh/github_deploy.pub >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys
-echo "----- YOPIQ KALIT (GitHub'ga) -----"; cat ~/.ssh/github_deploy
+git clone --branch deploy --single-branch --depth 1 https://github.com/unutilmastam/barff-diler.git ~/barff-diler-deploy && ls ~/barff-diler-deploy
 ```
 
-1. Ekranda chiqqan `-----BEGIN OPENSSH PRIVATE KEY-----` dan `-----END OPENSSH PRIVATE KEY-----` gacha **barcha qatorlarni** (shu ikki qator ham) nusxalang — bu **SSH_PRIVATE_KEY**.
-2. GitHub'ga qo'shib bo'lgach (7-qadam), yopiq kalitni serverdan o'chiring:
-   ```bash
-   rm ~/.ssh/github_deploy
-   ```
-3. Ixtiyoriy, lekin tavsiya etiladi (**SSH_KNOWN_HOSTS**). Server "barmoq izini" oling (`HOST` va `PORT` ni 3-qadamdagi qiymatlar bilan almashtiring):
-   ```bash
-   ssh-keyscan -p PORT HOST 2>/dev/null
-   ```
-   Chiqqan qatorlarning hammasini nusxalang.
+Natijada `api  README.md  RELEASE  server-pull.sh  web` ko'rinadi.
 
-> cPanel → **SSH Access → Manage SSH Keys** orqali ham bo'ladi. Lekin u kalitga parol qo'yishni talab qilishi mumkin, deploy esa **parolsiz** kalit bilan ishlaydi. Shuning uchun Terminal usuli ishonchliroq. UI orqali qilsangiz, kalitni **Authorize** qilishni unutmang.
+### B usul — Git™ Version Control (Terminalsiz)
 
-☐ Yopiq kalit nusxalangan.
+1. cPanel → **Git™ Version Control** → **Create**.
+2. **Clone a Repository** ✓ yoqilgan.
+3. **Clone URL:** `https://github.com/unutilmastam/barff-diler.git`
+4. **Repository Path:** `barff-diler-deploy`
+5. **Repository Name:** `barff-diler-deploy` → **Create**.
+6. Ro'yxatda → **Manage** → **Checked-Out Branch:** `deploy` → **Update**.
 
----
+> cPanel'dagi **"Deploy HEAD Commit"** tugmasi va `.cpanel.yml` **kerak emas** — deployni Cron'dagi skript qiladi. Bu sahifada **Update from Remote** ni bosish ham shart emas: skript o'zi yangilaydi.
 
-## 7. GitHub Secrets
-
-Brauzerda (kompyuter versiyasi): **github.com/unutilmastam/barff-diler** → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**.
-
-| Name | Secret (qiymat) | Majburiy |
-|---|---|---|
-| `SSH_HOST` | server nomi (3-qadam) | ✓ |
-| `SSH_PORT` | port, masalan `22` | bo'sh bo'lsa 22 |
-| `SSH_USER` | cPanel login | ✓ |
-| `SSH_PRIVATE_KEY` | 6-qadamdagi yopiq kalit (to'liq) | ✓ |
-| `CPANEL_HOME` | home papka, masalan `/home/barffuz` | ✓ |
-| `SSH_KNOWN_HOSTS` | 6-qadam, 3-band natijasi | tavsiya |
-
-Faqat standart yo'llar o'zgargan bo'lsa — **Variables** yorlig'i → **New repository variable**:
-
-| Name | Standart qiymat |
-|---|---|
-| `DEPLOY_URL` | `https://diler.barff.uz` |
-| `WEB_DIR` | `public_html/diler` |
-| `API_DIR` | `barff-diler-api` |
-
-☐ Kamida 4 ta majburiy secret qo'shilgan.
+☐ `~/barff-diler-deploy/server-pull.sh` bor (File Manager'da ko'rinadi).
 
 ---
 
-## 8. Birinchi deploy
+## 3. Birinchi deploy (qo'lda, natijani ko'rish uchun)
 
-Avtomatik deploy faqat `main` tarmog'ida ishlaydi (`deploy.yml` ham `main` da bo'lishi shart).
-
-> GitHub Secrets (7-qadam) hali **umuman qo'shilmagan** bo'lsa, Deploy xatosiz o'tkazib yuboriladi: **Server sozlanganmi?** yashil, **cPanel'ga deploy** kulrang (skipped). Bu normal — kod GitHub'da yig'ilaveradi. Secrets qo'shilgach, keyingi push'da (yoki **Run workflow** bilan) deploy o'zi ishlaydi.
-
-1. GitHub → **Pull requests** → Claude tarmog'idan (`claude/...`) `main` ga PR → **Merge**.
-   Yoki Claude'ga yozing: *"main ga PR och"*.
-2. **Actions** yorlig'i → avval **CI**, u yashil bo'lgach **Deploy** o'zi boshlanadi (jami ~5 daqiqa).
-3. Qo'lda ishga tushirish: **Actions → Deploy → Run workflow** → Branch: `main` → **Run workflow**.
-
-Deploy ichida tartib bilan quyidagilar yashil bo'ladi:
-
-- **Secrets tekshiruvi**
-- **SSH sozlash**
-- **API — migratsiya, almashtirish, restart**
-- **API health tekshiruvi**
-- **Veb → public_html**
-- **Veb tekshiruvi**
-
-☐ Deploy yashil ✓.
-
----
-
-## 9. Birinchi administrator
-
-Productionda MOCK seed taqiqlangan. Birinchi ADMIN qo'lda yaratiladi. Terminalda:
+cPanel → **Terminal**:
 
 ```bash
-# 4-qadamdagi "Enter to the virtual environment" buyrug'i:
+bash ~/barff-diler-deploy/server-pull.sh --force
+```
+
+Ekranda qadamlar chiqadi (1–2 daqiqa):
+
+```
+── Deploy boshlandi: 3f2a1bc (oldingi: yo‘q)
+Manba commit: 9c41d0e...
+Zaxira yo'q (birinchi deploy)
+Migratsiya (/home/barffuz/nodevenv/barff-diler-api/22/bin/node v22.x)
+API → /home/barffuz/barff-diler-api
+Veb → /home/barffuz/public_html/diler
+Health: https://diler.barff.uz/api/v1/health (versiya +9c41d0e)
+✓ {"status":"ok","db":"ok","version":"0.0.0+9c41d0e",...}
+✓ Deploy tugadi
+```
+
+`✗` bilan tugasa — pastdagi **Muammolar** jadvaliga qarang, tuzatib yana shu buyruqni bering.
+
+☐ `✓ Deploy tugadi`.
+
+---
+
+## 4. Cron — har 5 daqiqada avtomatik
+
+1. cPanel → **Cron Jobs**.
+2. **Cron Email** — o'zgartirmang (buyruq hech narsa chiqarmaydi, email kelmaydi).
+3. **Add New Cron Job** → **Common Settings:** `Once Per Five Minutes (*/5 * * * *)`.
+4. **Command:**
+
+   ```
+   /bin/bash $HOME/barff-diler-deploy/server-pull.sh >/dev/null 2>&1
+   ```
+
+5. **Add New Cron Job**.
+
+Yangi commit bo'lmasa skript bir soniyada jim chiqadi (log ham yozilmaydi). Bir vaqtda ikkita nusxa ishlamaydi (lock).
+
+☐ Cron Jobs ro'yxatida `*/5 * * * *` qatori bor.
+
+---
+
+## 5. Birinchi administrator (bir marta)
+
+Productionda MOCK seed taqiqlangan. cPanel → **Terminal** (Setup Node.js App sahifasidagi "Enter to the virtual environment" buyrug'i bilan bir xil):
+
+```bash
 source ~/nodevenv/barff-diler-api/22/bin/activate && cd ~/barff-diler-api
 node server.js create-admin +998901234567 "Ism Familiya"
 ```
 
-1. Ekranda **vaqtinchalik parol** chiqadi — yozib oling, u qayta ko'rsatilmaydi.
-2. `https://diler.barff.uz/admin/` → telefon + vaqtinchalik parol → tizim **yangi parol** so'raydi.
-3. Qolgan xodimlarni Admin ilovasidan qo'shasiz (keyingi bosqichlarda).
+1. **Vaqtinchalik parol** bir marta chiqadi — yozib oling.
+2. `https://diler.barff.uz/admin/` → telefon + vaqtinchalik parol → **yangi parol**.
+3. Buyruq faqat faol ADMIN **yo'q** bo'lganda ishlaydi.
 
-Buyruq faqat tizimda faol ADMIN **yo'q** bo'lganda ishlaydi.
+**SMY (VENDOR) hisobi** (SMY Control, `/smy/`, docs/09) — xuddi shunday:
+
+```bash
+node server.js vendor:create --phone +998901234567 --name "SMY TECHNOLOGY"
+```
+
+**Oylik obuna:** birinchi ishga tushganda 30 kunlik sinov avtomatik yaratiladi; summa/muddat — SMY Control orqali. Qo'lda eslatma: `node server.js license:remind`.
 
 ☐ Admin ilovasiga kirildi.
 
-### SMY (VENDOR) hisobi — v2, docs/09
+---
 
-SMY Control ilovasi (`/smy/`, portalda ko'rinmaydi) uchun yagona VENDOR hisobi ham faqat terminalda yaratiladi:
+## 6. Sozlamalar (ixtiyoriy)
+
+Standart qiymatlar mos bo'lsa — hech narsa qilmang. Aks holda File Manager → home papkada `.barff-deploy/config` fayli (⚙ Settings → **Show Hidden Files** ✓):
 
 ```bash
-node server.js vendor:create --phone +998901234567 [--name "SMY TECHNOLOGY"]
+DEPLOY_URL=https://diler.barff.uz
+WEB_DIR=public_html/diler
+APP_DIR=barff-diler-api
+REPO_DIR=barff-diler-deploy
+# Server o'z domenini ocholmasa (kamdan-kam):
+# HEALTH_URL=https://diler.barff.uz/api/v1/health
 ```
 
-Vaqtinchalik parol bir marta chiqadi; birinchi kirishda yangi parol so'raladi. Faol VENDOR bo'lsa yoki telefon band bo'lsa buyruq rad etadi.
+GitHub tomonida (Settings → Secrets and variables → Actions):
 
-### Oylik obuna (B07, docs/09)
-
-- Birinchi ishga tushganda obuna yozuvi avtomatik yaratiladi: **30 kun** sinov muddati (summa 0). Summa, tarif va muddatni SMY Control → Boshqaruv / Uzaytirish orqali qo'ying.
-- Eslatmalar (7/3/1 kun qolganda, muddat tugaganda, to'xtaganda) — API o'zi soatiga bir marta tekshiradi. Qo'lda: `node server.js license:remind`.
+| Nomi | Turi | Nima uchun |
+|---|---|---|
+| `YANDEX_MAPS_KEY` | Secret, ixtiyoriy | Xarita (JS API) kaliti; bo'lmasa ilova xaritasiz ishlaydi |
+| `DEPLOY_URL` | Variable, ixtiyoriy | Release oxirida "serverda paydo bo'ldimi" kuzatuvi uchun |
 
 ---
 
-## 10. Tekshiruv va monitoring
+## 7. Tekshiruv va monitoring
 
 | Manzil | Kutilgan natija |
 |---|---|
-| `https://diler.barff.uz/` | Portal: 4 ilovaga havola |
-| `https://diler.barff.uz/diler/` | BARFF Diler — kirish sahifasi |
-| `https://diler.barff.uz/admin/` · `/ombor/` · `/kuryer/` | Har biri o'z kirish sahifasi |
-| `https://diler.barff.uz/smy/` | SMY Control (portalda ko'rinmaydi, faqat VENDOR) |
-| `https://diler.barff.uz/mijoz/` · `/apply/` | 301 → `/diler/` · `/` (v2 da bekor qilingan) |
-| `https://diler.barff.uz/api/v1/health` | `{"status":"ok","db":"ok","version":"0.0.0+abc1234",...}` |
+| `https://diler.barff.uz/` | Portal: ilovalarga havola |
+| `https://diler.barff.uz/diler/` | BARFF Diler — kirish |
+| `/admin/` · `/ombor/` · `/kuryer/` | Har biri o'z kirish sahifasi |
+| `/smy/` | SMY Control (portalda ko'rinmaydi) |
+| `/mijoz/` · `/apply/` | 301 → `/diler/` · `/` |
+| `/api/v1/health` | `{"status":"ok","db":"ok","version":"0.0.0+abc1234",...}` — `abc1234` = GitHub'dagi oxirgi `main` commit |
 
-**UptimeRobot** (bepul, ilovasi bor):
+**Deploy holati** — Terminal:
 
-1. **+ New monitor** → HTTP(s).
-2. URL: `https://diler.barff.uz/api/v1/health`.
-3. Interval: 5 daqiqa.
-4. Alert: email yoki Telegram.
+```bash
+bash ~/barff-diler-deploy/server-pull.sh --status
+```
 
-☐ UptimeRobot yashil.
+Yoki File Manager → `barff-diler-deploy.log` (home papkada) → **View**.
+
+GitHub'da: **Actions → Release** oxirgi qadami *"Serverda paydo bo'lishini kutish"* 12 daqiqa ichida yangi versiyani ko'rsa ✓ yozadi (ko'rmasa faqat ogohlantirish — deploy baribir serverda).
+
+**UptimeRobot** (bepul): HTTP(s) monitor → `https://diler.barff.uz/api/v1/health`, 5 daqiqa, email/Telegram.
+
+☐ Health yashil, UptimeRobot qo'shilgan.
+
+---
+
+## Kundalik ish
+
+- Claude `main` ga push qiladi → CI → Release → **≤ 5 daqiqada** serverda. Siz hech narsa qilmaysiz.
+- **Avtomatik himoya:** migratsiya xato bo'lsa — ishlab turgan versiyaga tegilmaydi. Health xato bo'lsa — zaxiradan oldingi versiya tiklanadi. Xato bergan commit qayta-qayta urinilmaydi: keyingi tuzatilgan commit o'zi olinadi.
+- **Qo'lda orqaga qaytarish:** GitHub → **Actions → Release (deploy branch) → Run workflow** → `ref` ga eski commit (masalan `5a9ed91`) → Run. 5 daqiqada server o'sha versiyaga o'tadi. Bazadagi migratsiyalar orqaga qaytmaydi — kerak bo'lsa yangi migratsiya bilan tuzatiladi (docs/07 §4).
+- **Darhol yangilash** (5 daqiqa kutmasdan): Terminal → `bash ~/barff-diler-deploy/server-pull.sh`.
+- **Serverda qo'lda o'zgartirmang:** `public_html/diler/` va `~/barff-diler-api/` ni deploy har safar almashtiradi. Saqlanadi: `.env`, `tmp/`, `uploads/`, `node_modules/`, `logs/`, `*.log`, `.htaccess` (API), `public_html/diler/api/`, `.well-known/`, `cgi-bin/`, `.user.ini`. Veb `.htaccess` dagi cPanel Passenger bloki ham saqlanadi.
+- Zaxira (oxirgi ishlagan versiya): `~/.barff-deploy/backup/`.
 
 ---
 
 ## Muammolar
 
-| Deploy logida / ekranda | Sabab va yechim |
+Log: `~/barff-diler-deploy.log` (File Manager) yoki `--status`.
+
+| Logda | Sabab va yechim |
 |---|---|
-| `GitHub Secrets yetishmaydi: ...` | 7-qadam — nomlarni katta harf bilan, aynan shunday yozing |
-| `ga ulanib bo'lmadi (SSH_HOST/SSH_PORT?)` | Host/port noto'g'ri yoki hosting GitHub IP'larini bloklaydi → hostingga yozing |
-| `Permission denied (publickey)` | Kalit to'liq nusxalanmagan (BEGIN/END qatorlari bilan) yoki `authorized_keys` ga qo'shilmagan — 6-qadam |
-| `Host key verification failed` | `SSH_KNOWN_HOSTS` eskirgan — 6-qadam, 3-band, qayta oling |
-| `serverda rsync yo'q` | Hostingdan `rsync` ni so'rang |
-| `barff-diler-api yo'q` | 4-qadam bajarilmagan yoki Application root boshqacha (`API_DIR` variable) |
-| `.env yo'q` | 5-qadam |
-| `node topilmadi` / `kamida 20 kerak` | Setup Node.js App → versiyani 22 (yoki 20) qiling |
-| `Muhit o'zgaruvchilari noto'g'ri: DATABASE_URL ...` | `.env` dagi `DATABASE_URL` formati (5-qadam) |
-| `Access denied for user` | Baza foydalanuvchi/parol noto'g'ri yoki bazaga ruxsat berilmagan (2-qadam, ALL PRIVILEGES) |
-| `PUBLIC_KEY_RETRIEVAL` | 2-qadam ostidagi eslatma |
-| `API health muvaffaqiyatsiz` | `~/barff-diler-api/stderr.log` ni File Manager'da oching; Setup Node.js App → **Restart** |
-| `Veb tekshiruvi muvaffaqiyatsiz` (404/403) | Subdomen Document Root `public_html/diler` emas (1-qadam) yoki `WEB_DIR` variable |
-| Brauzerda eski versiya | Ilova o'zi yangilanadi; darhol kerak bo'lsa — sahifani yopib qayta oching |
+| (log bo'sh, deploy bo'lmayapti) | Cron qo'shilmagan yoki buyruqda xato (4-qadam). Terminalda `bash ~/barff-diler-deploy/server-pull.sh` ni qo'lda bering |
+| `git klon emas` | 2-qadam bajarilmagan yoki boshqa papkaga klon qilingan (`REPO_DIR`, 6-qadam) |
+| `git fetch xato` | Server GitHub'ga chiqolmadi (vaqtincha) — keyingi cron'da o'zi qayta urinadi. Doimiy bo'lsa hostingga: *"github.com ga chiquvchi HTTPS (443) ruxsat bering"* |
+| `build to'liq emas` | Release workflow xato bergan — GitHub Actions'ga qarang |
+| `barff-diler-api yo'q` / `.env yo'q` | 0-qadam |
+| `node topilmadi` / `kamida 20 kerak` | Setup Node.js App → Node.js version **22** |
+| `migratsiya xato` + `Access denied for user` | `.env` dagi `DATABASE_URL` (foydalanuvchi/parol/baza) yoki bazaga ALL PRIVILEGES berilmagan |
+| `PUBLIC_KEY_RETRIEVAL` / `caching_sha2_password` | Hostingga: *"MySQL foydalanuvchisi uchun `mysql_native_password` ni yoqing"* (SAVOLLAR #17) |
+| `Muhit o'zgaruvchilari noto'g'ri` | `.env` formati — 0-qadam |
+| `health javob bermadi` → `↺ Eski versiya tiklandi` | `~/barff-diler-api/stderr.log` ni File Manager'da oching. Setup Node.js App → **Restart**. Tuzatilgach: `server-pull.sh --force` |
+| `health ...` lekin brauzerda `/api/v1/health` ishlaydi | Server o'z domenini ocholmayapti → 6-qadam, `HEALTH_URL` |
+| `⚠ veb sahifalar: /diler/=404` | Subdomen Document Root `public_html/diler` emas (0-qadam) yoki `WEB_DIR` |
+| `Deploy to'xtadi ... --force` | Shu commit xato berdi; keyingi commit avtomatik olinadi yoki tuzatib `--force` |
+| `eskirgan lock olib tashlandi` | Oldingi ishga tushish uzilgan (server qayta yuklangan) — normal, o'zi tuzaladi |
+| Brauzerda eski versiya | PWA o'zi yangilanadi; darhol kerak bo'lsa — ilovani yopib qayta oching |
 
-## Kundalik ish
+---
 
-- Claude `main` ga PR ochadi → siz **Merge** qilasiz → 5 daqiqada serverda.
-- **Orqaga qaytarish:** GitHub'da PR → **Revert** → Merge. Bazadagi migratsiyalar orqaga qaytmaydi — kerak bo'lsa yangi migratsiya bilan tuzatiladi (docs/07 §4).
-- **Serverda qo'lda o'zgartirmang:** `public_html/diler/` va `barff-diler-api/` ni deploy har safar almashtiradi. Faqat `.env`, `tmp/`, loglar va `public_html/diler/api/` saqlanadi.
-- **Staging** (`test-diler.barff.uz`, `dev` tarmog'i) — hozircha yo'q, SAVOLLAR #24.
+## Ilova: SSH deploy (ixtiyoriy, eski usul)
+
+Agar keyinchalik hosting GitHub IP'lariga SSH'ni ochsa, eski "push" usuli ham ishlaydi (`.github/workflows/deploy.yml` + `scripts/deploy-remote.sh`: rsync + SSH). Standart holatda **o'chiq**.
+
+1. Serverda parolsiz kalit (Terminal):
+   ```bash
+   mkdir -p ~/.ssh && chmod 700 ~/.ssh
+   ssh-keygen -t ed25519 -N "" -C github-deploy -f ~/.ssh/github_deploy
+   cat ~/.ssh/github_deploy.pub >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys
+   cat ~/.ssh/github_deploy   # → SSH_PRIVATE_KEY, keyin: rm ~/.ssh/github_deploy
+   ```
+2. GitHub → Settings → Secrets and variables → Actions → **Secrets:** `SSH_HOST`, `SSH_PORT` (bo'sh = 22), `SSH_USER`, `SSH_PRIVATE_KEY`, `CPANEL_HOME` (masalan `/home/barffuz`), ixtiyoriy `SSH_KNOWN_HOSTS` (`ssh-keyscan -p PORT HOST`). Serverda `rsync` bo'lishi shart.
+3. Qo'lda: **Actions → Deploy (SSH, ixtiyoriy) → Run workflow** (`main`).
+4. Avtomatik qilish: **Variables** → `DEPLOY_MODE` = `ssh`. Bunda Cron'dagi pull deployni o'chiring (Cron Jobs → Delete) — ikkalasi birga ishlamasin.

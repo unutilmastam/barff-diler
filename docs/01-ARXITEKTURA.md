@@ -86,7 +86,7 @@ flowchart LR
 | Push | **web-push** (VAPID) | Android + iOS 16.4+ (o'rnatilgan PWA) |
 | Bundling | **esbuild** → bitta `server.js` | serverda `npm install` shart emas |
 | Test | Vitest, Playwright (E2E) | |
-| CI/CD | **GitHub Actions** → SSH/rsync → cPanel | telefondan ishlash uchun — push qilsang, o'zi deploy bo'ladi |
+| CI/CD | **GitHub Actions** → `deploy` branchi → cPanel Cron (`server-pull.sh`) | telefondan ishlash uchun — push qilsang, o'zi deploy bo'ladi; SSH kerak emas |
 
 > **Nega AWS/VPS emas:** hosting hostmaster.uz cPanel. Bundan tashqari, O'zbekiston qonuni bo'yicha fuqarolarning shaxsiy ma'lumotlari O'zbekiston hududidagi serverlarda saqlanishi kerak — mahalliy hosting bu talabga mos.
 > Agar keyinchalik yuklama oshsa, kod o'zgarmagan holda VPS'ga ko'chiriladi (Docker fayl — B21+).
@@ -122,7 +122,7 @@ barff-diler/
 ├── design/                  # tokens.css, icons/, preview.html
 ├── assets/                  # BARFF logo va mahsulot rasmlari (manba)
 ├── docs/
-└── .github/workflows/       # ci.yml, deploy.yml
+└── .github/workflows/       # ci.yml, release.yml (deploy branchi), deploy.yml (ixtiyoriy SSH)
 ```
 
 **Nega 4 ta alohida ilova:** har bir xodim telefonida faqat o'z ilovasi — o'z ikonkasi va nomi bilan. Kuryer telefoniga admin kodi tushmaydi, yengil va tez. Dizayn, komponentlar va mantiq `packages/` da umumiy — bir marta yoziladi, 4 joyda ishlaydi.

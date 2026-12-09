@@ -8,6 +8,7 @@
 | B03 | ✅ tayyor | 2026-12-08 | backend asos, baza (Drizzle), seed, holat mashinasi |
 | B04 | ✅ tayyor | 2026-12-08 | auth, rollar, login, layoutlar, sozlamalar, ariza |
 | B05 | ✅ tayyor | 2026-12-08 | avtomatik deploy (GitHub Actions → cPanel) |
+| B05b | ✅ tayyor | 2026-12-09 | SSH'siz deploy: deploy branchi + cPanel Cron (`server-pull.sh`) |
 | B06 | ✅ tayyor | 2026-12-08 | v2 qayta tuzilish: diler ilovasi, AGENT, shops, SMY, order-machine v2, SmyMark |
 | B07 | ✅ tayyor | 2026-12-08 | oylik obuna: holat, imzo, 402, banner, SMY Control, kvitansiya |
 | B08 | ✅ tayyor | 2026-12-08 | katalog va narxlar: magazin narxi, savat, admin mahsulot/narx, offline kesh, bundle ≤ 180 KB |
@@ -374,3 +375,21 @@
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #61–66.
 
+## B05b — SSH'siz deploy (pull)
+
+Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ulanolmaydi, shuning uchun server o'zi tortadi.
+
+**Qilindi**
+- `.github/workflows/release.yml` — CI `main` da yashil bo'lgach (yoki qo'lda, istalgan `ref` — orqaga qaytarish): build → `deploy` branchiga bitta commit (force push): `web/` (portal + 5 ilova, `assemble-web.sh`), `api/` (`apps/api/dist`, migratsiyalar bilan, `.map` siz), `server-pull.sh`, `RELEASE` (manba commit). Oxirida 12 daqiqagacha `/api/v1/health` da yangi versiya kuzatiladi (faqat ma'lumot).
+- `scripts/server-pull.sh` — cPanel Cron (har 5 daqiqa): lock (`mkdir`, eskirgan lock tozalanadi) → `git fetch --depth=1 deploy` → yangi commit yo'q bo'lsa jim chiqish → build tekshiruvi → zaxira (`~/.barff-deploy/backup`) → migratsiya (yangi kod + `~/barff-diler-api/.env`; xato bo'lsa hech narsaga tegilmaydi) → API va veb almashtiriladi (`.env*`, `tmp/`, `uploads/`, `node_modules/`, loglar, `public_html/diler/api/`, `.well-known/` saqlanadi; Passenger `.htaccess` bloki saqlanadi; avval yangi xeshlangan fayllar) → `tmp/restart.txt` → `/api/v1/health` (yangi versiya kutiladi) → xato bo'lsa zaxiradan qaytarish. Xato bergan commit qayta urinilmaydi (yangi commit yoki `--force`). `--status`. Log `~/barff-diler-deploy.log` (1 MB dan oshsa qisqartiriladi). `rsync` bo'lmasa `cp` bilan ishlaydi. Butun skript `main()` ichida — `git reset` o'zini yangilasa ham buzilmaydi.
+- `deploy.yml` (SSH) — ixtiyoriy: qo'lda yoki repo variable `DEPLOY_MODE=ssh`.
+- `docs/DEPLOY.md` qayta yozildi: faqat cPanel (Terminal / Git Version Control / Cron Jobs / File Manager), telefondan; SSH ilova kerak emas. docs/07 §4, docs/01 yangilandi.
+
+**Tekshirildi**
+- `server-pull.sh` — soxta release repo, soxta `node`/`curl` bilan (rsync'siz muhit): birinchi deploy; yangi commit yo'q → jim; migratsiya xato → eski versiya o'zgarmadi, keyingi cron qayta urinmadi; `--force` → yangilandi; health xato → zaxiradan tiklandi; `.env`, `uploads/`, `api/`, `.well-known/` saqlandi, ortiqcha fayl o'chirildi; Passenger bloki saqlandi; band va eskirgan lock.
+- `pnpm lint && pnpm typecheck && pnpm test && pnpm build` — yashil.
+
+**Qoldi**
+- Serverda: klon + Cron (docs/DEPLOY.md 2–4-qadam), birinchi deployda SAVOLLAR #15, #17, #67 tasdiqlanadi.
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #67–69.

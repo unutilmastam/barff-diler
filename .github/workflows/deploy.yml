@@ -1,7 +1,11 @@
-# Avtomatik deploy (docs/07 §4, docs/DEPLOY.md).
-# main'ga push → CI yashil → shu workflow → cPanel (rsync + SSH).
-# Istalgan qadam xato bo'lsa — workflow qizil; API faqat migratsiya muvaffaqiyatli bo'lgach almashtiriladi.
-name: Deploy
+# IXTIYORIY SSH deploy (eski usul, B05). Asosiy usul — SSH'siz: release.yml → "deploy" branchi →
+# serverdagi Cron (scripts/server-pull.sh), docs/DEPLOY.md.
+# Hosting SSH'ni tashqi IP'lardan bloklaydi, shuning uchun bu workflow standart holatda ishlamaydi:
+#   - avtomatik (CI yashil bo'lgach) — faqat repo variable DEPLOY_MODE=ssh bo'lsa;
+#   - qo'lda: Actions → Deploy (SSH) → Run workflow (SSH secrets kerak, docs/DEPLOY.md "Ilova: SSH deploy").
+# Ikkalasini birga yoqmang: pull deploy bilan bir vaqtda ishlasa, server-pull.sh keyingi deploy'da
+# fayllarni o'z versiyasiga qaytaradi.
+name: Deploy (SSH, ixtiyoriy)
 
 on:
   workflow_run:
@@ -25,9 +29,9 @@ jobs:
   # deploy'dagi "Secrets tekshiruvi" qizil bilan nimasi yetishmasligini aytadi.
   gate:
     name: Server sozlanganmi?
-    # CI muvaffaqiyatli bo'lgan push (PR yoki boshqa tarmoq emas) yoki qo'lda main'dan.
+    # CI muvaffaqiyatli bo'lgan push (PR yoki boshqa tarmoq emas, DEPLOY_MODE=ssh) yoki qo'lda main'dan.
     if: >-
-      (github.event_name == 'workflow_run' &&
+      (github.event_name == 'workflow_run' && vars.DEPLOY_MODE == 'ssh' &&
        github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_branch == 'main') ||
@@ -45,7 +49,7 @@ jobs:
           CPANEL_HOME: ${{ secrets.CPANEL_HOME }}
         run: |
           if [[ -z "$SSH_HOST$SSH_USER$SSH_PRIVATE_KEY$CPANEL_HOME" ]]; then
-            echo "::notice::Server hali sozlanmagan (GitHub Secrets yo'q) — deploy o'tkazib yuborildi. docs/DEPLOY.md"
+            echo "::notice::SSH secrets yo'q — SSH deploy o'tkazib yuborildi (asosiy usul: release.yml + server-pull.sh, docs/DEPLOY.md)"
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -87,7 +91,7 @@ jobs:
             [[ -n "${!name}" ]] || missing+=("$name")
           done
           if ((${#missing[@]})); then
-            echo "::error::GitHub Secrets yetishmaydi: ${missing[*]}. docs/DEPLOY.md, 7-qadam."
+            echo "::error::GitHub Secrets yetishmaydi: ${missing[*]}. docs/DEPLOY.md, \"Ilova: SSH deploy\"."
             exit 1
           fi
           [[ "$CPANEL_HOME" = /* ]] || { echo "::error::CPANEL_HOME absolyut yo'l bo'lsin (masalan /home/barffuz)"; exit 1; }
