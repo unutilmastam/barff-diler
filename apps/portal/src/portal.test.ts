@@ -43,3 +43,27 @@ describe('portal (v2)', () => {
     expect(page).toContain('class="smy-mark" aria-hidden="true">SMY<');
   });
 });
+
+describe('chek sahifasi kuzatuvi (B15)', () => {
+  it('masofa, taxminiy vaqt, xarita havolasi', async () => {
+    const { distanceText, etaText, mapUrl } = await import('./tracking-card');
+    expect(distanceText(320)).toBe('320 m');
+    expect(distanceText(2450)).toBe('2,5 km');
+    expect(distanceText(null)).toBe('—');
+    expect(etaText(0)).toBe('Yetib keldi');
+    expect(etaText(610)).toBe('~10 daq');
+    const url = mapUrl({
+      stage: 'ON_THE_WAY',
+      courier: { lat: 41.3, lng: 69.2, course: null, updatedAt: '', stale: false },
+      destination: { lat: 41.31, lng: 69.25 },
+      distanceM: 4000,
+      etaSec: 600,
+      before: 0,
+      courierName: 'K',
+      courierPhone: null,
+      vehicle: null,
+      arrivedAt: null,
+    });
+    expect(url).toContain('rtext=41.3,69.2~41.31,69.25');
+  });
+});

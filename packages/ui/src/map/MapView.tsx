@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unsafe-class-instance-assignment --
    ymaps3 klasslari skript orqali ish vaqtida yuklanadi (`typeof ymaps3`), tur paketi bilan bir xil. */
-import type { YMap, YMapMarker } from '@yandex/ymaps3-types';
-import { LocateFixed, MapPinOff, Minus, Plus } from 'lucide-react';
+import type { YMap, YMapFeature, YMapMarker } from '@yandex/ymaps3-types';
+import { LocateFixed, MapPinOff, Minus, Navigation2, Plus } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -31,8 +31,31 @@ export interface MapMarkerData extends GeoPoint {
   tone?: MarkerTone;
 }
 
+/** Harakatlanuvchi obyekt (kuryer): yo'nalish strelkasi, rang — holat (docs/11 §4). */
+export type VehicleTone = 'delivering' | 'free' | 'stopped' | 'lost' | 'overspeed';
+
+export interface MapVehicle extends GeoPoint {
+  label: string;
+  /** Qisqa yozuv (ism) — marker ostida. */
+  name?: string;
+  /** 0–359° (shimoldan soat yo'nalishida); null — nuqta. */
+  course?: number | null;
+  tone: VehicleTone;
+}
+
+/** Chiziq (iz yoki marshrut): `[lat, lng]` nuqtalar. */
+export interface MapLine {
+  id: string;
+  points: readonly (readonly [number, number])[];
+  tone?: 'primary' | 'success' | 'info' | 'muted';
+  width?: number;
+  dashed?: boolean;
+}
+
 export interface MapViewHandle {
   flyTo: (lat: number, lng: number, zoom?: number) => void;
+  /** Nuqtalarni sig'dirish (bitta bo'lsa — markazga). */
+  fitPoints: (points: readonly { lat: number; lng: number }[]) => void;
 }
 
 export interface MapMoveState {
@@ -91,6 +114,11 @@ export interface MapViewProps {
   children?: ReactNode;
   /** Xarita yuklanmasa (kalit yo'q, offline) — chaqiriladi. */
   onUnavailable?: () => void;
+  /** Kuryerlar (B15): joy o'zgarsa marker silliq suriladi. */
+  vehicles?: readonly MapVehicle[];
+  selectedVehicleId?: string | null;
+  onVehicleClick?: (id: string) => void;
+  lines?: readonly MapLine[];
 }
 
 type LoadState =
@@ -140,6 +168,78 @@ function MeDot() {
   );
 }
 
+const VEHICLE_TONE: Record<VehicleTone, string> = {
+  delivering: 'bg-success',
+  free: 'bg-info',
+  stopped: 'bg-fg-3',
+  lost: 'bg-danger',
+  overspeed: 'bg-warning',
+};
+
+/** Kuryer markeri: yo'nalish strelkasi (aylanadi) + ism. */
+function VehiclePin({
+  tone,
+  course,
+  name,
+  selected,
+}: {
+  tone: VehicleTone;
+  course: number | null | undefined;
+  name: string | undefined;
+  selected: boolean;
+}) {
+  return (
+    <span className="flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5">
+      <span
+        className={cn(
+          'flex size-9 items-center justify-center rounded-full border-2 border-surface text-on-primary shadow-lg transition-transform duration-(--dur) [&_svg]:size-5',
+          VEHICLE_TONE[tone],
+          selected && 'scale-125 ring-4 ring-primary-ring',
+          tone === 'lost' && 'motion-safe:animate-pulse-dot',
+        )}
+      >
+        {course === null || course === undefined ? (
+          <span className="size-2.5 rounded-full bg-on-primary" />
+        ) : (
+          <Navigation2
+            aria-hidden
+            className="transition-transform duration-500"
+            style={{ transform: `rotate(${String(course)}deg)` }}
+          />
+        )}
+      </span>
+      {name ? (
+        <span className="max-w-28 truncate rounded-full bg-bg-elevated/90 px-2 text-xs font-semibold text-1 shadow-sm">
+          {name}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+interface VehicleSlot {
+  marker: YMapMarker;
+  el: HTMLElement;
+  lat: number;
+  lng: number;
+  raf: number;
+}
+
+const LINE_COLOR: Record<NonNullable<MapLine['tone']>, string> = {
+  primary: '--primary',
+  success: '--success',
+  info: '--info',
+  muted: '--text-3',
+};
+
+function reducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
 interface WantedMarker {
   id: string;
   lat: number;
@@ -178,6 +278,10 @@ export function MapView({
   className,
   children,
   onUnavailable,
+  vehicles,
+  selectedVehicleId = null,
+  onVehicleClick,
+  lines,
 }: MapViewProps) {
   const labels = { ...DEFAULT_LABELS, ...labelsOverride };
   const { resolved: theme } = useTheme();
@@ -188,6 +292,14 @@ export function MapView({
   const [attempt, setAttempt] = useState(0);
   const [currentZoom, setCurrentZoom] = useState(zoom);
   const [portals, setPortals] = useState<{ id: string; el: HTMLElement; node: ReactNode }[]>([]);
+  const vehicleSlots = useRef(new Map<string, VehicleSlot>());
+  const features = useRef<YMapFeature[]>([]);
+  const [vehiclePortals, setVehiclePortals] = useState<
+    { id: string; el: HTMLElement; node: ReactNode }[]
+  >([]);
+  const emitVehicleClick = useEffectEvent((id: string) => {
+    onVehicleClick?.(id);
+  });
   const emitMove = useEffectEvent((s: MapMoveState) => {
     onMove?.(s);
   });
@@ -249,9 +361,14 @@ export function MapView({
     );
     mapInstance.current = map;
     const current = slots.current;
+    const vehicleCurrent = vehicleSlots.current;
     return () => {
       current.clear();
+      for (const v of vehicleCurrent.values()) cancelAnimationFrame(v.raf);
+      vehicleCurrent.clear();
+      features.current = [];
       setPortals([]);
+      setVehiclePortals([]);
       mapInstance.current = null;
       map.destroy();
     };
@@ -267,6 +384,17 @@ export function MapView({
           ...(z === undefined ? {} : { zoom: z }),
           duration: 400,
         });
+      },
+      fitPoints: (points) => {
+        const m = mapInstance.current;
+        if (!m || points.length === 0) return;
+        const first = points[0];
+        if (points.length === 1 && first) {
+          m.setLocation({ center: [first.lng, first.lat], zoom: 15, duration: 400 });
+          return;
+        }
+        const b = boundsOf(points.map((p, i) => ({ id: String(i), lat: p.lat, lng: p.lng })));
+        if (b) m.setLocation({ bounds: b, duration: 400 });
       },
     }),
     [],
@@ -393,6 +521,104 @@ export function MapView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [y, items, selectedId, me?.lat, me?.lng, handleClick, theme, currentZoom]);
 
+  // 4) Kuryerlar: yangi joyga 1 s da silliq suriladi (reduced-motion — darhol).
+  useEffect(() => {
+    const map = mapInstance.current;
+    if (!y || !map) return;
+    const list = vehicles ?? [];
+    const keep = new Set(list.map((v) => v.id));
+    for (const [id, slot] of vehicleSlots.current) {
+      if (!keep.has(id)) {
+        cancelAnimationFrame(slot.raf);
+        map.removeChild(slot.marker);
+        vehicleSlots.current.delete(id);
+      }
+    }
+    const instant = reducedMotion();
+    for (const v of list) {
+      const z = v.id === selectedVehicleId ? 1100 : 600;
+      const slot = vehicleSlots.current.get(v.id);
+      if (!slot) {
+        const el = document.createElement('button');
+        el.setAttribute('type', 'button');
+        el.className = 'barff-map-marker';
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          emitVehicleClick(v.id);
+        });
+        const marker = new y.YMapMarker({ coordinates: [v.lng, v.lat], zIndex: z }, el);
+        map.addChild(marker);
+        vehicleSlots.current.set(v.id, { marker, el, lat: v.lat, lng: v.lng, raf: 0 });
+        el.setAttribute('aria-label', v.label);
+        continue;
+      }
+      slot.el.setAttribute('aria-label', v.label);
+      cancelAnimationFrame(slot.raf);
+      const from = { lat: slot.lat, lng: slot.lng };
+      slot.lat = v.lat;
+      slot.lng = v.lng;
+      if (instant || (from.lat === v.lat && from.lng === v.lng)) {
+        slot.marker.update({ coordinates: [v.lng, v.lat], zIndex: z });
+        continue;
+      }
+      const t0 = performance.now();
+      const step = (now: number) => {
+        const k = Math.min(1, (now - t0) / 1000);
+        const e = 1 - (1 - k) * (1 - k);
+        slot.marker.update({
+          coordinates: [from.lng + (v.lng - from.lng) * e, from.lat + (v.lat - from.lat) * e],
+          zIndex: z,
+        });
+        if (k < 1) slot.raf = requestAnimationFrame(step);
+      };
+      slot.raf = requestAnimationFrame(step);
+    }
+    setVehiclePortals(
+      list.flatMap((v) => {
+        const slot = vehicleSlots.current.get(v.id);
+        return slot
+          ? [
+              {
+                id: `v:${v.id}`,
+                el: slot.el,
+                node: (
+                  <VehiclePin
+                    tone={v.tone}
+                    course={v.course}
+                    name={v.name}
+                    selected={v.id === selectedVehicleId}
+                  />
+                ),
+              },
+            ]
+          : [];
+      }),
+    );
+  }, [y, vehicles, selectedVehicleId, theme]);
+
+  // 5) Chiziqlar (iz, marshrut). Rang — tokenlardan (CSS o'zgaruvchi).
+  useEffect(() => {
+    const map = mapInstance.current;
+    const host = containerRef.current;
+    if (!y || !map || !host) return;
+    for (const f of features.current) map.removeChild(f);
+    features.current = [];
+    const css = getComputedStyle(host);
+    for (const l of lines ?? []) {
+      if (l.points.length < 2) continue;
+      const color = css.getPropertyValue(LINE_COLOR[l.tone ?? 'primary']).trim();
+      const feature = new y.YMapFeature({
+        id: l.id,
+        geometry: { type: 'LineString', coordinates: l.points.map(([lat, lng]) => [lng, lat]) },
+        style: {
+          stroke: [{ color, width: l.width ?? 5, ...(l.dashed ? { dash: [8, 8] } : {}) }],
+        },
+      });
+      map.addChild(feature);
+      features.current.push(feature);
+    }
+  }, [y, lines, theme]);
+
   const zoomBy = (d: number) => {
     const m = mapInstance.current;
     if (!m) return;
@@ -473,6 +699,7 @@ export function MapView({
         </button>
       ) : null}
       {portals.map((p) => createPortal(p.node, p.el, p.id))}
+      {vehiclePortals.map((p) => createPortal(p.node, p.el, p.id))}
     </div>
   );
 }

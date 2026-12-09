@@ -8,18 +8,17 @@ import {
   Money,
   PageBody,
   PageHeader,
-  SegmentedControl,
   SkeletonCard,
   haptic,
   toast,
 } from '@barff/ui';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Settings2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KURYER_KEY, currentGeo, setStatus, soundEnabled, tasksQuery } from './api';
-import { useLocationReporter } from './hooks';
+import { currentGeo, soundEnabled, tasksQuery } from './api';
+import { DutySwitch, GpsIndicator } from './Duty';
 import { SettingsSheet } from './SettingsSheet';
 import { playNewTask, unlockSound } from './sound';
 import { TaskCard } from './TaskCard';
@@ -48,12 +47,10 @@ function useNewTaskSignal(data: CourierTasks | undefined) {
 export function TasksPage() {
   const { t } = useTranslation();
   const session = useSession();
-  const qc = useQueryClient();
   const q = useQuery(tasksQuery(session));
   const [settings, setSettings] = useState(false);
   const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
   useNewTaskSignal(q.data);
-  useLocationReporter(q.data?.items.some((x) => x.status === 'ON_THE_WAY') ?? false);
 
   useEffect(() => {
     let alive = true;
@@ -64,16 +61,6 @@ export function TasksPage() {
       alive = false;
     };
   }, []);
-
-  const status = useMutation({
-    mutationFn: (s: 'FREE' | 'OFF') => setStatus(session, s),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: KURYER_KEY });
-    },
-    onError: (e) => {
-      toast.error(errorMessage(t, e));
-    },
-  });
 
   const header = (
     <PageHeader
@@ -115,23 +102,8 @@ export function TasksPage() {
           ) : (
             <>
               <div className="flex flex-wrap items-center gap-3">
-                <SegmentedControl
-                  aria-label={t('courier.status.label')}
-                  value={q.data.courierStatus === 'OFF' ? 'OFF' : 'FREE'}
-                  onValueChange={(v) => {
-                    if (v === 'FREE' || v === 'OFF') status.mutate(v);
-                  }}
-                  items={[
-                    {
-                      value: 'FREE',
-                      label:
-                        q.data.courierStatus === 'BUSY'
-                          ? t('courier.status.busy')
-                          : t('courier.status.on'),
-                    },
-                    { value: 'OFF', label: t('courier.status.off') },
-                  ]}
-                />
+                <DutySwitch status={q.data.courierStatus} consent={q.data.trackingConsent} />
+                <GpsIndicator />
                 {q.data.cashOnHand > 0 ? (
                   <Link
                     to="/cash"

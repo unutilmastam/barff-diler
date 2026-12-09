@@ -6,6 +6,8 @@ Maqsad:
 - **Admin** barcha kuryerlar hozir qayerda ketayotganini xaritada jonli ko'radi.
 - **Diler** o'z buyurtmasi "Yo'lda" bo'lganda kuryer qayerda ekanini, qancha qolganini va yetib kelganini ko'radi.
 
+> **B15 qarori (mijoz, SAVOLLAR #96):** hozircha **faqat kuryer telefoni** (ilovaning o'zi). Mashina GPS qurilmasi, `/gps/*` ingest va qurilmalar sahifasi **qilinmadi** — kerak bo'lsa keyin qo'shiladi (`positions.source = 'DEVICE'` maydoni shu uchun saqlangan). Telefon: «Ishdaman» yoqilganda ~10 s / 30 m da (turib qolsa daqiqada bir) nuqta; «Dam» da hech narsa yuborilmaydi va server qabul qilmaydi. Quyidagi qurilma bo'limlari — kelajak uchun reja.
+
 ## 1. Joylashuv manbalari (ikkalasi ham)
 
 | Manba | Qachon ishlaydi | Afzallik | Cheklov |

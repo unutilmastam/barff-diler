@@ -92,12 +92,15 @@ export {
 export { NavigateButton, type NavigateButtonProps } from './map/NavigateButton';
 export {
   MapView,
+  type MapLine,
   type MapMarkerData,
   type MapMoveState,
+  type MapVehicle,
   type MapViewHandle,
   type MapViewLabels,
   type MapViewProps,
   type MarkerTone,
+  type VehicleTone,
 } from './map/MapView';
 export {
   AddressPicker,

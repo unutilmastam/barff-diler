@@ -251,7 +251,7 @@ describe.skipIf(!url)('Kuryer (B14, MySQL)', () => {
     expect(loc.statusCode, loc.body).toBe(200);
     expect(loc.json()).toEqual({ saved: true });
     const again = await as(COURIER1, 'POST', '/courier/location', { lat: 41.32, lng: 69.27 });
-    expect(again.json()).toEqual({ saved: false });
+    expect(again.json()).toEqual({ saved: false, reason: 'TOO_SOON' });
 
     const photo = await as(COURIER1, 'POST', '/courier/proof-photos', JPEG, {
       'content-type': 'image/jpeg',
@@ -505,8 +505,18 @@ describe.skipIf(!url)('Kuryer (B14, MySQL)', () => {
     expect(
       courierTasksSchema.parse((await as(COURIER2, 'GET', '/courier/orders')).json()).courierStatus,
     ).toBe('OFF');
-    const on = await as(COURIER2, 'PATCH', '/courier/status', { status: 'FREE' });
+    // B15: «Ishdaman» — joylashuv kuzatuviga bir martalik rozilik shart.
+    const noConsent = await as(COURIER2, 'PATCH', '/courier/status', { status: 'FREE' });
+    expect(noConsent.statusCode).toBe(409);
+    expect(noConsent.json()).toMatchObject({ error: { code: 'TRACKING_CONSENT_REQUIRED' } });
+    const on = await as(COURIER2, 'PATCH', '/courier/status', { status: 'FREE', consent: true });
     expect(on.json()).toEqual({ status: 'FREE' });
+    const tasks = courierTasksSchema.parse((await as(COURIER2, 'GET', '/courier/orders')).json());
+    expect(tasks.trackingConsent).toBe(true);
+    await as(COURIER2, 'PATCH', '/courier/status', { status: 'OFF' });
+    // Rozilik eslab qolinadi — keyingi safar so'ralmaydi.
+    const again = await as(COURIER2, 'PATCH', '/courier/status', { status: 'FREE' });
+    expect(again.json()).toEqual({ status: 'FREE' });
     const bad = await as(COURIER2, 'POST', '/courier/proof-photos', Buffer.from('nope'), {
       'content-type': 'image/jpeg',
     });

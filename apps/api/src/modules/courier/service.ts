@@ -2,6 +2,7 @@ import {
   allowedTransitions,
   cashToCollect,
   COURIER_ACTIVE_STATUSES,
+  ErrorCode,
   estimateWeightKg,
   isCourierLate,
   tashkentDate,
@@ -121,7 +122,7 @@ export async function courierTasks(
       .orderBy(asc(s.orders.deliveryDate), asc(s.orders.deliverySlot), asc(s.orders.id))
       .limit(200),
     db
-      .select({ status: s.users.courierStatus })
+      .select({ status: s.users.courierStatus, consentAt: s.users.trackingConsentAt })
       .from(s.users)
       .where(eq(s.users.id, auth.userId))
       .limit(1),
@@ -134,7 +135,8 @@ export async function courierTasks(
   items.sort((a, b) => (rank[a.status] ?? 3) - (rank[b.status] ?? 3));
   return {
     items,
-    courierStatus: me?.status ?? 'FREE',
+    courierStatus: me?.status ?? 'OFF',
+    trackingConsent: Boolean(me?.consentAt),
     config,
     cashOnHand: onHand,
     serverTime: now.toISOString(),
@@ -301,6 +303,7 @@ export async function setCourierStatus(
   db: Db,
   auth: AuthContext,
   body: CourierStatusBody,
+  now = new Date(),
 ): Promise<{ status: 'FREE' | 'BUSY' | 'OFF' }> {
   const [row] = await db
     .select({ n: sql<string>`COUNT(*)` })
@@ -316,43 +319,27 @@ export async function setCourierStatus(
     throw AppError.conflict('Avval qo‘ldagi buyurtmalarni yakunlang');
   }
   const status = body.status === 'FREE' && busy ? 'BUSY' : body.status;
-  await db.update(s.users).set({ courierStatus: status }).where(eq(s.users.id, auth.userId));
+  const set: { courierStatus: typeof status; trackingConsentAt?: Date } = { courierStatus: status };
+  if (body.status === 'FREE') {
+    // «Ishdaman» = joylashuv kuzatuvi (docs/11 §9): bir martalik rozilik shart.
+    const [me] = await db
+      .select({ at: s.users.trackingConsentAt })
+      .from(s.users)
+      .where(eq(s.users.id, auth.userId))
+      .limit(1);
+    if (!me?.at) {
+      if (body.consent !== true) {
+        throw new AppError(
+          409,
+          ErrorCode.TRACKING_CONSENT_REQUIRED,
+          'Joylashuvni kuzatishga rozilik kerak',
+        );
+      }
+      set.trackingConsentAt = now;
+    }
+  }
+  await db.update(s.users).set(set).where(eq(s.users.id, auth.userId));
   return { status };
-}
-
-/** Joylashuv (docs/11 §3): faqat oxirgi nuqta saqlanadi; tez-tez yuborilsa e'tiborsiz. */
-export const LOCATION_MIN_INTERVAL_MS = 20_000;
-
-export async function saveCourierLocation(
-  db: Db,
-  auth: AuthContext,
-  geo: { lat: number; lng: number; accuracyM?: number | undefined },
-  now = new Date(),
-): Promise<{ saved: boolean }> {
-  const [prev] = await db
-    .select({ recordedAt: s.courierLive.recordedAt, source: s.courierLive.source })
-    .from(s.courierLive)
-    .where(eq(s.courierLive.courierId, auth.userId))
-    .limit(1);
-  if (prev && now.getTime() - prev.recordedAt.getTime() < LOCATION_MIN_INTERVAL_MS) {
-    return { saved: false };
-  }
-  // Mashina GPS qurilmasi (B15) yaqinda yozgan bo'lsa — telefon nuqtasi uni bosmaydi.
-  if (prev?.source === 'DEVICE' && now.getTime() - prev.recordedAt.getTime() < 120_000) {
-    return { saved: false };
-  }
-  const values = {
-    lat: Number(geo.lat.toFixed(6)),
-    lng: Number(geo.lng.toFixed(6)),
-    accuracyM: geo.accuracyM === undefined ? null : Math.round(geo.accuracyM),
-    source: 'PHONE' as const,
-    recordedAt: now,
-  };
-  await db
-    .insert(s.courierLive)
-    .values({ courierId: auth.userId, ...values })
-    .onDuplicateKeyUpdate({ set: values });
-  return { saved: true };
 }
 
 /** Admin: reys naqdi kuryerdan qabul qilindi. */

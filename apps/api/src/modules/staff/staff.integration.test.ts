@@ -112,7 +112,7 @@ describe.skipIf(!url)('Xodimlar: admin qo‘shadi, parol beradi (MySQL)', () => 
     expect(c.statusCode, c.body).toBe(201);
     expect(staffUserSchema.parse(c.json())).toMatchObject({
       vehicle: 'Damas 01A777AA',
-      courierStatus: 'FREE',
+      courierStatus: 'OFF',
       mustChangePassword: true,
     });
     const w = await as(adminToken, 'POST', '/admin/users', {

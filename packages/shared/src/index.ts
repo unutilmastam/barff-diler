@@ -20,5 +20,6 @@ export * from './admin-orders';
 export * from './warehouse';
 export * from './dispatch';
 export * from './courier';
+export * from './tracking';
 export * from './staff';
 export * from './receipts';

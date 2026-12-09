@@ -17,6 +17,9 @@ export const ErrorCode = {
   INVALID_TRANSITION: 'INVALID_TRANSITION',
   FORBIDDEN_TRANSITION: 'FORBIDDEN_TRANSITION',
   STOCK_NOT_ENOUGH: 'STOCK_NOT_ENOUGH',
+  /** Kuryer "Dam" holatida — buyurtmani qabul qilish uchun avval "Ishdaman" (B15). */
+  COURIER_OFF_DUTY: 'COURIER_OFF_DUTY',
+  TRACKING_CONSENT_REQUIRED: 'TRACKING_CONSENT_REQUIRED',
   /** 50 m ichida o'xshash magazin bor (docs/13 §5.1) — `details.candidates`, `force: true` bilan o'tadi. */
   SHOP_DUPLICATE_SUSPECT: 'SHOP_DUPLICATE_SUSPECT',
   /** Buyurtma summasi minimal summadan kam — `details.minOrderAmount`. */

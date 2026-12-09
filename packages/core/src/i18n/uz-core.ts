@@ -133,6 +133,7 @@ export const uzCore = {
     profile: 'Profil',
     dashboard: 'Bosh sahifa',
     dispatch: 'Yetkazish',
+    tracking: 'Kuzatuv',
     warehouse: 'Ombor',
     products: 'Mahsulotlar',
     priceLists: 'Narxlar',

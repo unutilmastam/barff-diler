@@ -102,6 +102,7 @@ async function mockCourier(page: Page) {
       return send(route, 200, {
         items: status === 'DELIVERED' ? [] : [task(status, version)],
         courierStatus: status === 'ASSIGNED' ? 'FREE' : 'BUSY',
+        trackingConsent: true,
         config: {
           acceptIsDeparture: false,
           signatureMode: 'optional',

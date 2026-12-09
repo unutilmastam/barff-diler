@@ -1,6 +1,7 @@
 import {
   cashToCollect,
   COURIER_SETTING_DEFAULTS,
+  ErrorCode,
   SIGNATURE_MODES,
   V2_SETTING_DEFAULTS,
   distanceMeters,
@@ -222,6 +223,22 @@ export async function courierStep(
   const lat = geo ? Number(geo.lat.toFixed(6)) : null;
   const lng = geo ? Number(geo.lng.toFixed(6)) : null;
   if (auth.role !== 'COURIER') return { set, meta, lat, lng };
+
+  // "Ishdaman" majburiy (mijoz talabi, SAVOLLAR #97): "Dam" da topshiriqni ko'radi, lekin qabul qilmaydi.
+  if (order.status === 'ASSIGNED' && (to === 'ACCEPTED' || to === 'ON_THE_WAY')) {
+    const [me] = await tx
+      .select({ status: s.users.courierStatus })
+      .from(s.users)
+      .where(eq(s.users.id, auth.userId))
+      .limit(1);
+    if (me?.status === 'OFF') {
+      throw new AppError(
+        409,
+        ErrorCode.COURIER_OFF_DUTY,
+        'Buyurtmani qabul qilish uchun avval «Ishdaman» ni yoqing',
+      );
+    }
+  }
 
   if (geo) {
     const snap = order.addressSnapshot;

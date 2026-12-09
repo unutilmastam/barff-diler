@@ -85,10 +85,11 @@ export function transition(
   });
 }
 
-export function setStatus(session: AuthSession, status: 'FREE' | 'OFF') {
+/** «Ishdaman» birinchi marta — `consent: true` (joylashuv kuzatuviga rozilik, docs/11 §9). */
+export function setStatus(session: AuthSession, status: 'FREE' | 'OFF', consent = false) {
   return session.request('/courier/status', z.object({ status: z.enum(['FREE', 'BUSY', 'OFF']) }), {
     method: 'PATCH',
-    body: { status },
+    body: consent ? { status, consent: true } : { status },
   });
 }
 
@@ -106,11 +107,19 @@ export function uploadSignature(session: AuthSession, png: Blob) {
   });
 }
 
-export function sendLocation(session: AuthSession, geo: CourierGeo) {
-  return session.request('/courier/location', z.object({ saved: z.boolean() }), {
-    method: 'POST',
-    body: geo,
-  });
+/** Telefon nuqtasi (B15): «Ishdaman» da ~10 s / 30 m. */
+export interface PhonePoint extends CourierGeo {
+  speedKmh?: number;
+  course?: number;
+  t?: number;
+}
+
+export function sendLocation(session: AuthSession, point: PhonePoint) {
+  return session.request(
+    '/courier/location',
+    z.object({ saved: z.boolean(), reason: z.string().optional() }),
+    { method: 'POST', body: point },
+  );
 }
 
 /** `data:image/png;base64,...` → Blob (imzo). */

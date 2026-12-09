@@ -1,6 +1,7 @@
 import { ProfilePage, lazyPage, type AppDefinition } from '@barff/core';
 import { Icon } from '@barff/ui';
 import { History, UserRound } from 'lucide-react';
+import { DutyLayer } from './tasks/DutyLazy';
 
 // Marshrut bo'yicha kod bo'lish (docs/15 §C.1).
 const TasksPage = lazyPage(() => import('./tasks/TasksPage'), 'TasksPage');
@@ -52,4 +53,6 @@ export const definition: AppDefinition = {
     { path: '/task/$id', component: TaskPage, navKey: 'tasks' },
     { path: '/task/$id/deliver', component: DeliverPage, navKey: 'tasks' },
   ],
+  // «Ishdaman» da GPS har sahifada ishlaydi (B15, docs/11 §3).
+  layoutExtra: DutyLayer,
 };

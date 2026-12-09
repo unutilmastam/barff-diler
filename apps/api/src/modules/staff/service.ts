@@ -135,7 +135,8 @@ export async function createStaff(
       role: input.role,
       mustChangePassword: input.mustChangePassword,
       vehicle: courier && input.vehicle ? input.vehicle : null,
-      courierStatus: courier ? 'FREE' : null,
+      // Yangi kuryer "Dam" da: ishni "Ishdaman" (rozilik bilan) boshlaydi (SAVOLLAR #97).
+      courierStatus: courier ? 'OFF' : null,
     });
     // Parol auditga yozilmaydi.
     await audit(tx, auth, ip, 'user.create', publicId, null, {

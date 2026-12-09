@@ -23,6 +23,7 @@ import { seed } from './db/seed';
 import { listenTarget, loadEnvFileInto } from './lib/runtime';
 import { telegramVendorNotifier } from './lib/vendor-telegram';
 import { LicenseService } from './modules/license/service';
+import { prunePositions, trackingTick } from './modules/tracking/service';
 
 const selfPath = fileURLToPath(import.meta.url);
 
@@ -221,6 +222,24 @@ async function main() {
         };
         setTimeout(tick, 30_000).unref();
         setInterval(tick, 60 * 60 * 1000).unref();
+      }
+      // Jonli kuzatuv (B15): har daqiqa "signal yo'q"; kuniga bir — eski nuqtalarni tozalash.
+      if (database) {
+        let lastPrune = 0;
+        const trackTick = async () => {
+          if (license && (await license.snapshot()).status.state === 'SUSPENDED') return;
+          await trackingTick(database.db);
+          if (Date.now() - lastPrune > 24 * 60 * 60 * 1000) {
+            lastPrune = Date.now();
+            const removed = await prunePositions(database.db);
+            if (removed > 0) app.log.info(`positions: ${String(removed)} ta eski nuqta o'chirildi`);
+          }
+        };
+        setInterval(() => {
+          trackTick().catch((err: unknown) => {
+            app.log.error({ err }, 'kuzatuv tick xatosi');
+          });
+        }, 60_000).unref();
       }
       return;
     }

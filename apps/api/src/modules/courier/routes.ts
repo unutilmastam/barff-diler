@@ -4,11 +4,11 @@ import {
   courierFileSchema,
   courierHistoryQuerySchema,
   courierHistorySchema,
-  courierLocationSchema,
   courierStatusBodySchema,
   courierTaskDetailSchema,
   courierTasksSchema,
   PACKED_PHOTO_MAX_BYTES,
+  phoneLocationSchema,
   tripHandoverResultSchema,
   ulidSchema,
 } from '@barff/shared';
@@ -24,6 +24,7 @@ import {
   type WebpPhotoStore,
 } from '../../lib/files';
 import { requireRole } from '../../plugins/auth';
+import * as tracking from '../tracking/service';
 import * as svc from './service';
 
 /** Kuryer ilovasi (B14; docs/04 "Kuryer"). Holat o'zgarishi — `POST /orders/:id/transition`. */
@@ -112,7 +113,8 @@ export const courierRoutes: FastifyPluginCallbackZod<CourierRoutesOptions> = (ap
       preHandler: courier,
       schema: {
         tags: ['courier'],
-        summary: '«Ishdaman» (FREE) / «Dam» (OFF). Faol buyurtma bo‘lsa OFF — 409',
+        summary:
+          '«Ishdaman» (FREE, birinchi marta `consent: true`) / «Dam» (OFF). Faol buyurtma bo‘lsa OFF — 409',
         body: courierStatusBodySchema,
         response: { 200: z.object({ status: z.enum(['FREE', 'BUSY', 'OFF']) }) },
       },
@@ -126,13 +128,19 @@ export const courierRoutes: FastifyPluginCallbackZod<CourierRoutesOptions> = (ap
       preHandler: courier,
       schema: {
         tags: ['courier'],
-        summary: 'Telefon joylashuvi (yo‘lda). Oxirgi nuqta saqlanadi; 20 s dan tez — e’tiborsiz',
-        body: courierLocationSchema,
-        response: { 200: z.object({ saved: z.boolean() }) },
+        summary:
+          'Telefon joylashuvi (B15): «Ishdaman» da ~10 s. «Dam» — 409; hududdan tashqari/sakrash — tashlanadi',
+        body: phoneLocationSchema,
+        response: {
+          200: z.object({
+            saved: z.boolean(),
+            reason: z.enum(['TOO_SOON', 'OUT_OF_AREA', 'JUMP', 'OLD']).optional(),
+          }),
+        },
       },
-      config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
+      config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
     },
-    async (req) => svc.saveCourierLocation(db(req), authOf(req), req.body),
+    async (req) => tracking.ingestPhone(db(req), authOf(req), req.body),
   );
 
   app.post(

@@ -6,6 +6,7 @@ import {
   receiptLines,
   type ReceiptLine,
 } from '@barff/ui/receipt/core';
+import { startTracking } from './tracking-card';
 
 // Ommaviy chek sahifasi (docs/14 §4): /c/<code>. Faqat chek va holat — boshqa hech narsa.
 const stored = localStorage.getItem('barff-theme');
@@ -94,6 +95,9 @@ async function load(): Promise<void> {
           'Kuryer yo‘lda — buyurtma tez orada yetib keladi',
         ),
       );
+      const live = el('div', 'mt-3 w-full');
+      status.append(live);
+      startTracking(live, code);
     } else if (orderStatus === 'DELIVERED') {
       status.append(el('p', 'text-center text-sm text-2', 'Buyurtma yetkazilgan'));
     } else if (orderStatus === 'CANCELLED' || orderStatus === 'REJECTED') {

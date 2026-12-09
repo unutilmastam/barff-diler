@@ -538,3 +538,25 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Jonli xarita va GPS qurilma — B15.
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #90–95.
+
+## B15 — Jonli GPS kuzatuv (faqat telefon)
+
+**Qilindi**
+- **Mijoz qarorlari:** mashina GPS qurilmasi hozircha yo'q — joylashuv faqat kuryer telefonidan (SAVOLLAR #96); «Ishdaman» majburiy — «Dam» da buyurtma ko'rinadi, bildirishnoma keladi, lekin qabul qilib bo'lmaydi (#97).
+- **Baza** (migratsiya `0010_b15_tracking`): `positions` (joylashuv tarixi), `tracking_alerts` (ogohlantirishlar), `order_tracking` (geozona), `courier_live` ga tezlik/yo'nalish/to'xtagan vaqt, `users.tracking_consent_at`; sozlamalar `tracking_overspeed_kmh`, `positions_keep_days`.
+- **shared** `tracking.ts`: manba tanlash, hudud va sakrash tekshiruvi, yo'nalish, geozona bosqichlari, ETA, iz soddalashtirish, to'xtashlar, kunlik hisob, marker rangi, sxemalar (11 test).
+- **API:** telefon nuqtasi (`/courier/location`), rozilik (`/courier/status`), qabulda «Ishdaman» tekshiruvi, `/admin/tracking/live|trail|report`, `/orders/:id/tracking` (faqat o'z buyurtmasi, faqat yo'lda), `/public/receipts/:code/tracking`; geozona (≤ 1 km, ≤ 150 m) va agentga bildirishnoma; ogohlantirishlar; har daqiqa "signal yo'q" va kuniga bir eski nuqtalarni tozalash. Integratsiya testi 3 ta (163 jami).
+- **Kuryer ilovasi:** «Ishdaman» birinchi marta — rozilik oynasi; «Ishdaman» da GPS har sahifada ishlaydi (10 s / 30 m, turib qolsa daqiqada bir), yo'lda ekran o'chmaydi (Wake Lock), GPS holati belgisi; «Dam» da topshiriq sahifasida "Avval «Ishdaman» ni yoqing" va katta tugma.
+- **Xarita** (`MapView`): kuryer markeri (yo'nalish strelkasi, holat rangi, silliq siljish), chiziqlar (iz, marshrut), `fitPoints`.
+- **Admin → Kuzatuv** (`/tracking`): jonli xarita (5 s), kuryerlar paneli, kuzatib borish, tanlangan kuryerning bugungi izi va manzillarga yo'nalishi, ogohlantirishlar; Tarix — kun bo'yicha iz, to'xtashlar, yetkazishlar, pleyer (×10/×30/×60); Hisobot — davr bo'yicha km, vaqt, yetkazishlar.
+- **Agent** buyurtma sahifasi (yo'lda): "Kuryer qayerda" — xarita, bosqich, masofa, taxminiy vaqt, "sizdan oldin N ta", to'liq ekran.
+- **Chek sahifasi** `/c/:code`: yo'ldagi buyurtma uchun kuzatuv kartasi (bosqich, masofa, vaqt, "Xaritada ko'rish" — Yandex marshrut havolasi).
+- **Testlar:** lint, typecheck, test (API 163, shared 2547, kuryer 16, admin 29, portal 5), build, size (admin 179.3 KB, kuryer 176.6 KB), e2e 76 — yashil.
+
+**Qoldi**
+- Mashina GPS qurilmasi (agar kerak bo'lsa).
+- Chek sahifasida haqiqiy xarita (hozir havola) — portalga xarita kaliti kerak.
+- Admin sozlamalar ekranida tezlik chegarasi va saqlash muddati uchun tugmalar (hozir standart qiymatlar).
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #96–97.
+

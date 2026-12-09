@@ -144,6 +144,25 @@ Holat o'zgarishi — yagona `POST /orders/:id/transition` (COURIER faqat o'ziga 
 | POST | `/admin/trips/:id/handover` | ADMIN, MANAGER | reys naqdi kuryerdan qabul qilindi → `{id, cashTotal, handedOverAt}`; qayta — 409 |
 | POST | `/orders/:id/receipts` `{kind: DELIVERY}` | COURIER | yetkazish cheki (admin `receipt_enabled_courier` yoqqan bo'lsa, faqat DELIVERED): `cashCollected`, `debtAfter` (magazin qarzi), `receivedBy`. Kuryer ORDER chek bera olmaydi, agent DELIVERY bera olmaydi |
 
+## Jonli kuzatuv (B15, docs/11)
+
+Joylashuv faqat kuryer telefonidan (SAVOLLAR #96).
+
+| Metod | Yo'l | Rol | Izoh |
+|---|---|---|---|
+| PATCH | `/courier/status` | COURIER | `{status: FREE\|OFF, consent?: true}`. Birinchi «Ishdaman» — rozilik shart, aks holda 409 `TRACKING_CONSENT_REQUIRED` |
+| POST | `/courier/location` | COURIER | `{lat, lng, accuracyM?, speedKmh?, course?, t?}`. «Dam» — 409 `COURIER_OFF_DUTY`; hududdan tashqari / > 200 km/soat sakrash / 4 s dan tez — `{saved:false, reason}` |
+| GET | `/admin/tracking/live` | ADMIN, MANAGER, OWNER | Kuryerlar: oxirgi nuqta, rang (`delivering/free/stopped/lost/overspeed`), faol buyurtmalar, naqd; bugungi ogohlantirishlar |
+| GET | `/admin/tracking/:courierId/trail?date=` | ADMIN, MANAGER, OWNER | Kunlik iz (soddalashtirilgan), to'xtashlar, yetkazishlar, km, harakat/to'xtash vaqti |
+| GET | `/admin/tracking/report?from&to` | ADMIN, MANAGER, OWNER | ≤ 31 kun; har kuryer — km, vaqt, yetkazdi/yetkazilmadi |
+| GET | `/orders/:id/tracking` | AGENT (faqat o'z buyurtmasi), ADMIN, MANAGER, OWNER | Faqat `ON_THE_WAY`; aks holda 404. Bosqich, masofa, ETA, "sizdan oldin N ta" |
+| GET | `/public/receipts/:code/tracking` | ochiq | Chek havolasi (`/c/:code`) — faqat shu buyurtma, faqat yo'lda |
+
+- Qabul qilish (`ASSIGNED → ACCEPTED/ON_THE_WAY`) «Dam» holatida — 409 `COURIER_OFF_DUTY` (SAVOLLAR #97). Ko'rish va bildirishnoma ishlayveradi.
+- Geofence: ≤ 1 km — "Yaqinlashmoqda", ≤ 150 m — "Yetib keldi" (`order_tracking`, bir marta; agentga bildirishnoma).
+- Ogohlantirishlar (`tracking_alerts`): `SIGNAL_LOST` (yo'lda > 5 daq, har daqiqa server tekshiradi), `LONG_STOP` (> 15 daq), `OVERSPEED` (sozlama `tracking_overspeed_kmh`, standart 90), `GEOFENCE_ARRIVED`.
+- `positions` — `positions_keep_days` (standart 90) kundan eskisi kuniga bir o'chiriladi.
+
 ## Admin
 | GET | `/admin/orders` | ADMIN, MANAGER, OWNER | B11: `?view=active\|all&status=A,B&dateFrom&dateTo&agentId&courierId&paymentMethod&q&page&limit≤300` → `{items[karta: agent, courier, farFromShop, lastEvent{to, actorName, actorRole, at}, version], total, page, agents, couriers, serverTime}`. `q` — raqam, magazin, egasi, telefon (≥4 raqam) |
 | GET | `/admin/orders/:id` | ADMIN, MANAGER, OWNER | `{order, shop{debt, creditLimit, creditAvailable, ordersCount, landmark, status}, agent, distanceM, farFromShop, adminNote, stock[{productId, onHand, reserved, available, heldByOrder}], editable, canForce, requireAdminConfirmation}` |

@@ -28,7 +28,8 @@ import { navProvider, taskQuery, tasksQuery } from './api';
 import { DeliveryReceiptButton } from './DeliveryReceiptButton';
 import { FailSheet } from './FailSheet';
 import { dateTimeText, slotText, telHref, useDayLabel } from './format';
-import { useCourierTransition, useLocationReporter, useParamId } from './hooks';
+import { OnDutyPrompt } from './Duty';
+import { useCourierTransition, useParamId } from './hooks';
 import { PaymentBlock } from './TaskCard';
 
 const MAPS_KEY: string | undefined = import.meta.env.VITE_YANDEX_MAPS_KEY?.trim()
@@ -91,7 +92,8 @@ function TaskView({ task, back }: { task: CourierTaskDetail; back: React.ReactNo
   const dayLabel = useDayLabel();
   const list = useQuery(tasksQuery(session));
   const [failOpen, setFailOpen] = useState(false);
-  useLocationReporter(task.status === 'ON_THE_WAY');
+  // «Dam» da buyurtma ko'rinadi, lekin qabul qilib bo'lmaydi (SAVOLLAR #97).
+  const offDuty = list.data?.courierStatus === 'OFF';
 
   const move = useCourierTransition({
     onSuccess: ({ body }) => {
@@ -288,7 +290,10 @@ function TaskView({ task, back }: { task: CourierTaskDetail; back: React.ReactNo
         task.status === 'ON_THE_WAY' ? (
           <div className="sticky bottom-[calc(var(--tabbar-h)+var(--safe-bottom))] z-20 -mx-4 mt-4 border-t border-border bg-bg-elevated/95 px-4 py-3 backdrop-blur-md md:bottom-0 md:mx-0 md:rounded-t-xl md:border-x">
             <div className="mx-auto flex w-full max-w-2xl flex-col gap-2">
-              {task.status === 'ASSIGNED' && (can('ACCEPTED') || can('ON_THE_WAY')) ? (
+              {task.status === 'ASSIGNED' && offDuty ? (
+                <OnDutyPrompt consent={list.data?.trackingConsent ?? false} />
+              ) : null}
+              {task.status === 'ASSIGNED' && !offDuty && (can('ACCEPTED') || can('ON_THE_WAY')) ? (
                 <SwipeToConfirm
                   label={can('ON_THE_WAY') ? t('courier.acceptGo') : t('courier.accept')}
                   hint={t('courier.acceptHint')}

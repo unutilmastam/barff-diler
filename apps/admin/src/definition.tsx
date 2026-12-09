@@ -25,6 +25,7 @@ const SubscriptionPage = lazyPage(
 );
 
 const DispatchPage = lazyPage(() => import('./dispatch/DispatchPage'), 'DispatchPage');
+const TrackingPage = lazyPage(() => import('./tracking/TrackingPage'), 'TrackingPage');
 const WarehousePage = lazyPage(() => import('./warehouse/WarehousePage'), 'WarehousePage');
 
 const StaffPage = lazyPage(() => import('./users/StaffPage'), 'StaffPage');
@@ -76,6 +77,15 @@ export const definition: AppDefinition = {
           // Qoldiq: admin/menejer ko'radi va (admin) tuzatadi, direktor — faqat ko'rish.
           roles: [ADMIN, MANAGER, OWNER],
           component: WarehousePage,
+        },
+        {
+          // Jonli kuzatuv (B15, docs/11): kuryer telefonidan joylashuv.
+          key: 'tracking',
+          to: '/tracking',
+          label: 'nav.tracking',
+          icon: <Icon.RouteNavigate aria-hidden />,
+          roles: [ADMIN, MANAGER, OWNER],
+          component: TrackingPage,
         },
       ],
     },

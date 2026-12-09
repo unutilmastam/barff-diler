@@ -50,6 +50,7 @@ function tasks(items: CourierTask[], over: Partial<CourierTasks> = {}): CourierT
   return {
     items,
     courierStatus: 'FREE',
+    trackingConsent: true,
     config: {
       acceptIsDeparture: false,
       signatureMode: 'optional',
@@ -146,9 +147,53 @@ describe('Kuryer — topshiriqlar', () => {
     });
     expect(api.calls.find((c) => c.path === '/courier/status')?.body).toEqual({ status: 'OFF' });
   });
+
+  it('Ishdaman: birinchi marta rozilik oynasi → consent: true', async () => {
+    const api = mockApi({
+      ...signedInRoutes(fakeUser('COURIER')),
+      'GET /courier/orders': () =>
+        json(tasks([], { courierStatus: 'OFF', trackingConsent: false })),
+      'PATCH /courier/status': () => json({ status: 'FREE' }),
+    });
+    start();
+    expect(await screen.findByText(/Qabul qilish uchun «Ishdaman» ni yoqing/)).toBeTruthy();
+    fireEvent.click(await screen.findByRole('radio', { name: 'Ishdaman' }));
+    expect(await screen.findByText('Joylashuvni kuzatishga rozilik')).toBeTruthy();
+    // Rozilik bermaguncha so'rov ketmaydi.
+    expect(api.calls.some((c) => c.path === '/courier/status')).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Roziman' }));
+    await waitFor(() => {
+      expect(api.calls.find((c) => c.path === '/courier/status')?.body).toEqual({
+        status: 'FREE',
+        consent: true,
+      });
+    });
+  });
 });
 
 describe('Kuryer — tafsilot va topshirish', () => {
+  it('«Dam» da: buyurtma ko‘rinadi, lekin qabul o‘rniga «Avval Ishdaman ni yoqing»', async () => {
+    const api = mockApi({
+      ...signedInRoutes(fakeUser('COURIER')),
+      'GET /courier/orders': () => json(tasks([task()], { courierStatus: 'OFF' })),
+      [`GET /courier/orders/${ID}`]: () => json(detail()),
+      'PATCH /courier/status': () => json({ status: 'FREE' }),
+    });
+    start(`/task/${ID}`);
+    expect(await screen.findByText('Darvoza orqa tomonda')).toBeTruthy();
+    expect(
+      await screen.findByText('Buyurtmani qabul qilish uchun avval «Ishdaman» ni yoqing'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Surib qabul qiling/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Ishdaman' }));
+    await waitFor(() => {
+      expect(api.calls.find((c) => c.path === '/courier/status')?.body).toEqual({
+        status: 'FREE',
+      });
+    });
+    expect(transitions(api)).toHaveLength(0);
+  });
+
   it('ASSIGNED → surib qabul (If-Match) ; ON_THE_WAY — navigator, topshirish, yetkazilmadi', async () => {
     let current = detail();
     const api = mockApi({

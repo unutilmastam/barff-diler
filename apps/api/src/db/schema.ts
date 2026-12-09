@@ -25,6 +25,7 @@ import {
   TRIP_STATUSES,
   type ReceiptSnapshot,
 } from '@barff/shared';
+import { sql } from 'drizzle-orm';
 import {
   bigint,
   boolean,
@@ -36,6 +37,7 @@ import {
   json,
   mysqlEnum,
   mysqlTable,
+  smallint,
   text,
   tinyint,
   uniqueIndex,
@@ -87,6 +89,8 @@ export const users = mysqlTable(
     lastSeenAt: utc('last_seen_at'),
     vehicle: varchar('vehicle', { length: 60 }),
     courierStatus: mysqlEnum('courier_status', COURIER_STATUSES),
+    /** Kuryer joylashuvni kuzatishga rozilik bergan vaqt (docs/11 §9, B15). */
+    trackingConsentAt: utc('tracking_consent_at'),
     ...timestamps,
   },
   (t) => [index('users_role_idx').on(t.role)],
@@ -374,6 +378,69 @@ export const courierLive = mysqlTable('courier_live', {
   accuracyM: int('accuracy_m'),
   source: mysqlEnum('source', ['DEVICE', 'PHONE']).notNull().default('PHONE'),
   recordedAt: utc('recorded_at').notNull(),
+  speedKmh: smallint('speed_kmh', { unsigned: true }),
+  course: smallint('course', { unsigned: true }),
+  /** Shu nuqtadan beri `STOP_RADIUS_M` ichida turibdi (null — harakatda). */
+  stoppedSince: utc('stopped_since'),
+  ...timestamps,
+});
+
+/** Joylashuv tarixi (B15, docs/11 §5). 90 kundan eskisi cron bilan o'chadi. */
+export const positions = mysqlTable(
+  'positions',
+  {
+    id: bigint('id', { mode: 'number', unsigned: true }).autoincrement().primaryKey(),
+    courierId: fk('courier_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    source: mysqlEnum('source', ['DEVICE', 'PHONE']).notNull().default('PHONE'),
+    recordedAt: utc('recorded_at').notNull(),
+    lat: latLng('lat').notNull(),
+    lng: latLng('lng').notNull(),
+    speedKmh: smallint('speed_kmh', { unsigned: true }),
+    course: smallint('course', { unsigned: true }),
+    accuracyM: int('accuracy_m'),
+    receivedAt: utc('received_at')
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => [
+    index('positions_courier_time_idx').on(t.courierId, t.recordedAt),
+    index('positions_recorded_idx').on(t.recordedAt),
+  ],
+);
+
+export const TRACKING_ALERT_TYPES = [
+  'SIGNAL_LOST',
+  'LONG_STOP',
+  'OVERSPEED',
+  'GEOFENCE_ARRIVED',
+] as const;
+
+/** Ogohlantirishlar (docs/11 §4): admin xaritasi yonida ko'rinadi. */
+export const trackingAlerts = mysqlTable(
+  'tracking_alerts',
+  {
+    id: id(),
+    courierId: fk('courier_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    type: mysqlEnum('type', TRACKING_ALERT_TYPES).notNull(),
+    orderId: fk('order_id').references(() => orders.id, { onDelete: 'set null' }),
+    meta: json('meta').$type<Record<string, unknown>>(),
+    resolvedAt: utc('resolved_at'),
+    ...timestamps,
+  },
+  (t) => [index('tracking_alerts_open_idx').on(t.resolvedAt, t.createdAt)],
+);
+
+/** Geofence (docs/11 §8): har bosqich bir marta yoziladi. */
+export const orderTracking = mysqlTable('order_tracking', {
+  orderId: fk('order_id')
+    .primaryKey()
+    .references(() => orders.id, { onDelete: 'cascade' }),
+  approachAt: utc('approach_at'),
+  arrivedAt: utc('arrived_at'),
   ...timestamps,
 });
 

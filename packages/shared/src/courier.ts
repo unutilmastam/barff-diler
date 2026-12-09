@@ -111,6 +111,8 @@ export const courierTasksSchema = z.object({
   config: courierConfigSchema,
   /** Bugun qo'ldagi naqd (topshirilmagan). */
   cashOnHand: moneySchema,
+  /** Kuzatuvga rozilik berilganmi ("Ishdaman" dan oldin bir marta). */
+  trackingConsent: z.boolean(),
   serverTime: z.string(),
 });
 export type CourierTasks = z.infer<typeof courierTasksSchema>;
@@ -178,10 +180,12 @@ export const courierHistorySchema = z.object({
 });
 export type CourierHistory = z.infer<typeof courierHistorySchema>;
 
-export const courierStatusBodySchema = z.object({ status: z.enum(['FREE', 'OFF']) });
+export const courierStatusBodySchema = z.object({
+  status: z.enum(['FREE', 'OFF']),
+  /** "Ishdaman" birinchi marta: kuzatuv haqida ogohlantirishga rozilik (docs/11 §9). */
+  consent: z.literal(true).optional(),
+});
 export type CourierStatusBody = z.infer<typeof courierStatusBodySchema>;
-
-export const courierLocationSchema = courierGeoSchema;
 
 /** Rasm/imzo yuklash javobi. */
 export const courierFileSchema = z.object({ key: z.string(), url: z.string() });
