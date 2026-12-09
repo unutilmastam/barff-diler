@@ -154,7 +154,7 @@ describe('BarffApp: marshrut himoyasi', () => {
       .join(' ');
     expect(nav).toContain('Xodimlar');
 
-    await user.click(screen.getByRole('radio', { name: 'Русский' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Til' }), 'ru');
     expect(await screen.findByRole('heading', { name: 'Настройки', level: 1 })).toBeTruthy();
     expect(document.documentElement.lang).toBe('ru');
     expect(localStorage.getItem('barff-locale')).toBe('ru');

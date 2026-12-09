@@ -6,7 +6,6 @@ import {
   ConfirmDialog,
   EmptyState,
   ErrorState,
-  Icon,
   IconButton,
   Input,
   PageBody,
@@ -19,7 +18,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, Pencil, Search, ShieldOff, ShieldCheck, UserPlus } from 'lucide-react';
 import { useDeferredValue, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { STAFF_KEY, staffQuery, updateStaff } from './api';
+import { STAFF_KEY, deleteStaff, staffQuery, updateStaff } from './api';
+import { StaffAvatar } from './StaffAvatar';
 import {
   CreateStaffSheet,
   CredentialsDialog,
@@ -51,6 +51,7 @@ export function StaffPage() {
   const [editing, setEditing] = useState<StaffUser | null>(null);
   const [pwFor, setPwFor] = useState<StaffUser | null>(null);
   const [blockFor, setBlockFor] = useState<StaffUser | null>(null);
+  const [deleteFor, setDeleteFor] = useState<StaffUser | null>(null);
   const [creds, setCreds] = useState<Credentials | null>(null);
 
   const toggleActive = useMutation({
@@ -59,6 +60,19 @@ export function StaffPage() {
       void qc.invalidateQueries({ queryKey: STAFF_KEY });
       toast.success(t(u.isActive ? 'staff.activated' : 'staff.blocked', { name: u.fullName }));
       setBlockFor(null);
+    },
+    onError: (e) => {
+      toast.error(errorMessage(t, e));
+    },
+  });
+
+  const remove = useMutation({
+    mutationFn: (u: StaffUser) => deleteStaff(session, u.id),
+    onSuccess: (_r, u) => {
+      void qc.invalidateQueries({ queryKey: STAFF_KEY });
+      toast.success(t('staff.deleted', { name: u.fullName }));
+      setDeleteFor(null);
+      setEditing(null);
     },
     onError: (e) => {
       toast.error(errorMessage(t, e));
@@ -116,15 +130,7 @@ export function StaffPage() {
               )}
             >
               <div className="flex items-start gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-2 text-2 [&_svg]:size-5">
-                  {u.role === 'COURIER' ? (
-                    <Icon.Courier aria-hidden />
-                  ) : u.role === 'WAREHOUSE' ? (
-                    <Icon.Warehouse aria-hidden />
-                  ) : (
-                    <Icon.DealerShop aria-hidden />
-                  )}
-                </span>
+                <StaffAvatar user={u} className={cn(!u.isActive && 'opacity-60')} />
                 <div className="min-w-0 flex-1">
                   <h3 className={cn('truncate font-semibold', !u.isActive && 'text-3')}>
                     {u.fullName}
@@ -272,6 +278,7 @@ export function StaffPage() {
         onClose={() => {
           setEditing(null);
         }}
+        onDelete={setDeleteFor}
       />
       <PasswordDialog
         user={pwFor}
@@ -300,6 +307,19 @@ export function StaffPage() {
         confirmLabel={t('staff.block')}
         onConfirm={async () => {
           if (blockFor) await toggleActive.mutateAsync(blockFor).catch(() => undefined);
+        }}
+      />
+      <ConfirmDialog
+        open={deleteFor !== null}
+        onOpenChange={(o) => {
+          if (!o) setDeleteFor(null);
+        }}
+        tone="danger"
+        title={t('staff.deleteTitle', { name: deleteFor?.fullName ?? '' })}
+        description={t('staff.deleteText')}
+        confirmLabel={t('staff.delete')}
+        onConfirm={async () => {
+          if (deleteFor) await remove.mutateAsync(deleteFor).catch(() => undefined);
         }}
       />
     </>

@@ -1,11 +1,11 @@
 import { formatUzPhone, LOCALES, type Locale } from '@barff/shared';
 import {
-  Button,
-  Card,
   ConfirmDialog,
+  ListButtonRow,
+  ListGroup,
+  ListRow,
   PageBody,
   PageHeader,
-  SegmentedControl,
   Sheet,
   ThemeToggle,
   toast,
@@ -14,45 +14,34 @@ import { useNavigate } from '@tanstack/react-router';
 import {
   BellRing,
   ChevronRight,
+  ChevronsUpDown,
   KeyRound,
   Languages,
   LogOut,
-  Palette,
-  UserRound,
+  SunMoon,
 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/context';
 import { isLocale, LOCALE_LABELS, setLocale } from '../i18n';
 import { APP_VERSION } from '../version';
 import { ChangePasswordForm } from './ChangePasswordForm';
 
-function Section({
-  icon,
-  title,
-  children,
-}: {
-  icon: ReactNode;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <Card className="flex flex-col gap-4">
-      <h2 className="flex items-center gap-2.5 font-heading text-md font-bold [&_svg]:size-5 [&_svg]:text-primary">
-        {icon}
-        {title}
-      </h2>
-      {children}
-    </Card>
-  );
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
 }
 
-/** /settings (docs/06 "Umumiy"): til, mavzu, push, parol, chiqish. */
+/**
+ * /settings (docs/06 "Umumiy"): iOS uslubidagi guruhlangan ro'yxat — ixcham qatorlar,
+ * til (tizim ro'yxati), mavzu (kichik ikonka tugmalar), parol, chiqish.
+ */
 export function SettingsPage() {
   const { t, i18n } = useTranslation();
   const { user, session } = useAuth();
   const navigate = useNavigate();
   const [pwOpen, setPwOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const locale: Locale = isLocale(i18n.language) ? i18n.language : 'uz';
 
   const changeLocale = async (next: Locale) => {
@@ -68,73 +57,120 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader title={t('settings.title')} />
-      <PageBody className="grid max-w-3xl gap-4 md:gap-5">
+      <PageBody className="mx-auto grid w-full max-w-2xl gap-6">
         {user ? (
-          <Section icon={<UserRound aria-hidden />} title={t('settings.account')}>
-            <dl className="grid gap-1 text-sm">
-              <dt className="sr-only">{t('auth.phone')}</dt>
-              <dd className="font-heading text-lg font-bold">{user.fullName}</dd>
-              {user.phone ? (
-                <dd className="text-2 tabular-nums">{formatUzPhone(user.phone)}</dd>
-              ) : null}
-              {user.login ? <dd className="text-2">{user.login}</dd> : null}
-              <dd className="text-2">{t(`roles.${user.role}`)}</dd>
-            </dl>
-          </Section>
+          <section
+            aria-label={t('settings.account')}
+            className="flex items-center gap-4 rounded-lg border border-border/70 bg-surface p-4 shadow-xs"
+          >
+            <span
+              aria-hidden
+              className="grid size-14 shrink-0 place-items-center rounded-full bg-primary-soft font-heading text-lg font-semibold text-primary"
+            >
+              {initialsOf(user.fullName)}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate font-heading text-lg font-semibold tracking-tight">
+                {user.fullName}
+              </p>
+              <p className="truncate text-sm text-3">
+                {[t(`roles.${user.role}`), user.phone ? formatUzPhone(user.phone) : user.login]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            </div>
+          </section>
         ) : null}
 
-        <Section icon={<Languages aria-hidden />} title={t('settings.language')}>
-          <SegmentedControl
-            aria-label={t('settings.language')}
-            fullWidth
-            value={locale}
-            onValueChange={(v) => {
-              if (isLocale(v)) void changeLocale(v);
-            }}
-            items={LOCALES.map((l) => ({ value: l, label: LOCALE_LABELS[l] }))}
-          />
-        </Section>
-
-        <Section icon={<Palette aria-hidden />} title={t('settings.theme')}>
-          <ThemeToggle
-            labels={{
-              group: t('settings.theme'),
-              light: t('settings.themeLight'),
-              dark: t('settings.themeDark'),
-              system: t('settings.themeSystem'),
-            }}
-          />
-        </Section>
-
-        <Section icon={<BellRing aria-hidden />} title={t('settings.notifications')}>
-          <p className="text-sm text-2">{t('settings.pushSoon')}</p>
-        </Section>
-
-        <Section icon={<KeyRound aria-hidden />} title={t('settings.security')}>
-          <Sheet
-            open={pwOpen}
-            onOpenChange={setPwOpen}
-            title={t('password.title')}
-            trigger={
-              <button
-                type="button"
-                className="flex min-h-12 w-full cursor-pointer items-center justify-between rounded-md border border-border bg-surface px-4 text-left font-semibold transition-colors duration-(--dur) hover:bg-surface-2 focus-visible:shadow-ring focus-visible:outline-none"
-              >
-                {t('password.title')}
-                <ChevronRight aria-hidden className="size-5 text-3" />
-              </button>
+        <ListGroup title={t('settings.appearance')}>
+          <ListRow
+            icon={<Languages />}
+            iconTone="info"
+            title={t('settings.language')}
+            trailing={
+              <label className="relative flex min-h-11 cursor-pointer items-center gap-1 pl-2 text-2 focus-within:text-1">
+                <select
+                  aria-label={t('settings.language')}
+                  value={locale}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (isLocale(v)) void changeLocale(v);
+                  }}
+                  className="cursor-pointer appearance-none bg-transparent pr-5 text-right text-[15px] text-inherit focus-visible:outline-none"
+                >
+                  {LOCALES.map((l) => (
+                    <option key={l} value={l}>
+                      {LOCALE_LABELS[l]}
+                    </option>
+                  ))}
+                </select>
+                <ChevronsUpDown
+                  aria-hidden
+                  className="pointer-events-none absolute right-0 size-4 text-3"
+                />
+              </label>
             }
-          >
-            <ChangePasswordForm
-              onDone={() => {
-                setPwOpen(false);
-                toast.success(t('password.success'));
-              }}
-            />
-          </Sheet>
-        </Section>
+          />
+          <ListRow
+            icon={<SunMoon />}
+            iconTone="warning"
+            title={t('settings.theme')}
+            trailing={
+              <ThemeToggle
+                compact
+                size="sm"
+                labels={{
+                  group: t('settings.theme'),
+                  light: t('settings.themeLight'),
+                  dark: t('settings.themeDark'),
+                  system: t('settings.themeSystem'),
+                }}
+              />
+            }
+          />
+        </ListGroup>
+
+        <ListGroup>
+          <ListRow
+            icon={<BellRing />}
+            iconTone="primary"
+            title={t('settings.notifications')}
+            subtitle={t('settings.pushSoon')}
+          />
+        </ListGroup>
+
+        <ListGroup title={t('settings.security')}>
+          <ListButtonRow
+            icon={<KeyRound />}
+            iconTone="neutral"
+            title={t('password.title')}
+            trailing={<ChevronRight aria-hidden className="size-4.5" />}
+            onClick={() => {
+              setPwOpen(true);
+            }}
+          />
+          <ListButtonRow
+            icon={<LogOut />}
+            danger
+            title={t('settings.logout')}
+            onClick={() => {
+              setLogoutOpen(true);
+            }}
+          />
+        </ListGroup>
+
+        <Sheet open={pwOpen} onOpenChange={setPwOpen} title={t('password.title')}>
+          <ChangePasswordForm
+            onDone={() => {
+              setPwOpen(false);
+              toast.success(t('password.success'));
+            }}
+          />
+        </Sheet>
 
         <ConfirmDialog
+          open={logoutOpen}
+          onOpenChange={setLogoutOpen}
           title={t('settings.logoutConfirm')}
           confirmLabel={t('settings.logout')}
           cancelLabel={t('common.cancel')}
@@ -143,15 +179,10 @@ export function SettingsPage() {
             await session.logout();
             await navigate({ to: '/login', replace: true });
           }}
-          trigger={
-            <Button variant="danger" size="lg" fullWidth iconLeft={<LogOut aria-hidden />}>
-              {t('settings.logout')}
-            </Button>
-          }
         />
 
         <p className="text-center text-xs text-3">
-          {t('settings.version')}: {APP_VERSION}
+          {t('settings.version')} {APP_VERSION}
         </p>
       </PageBody>
     </>

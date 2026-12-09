@@ -34,8 +34,8 @@ export default defineConfig({
         scope: BASE,
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#070F0A',
-        theme_color: '#070F0A',
+        background_color: '#0B0B0C',
+        theme_color: '#0B0B0C',
         lang: 'uz',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },

@@ -29,6 +29,11 @@
     letter-spacing: -0.02em;
   }
 
+  /* Ingichka, nafis chiziqli ikonkalar (lucide standarti 2 — og'ir ko'rinadi). */
+  svg.lucide {
+    stroke-width: 1.75;
+  }
+
   /* iOS Safari input'ga fokus bo'lganda zoom qilmasligi uchun ≥ 16px (docs/08). */
   input,
   select,

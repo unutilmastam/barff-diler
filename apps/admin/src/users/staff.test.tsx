@@ -13,6 +13,7 @@ function staff(n: number, over: Partial<StaffUser> = {}): StaffUser {
     fullName: `MOCK Agent ${String(n)}`,
     phone: `+99890111220${String(n)}`,
     login: null,
+    avatarUrl: null,
     vehicle: null,
     courierStatus: null,
     isActive: true,
@@ -145,5 +146,24 @@ describe('Admin → Xodimlar', () => {
     start();
     expect(await screen.findByText("Xodimlar ro'yxatini yuklab bo'lmadi")).toBeTruthy();
     expect(screen.getByRole('button', { name: /Qayta urinish/ })).toBeTruthy();
+  });
+
+  it("tahrirda o'chirish (tasdiq bilan) va rasm ko'rsatiladi", async () => {
+    const api = mockApi({
+      ...signedInRoutes(fakeUser('ADMIN')),
+      'GET /admin/users': () =>
+        json({ items: [staff(1, { avatarUrl: '/api/v1/files/avatars/x.webp' }), staff(2)] }),
+      [`DELETE /admin/users/${staff(1).id}`]: () => new Response(null, { status: 204 }),
+    });
+    start();
+    fireEvent.click(await screen.findByRole('button', { name: 'MOCK Agent 1 — tahrirlash' }));
+    expect(await screen.findByRole('button', { name: 'Rasmni almashtirish' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Xodimni o‘chirish' }));
+    const confirm = await screen.findByRole('alertdialog');
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Xodimni o‘chirish' }));
+    await waitFor(() => {
+      expect(api.calls.some((c) => c.method === 'DELETE')).toBe(true);
+    });
+    expect(await screen.findByText('MOCK Agent 1 o‘chirildi')).toBeTruthy();
   });
 });

@@ -34,9 +34,9 @@ export function BottomTabBar({
       {items.map((it) => {
         const active = it.key === activeKey;
         const cls = cn(
-          'relative flex min-h-11 min-w-16 flex-col items-center gap-0.5 rounded-md px-2 py-1 text-[11px] font-semibold',
-          'transition-colors duration-(--dur) cursor-pointer [&_svg]:size-6',
-          active ? 'text-primary' : 'text-3 hover:text-1',
+          'relative flex min-h-11 min-w-16 flex-col items-center gap-1 rounded-md px-2 py-1 text-[10.5px] font-medium tracking-[0.01em]',
+          'transition-colors duration-(--dur) cursor-pointer [&_svg]:size-[22px]',
+          active ? 'text-primary [&_svg]:stroke-[2.1]' : 'text-3 hover:text-1',
         );
         const content = (
           <>

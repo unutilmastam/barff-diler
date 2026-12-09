@@ -20,7 +20,7 @@ import {
   toast,
 } from '@barff/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Copy, RefreshCw } from 'lucide-react';
+import { Copy, RefreshCw, Trash2 } from 'lucide-react';
 import { useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -31,6 +31,7 @@ import {
   suggestPassword,
   updateStaff,
 } from './api';
+import { AvatarEditor } from './AvatarEditor';
 
 /** Yaratilgan/yangilangan kirish ma'lumotlari — admin xodimga yetkazadi. */
 type FieldErrors = Partial<Record<'name' | 'phone' | 'login' | 'password' | 'ident', string>>;
@@ -309,7 +310,15 @@ function CreateForm({ onCreated }: { onCreated: (c: Credentials) => void }) {
 }
 
 /** Tahrirlash: ism, telefon, (kuryer) mashina. */
-export function EditStaffSheet({ user, onClose }: { user: StaffUser | null; onClose: () => void }) {
+export function EditStaffSheet({
+  user,
+  onClose,
+  onDelete,
+}: {
+  user: StaffUser | null;
+  onClose: () => void;
+  onDelete: (u: StaffUser) => void;
+}) {
   const { t } = useTranslation();
   return (
     <Sheet
@@ -319,7 +328,26 @@ export function EditStaffSheet({ user, onClose }: { user: StaffUser | null; onCl
       }}
       title={t('staff.editTitle', { name: user?.fullName ?? '' })}
     >
-      {user ? <EditForm key={user.id} user={user} onDone={onClose} /> : null}
+      {user ? (
+        <div className="space-y-5">
+          <AvatarEditor user={user} />
+          <EditForm key={user.id} user={user} onDone={onClose} />
+          <div className="border-t border-border pt-4">
+            <Button
+              type="button"
+              variant="ghost"
+              fullWidth
+              className="text-danger"
+              iconLeft={<Trash2 aria-hidden />}
+              onClick={() => {
+                onDelete(user);
+              }}
+            >
+              {t('staff.delete')}
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </Sheet>
   );
 }

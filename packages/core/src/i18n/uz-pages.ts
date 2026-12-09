@@ -19,6 +19,7 @@ export const uzPages = {
   settings: {
     title: 'Sozlamalar',
     account: 'Hisob',
+    appearance: "Ko'rinish",
     language: 'Til',
     theme: 'Mavzu',
     themeLight: "Yorug'",
@@ -965,6 +966,16 @@ export const uzPages = {
     activate: 'Faollashtirish',
     blockFor: '{{name}} ni bloklash',
     activateFor: '{{name}} ni faollashtirish',
+    delete: 'Xodimni o‘chirish',
+    deleteTitle: '{{name}} o‘chirilsinmi?',
+    deleteText:
+      'Xodim ro‘yxatdan yo‘qoladi va tizimga kira olmaydi. Telefon va login bo‘shaydi. Buyurtmalar tarixida ismi qoladi. Buni qaytarib bo‘lmaydi.',
+    deleted: '{{name}} o‘chirildi',
+    photoAdd: 'Rasm qo‘yish',
+    photoChange: 'Rasmni almashtirish',
+    photoRemove: 'Olib tashlash',
+    photoSaved: 'Rasm saqlandi',
+    photoRemoved: 'Rasm olib tashlandi',
     blockTitle: '{{name}} bloklansinmi?',
     blockText:
       'Xodim darhol tizimdan chiqariladi va qayta kira olmaydi. Keyin faollashtirish mumkin.',

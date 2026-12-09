@@ -42,13 +42,13 @@ export function Chip({
         onSelectedChange?.(!selected);
       }}
       className={cn(
-        'relative inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm font-semibold',
+        'relative inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium',
         'transition-colors duration-(--dur) ease-out',
         // ≥ 44px bosish maydoni (ko'rinishi 36px)
         'after:absolute after:inset-x-0 after:-inset-y-1 after:content-[""]',
         selected
-          ? 'border-fg bg-fg text-bg'
-          : 'border-border bg-surface text-2 hover:border-border-strong hover:text-1',
+          ? 'border-transparent bg-fg text-bg'
+          : 'border-border bg-surface text-2 hover:bg-surface-2 hover:text-1',
         className,
       )}
       {...props}

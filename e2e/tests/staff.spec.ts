@@ -20,6 +20,7 @@ function user(i: number, role: string, fullName: string) {
     fullName,
     phone: `+99890111220${String(i)}`,
     login: null,
+    avatarUrl: null,
     vehicle: role === 'COURIER' ? 'MOCK Damas 01A123BC' : null,
     courierStatus: role === 'COURIER' ? 'FREE' : null,
     isActive: true,

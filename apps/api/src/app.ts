@@ -12,6 +12,7 @@ import type { Database } from './db/client';
 import {
   PackedPhotoStore,
   ProductImageStore,
+  AvatarStore,
   ProofPhotoStore,
   ShopPhotoStore,
   SignatureStore,
@@ -157,7 +158,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       await api.register(orderRoutes, { packedPhotos, proofPhotos, signatures });
       await api.register(warehouseRoutes, { packedPhotos });
       await api.register(dispatchRoutes);
-      await api.register(staffRoutes);
+      await api.register(staffRoutes, { avatars: new AvatarStore(uploads.dir) });
       await api.register(courierRoutes, { proofPhotos, signatures });
       await api.register(trackingRoutes);
     },

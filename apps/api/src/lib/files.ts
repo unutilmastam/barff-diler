@@ -233,3 +233,10 @@ export class SignatureStore extends WebpPhotoStore {
     super(uploadDir, 'signatures');
   }
 }
+
+/** Xodim rasmi (admin yuklaydi): `UPLOAD_DIR/avatars/<ULID>.<ext>`. */
+export class AvatarStore extends WebpPhotoStore {
+  constructor(uploadDir: string) {
+    super(uploadDir, 'avatars');
+  }
+}

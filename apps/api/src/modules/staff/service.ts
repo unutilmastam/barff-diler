@@ -7,7 +7,7 @@ import {
   type staffQuerySchema,
   type staffUpdateSchema,
 } from '@barff/shared';
-import { and, asc, desc, eq, inArray, like, or, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, like, or, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Db, DbExecutor } from '../../db/client';
 import * as s from '../../db/schema';
@@ -35,6 +35,7 @@ function toStaff(u: UserRow): StaffUser {
     fullName: u.fullName,
     phone: u.phone,
     login: u.login,
+    avatarUrl: u.avatarUrl,
     vehicle: u.vehicle,
     courierStatus: u.courierStatus ?? null,
     isActive: u.isActive,
@@ -72,7 +73,13 @@ async function findStaff(db: DbExecutor, publicId: string): Promise<UserRow> {
   const [u] = await db
     .select()
     .from(s.users)
-    .where(and(eq(s.users.publicId, publicId), inArray(s.users.role, [...STAFF_ROLES])))
+    .where(
+      and(
+        eq(s.users.publicId, publicId),
+        inArray(s.users.role, [...STAFF_ROLES]),
+        isNull(s.users.deletedAt),
+      ),
+    )
     .limit(1);
   if (!u) throw AppError.notFound('Xodim topilmadi');
   return u;
@@ -93,7 +100,10 @@ function escapeLike(v: string): string {
 }
 
 export async function listStaff(db: Db, q: z.output<typeof staffQuerySchema>): Promise<StaffList> {
-  const conds: (SQL | undefined)[] = [inArray(s.users.role, q.role ? [q.role] : [...STAFF_ROLES])];
+  const conds: (SQL | undefined)[] = [
+    inArray(s.users.role, q.role ? [q.role] : [...STAFF_ROLES]),
+    isNull(s.users.deletedAt),
+  ];
   if (q.q) {
     const p = `%${escapeLike(q.q)}%`;
     const digits = q.q.replace(/\D/g, '');
@@ -218,5 +228,82 @@ export async function setStaffPassword(
     });
   });
   await revokeAllUserTokens(db, user.id);
+  return toStaff(await findStaff(db, publicId));
+}
+
+/**
+ * Xodimni o'chirish: ro'yxatdan yo'qoladi, kira olmaydi (sessiyalar yopiladi), telefon va login
+ * bo'shaydi (qayta ishlatish mumkin). Buyurtma va tarixdagi ismi saqlanadi (yumshoq o'chirish).
+ * Kuryerda qo'lida buyurtma bo'lsa — 409.
+ */
+export async function deleteStaff(
+  db: Db,
+  auth: AuthContext,
+  ip: string,
+  publicId: string,
+  now = new Date(),
+): Promise<void> {
+  const user = await findStaff(db, publicId);
+  if (user.id === auth.userId) throw AppError.badRequest('O‘zingizni o‘chira olmaysiz');
+  if (user.role === 'COURIER') {
+    const [active] = await db
+      .select({ id: s.orders.id })
+      .from(s.orders)
+      .where(
+        and(
+          eq(s.orders.courierId, user.id),
+          inArray(s.orders.status, ['ASSIGNED', 'ACCEPTED', 'ON_THE_WAY']),
+        ),
+      )
+      .limit(1);
+    if (active) {
+      throw AppError.conflict('Kuryerda faol buyurtma bor — avval boshqa kuryerga bering');
+    }
+  }
+  await db.transaction(async (tx) => {
+    await tx
+      .update(s.users)
+      .set({
+        deletedAt: now,
+        isActive: false,
+        phone: null,
+        login: null,
+        courierStatus: user.role === 'COURIER' ? 'OFF' : user.courierStatus,
+      })
+      .where(eq(s.users.id, user.id));
+    await audit(
+      tx,
+      auth,
+      ip,
+      'user.delete',
+      publicId,
+      { fullName: user.fullName, phone: user.phone, login: user.login, role: user.role },
+      null,
+    );
+  });
+  await revokeAllUserTokens(db, user.id);
+}
+
+/** Rasm: `avatarUrl` (null — olib tashlash). */
+export async function setStaffAvatar(
+  db: Db,
+  auth: AuthContext,
+  ip: string,
+  publicId: string,
+  avatarUrl: string | null,
+): Promise<StaffUser> {
+  const user = await findStaff(db, publicId);
+  await db.transaction(async (tx) => {
+    await tx.update(s.users).set({ avatarUrl }).where(eq(s.users.id, user.id));
+    await audit(
+      tx,
+      auth,
+      ip,
+      'user.avatar',
+      publicId,
+      { avatarUrl: user.avatarUrl },
+      { avatarUrl },
+    );
+  });
   return toStaff(await findStaff(db, publicId));
 }

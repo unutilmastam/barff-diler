@@ -22,6 +22,8 @@ export const staffUserSchema = z.object({
   fullName: z.string(),
   phone: z.string().nullable(),
   login: z.string().nullable(),
+  /** Xodim rasmi (admin yuklaydi). */
+  avatarUrl: z.string().nullable(),
   vehicle: z.string().nullable(),
   courierStatus: z.enum(COURIER_STATUSES).nullable(),
   isActive: z.boolean(),

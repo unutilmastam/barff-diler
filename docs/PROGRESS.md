@@ -560,3 +560,15 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #96–97.
 
+
+## Xodimni o'chirish, xodim rasmi va yangi dizayn (v2 "Quiet Premium")
+
+**Qilindi**
+- **Xodimni o'chirish** (migratsiya `0011_staff_delete`, `users.deleted_at`): `DELETE /admin/users/:id` — yumshoq o'chirish, telefon/login bo'shaydi, sessiyalar yopiladi, faol buyurtmali kuryer — 409, o'zini — 400 (SAVOLLAR #98). Admin → Xodimlar → Tahrirlash oynasi pastida "Xodimni o'chirish" (tasdiq bilan).
+- **Xodim rasmi:** `POST/DELETE /admin/users/:id/avatar`, `GET /files/avatars/:name`; brauzer rasmni markazdan kvadrat qirqib 512 px WebP qiladi (`compressImage({ square })`). Ro'yxatda rasm yoki bosh harflar.
+- **Dizayn:** yangi palitra (vazmin zumrad, neytral kulranglar, och holat ranglari, yorug' va qorong'i tema — hammasi WCAG AA), yumshoq neytral soyalar, ingichka ikonkalar, ixcham tugmalar va segment boshqaruvi, yengil kartalar va chiplar.
+- **Sozlamalar** iOS uslubida qayta qilindi: profil kartasi, guruhlangan ixcham qatorlar (`ListGroup`/`ListRow`/`ListButtonRow` — `packages/ui`), til — tizim ro'yxati, mavzu — kichik ikonka tugmalar, parol va chiqish — qatorlar.
+- Testlar: API staff 7 (o'chirish, rasm), admin xodimlar 6.
+
+**Qoldi**
+- Boshqa ekranlarni ham shu uslubga bosqichma-bosqich o'tkazish (bosh sahifa kartalari, jadval).

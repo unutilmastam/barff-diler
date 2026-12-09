@@ -52,7 +52,7 @@ export const controlBoxClass =
 
 export function controlStateClass(invalid: boolean, disabled?: boolean): string {
   return cn(
-    invalid ? 'border-danger' : 'border-border-strong',
+    invalid ? 'border-danger' : 'border-border',
     disabled && 'opacity-60 pointer-events-none',
   );
 }

@@ -1,4 +1,7 @@
 import { authTokenResponseSchema, staffListSchema, staffUserSchema } from '@barff/shared';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -13,6 +16,9 @@ import { SEED_STAFF } from '../../db/seed-data';
 const url = process.env.TEST_DATABASE_URL;
 const phone = (key: string) => SEED_STAFF.find((u) => u.key === key)?.phone ?? '';
 const ADMIN = phone('admin');
+const WEBP = readFileSync(
+  resolve(import.meta.dirname, '../../../../../assets/products/granat/granat-350-front-200.webp'),
+);
 const MANAGER = phone('manager');
 
 describe.skipIf(!url)('Xodimlar: admin qo‘shadi, parol beradi (MySQL)', () => {
@@ -32,7 +38,7 @@ describe.skipIf(!url)('Xodimlar: admin qo‘shadi, parol beradi (MySQL)', () => 
 
   const as = (
     token: string,
-    method: 'GET' | 'POST' | 'PATCH',
+    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
     path: string,
     payload?: Record<string, unknown>,
   ) =>
@@ -48,7 +54,7 @@ describe.skipIf(!url)('Xodimlar: admin qo‘shadi, parol beradi (MySQL)', () => 
     await runMigrations(database, () => undefined);
     await seed(database, { reset: true, log: () => undefined });
     app = await buildApp({
-      env: loadEnv({ NODE_ENV: 'test' }),
+      env: loadEnv({ NODE_ENV: 'test', UPLOAD_DIR: mkdtempSync(join(tmpdir(), 'barff-staff-')) }),
       database: createDatabase(url ?? ''),
     });
     await app.ready();
@@ -284,5 +290,77 @@ describe.skipIf(!url)('Xodimlar: admin qo‘shadi, parol beradi (MySQL)', () => 
       (await as(adminToken, 'GET', '/admin/users?q=sakkiz')).json(),
     );
     expect(list.items.map((x) => x.id)).toEqual([u.id]);
+  });
+
+  it('o‘chirish: ro‘yxatdan yo‘qoladi, kira olmaydi, telefon bo‘shaydi; o‘zini — 400', async () => {
+    const created = await as(adminToken, 'POST', '/admin/users', {
+      role: 'AGENT',
+      fullName: 'MOCK O‘chiriladigan',
+      phone: '+998905559900',
+      password: 'Ochir-2026',
+    });
+    expect(created.statusCode, created.body).toBe(201);
+    const u = staffUserSchema.parse(created.json());
+    const userToken = await tokenOf('+998905559900', 'Ochir-2026');
+
+    const del = await as(adminToken, 'DELETE', `/admin/users/${u.id}`);
+    expect(del.statusCode, del.body).toBe(204);
+    const list = staffListSchema.parse((await as(adminToken, 'GET', '/admin/users')).json());
+    expect(list.items.some((x) => x.id === u.id)).toBe(false);
+    expect((await login('+998905559900', 'Ochir-2026')).statusCode).toBe(401);
+    expect((await as(userToken, 'GET', '/auth/me')).statusCode).toBe(401);
+    expect((await as(adminToken, 'DELETE', `/admin/users/${u.id}`)).statusCode).toBe(404);
+
+    // Telefon yana ishlatiladi
+    const again = await as(adminToken, 'POST', '/admin/users', {
+      role: 'AGENT',
+      fullName: 'MOCK Yangi egasi',
+      phone: '+998905559900',
+      password: 'Yangi-2026',
+    });
+    expect(again.statusCode, again.body).toBe(201);
+
+    const [adm] = await database.db
+      .select({ id: s.users.publicId })
+      .from(s.users)
+      .where(eq(s.users.phone, ADMIN));
+    expect((await as(adminToken, 'DELETE', `/admin/users/${adm?.id ?? ''}`)).statusCode).toBe(404);
+    const m = await tokenOf(MANAGER);
+    expect((await as(m, 'DELETE', `/admin/users/${u.id}`)).statusCode).toBe(403);
+  });
+
+  it('rasm: yuklanadi, ro‘yxatda chiqadi, ochiq URL beriladi, olib tashlanadi', async () => {
+    const created = await as(adminToken, 'POST', '/admin/users', {
+      role: 'WAREHOUSE',
+      fullName: 'MOCK Rasmli',
+      phone: '+998905559911',
+      password: 'Rasm-2026',
+    });
+    const u = staffUserSchema.parse(created.json());
+    expect(u.avatarUrl).toBeNull();
+    const up = await app.inject({
+      method: 'POST',
+      url: `/api/v1/admin/users/${u.id}/avatar`,
+      headers: { authorization: `Bearer ${adminToken}`, 'content-type': 'image/webp' },
+      payload: WEBP,
+    });
+    expect(up.statusCode, up.body).toBe(200);
+    const withPhoto = staffUserSchema.parse(up.json());
+    expect(withPhoto.avatarUrl).toMatch(/^\/api\/v1\/files\/avatars\/[0-9A-Z]{26}\.webp$/);
+    const img = await app.inject({ method: 'GET', url: withPhoto.avatarUrl ?? '' });
+    expect(img.statusCode).toBe(200);
+    expect(img.headers['content-type']).toBe('image/webp');
+
+    const bad = await app.inject({
+      method: 'POST',
+      url: `/api/v1/admin/users/${u.id}/avatar`,
+      headers: { authorization: `Bearer ${adminToken}`, 'content-type': 'image/webp' },
+      payload: Buffer.from('bu rasm emas'),
+    });
+    expect(bad.statusCode).toBe(400);
+
+    const rm = await as(adminToken, 'DELETE', `/admin/users/${u.id}/avatar`);
+    expect(rm.statusCode, rm.body).toBe(200);
+    expect(staffUserSchema.parse(rm.json()).avatarUrl).toBeNull();
   });
 });

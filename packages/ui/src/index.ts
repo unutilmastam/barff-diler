@@ -34,6 +34,15 @@ export {
   type ButtonVariant,
 } from './components/Button';
 export { Card, type CardProps } from './components/Card';
+export {
+  ListButtonRow,
+  ListGroup,
+  ListRow,
+  type ListButtonRowProps,
+  type ListGroupProps,
+  type ListIconTone,
+  type ListRowProps,
+} from './components/ListGroup';
 export { Chip, juiceDotClass, type ChipProps, type JuiceTone } from './components/Chip';
 export { Combobox, type ComboboxOption, type ComboboxProps } from './components/Combobox';
 export { ConfirmDialog, type ConfirmDialogProps } from './components/ConfirmDialog';

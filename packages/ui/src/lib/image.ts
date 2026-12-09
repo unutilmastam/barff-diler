@@ -10,6 +10,8 @@ export interface CompressOptions {
    * brauzer WebP yozolmasa PNG qaytaradi, u ham katta bo'lsa — JPEG.
    */
   type?: 'image/jpeg' | 'image/webp';
+  /** Markazdan kvadrat qilib qirqish (xodim rasmi). */
+  square?: boolean;
 }
 
 function canvasToBlob(canvas: HTMLCanvasElement, quality: number, type: string): Promise<Blob> {
@@ -32,15 +34,21 @@ export async function compressImage(file: Blob, options: CompressOptions = {}): 
     quality = 0.8,
     maxBytes = 3 * 1024 * 1024,
     type = 'image/jpeg',
+    square = false,
   } = options;
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height));
+  const side = Math.min(bitmap.width, bitmap.height);
+  const sw = square ? side : bitmap.width;
+  const sh = square ? side : bitmap.height;
+  const scale = Math.min(1, maxSize / Math.max(sw, sh));
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
+  canvas.width = Math.round(sw * scale);
+  canvas.height = Math.round(sh * scale);
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas mavjud emas');
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const sx = (bitmap.width - sw) / 2;
+  const sy = (bitmap.height - sh) / 2;
+  ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
   bitmap.close();
 
   let q = quality;

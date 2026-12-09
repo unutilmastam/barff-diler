@@ -13,7 +13,7 @@ export interface CardProps extends ComponentProps<'div'> {
 }
 
 const padClass = { none: '', sm: 'p-3', md: 'p-4', lg: 'p-5' } as const;
-const shadowClass = { sm: 'shadow-sm', md: 'shadow-md', lg: 'shadow-lg' } as const;
+const shadowClass = { sm: 'shadow-xs', md: 'shadow-sm', lg: 'shadow-md' } as const;
 
 export function Card({
   padding = 'lg',
@@ -28,11 +28,11 @@ export function Card({
     <div
       className={cn(
         appear && 'motion-safe:animate-rise',
-        'rounded-lg border border-border bg-surface',
+        'rounded-lg border border-border/70 bg-surface',
         shadowClass[elevation],
         padClass[padding],
         interactive &&
-          'cursor-pointer transition-shadow duration-(--dur) hover:shadow-lg active:scale-[0.99]',
+          'cursor-pointer transition-shadow duration-(--dur) hover:shadow-md active:scale-[0.99]',
         className,
       )}
       {...props}

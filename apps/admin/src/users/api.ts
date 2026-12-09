@@ -8,6 +8,7 @@ import {
   type StaffRole,
   type StaffUpdate,
 } from '@barff/shared';
+import { compressImage } from '@barff/ui';
 import { queryOptions } from '@tanstack/react-query';
 
 /** Admin → Foydalanuvchilar (xodimlar). */
@@ -39,6 +40,29 @@ export const setStaffPassword = (session: AuthSession, id: string, body: StaffPa
   session.request(`/admin/users/${encodeURIComponent(id)}/password`, staffUserSchema, {
     method: 'POST',
     body,
+  });
+
+export const deleteStaff = (session: AuthSession, id: string) =>
+  session.request(`/admin/users/${encodeURIComponent(id)}`, null, { method: 'DELETE' });
+
+/** Rasm: brauzerda markazdan kvadrat, 512 px WebP (server qayta ishlamaydi). */
+export async function uploadStaffAvatar(session: AuthSession, id: string, file: Blob) {
+  const img = await compressImage(file, {
+    maxSize: 512,
+    quality: 0.82,
+    type: 'image/webp',
+    square: true,
+    maxBytes: 1024 * 1024,
+  });
+  return session.request(`/admin/users/${encodeURIComponent(id)}/avatar`, staffUserSchema, {
+    method: 'POST',
+    rawBody: img,
+  });
+}
+
+export const removeStaffAvatar = (session: AuthSession, id: string) =>
+  session.request(`/admin/users/${encodeURIComponent(id)}/avatar`, staffUserSchema, {
+    method: 'DELETE',
   });
 
 /** Xodim kiradigan ilova manzili (Agent → /diler/, Omborchi → /ombor/ ...). */

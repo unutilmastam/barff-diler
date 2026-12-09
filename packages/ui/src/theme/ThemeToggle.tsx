@@ -7,6 +7,7 @@ export interface ThemeToggleProps {
   className?: string;
   /** Faqat ikonkalar (tor joylar uchun). */
   compact?: boolean;
+  size?: 'sm' | 'md';
   /** Tarjima qilingan yorliqlar (i18n). */
   labels?: { group: string; light: string; dark: string; system: string };
 }
@@ -16,6 +17,7 @@ const DEFAULT_LABELS = { group: 'Mavzu', light: "Yorug'", dark: "Qorong'i", syst
 export function ThemeToggle({
   className,
   compact = false,
+  size = 'md',
   labels = DEFAULT_LABELS,
 }: ThemeToggleProps) {
   const { mode, setMode } = useTheme();
@@ -28,10 +30,11 @@ export function ThemeToggle({
         if (isThemeMode(v)) setMode(v);
       }}
       iconOnly={compact}
+      size={size}
       items={[
-        { value: 'light', label: labels.light, icon: <Sun size={18} aria-hidden /> },
-        { value: 'dark', label: labels.dark, icon: <Moon size={18} aria-hidden /> },
-        { value: 'system', label: labels.system, icon: <Monitor size={18} aria-hidden /> },
+        { value: 'light', label: labels.light, icon: <Sun aria-hidden /> },
+        { value: 'dark', label: labels.dark, icon: <Moon aria-hidden /> },
+        { value: 'system', label: labels.system, icon: <Monitor aria-hidden /> },
       ]}
     />
   );

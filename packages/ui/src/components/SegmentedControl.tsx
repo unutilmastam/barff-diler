@@ -17,6 +17,8 @@ export interface SegmentedControlProps {
   /** Faqat ikonka (label — aria-label sifatida). */
   iconOnly?: boolean;
   fullWidth?: boolean;
+  /** sm — ixcham (sozlamalar qatori, sarlavha yonida). */
+  size?: 'sm' | 'md';
   className?: string;
 }
 
@@ -27,6 +29,7 @@ export function SegmentedControl({
   onValueChange,
   iconOnly = false,
   fullWidth = false,
+  size = 'md',
   className,
   ...aria
 }: SegmentedControlProps) {
@@ -40,7 +43,7 @@ export function SegmentedControl({
       }}
       aria-label={aria['aria-label']}
       className={cn(
-        'inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-surface-2 p-1 [scrollbar-width:none]',
+        'inline-flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-surface-2 p-0.5 ring-1 ring-border/60 ring-inset [scrollbar-width:none]',
         fullWidth && 'flex w-full',
         className,
       )}
@@ -53,10 +56,13 @@ export function SegmentedControl({
           aria-label={iconOnly ? it.label : undefined}
           title={iconOnly ? it.label : undefined}
           className={cn(
-            'inline-flex h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-semibold text-2',
+            'relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full font-medium text-2 [&_svg]:size-4',
+            // ≥ 44px bosish maydoni (ko'rinishi ixcham)
+            'after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[""]',
+            size === 'sm' ? 'h-8 min-w-8 px-3 text-[13px]' : 'h-9 min-w-9 px-3.5 text-sm',
             'transition-[background-color,color,box-shadow] duration-(--dur) ease-out',
             'hover:text-1 disabled:opacity-50',
-            'data-[state=on]:bg-surface data-[state=on]:text-1 data-[state=on]:shadow-sm',
+            'data-[state=on]:bg-surface data-[state=on]:font-semibold data-[state=on]:text-1 data-[state=on]:shadow-sm dark:data-[state=on]:bg-surface-3',
             fullWidth && 'flex-1',
             iconOnly && 'px-0',
           )}

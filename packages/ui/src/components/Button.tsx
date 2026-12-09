@@ -7,25 +7,25 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export const buttonVariantClass: Record<ButtonVariant, string> = {
   primary:
-    'border-transparent bg-primary text-on-primary shadow-primary hover:bg-primary-hover hover:-translate-y-px active:bg-primary-press',
-  secondary: 'border-border-strong bg-surface text-1 shadow-xs hover:bg-surface-2',
+    'border-transparent bg-primary text-on-primary shadow-primary hover:bg-primary-hover active:bg-primary-press',
+  secondary: 'border-border bg-surface text-1 shadow-xs hover:bg-surface-2',
   ghost: 'border-transparent bg-transparent text-2 hover:bg-surface-2 hover:text-1',
-  danger: 'border-transparent bg-danger-soft text-danger hover:bg-danger hover:text-fg-inverse',
-  success: 'border-transparent bg-success text-fg-inverse shadow-sm hover:opacity-90',
+  danger: 'border-transparent bg-danger-soft text-danger hover:brightness-95',
+  success: 'border-transparent bg-success text-fg-inverse shadow-xs hover:opacity-90',
 };
 
 const sizeClass: Record<ButtonSize, string> = {
   sm: 'h-9 min-w-9 px-3 gap-1.5 text-sm rounded-sm',
-  md: 'h-11 min-w-11 px-4.5 gap-2 text-md rounded-md',
-  lg: 'h-14 min-w-14 px-6 gap-2.5 text-lg rounded-lg',
+  md: 'h-11 min-w-11 px-4 gap-2 text-[15px] rounded-md',
+  lg: 'h-13 min-w-13 px-5 gap-2 text-md rounded-md',
 };
 
-const iconSize: Record<ButtonSize, number> = { sm: 18, md: 20, lg: 22 };
+const iconSize: Record<ButtonSize, number> = { sm: 16, md: 18, lg: 20 };
 
 export const buttonBaseClass =
   'inline-flex select-none items-center justify-center whitespace-nowrap border font-semibold ' +
   'transition-[background-color,color,box-shadow,transform,opacity] duration-(--dur) ease-out ' +
-  'active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 cursor-pointer ' +
+  'tracking-[-0.01em] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 cursor-pointer ' +
   '[&_svg]:shrink-0';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

@@ -92,6 +92,8 @@ export const users = mysqlTable(
     /** Kuryer joylashuvni kuzatishga rozilik bergan vaqt (docs/11 §9, B15). */
     trackingConsentAt: utc('tracking_consent_at'),
     ...timestamps,
+    /** Admin xodimni o'chirdi: ro'yxatda yo'q, kira olmaydi; tarixdagi yozuvlar saqlanadi. */
+    ...softDelete,
   },
   (t) => [index('users_role_idx').on(t.role)],
 );
