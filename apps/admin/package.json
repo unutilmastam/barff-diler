@@ -14,6 +14,7 @@
     "@barff/core": "workspace:*",
     "@barff/shared": "workspace:*",
     "@barff/ui": "workspace:*",
+    "@dnd-kit/core": "^6.3.1",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-router": "^1.171.0",
     "lucide-react": "^1.89.0",

@@ -342,6 +342,7 @@ export const deliveryTrips = mysqlTable(
   'delivery_trips',
   {
     id: id(),
+    publicId: publicId(),
     courierId: fk('courier_id')
       .notNull()
       .references(() => users.id),

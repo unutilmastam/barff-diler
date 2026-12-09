@@ -155,7 +155,7 @@ Indekslar: `(status, delivery_date)`, `(dealer_id, created_at)`, `(courier_id, s
 `id, order_id, kind enum(PROOF_PHOTO, SIGNATURE, PACKED_PHOTO, INVOICE_PDF), path, uploaded_by, created_at`
 
 ### delivery_trips (reys)
-`id, courier_id, date, status enum(PLANNED, ACTIVE, DONE), started_at, finished_at, cash_total bigint, cash_handed_over bool, handed_over_at`
+`id, public_id (ULID, B13), courier_id, date, status enum(PLANNED, ACTIVE, DONE), started_at, finished_at, cash_total bigint, cash_handed_over bool, handed_over_at`
 
 ### ledger_entries (diler hisob-kitobi)
 `id, dealer_id, order_id null, type enum(ORDER_DEBIT, PAYMENT_CASH, PAYMENT_TRANSFER, PAYMENT_ONLINE, ADJUSTMENT, REFUND), amount bigint (+ to'lov / − qarz), note, created_by, created_at`

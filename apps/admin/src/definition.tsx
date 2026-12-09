@@ -24,6 +24,7 @@ const SubscriptionPage = lazyPage(
   'SubscriptionPage',
 );
 
+const DispatchPage = lazyPage(() => import('./dispatch/DispatchPage'), 'DispatchPage');
 const WarehousePage = lazyPage(() => import('./warehouse/WarehousePage'), 'WarehousePage');
 
 const SystemSettingsPage = lazyPage(
@@ -62,7 +63,9 @@ export const definition: AppDefinition = {
           to: '/dispatch',
           label: 'nav.dispatch',
           icon: <Icon.DeliveryTruck aria-hidden />,
-          roles: STAFF,
+          // Direktor — faqat ko'rish (server biriktirishni ADMIN/MANAGER/WAREHOUSE ga beradi).
+          roles: [ADMIN, MANAGER, OWNER],
+          component: DispatchPage,
         },
         {
           key: 'warehouse',

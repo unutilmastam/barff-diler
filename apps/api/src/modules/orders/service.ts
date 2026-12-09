@@ -38,6 +38,7 @@ import { AppError } from '../../lib/errors';
 import { imageUrl } from '../../lib/files';
 import { scopedOrders, shopScope } from '../../lib/scope';
 import { ulid } from '../../lib/ulid';
+import { pruneEmptyTrip } from '../dispatch/trips';
 import type { AuthContext } from '../../plugins/auth';
 import { logActivity } from '../activity/log';
 import { agentCanSeeAllShops } from '../catalog/service';
@@ -888,6 +889,10 @@ export async function transitionOrder(
     }
     if (to === 'REJECTED' && input.note) set.rejectReason = input.note.slice(0, 255);
     await tx.update(s.orders).set(set).where(eq(s.orders.id, order.id));
+    // Kuryer almashtirildi yoki qaytarib olindi — eski reys bo'sh qolsa o'chiriladi.
+    if (order.tripId !== null && 'tripId' in set && set.tripId !== order.tripId) {
+      await pruneEmptyTrip(tx, order.tripId);
+    }
     const stepMeta = wh.meta;
     for (const step of steps) {
       await tx.insert(s.orderEvents).values({

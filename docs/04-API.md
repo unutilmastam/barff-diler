@@ -75,7 +75,7 @@ Olish: `AGENT, ADMIN, MANAGER`. Ko'rish: shu rollar + ombor/kuryer/moliya — ha
 | GET | `/admin/settings/receipts` | ADMIN, MANAGER, OWNER | `{enabledAgent, enabledCourier, phone, footerText, defaultWidth: 58\|80}` |
 | PATCH | `/admin/settings/receipts` | ADMIN | shu maydonlar (qisman) |
 
-Kuryerga berish alohida endpoint emas — `transition` (`to: ASSIGNED, courierId`) orqali (B12).
+Kuryerga berish — `transition` (`to: ASSIGNED, courierId`, B12) yoki dispetcher endpointlari (B13, pastda). Har ikkisida buyurtma kuryerning shu kundagi reysiga (`delivery_trips`) qo'shiladi.
 
 `transition` uchun `payload` misollari:
 - `REJECTED`: `{reason}` (majburiy)
@@ -102,6 +102,16 @@ Kuryerga berish alohida endpoint emas — `transition` (`to: ASSIGNED, courierId
 | GET | `/stock/movements?productId=&page=&limit=` | WAREHOUSE, ADMIN, MANAGER, OWNER | harakatlar tarixi (yangilari oldin) |
 | GET | `/admin/settings/requisites` | ADMIN, MANAGER, OWNER | nakladnoy rekvizitlari (hozircha MOCK) |
 | PUT | `/admin/settings/requisites` | ADMIN | `{name, inn, address, phone, bank, account, mfo}` |
+
+## Dispetcher (B13)
+| Metod | Yo'l | Kim | Izoh |
+|---|---|---|---|
+| GET | `/admin/dispatch?date=` | ADMIN, MANAGER, OWNER | `{queue, couriers, trips, serverTime}`. `queue` — shu kungacha yetkazilishi kerak bo'lgan `READY` va `FAILED` (shoshilinchi oldin): `lat/lng`, `totalPacks`, `total`, `paymentMethod`, `late`, `version`. `trips` — tugamagan reyslar (`PLANNED`/`ACTIVE`): buyurtmalar, `totalPacks`, `cashToCollect` (naqd, faollar) |
+| GET | `/admin/couriers` | ADMIN, MANAGER, OWNER | faol kuryerlar: holat, yuklama (buyurtma/yashik), bugun yetkazgani |
+| POST | `/admin/dispatch/assign` | ADMIN, MANAGER, WAREHOUSE | `{courierId, orders:[{id, version}]}` (1–30, takrorsiz) → `{tripId, assigned:[id], failed:[{id, code, message}]}`. Har biri alohida o'tadi; `FAILED` → `READY` → `ASSIGNED` |
+| POST | `/orders/:id/assign` | ADMIN, MANAGER, WAREHOUSE | `{courierId, version}` — bittasi yoki kuryerni almashtirish; xato bo'lsa o'z kodi bilan (400/404/409) |
+
+Reys: kuryerga berilganda kuryerning shu kundagi `PLANNED` reysi (yo'q bo'lsa yangisi). Almashtirish yoki `→ READY` da eski reys bo'sh qolsa o'chiriladi.
 
 ## Kuryer
 | GET | `/courier/orders` | COURIER | o'ziga biriktirilgan faol buyurtmalar |

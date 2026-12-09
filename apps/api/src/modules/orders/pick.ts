@@ -4,6 +4,7 @@ import type { DbExecutor } from '../../db/client';
 import * as s from '../../db/schema';
 import { AppError } from '../../lib/errors';
 import type { AuthContext } from '../../plugins/auth';
+import { ensurePlannedTrip } from '../dispatch/trips';
 import { applyStockEffect, type StockLine } from './stock';
 
 /**
@@ -207,6 +208,8 @@ export async function warehouseStep(
       throw AppError.badRequest('Buyurtma allaqachon shu kuryerda');
     }
     set.courierId = courier.id;
+    // Reys (B13): kuryerning shu kundagi rejalashtirilgan reysi.
+    set.tripId = await ensurePlannedTrip(tx, courier.id, order.deliveryDate);
     meta.courierId = courier.publicId;
     meta.courierName = courier.name;
     if (from === 'ASSIGNED') meta.reassigned = true;

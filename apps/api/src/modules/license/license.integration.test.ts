@@ -13,6 +13,7 @@ import {
 import bcrypt from 'bcryptjs';
 import { desc, eq, inArray } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../app';
 import { DEV_LICENSE_SECRET, loadEnv } from '../../config';
@@ -401,7 +402,11 @@ describe.skipIf(!url)('Obuna (litsenziya) API (MySQL)', () => {
     expect(JSON.stringify(usage)).not.toMatch(/amount|total|balance|price/i);
     const health = vendorHealthSchema.parse((await as(VENDOR, 'GET', '/vendor/health')).json());
     expect(health.db).toBe('ok');
-    expect(health.lastMigration).toMatch(/^0006_b10_orders$/);
+    // Oxirgi migratsiya — jurnaldagi so'nggi yozuv (yangi bosqich qo'shganda test o'zgarmaydi).
+    const journal = JSON.parse(
+      readFileSync(new URL('../../../migrations/meta/_journal.json', import.meta.url), 'utf8'),
+    ) as { entries: { tag: string }[] };
+    expect(health.lastMigration).toBe(journal.entries.at(-1)?.tag);
   });
 
   it('kvitansiya PDF: VENDOR va ADMIN; boshqalar 403', async () => {

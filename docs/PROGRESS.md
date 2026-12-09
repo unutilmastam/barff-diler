@@ -16,6 +16,7 @@
 | B10 | ✅ tayyor | 2026-12-09 | diler buyurtma olish: Bosh, Rasmiylashtirish, offline navbat, Buyurtmalarim, cheklar |
 | B11 | ✅ tayyor | 2026-12-09 | admin tasdiqlash: Kanban ⇄ Jadval, tafsilot, qoldiq band qilish, If-Match, majburiy tuzatish |
 | B12 | ✅ tayyor | 2026-12-09 | ombor: navbat (NEW ham), kunlik jami, yig'ish ekrani, kamomad, kuryerga berish, qoldiq, nakladnoy PDF |
+| B13 | ✅ tayyor | 2026-12-09 | admin dispetcher: tayyor buyurtmalar · xarita · kuryerlar, sudrab tashlash va belgilab biriktirish, reyslar |
 
 > 2026-12-08: arxitekturaga qo'shildi — B06 Oylik obuna (yangi), B16 to'liq Moliya, B17 Mijozlar xaritasi. B06 dan keyingi bosqichlar raqami bittaga surildi (jami 18).
 
@@ -358,6 +359,28 @@
 
 - `node server.js create-user --role AGENT|WAREHOUSE|COURIER|MANAGER --phone … --name "…" [--vehicle "…"]` — xodim yaratish (Admin "Foydalanuvchilar" bo'limi tayyor bo'lguncha). Vaqtinchalik parol bir marta chiqadi, birinchi kirishda almashtirish majburiy (`must_change_password`), kuryer `FREE` holatida, band telefon rad etiladi, `audit_logs` (`user.cli_create`). ADMIN/VENDOR/OWNER/ACCOUNTANT bu buyruq bilan yaratilmaydi.
 - Testlar: argumentlar va rol tekshiruvi + MySQL (4 rol, parol xeshi, audit, band telefon). Hujjat: docs/DEPLOY.md §5.
+
+## B13 — Admin dispetcher
+
+**Qilindi**
+- **Baza:** `delivery_trips.public_id` (migratsiya `0007_b13_dispatch`). Reys = bir kuryerning bir kundagi (buyurtmaning yetkazish sanasi) rejalashtirilgan (`PLANNED`) buyurtmalari.
+- **shared:** `dispatch.ts` — doska (navbat, kuryerlar, reyslar), biriktirish kiritmasi (≤ 30 ta, takrorsiz) va natijasi (`assigned` / `failed`), `isDispatchLate` (oyna boshlanishiga < 60 daq. qolgan, hali kuryerga berilmagan).
+- **API:** har bir `→ ASSIGNED` (ombordan ham) buyurtmani kuryerning shu kundagi `PLANNED` reysiga qo'shadi (yo'q bo'lsa ochiladi; kuryer qatori qulflanadi — ikki reys ochilmaydi). Kuryer almashtirilsa yoki qaytarib olinsa, eski reys bo'sh qolsa o'chiriladi. Yangi: `GET /admin/dispatch?date=` (tayyor + qaytgan buyurtmalar xarita nuqtasi bilan, kuryerlar yuklamasi, tugamagan reyslar: yashik, naqd olinadigan summa), `GET /admin/couriers`, `POST /admin/dispatch/assign` (bir nechta buyurtma bitta kuryerga; har biri alohida tranzaksiya — biri xato bersa qolganlari o'tadi), `POST /orders/:id/assign` (bittasi yoki kuryerni almashtirish). `FAILED` buyurtma bitta so'rovda `READY → ASSIGNED`. Hammasi order-machine orqali, `order_events` ga yoziladi. Hujjat: docs/04 "Dispetcher".
+- **Admin → Yetkazish (`/dispatch`):** kompyuterda (≥ 1280 px) 3 panel — chapda tayyor buyurtmalar (kechikayotgani qizil chiziq, yetkazilmay qaytgani belgili), markazda Yandex xarita (tayyorlar — yashil, kechikayotgan — qizil, kuryerdagilar — xira; nuqtani bosish — belgilash), o'ngda kuryerlar (holat, mashina, yuklama, bugun yetkazgani, qo'ng'iroq) va ularning reyslari (yashik, naqd). Buyurtmani ushlagichidan kuryer kartasiga **sudrab tashlash** (`@dnd-kit/core`, sichqoncha / sensorli ekran / klaviatura); belgilanganlardan birini sudrasa — hammasi ketadi. **Belgilab biriktirish:** kuryer kartasida "Shu kuryerga (N)" yoki pastki panel → kuryer tanlash oynasi. Reysdagi buyurtmani boshqa kuryerga sudrash (almashtirish) yoki qaytarib olish (tasdiq bilan). Planshetda (768–1279 px) — ro'yxat ⇄ xarita + kuryerlar ustuni; telefonda — Buyurtmalar / Xarita / Kuryerlar. Bugun/Ertaga, 10 s da yangilanish, 4 holat. Direktor (OWNER) — faqat ko'rish.
+- **Tuzatildi:** litsenziya testidagi oxirgi migratsiya nomi endi jurnaldan o'qiladi (har bosqichda qo'lda o'zgartirish shart emas).
+
+**Tekshirildi**
+- `pnpm lint && pnpm typecheck && pnpm test && pnpm build` — yashil: shared 2530, api 149 (MySQL: doska + RBAC, bir nechta buyurtma bitta reysga, eskirgan versiya → `failed`, qolganlari o'tadi, keyingisi o'sha reysga qo'shiladi, almashtirish → yangi reys, bir xil kuryer 400 / eskirgan 409 / noto'g'ri kuryer 400, qaytarib olish → bo'sh reys o'chadi, `FAILED → READY → ASSIGNED`, kiritish chegaralari), ui 70, core 43, diler 33, admin 20, ombor 10, smy 8, portal 4, kuryer 3.
+- `pnpm size` — 5/5 chegarada (admin 177,6 KB; dispetcher va `dnd-kit` alohida lazy faylda).
+- `pnpm e2e` — 72/72. Yangi: 1280 px — 3 panel, sichqoncha bilan sudrab tashlash → so'rov (versiya bilan) → reysda; 1024 va 768 px — belgilab "Shu kuryerga (2)", xarita bo'limi; 360 px — belgilash → pastki panel → kuryer tanlash; hammasida gorizontal siljish yo'q (e2e 360 px da reys qatori kengligi xatosini topdi — tuzatildi).
+
+**Qoldi / keyingi bosqichlarga**
+- Reysni kuryer boshlashi (`ACTIVE`) va tugatishi (`DONE`), kassa topshirish (`/admin/trips/:id/handover`) — B14 (kuryer ilovasi) va B17 (moliya).
+- Kuryerga ovozli push — B16 (bildirishnomalar).
+- Kuryerlarning jonli joylashuvi xaritada — B15 (GPS).
+- Haqiqiy Yandex kaliti bilan xaritani ko'rish (CI'da kalit secret orqali).
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #81–84.
 
 ## B12 — Ombor
 
