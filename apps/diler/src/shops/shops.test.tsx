@@ -2,13 +2,10 @@
 import { BarffApp, createBarffApp } from '@barff/core';
 import { apiError, fakeUser, json, mockApi, signedInRoutes } from '@barff/core/test';
 import type { Shop } from '@barff/shared';
-import { configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useCartStore } from '../cart/store';
 import { definition } from '../definition';
-
-// Sahifalar lazy yuklanadi — CI yuklamasida 1 s kamlik qilishi mumkin.
-configure({ asyncUtilTimeout: 5000 });
 
 const AGENT = fakeUser('AGENT');
 

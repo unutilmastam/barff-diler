@@ -1,7 +1,11 @@
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 
 /** Ilovalar va core testlari uchun umumiy jsdom sozlamasi. */
+
+// Sahifalar va matnlar lazy yuklanadi: CI yuklamasida standart 1 s kamlik qiladi (tasodifiy qizil).
+configure({ asyncUtilTimeout: 5000 });
+
 afterEach(() => {
   cleanup();
   localStorage.clear();
