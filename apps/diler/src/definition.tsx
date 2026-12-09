@@ -7,6 +7,8 @@ const CartPage = lazyPage(() => import('./cart/CartPage'), 'CartPage');
 const CatalogPage = lazyPage(() => import('./catalog/CatalogPage'), 'CatalogPage');
 const ProductPage = lazyPage(() => import('./catalog/ProductPage'), 'ProductPage');
 const HomePage = lazyPage(() => import('./home/HomePage'), 'HomePage');
+const ShopsPage = lazyPage(() => import('./shops/ShopsPage'), 'ShopsPage');
+const ShopPage = lazyPage(() => import('./shops/ShopPage'), 'ShopPage');
 
 /**
  * BARFF Diler (v2, docs/13 §1) — savdo agenti ilovasi. Pastki tab bar:
@@ -39,6 +41,7 @@ export const definition: AppDefinition = {
           to: '/shops',
           label: 'nav.shops',
           icon: <Icon.DealerShop aria-hidden />,
+          component: ShopsPage,
         },
         {
           key: 'orders',
@@ -59,5 +62,6 @@ export const definition: AppDefinition = {
   routes: [
     { path: '/product/$id', component: ProductPage, navKey: 'catalog' },
     { path: '/cart', component: CartPage, navKey: 'catalog' },
+    { path: '/shops/$id', component: ShopPage, navKey: 'shops' },
   ],
 };

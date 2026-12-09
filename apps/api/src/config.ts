@@ -54,6 +54,15 @@ const envSchema = z
       .string()
       .regex(/^-?\d+$/, 'chat id — raqam')
       .optional(),
+    /**
+     * Yandex Geocoder HTTP API kaliti (docs/13 §7.1) — faqat serverda, brauzerga chiqmaydi.
+     * Yo'q bo'lsa geokoder o'chiq: AddressPicker qo'lda rejimda ishlaydi.
+     */
+    YANDEX_GEOCODER_KEY: z.string().trim().min(10).optional(),
+    /** Bepul kalitning kunlik limiti (Yandex kabinetida ko'rinadi). 100% da geokoder to'xtaydi. */
+    YANDEX_DAILY_LIMIT: z.coerce.number().int().min(0).default(1000),
+    /** Testlar/proksi uchun geokoder manzili. */
+    YANDEX_GEOCODER_URL: z.url().optional(),
     /** Access JWT imzosi (HS256). Productionda majburiy, kamida 32 belgi. */
     JWT_ACCESS_SECRET: z.string().min(32, 'kamida 32 belgi').optional(),
     /** Refresh token xeshi uchun HMAC kaliti. Productionda majburiy, kamida 32 belgi. */

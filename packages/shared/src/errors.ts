@@ -17,6 +17,8 @@ export const ErrorCode = {
   INVALID_TRANSITION: 'INVALID_TRANSITION',
   FORBIDDEN_TRANSITION: 'FORBIDDEN_TRANSITION',
   STOCK_NOT_ENOUGH: 'STOCK_NOT_ENOUGH',
+  /** 50 m ichida o'xshash magazin bor (docs/13 §5.1) — `details.candidates`, `force: true` bilan o'tadi. */
+  SHOP_DUPLICATE_SUSPECT: 'SHOP_DUPLICATE_SUSPECT',
   PAYLOAD_TOO_LARGE: 'PAYLOAD_TOO_LARGE',
   SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
   /** Obuna muddati tugagan yoki tizim bloklangan — 402 (docs/09 §3). */

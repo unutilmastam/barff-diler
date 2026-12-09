@@ -11,6 +11,7 @@
 | B06 | ✅ tayyor | 2026-12-08 | v2 qayta tuzilish: diler ilovasi, AGENT, shops, SMY, order-machine v2, SmyMark |
 | B07 | ✅ tayyor | 2026-12-08 | oylik obuna: holat, imzo, 402, banner, SMY Control, kvitansiya |
 | B08 | ✅ tayyor | 2026-12-08 | katalog va narxlar: magazin narxi, savat, admin mahsulot/narx, offline kesh, bundle ≤ 180 KB |
+| B09 | ✅ tayyor | 2026-12-09 | magazinlar va xarita: AddressPicker, geo proksi + limit, /shops CRUD, dublikat, Diler Magazinlar |
 
 > 2026-12-08: arxitekturaga qo'shildi — B06 Oylik obuna (yangi), B16 to'liq Moliya, B17 Mijozlar xaritasi. B06 dan keyingi bosqichlar raqami bittaga surildi (jami 18).
 
@@ -323,3 +324,28 @@
 - INP ≤ 100 ms o'lchovi (Lighthouse CI, CPU ×4) — keyingi bosqichlarda; hozir virtualizatsiya, debounce va lazy yuklash bilan ta'minlangan.
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #51–53.
+
+## B09 — Magazinlar va xarita
+
+**Qilindi**
+- **packages/shared/address-format.ts:** Yandex (`ru_RU`) komponentlari → "Denov, Amir Temur ko'chasi, 11-uy": kirill→lotin, ko'cha turlari (улица/проспект/переулок/проезд/массив...), rus egalik shakllarini soddalashtirish, uy/korpus, tuman/viloyat. 100 ta test (Denov, Termiz, Sherobod, Toshkent va b.).
+- **packages/shared/shops.ts:** magazin/geo Zod sxemalari, `distanceMeters`, `formatDistance`, nom o'xshashligi (dublikat), `newClientId` (ULID).
+- **Baza (0005):** `shops.client_id`, `shop_change_requests`, `geo_cache` (90 kun), `geo_usage` (kunlik hisoblagich).
+- **API:** `/geo/reverse`, `/geo/suggest` (server proksi, kalit faqat serverda, kesh, rate limit, 80% ogohlantirish, 100% → qo'lda rejim), `/shops` CRUD + `/shops/sync`, dublikat (telefon yoki 50 m + o'xshash nom → 409), boshqa dilerning magazinini tahrirlash → so'rov, magazin rasmi (WebP). Hujjat: docs/04 "Magazinlar va geo".
+- **packages/ui/map:** `loadYmaps` (JS API v3, bir martalik dinamik yuklash, timeout, qayta urinish), `MapView` (o'z yorug'/qorong'i stil — ranglar tokenlardan, shisha boshqaruvlar, SVG markerlar React portal orqali, grid-klasterlash, "men" nuqtasi, kalitsiz/xato holati), `AddressPicker` (markazda qotgan pin — ko'tarilish/tushish, 500 ms dan keyin teskari geokodlash + AbortController + ~10 m kesh, qidiruv 3+ belgi / 400 ms, "Mening joyim" + aniqlik ogohlantirishi > 50 m, uy raqami qo'lda, limit/kalitsiz — qo'lda rejim, `geo_precision`).
+- **Diler:** Magazinlar — ro'yxat ⇄ xarita, qidiruv (nom/egasi/telefon), filtrlar (mening, qarzi bor, uzoq vaqt buyurtmasiz), tartib (yaqinlik GPS / nom / oxirgi buyurtma), offline kesh; marker bosilsa pastdan karta. Magazin sahifasi — sarlavha, qarz/limit/qoldiq, mini-xarita, Buyurtma olish (savatga magazin bog'lanadi → katalog shu magazin narxida) · Qo'ng'iroq · Yo'l (Yandex) · Tahrirlash. "Yangi magazin" Sheet — nom, egasi, telefonlar, AddressPicker (GPS avtomatik), mo'ljal, rasm (WebP), dublikat oynasi [Ha, shuni tanlash] / [Yo'q, yangi].
+- **Xarita kaliti:** `VITE_YANDEX_MAPS_KEY` (deploy: GitHub secret `YANDEX_MAPS_KEY`, ixtiyoriy). Kalitsiz ilova to'liq ishlaydi (xarita o'rnida tushunarli xabar).
+- **uz_UZ tekshiruvi:** v3 da yo'q → `ru_RU` (SAVOLLAR #54).
+
+**Tekshirildi**
+- `pnpm lint && pnpm typecheck && pnpm test && pnpm build` — yashil: shared 2504, api 111 (MySQL: geo kesh/limit, dublikat, idempotentlik, so'rovlar), ui 65, core 41, diler 29, admin 10, smy 8, ombor 3, kuryer 3, portal 3.
+- `pnpm size` — 5/5 chegarada (diler 174,9 KB; xarita kodi Magazinlar chunk'ida). `pnpm e2e` — 44/44.
+
+**Qoldi / keyingi bosqichlarga**
+- Offline yaratilgan magazin outbox orqali yuborilishi — B10 (offline outbox bilan); `clientId` allaqachon idempotent.
+- Magazin sahifasidagi buyurtmalar tarixi va statistika — buyurtmalar bo'limi (B10) bilan.
+- Admin: `shop_change_requests` ni ko'rib chiqish ekrani va geo sarfi kartasi — admin magazinlar bosqichida (API tayyor: `/admin/geo/usage`).
+- "Bugungi marshrut" (ixtiyoriy) — keyinroq.
+- Haqiqiy Yandex kaliti bilan qurilmada sinov (stil, klaster, pin animatsiyasi) — kalit berilgach.
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #54–60.

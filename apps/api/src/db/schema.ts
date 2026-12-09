@@ -14,6 +14,7 @@ import {
   PAYMENT_METHODS,
   PAYMENT_STATUSES,
   ROLE_VALUES,
+  SHOP_CHANGE_REQUEST_STATUSES,
   SHOP_STATUSES,
   STOCK_MOVEMENT_TYPES,
   SUBSCRIPTION_EVENT_TYPES,
@@ -160,11 +161,14 @@ export const shops = mysqlTable(
     assignedAgentId: fk('assigned_agent_id').references(() => users.id),
     notes: text('notes'),
     lastOrderAt: utc('last_order_at'),
+    /** Offline outbox identifikatori (docs/13 §9, B09) — bir xil `client_id` ikki marta yaratilmaydi. */
+    clientId: char('client_id', { length: 26 }).unique(),
     ...timestamps,
     ...softDelete,
   },
   (t) => [
     index('shops_lat_lng_idx').on(t.lat, t.lng),
+    index('shops_updated_idx').on(t.updatedAt),
     index('shops_owner_phone_idx').on(t.ownerPhone),
     index('shops_status_idx').on(t.status),
     index('shops_district_idx').on(t.region, t.district),
@@ -174,6 +178,59 @@ export const shops = mysqlTable(
     // FULLTEXT (name, owner_full_name) — migratsiyada qo'lda (drizzle-kit qo'llamaydi)
   ],
 );
+
+/**
+ * Diler boshqa dilerning magazinini tahrirlasa — admin tasdig'iga so'rov (docs/13 §6, §11).
+ * `changes` — shopPatchSchema bo'yicha tekshirilgan maydonlar.
+ */
+export const shopChangeRequests = mysqlTable(
+  'shop_change_requests',
+  {
+    id: id(),
+    publicId: publicId(),
+    shopId: fk('shop_id')
+      .notNull()
+      .references(() => shops.id, { onDelete: 'cascade' }),
+    requestedBy: fk('requested_by')
+      .notNull()
+      .references(() => users.id),
+    changes: json('changes').$type<Record<string, unknown>>().notNull(),
+    status: mysqlEnum('status', SHOP_CHANGE_REQUEST_STATUSES).notNull().default('PENDING'),
+    reviewedBy: fk('reviewed_by').references(() => users.id),
+    reviewedAt: utc('reviewed_at'),
+    reviewComment: varchar('review_comment', { length: 255 }),
+    ...timestamps,
+  },
+  (t) => [
+    index('shop_change_requests_shop_idx').on(t.shopId),
+    index('shop_change_requests_status_idx').on(t.status, t.createdAt),
+  ],
+);
+
+/* ------------------------------------------------------------------ geokoder (docs/13 §7.1) */
+
+/**
+ * Yandex Geocoder javoblari keshi (90 kun): `r:<lat>,<lng>` (~10 m ga yaxlitlangan) yoki
+ * `s:<so'rov>@<lat>,<lng>`. Bir joy ikki marta so'ralmaydi — bepul kalit limiti tejaladi.
+ */
+export const geoCache = mysqlTable(
+  'geo_cache',
+  {
+    id: id(),
+    cacheKey: varchar('cache_key', { length: 191 }).notNull().unique(),
+    response: json('response').$type<unknown>().notNull(),
+    ...timestamps,
+  },
+  (t) => [index('geo_cache_created_idx').on(t.createdAt)],
+);
+
+/** Kunlik geokoder sarfi (Toshkent kuni). `warned_at` — 80% ogohlantirishi bir marta. */
+export const geoUsage = mysqlTable('geo_usage', {
+  day: date('day', { mode: 'string' }).primaryKey(),
+  count: int('count', { unsigned: true }).notNull().default(0),
+  warnedAt: utc('warned_at'),
+  ...timestamps,
+});
 
 /* ------------------------------------------------------------------ qo'shimcha manzillar */
 

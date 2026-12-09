@@ -54,6 +54,7 @@ const ALL_TABLES = [
   'products',
   'categories',
   'addresses',
+  'shop_change_requests',
   'shops',
   'price_lists',
   'refresh_tokens',
@@ -62,6 +63,8 @@ const ALL_TABLES = [
   'subscription_events',
   'subscription_payments',
   'subscription',
+  'geo_cache',
+  'geo_usage',
 ] as const;
 
 export async function resetDatabase(database: Database): Promise<void> {

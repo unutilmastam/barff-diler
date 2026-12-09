@@ -90,6 +90,25 @@ export {
 
 // Xarita / navigatsiya
 export { NavigateButton, type NavigateButtonProps } from './map/NavigateButton';
+export {
+  MapView,
+  type MapMarkerData,
+  type MapMoveState,
+  type MapViewHandle,
+  type MapViewLabels,
+  type MapViewProps,
+  type MarkerTone,
+} from './map/MapView';
+export {
+  AddressPicker,
+  reverseKey,
+  type AddressGeocoder,
+  type AddressPickerLabels,
+  type AddressPickerProps,
+  type AddressPickerResult,
+} from './map/AddressPicker';
+export { loadYmaps, MapUnavailableError } from './map/loadYmaps';
+export { boundsOf, clusterPoints, type ClusterItem, type GeoPoint } from './map/clusters';
 export { navigationUrls, openNavigation, type LatLon, type NavProvider } from './map/navigation';
 
 // Maketlar

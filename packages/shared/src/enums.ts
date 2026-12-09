@@ -39,6 +39,10 @@ export type CourierStatus = (typeof COURIER_STATUSES)[number];
 export const SHOP_STATUSES = ['ACTIVE', 'BLOCKED'] as const;
 export type ShopStatus = (typeof SHOP_STATUSES)[number];
 
+/** Magazin ma'lumotini o'zgartirish so'rovi (boshqa dilerning magazini, B09). */
+export const SHOP_CHANGE_REQUEST_STATUSES = ['PENDING', 'APPROVED', 'REJECTED'] as const;
+export type ShopChangeRequestStatus = (typeof SHOP_CHANGE_REQUEST_STATUSES)[number];
+
 /** Magazin manzili aniqligi (Yandex geokoder `precision` + qo'lda). */
 export const GEO_PRECISIONS = [
   'exact',

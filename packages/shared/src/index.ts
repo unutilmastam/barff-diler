@@ -13,3 +13,5 @@ export * from './settings';
 export * from './status-meta';
 export * from './subscription';
 export * from './regions';
+export * from './address-format';
+export * from './shops';

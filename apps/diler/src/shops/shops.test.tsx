@@ -1,0 +1,209 @@
+// @vitest-environment jsdom
+import { BarffApp, createBarffApp } from '@barff/core';
+import { apiError, fakeUser, json, mockApi, signedInRoutes } from '@barff/core/test';
+import type { Shop } from '@barff/shared';
+import { configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { useCartStore } from '../cart/store';
+import { definition } from '../definition';
+
+// Sahifalar lazy yuklanadi — CI yuklamasida 1 s kamlik qilishi mumkin.
+configure({ asyncUtilTimeout: 5000 });
+
+const AGENT = fakeUser('AGENT');
+
+function shop(over: Partial<Shop> & Pick<Shop, 'id' | 'name'>): Shop {
+  return {
+    ownerFullName: 'Alisher Karimov',
+    ownerPhone: '+998901112233',
+    extraPhone: null,
+    addressText: "Denov, Amir Temur ko'chasi, 11-uy",
+    landmark: null,
+    lat: 38.2672,
+    lng: 67.8987,
+    geoPrecision: 'exact',
+    region: 'Surxondaryo viloyati',
+    district: 'Denov tumani',
+    photoUrl: null,
+    status: 'ACTIVE',
+    debt: 0,
+    creditLimit: 5_000_000,
+    lastOrderAt: null,
+    isMine: false,
+    canEdit: false,
+    createdByName: null,
+    distanceM: null,
+    createdAt: '2026-12-01T05:00:00.000Z',
+    updatedAt: '2026-12-01T05:00:00.000Z',
+    ...over,
+  };
+}
+
+const MEHROB = shop({
+  id: '01SHOPMEHROB00000000000000',
+  name: 'Mehrob market',
+  debt: 2_300_000,
+  isMine: true,
+  canEdit: true,
+});
+const BARAKA = shop({
+  id: '01SHOPBARAKA00000000000000',
+  name: 'Baraka',
+  lastOrderAt: '2026-12-05T07:00:00.000Z',
+});
+
+const list = (items: Shop[]) => json({ items, total: items.length, page: 1 });
+const DEFAULT_PATH = 'GET /shops?sort=lastOrder&limit=200';
+
+function start(path: string) {
+  window.history.replaceState(null, '', path);
+  render(<BarffApp ctx={createBarffApp(definition, '/')} />);
+}
+
+describe('Diler → Magazinlar (B09)', () => {
+  beforeEach(() => {
+    useCartStore.setState({ ownerId: null, lines: {}, shopId: null });
+    sessionStorage.clear();
+  });
+
+  it('ro‘yxat: nom, egasi, qarz badge; "Mening" filtri serverga ketadi', async () => {
+    const api = mockApi({
+      ...signedInRoutes(AGENT),
+      [DEFAULT_PATH]: () => list([MEHROB, BARAKA]),
+      'GET /shops?mine=1&sort=lastOrder&limit=200': () => list([MEHROB]),
+    });
+    start('/shops');
+    expect(await screen.findByText('Mehrob market')).toBeTruthy();
+    expect(screen.getByText('Baraka')).toBeTruthy();
+    expect(screen.getAllByText(/Qarz/).length).toBeGreaterThan(0);
+    expect(screen.getByText('Oxirgi buyurtma: 05.12.2026')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Mening' }));
+    await waitFor(() => {
+      expect(screen.queryByText('Baraka')).toBeNull();
+    });
+    expect(api.calls.some((c) => c.path === '/shops?mine=1&sort=lastOrder&limit=200')).toBe(true);
+  });
+
+  it('bo‘sh holat — "Yangi magazin" tugmasi', async () => {
+    mockApi({ ...signedInRoutes(AGENT), [DEFAULT_PATH]: () => list([]) });
+    start('/shops');
+    expect(await screen.findByText("Magazinlar hali yo'q")).toBeTruthy();
+  });
+
+  it('xato — qayta urinish', async () => {
+    let fail = true;
+    mockApi({
+      ...signedInRoutes(AGENT),
+      [DEFAULT_PATH]: () => (fail ? apiError(500, 'INTERNAL') : list([BARAKA])),
+    });
+    start('/shops');
+    expect(
+      await screen.findByText("Magazinlarni yuklab bo'lmadi", undefined, { timeout: 4000 }),
+    ).toBeTruthy();
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Qayta urinish' }));
+    expect(await screen.findByText('Baraka')).toBeTruthy();
+  });
+
+  it('magazin sahifasi: qarz/limit, "Buyurtma olish" magazinni savatga bog‘laydi', async () => {
+    mockApi({
+      ...signedInRoutes(AGENT),
+      [`GET /shops/${MEHROB.id}`]: () => json(MEHROB),
+      'GET /products?shopId=01SHOPMEHROB00000000000000': () =>
+        json({ items: [], total: 0, page: 1, minOrderAmount: 0 }),
+      'GET /categories': () => json([]),
+    });
+    start(`/shops/${MEHROB.id}`);
+    expect(await screen.findByRole('heading', { name: 'Mehrob market', level: 2 })).toBeTruthy();
+    expect(screen.getByText('Qoldiq')).toBeTruthy();
+    // Kalit yo'q — xarita o'rnida tushunarli holat, sahifa ishlayveradi.
+    expect(screen.getByText('Xarita yuklanmadi')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Buyurtma olish' }));
+    await waitFor(() => {
+      expect(useCartStore.getState().shopId).toBe(MEHROB.id);
+    });
+  });
+
+  it('yangi magazin: manzil → saqlash → dublikat oynasi → "Yo‘q, yangi" (force)', async () => {
+    const created = shop({ id: '01SHOPNEW00000000000000000', name: 'Yangi savdo', isMine: true });
+    const api = mockApi({
+      ...signedInRoutes(AGENT),
+      [DEFAULT_PATH]: () => list([MEHROB]),
+      'GET /geo/reverse?lat=38.267200&lng=67.898700': () =>
+        json({
+          available: true,
+          precision: 'exact',
+          components: [{ kind: 'street', name: 'улица Амира Темура' }],
+          address: {
+            text: "Denov, Amir Temur ko'chasi, 11-uy",
+            region: 'Surxondaryo viloyati',
+            district: 'Denov tumani',
+            locality: 'Denov',
+            street: "Amir Temur ko'chasi",
+            house: '11-uy',
+          },
+          reason: null,
+        }),
+      'POST /shops': (init) => {
+        const body = JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as {
+          force?: boolean;
+        };
+        return body.force
+          ? json(created, 201)
+          : apiError(409, 'SHOP_DUPLICATE_SUSPECT', 'dup', {
+              candidates: [
+                {
+                  id: MEHROB.id,
+                  name: MEHROB.name,
+                  ownerFullName: MEHROB.ownerFullName,
+                  addressText: MEHROB.addressText,
+                  distanceM: 120,
+                  samePhone: false,
+                },
+              ],
+            });
+      },
+      [`GET /shops/${created.id}`]: () => json(created),
+    });
+    start('/shops');
+    await screen.findByText('Mehrob market');
+    const [newBtn] = screen.getAllByRole('button', { name: 'Yangi magazin' });
+    if (!newBtn) throw new Error('tugma yo‘q');
+    fireEvent.click(newBtn);
+    const dialog = await screen.findByRole('dialog', undefined, { timeout: 4000 });
+    fireEvent.change(within(dialog).getByLabelText(/Magazin nomi/), {
+      target: { value: 'Yangi savdo' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/Egasining ismi/), {
+      target: { value: 'Alisher Karimov' },
+    });
+    const phone = within(dialog).getByLabelText(/^Telefon/);
+    fireEvent.change(phone, { target: { value: '+998 90 111 22 33' } });
+    // Kalitsiz: xarita yo'q, manzil 500 ms dan keyin standart nuqta bo'yicha aniqlanadi.
+    await waitFor(
+      () => {
+        expect(within(dialog).getByLabelText('Manzil')).toHaveProperty(
+          'value',
+          "Denov, Amir Temur ko'chasi, 11-uy",
+        );
+      },
+      { timeout: 8000 },
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Shu manzilni tanlash' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Saqlash' }));
+    expect(
+      await screen.findByText('Bu magazin allaqachon bor emasmi?', undefined, { timeout: 4000 }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('dialog', { name: 'Bu magazin allaqachon bor emasmi?' }).textContent,
+    ).toContain('Mehrob market — 120 m');
+    fireEvent.click(screen.getByRole('button', { name: "Yo'q, yangi magazin" }));
+    expect(await screen.findByRole('heading', { name: 'Yangi savdo', level: 2 })).toBeTruthy();
+    const posts = api.calls.filter((c) => c.method === 'POST' && c.path === '/shops');
+    expect(posts).toHaveLength(2);
+    const [first, second] = posts.map((c) => c.body as { clientId: string; force?: boolean });
+    expect(second?.force).toBe(true);
+    // Qayta yuborishda bir xil clientId — idempotent.
+    expect(second?.clientId).toBe(first?.clientId);
+  }, 30_000);
+});

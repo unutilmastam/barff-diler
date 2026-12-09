@@ -158,3 +158,39 @@ export class ProductImageStore {
     }
   }
 }
+
+/* ------------------------------------------------------------------ magazin rasmlari (B09) */
+
+const SHOP_PHOTO_NAME_RE = /^[0-9A-HJKMNP-TV-Z]{26}\.webp$/;
+export const SHOP_PHOTO_MAX_BYTES = 2 * 1024 * 1024;
+
+/**
+ * Magazin fasadi rasmi (docs/13 §5.1 B.6): faqat WebP (brauzer siqadi), `UPLOAD_DIR/shops/<ULID>.webp`.
+ * Kalit `shops/<ULID>.webp`, URL `/api/v1/files/shops/<ULID>.webp`. Maxfiy emas — `<img>` sarlavhasiz.
+ */
+export class ShopPhotoStore {
+  constructor(private readonly uploadDir: string) {}
+
+  async save(buf: Buffer): Promise<{ key: string } | null> {
+    if (sniffImage(buf) !== 'webp') return null;
+    const dir = join(this.uploadDir, 'shops');
+    await mkdir(dir, { recursive: true });
+    const name = `${ulid()}.webp`;
+    await writeFile(join(dir, name), buf, { flag: 'wx' });
+    return { key: `shops/${name}` };
+  }
+
+  async read(name: string): Promise<Buffer | null> {
+    if (!SHOP_PHOTO_NAME_RE.test(name)) return null;
+    try {
+      return await readFile(join(this.uploadDir, 'shops', name));
+    } catch {
+      return null;
+    }
+  }
+
+  exists(key: string): boolean {
+    const name = key.replace(/^shops\//, '');
+    return SHOP_PHOTO_NAME_RE.test(name) && existsSync(join(this.uploadDir, 'shops', name));
+  }
+}

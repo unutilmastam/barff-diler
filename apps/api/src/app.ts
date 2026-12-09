@@ -9,13 +9,15 @@ import {
 import { randomUUID } from 'node:crypto';
 import { authSecrets, licenseSecret, loadEnv, uploadDir, type Env } from './config';
 import type { Database } from './db/client';
-import { ProductImageStore } from './lib/files';
+import { ProductImageStore, ShopPhotoStore } from './lib/files';
 import { normalizeApiUrl } from './lib/runtime';
 import { TokenService } from './lib/tokens';
 import type { Throttle } from './lib/throttle';
 import { authRoutes } from './modules/auth/routes';
 import { catalogRoutes } from './modules/catalog/routes';
+import { GeoService } from './modules/geo/service';
 import { licenseRoutes } from './modules/license/routes';
+import { shopRoutes } from './modules/shops/routes';
 import { LicenseService } from './modules/license/service';
 import { healthRoutes } from './modules/health/routes';
 import { authPlugin } from './plugins/auth';
@@ -33,6 +35,8 @@ export interface BuildAppOptions {
   loginThrottle?: Throttle;
   /** Mahsulot rasmlari ombori (testlarda vaqtinchalik papka). */
   images?: ProductImageStore;
+  /** Geokoder (testlarda soxta fetch bilan). Standart — baza bo'lsa env bo'yicha yaratiladi. */
+  geo?: GeoService | null;
   /** Obuna xizmati (testlarda soxta vaqt/xabarchi bilan). Standart — baza bo'lsa yaratiladi. */
   license?: LicenseService | null;
 }
@@ -121,6 +125,19 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       await api.register(catalogRoutes, {
         images:
           options.images ?? new ProductImageStore(uploads.dir, ProductImageStore.defaultMockDirs()),
+      });
+      await api.register(shopRoutes, {
+        geo:
+          options.geo !== undefined
+            ? options.geo
+            : database
+              ? new GeoService(database.db, {
+                  apiKey: env.YANDEX_GEOCODER_KEY,
+                  dailyLimit: env.YANDEX_DAILY_LIMIT,
+                  ...(env.YANDEX_GEOCODER_URL ? { baseUrl: env.YANDEX_GEOCODER_URL } : {}),
+                })
+              : null,
+        photos: new ShopPhotoStore(uploads.dir),
       });
     },
     { prefix: API_PREFIX },

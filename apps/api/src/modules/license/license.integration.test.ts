@@ -401,7 +401,7 @@ describe.skipIf(!url)('Obuna (litsenziya) API (MySQL)', () => {
     expect(JSON.stringify(usage)).not.toMatch(/amount|total|balance|price/i);
     const health = vendorHealthSchema.parse((await as(VENDOR, 'GET', '/vendor/health')).json());
     expect(health.db).toBe('ok');
-    expect(health.lastMigration).toMatch(/b07_subscription/);
+    expect(health.lastMigration).toMatch(/^0005_b09_shops_geo$/);
   });
 
   it('kvitansiya PDF: VENDOR va ADMIN; boshqalar 403', async () => {
