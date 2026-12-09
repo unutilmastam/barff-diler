@@ -35,6 +35,14 @@ describe('savat (Zustand)', () => {
     expect(s().ownerId).toBe('u2');
   });
 
+  it('bindOwner: egasiz savat (yangi qurilma) — magazin va qatorlar saqlanadi', () => {
+    s().setShop('SHOP1');
+    s().setQty('a', 2);
+    s().bindOwner('u1');
+    expect(s().shopId).toBe('SHOP1');
+    expect(s().lines).toEqual({ a: 2 });
+  });
+
   it('localStorage ga saqlanadi', () => {
     s().setQty('a', 4);
     const raw = localStorage.getItem('barff-cart-v1');

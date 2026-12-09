@@ -1,0 +1,336 @@
+import {
+  STATS_PERIODS,
+  agentConfigSchema,
+  agentHomeSchema,
+  agentOrdersQuerySchema,
+  agentStatsSchema,
+  frequentProductsSchema,
+  orderCreateSchema,
+  orderDetailSchema,
+  orderListSchema,
+  orderTransitionSchema,
+  orderUpdateSchema,
+  publicReceiptSchema,
+  receiptCodeSchema,
+  receiptCreateSchema,
+  receiptPrintedSchema,
+  receiptSchema,
+  receiptSettingsPatchSchema,
+  receiptSettingsSchema,
+  shopSyncQuerySchema,
+  syncSchema,
+  ulidSchema,
+} from '@barff/shared';
+import type { FastifyRequest } from 'fastify';
+import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { AppError } from '../../lib/errors';
+import { requireRole } from '../../plugins/auth';
+import * as agent from './agent';
+import * as receipts from './receipts';
+import * as svc from './service';
+
+function db(req: FastifyRequest) {
+  const database = req.server.database;
+  if (!database) throw AppError.serviceUnavailable();
+  return database.db;
+}
+
+function authOf(req: FastifyRequest) {
+  if (!req.auth) throw AppError.unauthorized();
+  return req.auth;
+}
+
+/** Buyurtma oluvchilar: diler va boshqaruv (docs/02). */
+const ORDER_TAKE = ['AGENT', 'ADMIN', 'MANAGER'] as const;
+/** Buyurtmani ko'ruvchilar (har biri o'z doirasida — `scopedOrders`). */
+const ORDER_VIEW = [
+  'AGENT',
+  'ADMIN',
+  'MANAGER',
+  'ACCOUNTANT',
+  'OWNER',
+  'WAREHOUSE',
+  'COURIER',
+] as const;
+
+const idParams = z.object({ id: ulidSchema });
+const nearQuery = z
+  .object({
+    lat: z.coerce.number().min(-90).max(90).optional(),
+    lng: z.coerce.number().min(-180).max(180).optional(),
+  })
+  .refine((q) => (q.lat === undefined) === (q.lng === undefined), {
+    error: 'lat va lng birga beriladi',
+  });
+
+/** docs/13 §11: /orders, /agent/*, /sync, cheklar (docs/14 §5). */
+export const orderRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
+  /* -------------------------------------------------------------- buyurtmalar */
+
+  app.post(
+    '/orders',
+    {
+      preHandler: requireRole(...ORDER_TAKE),
+      schema: {
+        tags: ['orders'],
+        summary:
+          'Buyurtma yaratish. `Idempotency-Key` (= clientId): takror yuborilsa o‘sha buyurtma 200 bilan qaytadi',
+        headers: z.object({ 'idempotency-key': z.string().max(64).optional() }),
+        body: orderCreateSchema,
+        response: { 200: orderDetailSchema, 201: orderDetailSchema },
+      },
+      config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
+    },
+    async (req, reply) => {
+      const key = req.headers['idempotency-key'];
+      if (key !== undefined && key !== req.body.clientId) {
+        throw AppError.badRequest('Idempotency-Key clientId bilan bir xil bo‘lishi kerak');
+      }
+      const { order, created } = await svc.createOrder(db(req), authOf(req), req.body);
+      return reply.code(created ? 201 : 200).send(order);
+    },
+  );
+
+  app.get(
+    '/orders/:id',
+    {
+      preHandler: requireRole(...ORDER_VIEW),
+      schema: {
+        tags: ['orders'],
+        summary: 'Buyurtma: tarkib, timeline (order_events), ruxsat etilgan o‘tishlar',
+        params: idParams,
+        response: { 200: orderDetailSchema },
+      },
+    },
+    async (req) => svc.getOrder(db(req), authOf(req), req.params.id),
+  );
+
+  app.patch(
+    '/orders/:id',
+    {
+      preHandler: requireRole(...ORDER_TAKE),
+      schema: {
+        tags: ['orders'],
+        summary: 'Tahrirlash — faqat NEW holatda, `version` bilan',
+        params: idParams,
+        body: orderUpdateSchema,
+        response: { 200: orderDetailSchema },
+      },
+    },
+    async (req) => svc.updateOrder(db(req), authOf(req), req.params.id, req.body),
+  );
+
+  app.post(
+    '/orders/:id/transition',
+    {
+      preHandler: requireRole(...ORDER_TAKE),
+      schema: {
+        tags: ['orders'],
+        summary: 'Holat o‘zgarishi (order-machine): diler — NEW→CANCELLED, PICK_ISSUE→PICKING',
+        params: idParams,
+        body: orderTransitionSchema,
+        response: { 200: orderDetailSchema },
+      },
+    },
+    async (req) => svc.transitionOrder(db(req), authOf(req), req.params.id, req.body),
+  );
+
+  /* -------------------------------------------------------------- diler */
+
+  app.get(
+    '/agent/config',
+    {
+      preHandler: requireRole(...ORDER_TAKE),
+      schema: {
+        tags: ['agent'],
+        summary: 'Yetkazish oynalari, cutoff, minimal summa, chek, offline narx siyosati',
+        response: { 200: agentConfigSchema },
+      },
+    },
+    async (req) => svc.agentConfig(db(req)),
+  );
+
+  app.get(
+    '/agent/home',
+    {
+      preHandler: requireRole('AGENT'),
+      schema: {
+        tags: ['agent'],
+        summary: 'Bosh ekran: bugun, faol buyurtmalar, yaqin magazinlar (`?lat&lng`)',
+        querystring: nearQuery,
+        response: { 200: agentHomeSchema },
+      },
+    },
+    async (req) => {
+      const { lat, lng } = req.query;
+      return agent.agentHome(
+        db(req),
+        authOf(req),
+        lat !== undefined && lng !== undefined ? { lat, lng } : undefined,
+      );
+    },
+  );
+
+  app.get(
+    '/agent/orders',
+    {
+      preHandler: requireRole('AGENT'),
+      schema: {
+        tags: ['agent'],
+        summary: 'Buyurtmalarim: `?tab=today|active|all&shopId=&status=&page=`',
+        querystring: agentOrdersQuerySchema,
+        response: { 200: orderListSchema },
+      },
+    },
+    async (req) => agent.agentOrders(db(req), authOf(req), req.query),
+  );
+
+  app.get(
+    '/agent/stats',
+    {
+      preHandler: requireRole('AGENT'),
+      schema: {
+        tags: ['agent'],
+        summary: 'Statistika: `?period=day|week|month`',
+        querystring: z.object({ period: z.enum(STATS_PERIODS).default('day') }),
+        response: { 200: agentStatsSchema },
+      },
+    },
+    async (req) => agent.agentStats(db(req), authOf(req), req.query.period),
+  );
+
+  app.get(
+    '/shops/:id/frequent-products',
+    {
+      preHandler: requireRole(...ORDER_TAKE),
+      schema: {
+        tags: ['agent'],
+        summary: 'Magazin ko‘p oladigan mahsulotlar (90 kun) va oxirgi buyurtma ("Takrorlash")',
+        params: idParams,
+        response: { 200: frequentProductsSchema },
+      },
+    },
+    async (req) => agent.frequentProducts(db(req), authOf(req), req.params.id),
+  );
+
+  app.get(
+    '/sync',
+    {
+      preHandler: requireRole('AGENT'),
+      schema: {
+        tags: ['agent'],
+        summary: 'Offline kesh: `since` dan keyin o‘zgargan magazinlar, buyurtmalar, sozlamalar',
+        querystring: shopSyncQuerySchema,
+        response: { 200: syncSchema },
+      },
+    },
+    async (req) =>
+      agent.sync(db(req), authOf(req), req.query.since ? new Date(req.query.since) : undefined),
+  );
+
+  /* -------------------------------------------------------------- cheklar (docs/14) */
+
+  app.post(
+    '/orders/:id/receipts',
+    {
+      preHandler: requireRole(...ORDER_TAKE),
+      schema: {
+        tags: ['receipts'],
+        summary: 'Chek yaratish (snapshot). Buyurtma o‘zgarmagan bo‘lsa — mavjud chek 200',
+        params: idParams,
+        body: receiptCreateSchema,
+        response: { 200: receiptSchema, 201: receiptSchema },
+      },
+      config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+    },
+    async (req, reply) => {
+      const { receipt, created } = await receipts.createReceipt(
+        db(req),
+        authOf(req),
+        req.params.id,
+        req.body.kind,
+      );
+      return reply.code(created ? 201 : 200).send(receipt);
+    },
+  );
+
+  app.get(
+    '/orders/:id/receipts',
+    {
+      preHandler: requireRole(...ORDER_VIEW),
+      schema: {
+        tags: ['receipts'],
+        summary: 'Buyurtma cheklari',
+        params: idParams,
+        response: { 200: z.array(receiptSchema) },
+      },
+    },
+    async (req) => receipts.listReceipts(db(req), authOf(req), req.params.id),
+  );
+
+  app.post(
+    '/receipts/:id/printed',
+    {
+      preHandler: requireRole(...ORDER_TAKE, 'COURIER'),
+      schema: {
+        tags: ['receipts'],
+        summary: 'Chek berilganini qayd etish (usul: rasm, havola, printer, PDF)',
+        params: idParams,
+        body: receiptPrintedSchema,
+        response: { 204: z.null() },
+      },
+    },
+    async (req, reply) => {
+      await receipts.markPrinted(db(req), authOf(req), req.params.id, req.body.method);
+      return reply.code(204).send(null);
+    },
+  );
+
+  app.get(
+    '/public/receipts/:code',
+    {
+      schema: {
+        tags: ['receipts'],
+        summary: 'Ommaviy chek (`/c/:code`) — kirishsiz, faqat chek va holat',
+        params: z.object({ code: receiptCodeSchema }),
+        response: { 200: publicReceiptSchema },
+      },
+      config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+    },
+    async (req, reply) => {
+      void reply.header('cache-control', 'no-store');
+      void reply.header('x-robots-tag', 'noindex');
+      return receipts.publicReceipt(db(req), req.params.code);
+    },
+  );
+
+  app.get(
+    '/admin/settings/receipts',
+    {
+      preHandler: requireRole('ADMIN', 'MANAGER', 'OWNER'),
+      schema: {
+        tags: ['receipts'],
+        summary: 'Chek sozlamalari (docs/14 §5)',
+        response: { 200: receiptSettingsSchema },
+      },
+    },
+    async (req) => receipts.getReceiptSettings(db(req)),
+  );
+
+  app.patch(
+    '/admin/settings/receipts',
+    {
+      preHandler: requireRole('ADMIN'),
+      schema: {
+        tags: ['receipts'],
+        summary: 'Chek sozlamalarini o‘zgartirish (faqat ADMIN)',
+        body: receiptSettingsPatchSchema,
+        response: { 200: receiptSettingsSchema },
+      },
+    },
+    async (req) => receipts.updateReceiptSettings(db(req), req.body),
+  );
+
+  done();
+};

@@ -21,7 +21,9 @@ import { CartSummary } from '../cart/CartSummary';
 import { cartTotals, useCart } from '../cart/store';
 import { catalogCacheKey, catalogQuery, categoriesQuery } from './api';
 import { CartBar } from './CartBar';
-import { buildChips, filterKey, matches, type CatalogFilter } from './filter';
+import { frequentQuery, serverShopId } from '../orders/api';
+import { buildChips, filterKey, matches, type CatalogFilter, type FilterChip } from './filter';
+import { RepeatBanner } from './RepeatBanner';
 import { ProductCard } from './ProductCard';
 import { GRID_CLASS, ProductGrid } from './ProductGrid';
 import { ProductDetails } from './ProductPage';
@@ -92,8 +94,11 @@ export function CatalogPage() {
   const session = useSession();
   const f = useCatalogFormat();
   const cart = useCart();
-  const products = useQuery(catalogQuery(session, cart.shopId));
-  useOfflinePrefill(catalogQuery(session, cart.shopId).queryKey, catalogCacheKey(cart.shopId));
+  const priceShop = serverShopId(cart.shopId);
+  const products = useQuery(catalogQuery(session, priceShop));
+  useOfflinePrefill(catalogQuery(session, priceShop).queryKey, catalogCacheKey(priceShop));
+  const frequent = useQuery(frequentQuery(session, priceShop));
+  const frequentIds = frequent.data?.productIds;
   useOfflinePrefill(categoriesQuery(session).queryKey, 'catalog:categories');
   const categories = useQuery(categoriesQuery(session));
 
@@ -112,22 +117,37 @@ export function CatalogPage() {
     if (products.data) prune(new Set(products.data.items.map((p) => p.id)));
   }, [products.data, prune]);
 
-  const chips = useMemo(
-    () =>
-      buildChips(items, categories.data ?? [], {
-        all: t('catalog.all'),
-        category: (c) => (f.lang === 'ru' ? c.name.ru : c.name.uz),
-        flavor: f.flavor,
-      }),
-    [items, categories.data, f, t],
-  );
+  const chips = useMemo(() => {
+    const base = buildChips(items, categories.data ?? [], {
+      all: t('catalog.all'),
+      category: (c) => (f.lang === 'ru' ? c.name.ru : c.name.uz),
+      flavor: f.flavor,
+    });
+    if (!frequentIds?.length) return base;
+    const [all, ...rest] = base;
+    return [
+      ...(all ? [all] : []),
+      {
+        key: 'frequent',
+        filter: { kind: 'frequent' },
+        label: t('catalog.frequent'),
+      } satisfies FilterChip,
+      ...rest,
+    ];
+  }, [items, categories.data, f, t, frequentIds]);
   // Tanlangan chip endi yo'q bo'lsa (mahsulot o'chirilgan) — "Hammasi".
   const activeKey = chips.some((c) => c.key === filterKey(filter)) ? filterKey(filter) : 'all';
 
   const visible = useMemo(() => {
     const active: CatalogFilter = activeKey === 'all' ? { kind: 'all' } : filter;
+    if (active.kind === 'frequent' && frequentIds) {
+      const rank = new Map(frequentIds.map((id, i) => [id, i]));
+      return items
+        .filter((p) => rank.has(p.id) && matches(p, { kind: 'all' }, deferredQuery, f.flavor))
+        .sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
+    }
     return items.filter((p) => matches(p, active, deferredQuery, f.flavor));
-  }, [items, activeKey, filter, deferredQuery, f]);
+  }, [items, activeKey, filter, deferredQuery, f, frequentIds]);
   const totals = cartTotals(cart.lines, items);
 
   const resetFilters = () => {
@@ -262,6 +282,12 @@ export function CatalogPage() {
             </div>
           ) : null}
 
+          {frequent.data?.lastOrder && totals.packs === 0 ? (
+            <RepeatBanner
+              lastOrder={frequent.data.lastOrder}
+              validIds={new Set(items.map((p) => p.id))}
+            />
+          ) : null}
           {body}
           <CartBar totals={totals} />
         </div>

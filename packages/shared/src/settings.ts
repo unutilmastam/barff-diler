@@ -16,3 +16,13 @@ export const V2_SETTING_DEFAULTS = {
 } as const;
 
 export type V2SettingKey = keyof typeof V2_SETTING_DEFAULTS;
+
+/** B10 (buyurtma olish) sozlamalari — migratsiya 0006 `INSERT IGNORE` bilan yozadi. */
+export const B10_SETTING_DEFAULTS = {
+  /** Offline buyurtma narxi (docs/13 §9): `current` — joriy narx, `cached` — keshdagi narx muzlatiladi. */
+  offline_price_policy: 'current',
+  /** Chek sarlavhasidagi telefon (docs/14 §2); bo'sh — ko'rsatilmaydi. */
+  receipt_phone: '',
+  /** Rasmiylashtirishdagi tez izoh chiplari (docs/13 §5.4). */
+  order_comment_chips: ['Orqa eshikdan', 'Ertalab', "Qo'ng'iroq qiling"],
+} as const;

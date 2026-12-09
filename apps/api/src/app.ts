@@ -17,6 +17,7 @@ import { authRoutes } from './modules/auth/routes';
 import { catalogRoutes } from './modules/catalog/routes';
 import { GeoService } from './modules/geo/service';
 import { licenseRoutes } from './modules/license/routes';
+import { orderRoutes } from './modules/orders/routes';
 import { shopRoutes } from './modules/shops/routes';
 import { LicenseService } from './modules/license/service';
 import { healthRoutes } from './modules/health/routes';
@@ -139,6 +140,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
               : null,
         photos: new ShopPhotoStore(uploads.dir),
       });
+      await api.register(orderRoutes);
     },
     { prefix: API_PREFIX },
   );

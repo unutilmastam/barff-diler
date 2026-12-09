@@ -155,6 +155,7 @@ export function AppLayout() {
           />
         </Suspense>
       ) : null}
+      {def.layoutExtra ? <def.layoutExtra /> : null}
       <Outlet />
     </AppShell>
   );

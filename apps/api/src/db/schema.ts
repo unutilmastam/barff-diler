@@ -4,6 +4,7 @@
  * Kodlash: utf8mb4_unicode_ci (migratsiyada jadval darajasida).
  */
 import {
+  ACTIVITY_ACTIONS,
   COURIER_STATUSES,
   GEO_PRECISIONS,
   LEDGER_ENTRY_TYPES,
@@ -18,8 +19,11 @@ import {
   SHOP_STATUSES,
   STOCK_MOVEMENT_TYPES,
   SUBSCRIPTION_EVENT_TYPES,
+  RECEIPT_KINDS,
+  RECEIPT_METHODS,
   SUBSCRIPTION_PAYMENT_METHODS,
   TRIP_STATUSES,
+  type ReceiptSnapshot,
 } from '@barff/shared';
 import {
   bigint,
@@ -373,6 +377,8 @@ export const orders = mysqlTable(
     offlineCreatedAt: utc('offline_created_at'),
     /** Ommaviy chek havolasi `/c/:code` (docs/14). */
     receiptCode: char('receipt_code', { length: 10 }).unique(),
+    /** Qurilmada yaratilgan ULID — idempotentlik (`Idempotency-Key`, offline outbox). */
+    clientId: char('client_id', { length: 26 }).unique(),
     createdBy: fk('created_by')
       .notNull()
       .references(() => users.id),
@@ -439,6 +445,12 @@ export const orderItems = mysqlTable(
     index('order_items_product_idx').on(t.productId),
   ],
 );
+
+/** BRF-YYMMDD-NNNN uchun kunlik hisoblagich (Toshkent kuni): atomik `seq = LAST_INSERT_ID(seq + 1)`. */
+export const orderCounters = mysqlTable('order_counters', {
+  day: date('day', { mode: 'string' }).primaryKey(),
+  seq: int('seq', { unsigned: true }).notNull().default(0),
+});
 
 /** O'zgarmas jurnal — faqat INSERT (UPDATE/DELETE kodda taqiqlangan). */
 export const orderEvents = mysqlTable(
@@ -635,4 +647,50 @@ export const subscriptionEvents = mysqlTable(
     ...timestamps,
   },
   (t) => [index('subscription_events_type_idx').on(t.type, t.createdAt)],
+);
+
+/* ------------------------------------------------------------------ faoliyat (docs/15 §A2) */
+
+export const activityLog = mysqlTable(
+  'activity_log',
+  {
+    id: id(),
+    userId: fk('user_id').references(() => users.id),
+    role: mysqlEnum('role', ROLE_VALUES),
+    action: mysqlEnum('action', ACTIVITY_ACTIONS).notNull(),
+    entity: varchar('entity', { length: 40 }).notNull(),
+    entityId: varchar('entity_id', { length: 40 }).notNull(),
+    summary: varchar('summary', { length: 255 }).notNull(),
+    amount: money('amount'),
+    lat: latLng('lat'),
+    lng: latLng('lng'),
+    ...timestamps,
+  },
+  (t) => [
+    index('activity_log_user_created_idx').on(t.userId, t.createdAt),
+    index('activity_log_created_idx').on(t.createdAt),
+  ],
+);
+
+/* ------------------------------------------------------------------ cheklar (docs/14 §5) */
+
+export const receipts = mysqlTable(
+  'receipts',
+  {
+    id: id(),
+    publicId: publicId(),
+    orderId: fk('order_id')
+      .notNull()
+      .references(() => orders.id),
+    kind: mysqlEnum('kind', RECEIPT_KINDS).notNull(),
+    code: char('code', { length: 10 }).notNull().unique(),
+    snapshot: json('snapshot').$type<ReceiptSnapshot>().notNull(),
+    createdBy: fk('created_by')
+      .notNull()
+      .references(() => users.id),
+    method: mysqlEnum('method', RECEIPT_METHODS),
+    printedCount: int('printed_count', { unsigned: true }).notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [index('receipts_order_idx').on(t.orderId, t.kind)],
 );

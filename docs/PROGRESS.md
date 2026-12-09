@@ -12,6 +12,7 @@
 | B07 | ✅ tayyor | 2026-12-08 | oylik obuna: holat, imzo, 402, banner, SMY Control, kvitansiya |
 | B08 | ✅ tayyor | 2026-12-08 | katalog va narxlar: magazin narxi, savat, admin mahsulot/narx, offline kesh, bundle ≤ 180 KB |
 | B09 | ✅ tayyor | 2026-12-09 | magazinlar va xarita: AddressPicker, geo proksi + limit, /shops CRUD, dublikat, Diler Magazinlar |
+| B10 | ✅ tayyor | 2026-12-09 | diler buyurtma olish: Bosh, Rasmiylashtirish, offline navbat, Buyurtmalarim, cheklar |
 
 > 2026-12-08: arxitekturaga qo'shildi — B06 Oylik obuna (yangi), B16 to'liq Moliya, B17 Mijozlar xaritasi. B06 dan keyingi bosqichlar raqami bittaga surildi (jami 18).
 
@@ -349,3 +350,27 @@
 - Haqiqiy Yandex kaliti bilan qurilmada sinov (stil, klaster, pin animatsiyasi) — kalit berilgach.
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #54–60.
+
+## B10 — Diler buyurtma olish
+
+**Qilindi**
+- **shared:** buyurtma sxemalari (`orderCreateSchema` — `clientId`/`shopClientId`, GPS, `offlineCreatedAt`), yetkazish kunlari (cutoff, ish kunlari, Toshkent), agent home/stats/sync sxemalari, chek snapshot va sozlamalari.
+- **API:** `POST /orders` (Idempotency-Key, narx muzlatish, minimal summa, kredit limiti, `BRF-YYMMDD-NNNN`, GPS masofa — faqat xodimlarga, offline vaqt ≤ 72 soat, `order_events` + `activity_log`), `GET/PATCH /orders/:id` (versiya bilan), `transition`, `/agent/config|home|orders|stats`, `/shops/:id/frequent-products`, `/sync`, cheklar (`receipts` jadvali, ochiq `/public/receipts/:code`), admin chek sozlamalari. Hujjat: docs/04 "Buyurtmalar".
+- **core:** IndexedDB outbox (magazin → buyurtma tartibi, tarmoq/5xx/401 da to'xtaydi, 4xx — "xato"), `useOutboxSync` (ochilishda, `online`, ko'rinishda, har 30 s), `useOnline`, polling (`realtimeQueryOptions`, 10 s, fonda emas), offline banner, Profil havolalari.
+- **Diler:** Bosh ekran (salomlashuv, bugungi 4 ko'rsatkich, "Yangi buyurtma" → Mahsulotdan / Magazindan, yaqin magazinlar, faol buyurtmalar); Rasmiylashtirish — bitta ekranda 4 blok (magazin + mini-xarita + limit, sana Bugun/Ertaga/Indinga/boshqa + oyna, to'lov, izoh chiplari) va SwipeToConfirm "Omborga yuborish"; Muvaffaqiyat (yuborildi / navbatda); Buyurtmalarim (tablar, filtr, timeline, PICK_ISSUE kartasi, narx farqi, NEW da tahrir/bekor); Yuborilmaganlar; Statistika; katalogda "Oldingi buyurtmalar" chipi va "Takrorlash"; offline yangi magazin ham navbatga tushadi.
+- **Cheklar (docs/14):** `Receipt` komponenti, 58/80 mm, QR (uqr, SVG), PNG ulashish (Web Share), havola + WhatsApp, Bluetooth ESC/POS (faqat Android/Chrome; iOS da yashirin), PDF (chop etish oynasi); portal `/c/<code>` sahifasi (noindex); Admin → Tizim sozlamalari → Chek.
+- **Tuzatildi (e2e topdi):** yangi qurilmada birinchi marta Bosh ekrandan magazin tanlansa, savat egaga bog'langanda magazin o'chib ketardi; Bosh ekran va sana tanlashda o'zbekcha sana ("Chorshanba, 9-dekabr") — Android Chrome'da `uz` ICU yo'q edi; bugungi ko'rsatkichlar 360–390 px da 2×2 to'r.
+
+**Tekshirildi**
+- `pnpm lint && pnpm typecheck && pnpm test && pnpm build` — yashil: shared 2519, api 122 (MySQL: idempotentlik, minimal summa, limit, offline narx, tahrir/versiya, PICK_ISSUE, home/stats/sync, cheklar), ui 70, core 43, diler 33, admin 10, smy 8, portal 4, ombor 3, kuryer 3.
+- `pnpm size` — 5/5 chegarada (diler 176,6 KB; offline qatlam alohida chunk).
+- `pnpm e2e` — 59/59. Yangi (docs/13 §12): saqlangan magazin + 3 mahsulot → yuborildi (~4 s, chegara 30 s); internetsiz → "Buyurtma saqlandi", aloqa qaytganda bitta buyurtma; javob yo'qolsa qayta yuboriladi, lekin buyurtma bitta (bir xil Idempotency-Key); 360/390/768/1024 × uz/ru/uz-Cyrl × qorong'i mavzu — 6 ekranda gorizontal siljish yo'q.
+
+**Qoldi / keyingi bosqichlarga**
+- Kuryer cheki (`DELIVERY`) — kuryer bosqichida; Ombor/Kuryer ekranlari — o'z bosqichlarida.
+- Jonli xarita (kuryer qayerda) — docs/11 bosqichida.
+- Haqiqiy qurilmada sinov: iPhone PWA (Web Share rasm), Android + Bluetooth printer (printer tanlangach, SAVOLLAR #38).
+- Chekda logo — vektor logo kelgach (SAVOLLAR ochiq).
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #61–66.
+

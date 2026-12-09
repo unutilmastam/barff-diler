@@ -22,6 +22,11 @@ const SubscriptionPage = lazyPage(
   'SubscriptionPage',
 );
 
+const SystemSettingsPage = lazyPage(
+  () => import('./settings/SystemSettingsPage'),
+  'SystemSettingsPage',
+);
+
 const { ADMIN, MANAGER, OWNER } = Role;
 /** Boshqaruv: admin va menejer. Direktor (OWNER) — faqat ko'rish (docs/02 §5). */
 const STAFF = [ADMIN, MANAGER] as const;
@@ -135,6 +140,7 @@ export const definition: AppDefinition = {
           label: 'nav.systemSettings',
           icon: <SlidersHorizontal aria-hidden />,
           roles: [ADMIN],
+          component: SystemSettingsPage,
         },
         {
           key: 'audit',

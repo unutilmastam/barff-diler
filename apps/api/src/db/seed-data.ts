@@ -3,7 +3,12 @@
  * to'qima. Haqiqiy assortiment/narxlar BARFF tasdiqlagach almashtiriladi (SAVOLLAR #1, #2).
  * `qulupnay-ananas` ishlatilmaydi (SAVOLLAR #9).
  */
-import { V2_SETTING_DEFAULTS, type GeoPrecision, type Role } from '@barff/shared';
+import {
+  B10_SETTING_DEFAULTS,
+  V2_SETTING_DEFAULTS,
+  type GeoPrecision,
+  type Role,
+} from '@barff/shared';
 
 export const MOCK_REGION = 'Surxondaryo';
 
@@ -236,6 +241,7 @@ export const MOCK_MONTHLY_FEE = 1_500_000;
 
 export const SEED_SETTINGS: Record<string, unknown> = {
   ...V2_SETTING_DEFAULTS,
+  ...B10_SETTING_DEFAULTS,
   mock_data: true,
   min_order_amount: 500_000,
   delivery_slots: ['09:00-12:00', '12:00-15:00', '15:00-18:00'],

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { V2_SETTING_DEFAULTS } from '@barff/shared';
+import { B10_SETTING_DEFAULTS, V2_SETTING_DEFAULTS } from '@barff/shared';
 
 describe('v2 sozlamalari', () => {
   it('migratsiya (0002) standart qiymatlari shu yerdagi bilan bir xil', () => {
@@ -18,5 +18,18 @@ describe('v2 sozlamalari', () => {
     expect(V2_SETTING_DEFAULTS.require_admin_confirmation).toBe(false);
     expect(V2_SETTING_DEFAULTS.agent_can_see_all_shops).toBe(true);
     expect(V2_SETTING_DEFAULTS.order_far_from_shop_m).toBe(300);
+  });
+});
+
+describe('B10 sozlamalari', () => {
+  it('migratsiya (0006) standart qiymatlari shu yerdagi bilan bir xil', () => {
+    const sql = readFileSync(
+      fileURLToPath(new URL('../../migrations/0006_b10_orders.sql', import.meta.url)),
+      'utf8',
+    );
+    for (const [key, value] of Object.entries(B10_SETTING_DEFAULTS)) {
+      const json = JSON.stringify(value).replaceAll("'", "''");
+      expect(sql).toContain(`('${key}', CAST('${json}' AS JSON))`);
+    }
   });
 });

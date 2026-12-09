@@ -12,6 +12,25 @@ export { AuthSession, type AuthState, type AuthStatus } from './auth/session';
 // Oflayn kesh (docs/13 §9)
 export { offlineCached, readOfflineCache, useOfflinePrefill } from './offline/cachedQuery';
 export { cacheClear, cacheGet, cacheSet, type CacheEntry } from './offline/idb';
+export {
+  flushOutbox,
+  outboxAdd,
+  outboxList,
+  outboxRemove,
+  outboxRetry,
+  subscribeOutbox,
+  type FlushResult,
+  type NewOutboxEntry,
+  type OutboxEntry,
+  type OutboxKind,
+} from './offline/outbox';
+export {
+  REALTIME_ACTIVE_MS,
+  realtimeQueryOptions,
+  useOnline,
+  useOutbox,
+  useOutboxSync,
+} from './offline/realtime';
 
 // Obuna (docs/09)
 export {
@@ -69,6 +88,7 @@ export {
   type AppExtraRoute,
   type AppNavGroup,
   type AppNavItem,
+  type AppProfileLink,
   type NavLabelKey,
 } from './router/definition';
 export { redirectIfAuthenticated, requireAppUser, safeRedirect } from './router/guards';

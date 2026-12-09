@@ -62,3 +62,10 @@
 | 58 | `/shops` sahifalash: docs/13 §11 da `cursor`, amalda `page` | qaror — `page` + `limit ≤ 200` (ro'yxat yaqinlik/nom bo'yicha tartiblanadi, kursor murakkab). Offline uchun `/shops/sync?since=` |
 | 59 | Magazin rasmlari ochiq URL'da (`/files/shops/<ULID>.webp`) — `<img>` Bearer yubora olmaydi | qaror — taxmin qilib bo'lmaydigan ULID nom; maxfiy ma'lumot emas (do'kon peshtoqi) |
 | 60 | Xarita bo'lmagan holda (kalit yo'q/offline) tanlangan manzilning aniqligi | qaror — `geo_precision = manual` (pin aniq qo'yilmagan); manzil matni qo'lda tahrirlansa ham `manual` |
+| 61 | Offline navbat uchun Background Sync ishlatilsinmi? | qaror — **yo'q**: iOS Safari qo'llamaydi, token xotirada (service worker ko'rmaydi). Navbat ilova ochiqligida yuboriladi: ochilishda, `online` hodisasida, ekranga qaytganda va har 30 s |
+| 62 | Offline olingan buyurtmaning "olingan vaqti" qancha eski bo'lishi mumkin? | qaror — 72 soatgacha `offline_created_at` saqlanadi; eskisi e'tiborsiz (soxta vaqtdan himoya), buyurtma baribir qabul qilinadi |
+| 63 | Offline paytda narx o'zgargan bo'lsa qaysi narx? (`offline_price_policy`) | qaror — default `current` (server narxi), farq bo'lgan qatorlar dilerga ko'rsatiladi (`priceChanges`); admin `cached` ga o'zgartirishi mumkin |
+| 64 | Chek tili | qaror — hozircha faqat o'zbek (lotin); magazin egasi uchun eng tushunarli. Rus tili — talab bo'lsa |
+| 65 | Chekdagi kompaniya nomi va logo | qaror — matn "BARFF" (doimiy); logo vektor fayl kelgach (rasm ko'rinishida chop etish ESC/POS da og'ir) |
+| 66 | Offline yaratilgan (hali yuborilmagan) magazin uchun mini-xarita | qaror — ko'rsatilmaydi (manzil matni bor), magazin serverga yetgach odatdagidek |
+

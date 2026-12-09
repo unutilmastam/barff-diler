@@ -22,6 +22,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cartTotals, MAX_PACKS, useCart } from '../cart/store';
 import { catalogQuery } from './api';
+import { serverShopId } from '../orders/api';
 import { AvailabilityTag } from './AvailabilityTag';
 import { CartBar } from './CartBar';
 
@@ -64,7 +65,7 @@ export function ProductPage() {
   const cart = useCart();
   const params: unknown = useParams({ strict: false });
   const id = paramId(params);
-  const catalog = useQuery(catalogQuery(session, cart.shopId));
+  const catalog = useQuery(catalogQuery(session, serverShopId(cart.shopId)));
   const product = catalog.data?.items.find((p) => p.id === id);
 
   const back = (

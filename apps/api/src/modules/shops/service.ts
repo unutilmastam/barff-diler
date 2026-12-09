@@ -17,6 +17,7 @@ import type { shopCreateSchema, shopPatchSchema } from '@barff/shared';
 import type { z } from 'zod';
 import type { Db, DbExecutor } from '../../db/client';
 import * as s from '../../db/schema';
+import { logActivity } from '../activity/log';
 import { AppError } from '../../lib/errors';
 import { imageUrl } from '../../lib/files';
 import { shopScope } from '../../lib/scope';
@@ -315,25 +316,35 @@ export async function createShop(
   }
   const publicId = ulid();
   const { region, district } = regionAndDistrict(input);
-  await db.insert(s.shops).values({
-    publicId,
-    name: input.name,
-    ownerFullName: input.ownerFullName,
-    ownerPhone: input.ownerPhone,
-    extraPhone: input.extraPhone ?? null,
-    addressText: input.addressText,
-    addressComponents: input.addressComponents ?? null,
-    landmark: input.landmark ?? null,
-    lat: Number(input.lat.toFixed(6)),
-    lng: Number(input.lng.toFixed(6)),
-    geoPrecision: input.geoPrecision,
-    region,
-    district,
-    photoKey: input.photoKey ?? null,
-    priceListId: await defaultPriceListId(db),
-    createdBy: auth.userId,
-    assignedAgentId: auth.role === 'AGENT' ? auth.userId : null,
-    clientId: input.clientId ?? null,
+  await db.transaction(async (tx) => {
+    await tx.insert(s.shops).values({
+      publicId,
+      name: input.name,
+      ownerFullName: input.ownerFullName,
+      ownerPhone: input.ownerPhone,
+      extraPhone: input.extraPhone ?? null,
+      addressText: input.addressText,
+      addressComponents: input.addressComponents ?? null,
+      landmark: input.landmark ?? null,
+      lat: Number(input.lat.toFixed(6)),
+      lng: Number(input.lng.toFixed(6)),
+      geoPrecision: input.geoPrecision,
+      region,
+      district,
+      photoKey: input.photoKey ?? null,
+      priceListId: await defaultPriceListId(db),
+      createdBy: auth.userId,
+      assignedAgentId: auth.role === 'AGENT' ? auth.userId : null,
+      clientId: input.clientId ?? null,
+    });
+    await logActivity(tx, auth, {
+      action: 'SHOP_CREATED',
+      entity: 'shop',
+      entityId: publicId,
+      summary: input.name,
+      lat: input.lat,
+      lng: input.lng,
+    });
   });
   const row = await findVisible(db, auth, publicId);
   return { shop: toShop(row.shop, row.creatorName, auth), created: true };

@@ -34,4 +34,12 @@ describe('portal (v2)', () => {
       );
     }
   });
+
+  it('/c/<kod> — ommaviy chek sahifasi (docs/14 §4): rewrite, noindex, SMY belgisi', () => {
+    const page = read('../c/index.html');
+    expect(htaccess).toContain('RewriteRule ^c/[0-9A-HJKMNP-TV-Z]{10}/?$ /c/index.html [L]');
+    expect(htaccess.indexOf('^c/')).toBeLessThan(htaccess.indexOf('RewriteRule ^ /index.html'));
+    expect(page).toContain('<meta name="robots" content="noindex" />');
+    expect(page).toContain('class="smy-mark" aria-hidden="true">SMY<');
+  });
 });

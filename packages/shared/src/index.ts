@@ -15,3 +15,5 @@ export * from './subscription';
 export * from './regions';
 export * from './address-format';
 export * from './shops';
+export * from './orders';
+export * from './receipts';

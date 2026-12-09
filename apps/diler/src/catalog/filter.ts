@@ -1,7 +1,11 @@
 import { JUICE_FLAVORS, isJuiceFlavor, type CatalogProduct, type Category } from '@barff/shared';
 
 export type CatalogFilter =
-  { kind: 'all' } | { kind: 'category'; slug: string } | { kind: 'flavor'; flavor: string };
+  | { kind: 'all' }
+  | { kind: 'category'; slug: string }
+  | { kind: 'flavor'; flavor: string }
+  /** "Oldingi buyurtmalar" — magazin ko'p oladiganlar (docs/13 §3, B oqim). */
+  | { kind: 'frequent' };
 
 /** Qidiruv uchun: kichik harf, apostrof turlari bitta ('), ortiqcha bo'shliqsiz. */
 export function normalize(text: string): string {
@@ -71,5 +75,6 @@ export function buildChips(
 export function filterKey(f: CatalogFilter): string {
   if (f.kind === 'category') return `c:${f.slug}`;
   if (f.kind === 'flavor') return `f:${f.flavor}`;
+  if (f.kind === 'frequent') return 'frequent';
   return 'all';
 }

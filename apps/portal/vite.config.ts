@@ -6,6 +6,12 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   base: '/',
   plugins: [tailwindcss()],
+  // /c/<code> — ommaviy chek sahifasi (docs/14 §4).
+  build: {
+    rolldownOptions: {
+      input: { main: 'index.html', receipt: 'c/index.html' },
+    },
+  },
   server: {
     port: 5170,
     strictPort: true,

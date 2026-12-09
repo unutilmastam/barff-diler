@@ -1,4 +1,4 @@
-import { errorMessage, isApiError, useSession } from '@barff/core';
+import { errorMessage, isApiError, useAuth, useSession } from '@barff/core';
 import {
   ErrorCode,
   newClientId,
@@ -33,6 +33,7 @@ import {
   uploadShopPhoto,
 } from './api';
 import { useMapLabels } from './mapLabels';
+import { pendingShop, queueShop } from '../orders/api';
 
 export type ShopFormMode = { kind: 'create' } | { kind: 'edit'; shop: Shop };
 
@@ -143,6 +144,7 @@ function ShopForm({
 }) {
   const { t } = useTranslation();
   const session = useSession();
+  const { user } = useAuth();
   const qc = useQueryClient();
   const labels = useMapLabels();
   const geocoder = useMemo(() => shopGeocoder(session), [session]);
@@ -221,11 +223,36 @@ function ShopForm({
         else toast.info(t('shops.form.requestSent'));
         onSaved(res.shop);
       } else {
-        const shop = await createShop(session, {
-          ...body,
-          clientId,
-          ...(force ? { force: true } : {}),
-        });
+        let shop: Shop;
+        try {
+          shop = await createShop(session, {
+            ...body,
+            clientId,
+            ...(force ? { force: true } : {}),
+          });
+        } catch (err) {
+          // Internet yo'q — navbatga (docs/13 §9), magazin darhol tanlanadi.
+          if (!user || !isApiError(err) || !err.isNetwork) throw err;
+          const queued = { ...body, landmark: body.landmark || null, clientId };
+          await queueShop(user.id, queued);
+          toast.info(t('shops.form.queued'));
+          onSaved(
+            pendingShop({
+              id: clientId,
+              kind: 'shop',
+              userId: user.id,
+              body: queued,
+              label: body.name,
+              amount: null,
+              dependsOn: null,
+              createdAt: Date.now(),
+              attempts: 0,
+              state: 'pending',
+              error: null,
+            }),
+          );
+          return;
+        }
         await qc.invalidateQueries({ queryKey: ['shops'] });
         toast.success(t('shops.form.created'));
         onSaved(shop);

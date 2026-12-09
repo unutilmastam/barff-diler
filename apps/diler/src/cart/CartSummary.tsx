@@ -1,5 +1,6 @@
 import { formatMoney } from '@barff/shared';
 import { Button, ConfirmDialog, Money, cn, toast } from '@barff/ui';
+import { useNavigate } from '@tanstack/react-router';
 import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { missingToMinimum, useCartStore, type CartTotals } from './store';
@@ -16,6 +17,7 @@ export function CartSummary({
 }) {
   const { t } = useTranslation();
   const clear = useCartStore((s) => s.clear);
+  const navigate = useNavigate();
   const missing = missingToMinimum(totals.sum, minOrderAmount);
   const pct =
     minOrderAmount && minOrderAmount > 0
@@ -63,7 +65,7 @@ export function CartSummary({
         fullWidth
         disabled={missing > 0}
         onClick={() => {
-          toast(t('cart.checkoutSoon'));
+          void navigate({ to: '/checkout' });
         }}
       >
         {t('cart.checkout')}

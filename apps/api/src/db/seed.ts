@@ -39,6 +39,9 @@ export interface SeedResult {
 
 /** Barcha jadvallar (FK tartibiga bog'liq emas — FOREIGN_KEY_CHECKS o'chiriladi). */
 const ALL_TABLES = [
+  'receipts',
+  'activity_log',
+  'order_counters',
   'audit_logs',
   'notifications',
   'push_subscriptions',

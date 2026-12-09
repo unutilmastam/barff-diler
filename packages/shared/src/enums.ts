@@ -95,3 +95,24 @@ export const LEDGER_ENTRY_TYPES = [
   'REFUND',
 ] as const;
 export type LedgerEntryType = (typeof LEDGER_ENTRY_TYPES)[number];
+
+/** Faoliyat jurnali (docs/15 §A2) — har muhim amal o'sha tranzaksiyada yoziladi. */
+export const ACTIVITY_ACTIONS = [
+  'ORDER_CREATED',
+  'ORDER_EDITED',
+  'ORDER_CANCELLED',
+  'ORDER_CONTINUED',
+  'SHOP_CREATED',
+  'SHOP_UPDATED',
+  'PICK_STARTED',
+  'PICK_DONE',
+  'COURIER_ASSIGNED',
+  'DELIVERED',
+  'FAILED',
+  'PAYMENT_RECEIVED',
+  'RECEIPT_GIVEN',
+  'LOGIN',
+  'SHIFT_START',
+  'SHIFT_END',
+] as const;
+export type ActivityAction = (typeof ACTIVITY_ACTIONS)[number];

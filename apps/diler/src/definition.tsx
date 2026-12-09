@@ -1,6 +1,7 @@
 import { ProfilePage, type AppDefinition, lazyPage } from '@barff/core';
+import { OfflineLayer, OutboxBadge } from './orders/OfflineLazy';
 import { Icon } from '@barff/ui';
-import { LayoutGrid, UserRound } from 'lucide-react';
+import { BarChart3, CloudUpload, LayoutGrid, UserRound } from 'lucide-react';
 
 // Marshrut bo'yicha kod bo'lish (docs/15 §C.1).
 const CartPage = lazyPage(() => import('./cart/CartPage'), 'CartPage');
@@ -9,11 +10,16 @@ const ProductPage = lazyPage(() => import('./catalog/ProductPage'), 'ProductPage
 const HomePage = lazyPage(() => import('./home/HomePage'), 'HomePage');
 const ShopsPage = lazyPage(() => import('./shops/ShopsPage'), 'ShopsPage');
 const ShopPage = lazyPage(() => import('./shops/ShopPage'), 'ShopPage');
+const CheckoutPage = lazyPage(() => import('./orders/CheckoutPage'), 'CheckoutPage');
+const SuccessPage = lazyPage(() => import('./orders/SuccessPage'), 'SuccessPage');
+const OrdersPage = lazyPage(() => import('./orders/OrdersPage'), 'OrdersPage');
+const OrderPage = lazyPage(() => import('./orders/OrderPage'), 'OrderPage');
+const OutboxPage = lazyPage(() => import('./orders/OutboxPage'), 'OutboxPage');
+const StatsPage = lazyPage(() => import('./orders/StatsPage'), 'StatsPage');
 
 /**
  * BARFF Diler (v2, docs/13 §1) — savdo agenti ilovasi. Pastki tab bar:
  * Bosh · Katalog · Magazinlar · Buyurtmalar · Profil.
- * Katalog kartalari va savat — B08 da davom ettiriladi (hozircha standart narx turi).
  */
 export const definition: AppDefinition = {
   id: 'diler',
@@ -48,6 +54,7 @@ export const definition: AppDefinition = {
           to: '/orders',
           label: 'nav.orders',
           icon: <Icon.OrderTimeline aria-hidden />,
+          component: OrdersPage,
         },
         {
           key: 'profile',
@@ -63,5 +70,16 @@ export const definition: AppDefinition = {
     { path: '/product/$id', component: ProductPage, navKey: 'catalog' },
     { path: '/cart', component: CartPage, navKey: 'catalog' },
     { path: '/shops/$id', component: ShopPage, navKey: 'shops' },
+    { path: '/checkout', component: CheckoutPage, navKey: 'catalog' },
+    { path: '/done/$kind/$id', component: SuccessPage, navKey: 'orders' },
+    { path: '/orders/$id', component: OrderPage, navKey: 'orders' },
+    { path: '/outbox', component: OutboxPage, navKey: 'profile' },
+    { path: '/stats', component: StatsPage, navKey: 'profile' },
   ],
+  profileLinks: [
+    { to: '/stats', label: 'nav.myStats', icon: <BarChart3 aria-hidden /> },
+    { to: '/outbox', label: 'nav.outbox', icon: <CloudUpload aria-hidden />, badge: OutboxBadge },
+  ],
+  // Offline banner va navbatni avtomatik yuborish (docs/13 §9) — har sahifada.
+  layoutExtra: OfflineLayer,
 };

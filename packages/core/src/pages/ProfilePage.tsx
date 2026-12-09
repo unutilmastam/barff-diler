@@ -4,12 +4,17 @@ import { Link } from '@tanstack/react-router';
 import { ChevronRight, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/context';
+import { useAppDefinition } from '../router/definition';
 import { initials } from './initials';
+
+const LINK =
+  'flex min-h-14 items-center gap-3 rounded-lg border border-border bg-surface px-4 font-semibold shadow-xs transition-colors duration-(--dur) hover:bg-surface-2 focus-visible:shadow-ring focus-visible:outline-none';
 
 /** Profil (Diler, Kuryer): hisob ma'lumoti + sozlamalarga havola. To'liq mazmuni keyingi bosqichlarda. */
 export function ProfilePage() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const def = useAppDefinition();
   if (!user) return null;
   return (
     <>
@@ -28,10 +33,20 @@ export function ProfilePage() {
             <p className="truncate text-sm text-2">{t(`roles.${user.role}`)}</p>
           </div>
         </Card>
-        <Link
-          to="/settings"
-          className="flex min-h-14 items-center gap-3 rounded-lg border border-border bg-surface px-4 font-semibold shadow-xs transition-colors duration-(--dur) hover:bg-surface-2 focus-visible:shadow-ring focus-visible:outline-none"
-        >
+        {def.profileLinks?.map((l) => (
+          <Link key={l.to} to={l.to} className={LINK}>
+            <span
+              aria-hidden
+              className="grid size-5 place-items-center text-primary [&>svg]:size-5"
+            >
+              {l.icon}
+            </span>
+            <span className="flex-1">{t(l.label)}</span>
+            {l.badge ? <l.badge /> : null}
+            <ChevronRight aria-hidden className="size-5 text-3" />
+          </Link>
+        ))}
+        <Link to="/settings" className={LINK}>
           <Settings aria-hidden className="size-5 text-primary" />
           <span className="flex-1">{t('settings.title')}</span>
           <ChevronRight aria-hidden className="size-5 text-3" />

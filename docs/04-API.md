@@ -52,16 +52,29 @@ Ko'rish: AGENT, ADMIN, MANAGER, ACCOUNTANT, OWNER (AGENT faqat `ACTIVE` magazinl
 
 Bepul kalit limiti (docs/13 §7.1): `geo_usage` kunlik hisoblagich; 80% da ADMIN/MANAGER ga bitta `GEO_LIMIT_WARNING` bildirishnomasi; 100% da `available: false, reason: "limit"` → AddressPicker qo'lda rejimga o'tadi. Kalit sozlanmagan bo'lsa `reason: "unconfigured"`.
 
-## Buyurtmalar
-| POST | `/orders` | DEALER, ADMIN | `{items:[{productId, qtyPacks}], addressId, deliveryDate, deliverySlot, paymentMethod, comment}` |
-| GET | `/orders` | rolga qarab filtr | `?status=NEW,CONFIRMED&date=...&dealerId=...` |
-| GET | `/orders/:id` | egasi / xodim | tarkib + events + fayllar |
-| POST | `/orders/:id/repeat` | DEALER | savatga qaytaradi (narx yangilanadi) |
-| POST | `/orders/:id/transition` | rolga qarab | `{to, note?, lat?, lng?, payload?}` — **yagona** holat o'zgartirish yo'li |
-| PATCH | `/orders/:id` | ADMIN, MANAGER | faqat NEW / PICK_ISSUE da: miqdor, vaqt, manzil |
-| POST | `/orders/:id/assign` | ADMIN, MANAGER | `{courierId, tripId?}` |
-| GET | `/orders/:id/invoice.pdf` | egasi / xodim | |
-| GET | `/sync?since=<cursor>` | hamma | o'zgargan buyurtmalar + yangi bildirishnomalar (polling) |
+## Buyurtmalar (B10, docs/13 §5, §9, §11)
+Olish: `AGENT, ADMIN, MANAGER`. Ko'rish: shu rollar + ombor/kuryer/moliya — har biri o'z doirasida (AGENT — faqat o'z buyurtmalari).
+
+| Metod | Yo'l | Rol | Izoh |
+|---|---|---|---|
+| POST | `/orders` | olish | `{clientId (ULID), shopId \| shopClientId, items:[{productId, qtyPacks, expectedUnitPrice?}], deliveryDate, deliverySlot, paymentMethod: CASH\|CREDIT\|TRANSFER, comment?, createdLat?, createdLng?, offlineCreatedAt?}`. Sarlavha **`Idempotency-Key` = `clientId`** (mos kelmasa 400). Yangi — 201, takror — 200 + o'sha buyurtma. Narxlar serverda muzlatiladi (magazin narx turi); minimal summa (`ORDER_BELOW_MINIMUM`), kredit limiti (`CREDIT_LIMIT_EXCEEDED`), sana/oyna/cutoff tekshiruvi. Raqam `BRF-YYMMDD-NNNN` (Toshkent kuni). GPS → `created_distance_m` (dilerga ko'rinmaydi). `offlineCreatedAt` 72 soatdan eski bo'lsa e'tiborsiz. `order_events` + `activity_log`. 60/daq |
+| GET | `/orders/:id` | ko'rish | tarkib, `events`, `allowedTransitions`, `canEdit`, `priceChanges` (offline narx farqi), `version` |
+| PATCH | `/orders/:id` | olish | faqat `NEW`, diler — o'zinikini. `{items, deliveryDate, deliverySlot, paymentMethod, comment, version}` — `version` mos kelmasa 409 |
+| POST | `/orders/:id/transition` | olish, COURIER | `{to, note?, version?}` — **yagona** holat o'zgartirish yo'li (`order-machine.ts`). Diler: `NEW → CANCELLED`, `PICK_ISSUE → davom/bekor` |
+| GET | `/agent/config` | olish | yetkazish oynalari, cutoff, ish kunlari, minimal summa, chek sozlamalari (`receiptEnabled`, `receiptFooterText`, `receiptWidth`), `offlinePricePolicy`, izoh chiplari |
+| GET | `/agent/home` | AGENT | `?lat&lng` → `{today{orders, amount, newShops, delivered}, active[≤5], activeCount, nearby[≤3]}` |
+| GET | `/agent/orders` | AGENT | `?tab=all\|active\|done&status&shopId&page&limit≤100` |
+| GET | `/agent/stats` | AGENT | `?period=day\|week\|month` → jami + kunlar (Toshkent sanasi) |
+| GET | `/shops/:id/frequent-products` | olish | 90 kunda ko'p olinganlar (≤12) + oxirgi buyurtma ("Takrorlash") |
+| GET | `/sync` | AGENT | `?since=ISO` → `{shops, removedShops, orders, config, serverTime}` (offline kesh) |
+| POST | `/orders/:id/receipts` | olish | chek yaratish (docs/14): `{code, url, snapshot}`; buyurtma o'zgarmagan bo'lsa — o'sha chek qaytadi. Sozlamada o'chiq — 403; `DELIVERY` turi (kuryer) — keyingi bosqich |
+| GET | `/orders/:id/receipts` | ko'rish | buyurtma cheklari |
+| POST | `/receipts/:id/printed` | olish | chop etildi/ulashildi belgisi (`RECEIPT_GIVEN` faoliyat). 204 |
+| GET | `/public/receipts/:code` | **ochiq** | portal `/c/<code>` sahifasi uchun snapshot. 30/daq, `no-store`, `x-robots-tag: noindex` |
+| GET | `/admin/settings/receipts` | ADMIN, MANAGER, OWNER | `{enabledAgent, enabledCourier, phone, footerText, defaultWidth: 58\|80}` |
+| PATCH | `/admin/settings/receipts` | ADMIN | shu maydonlar (qisman) |
+
+Keyingi bosqichlarda: `POST /orders/:id/assign` (kuryer), `GET /orders/:id/invoice.pdf`, ombor/kuryer ro'yxatlari.
 
 `transition` uchun `payload` misollari:
 - `REJECTED`: `{reason}` (majburiy)

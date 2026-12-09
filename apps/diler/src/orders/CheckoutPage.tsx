@@ -1,0 +1,538 @@
+import { errorMessage, useAuth, useOutbox, useSession } from '@barff/core';
+import {
+  AGENT_PAYMENT_METHODS,
+  creditAvailable,
+  deliveryDays,
+  formatMoney,
+  formatUzPhone,
+  type AgentConfig,
+  type AgentPaymentMethod,
+  type CatalogProduct,
+  type OrderCreate,
+  type Shop,
+} from '@barff/shared';
+import {
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  ErrorState,
+  Icon,
+  MapView,
+  Money,
+  PageBody,
+  PageHeader,
+  SegmentedControl,
+  Select,
+  Skeleton,
+  SkeletonGroup,
+  SwipeToConfirm,
+  Textarea,
+  buttonClass,
+  cn,
+  toast,
+} from '@barff/ui';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { CheckCircle2, Circle, Phone } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { cartTotals, missingToMinimum, useCart } from '../cart/store';
+import { dayLabel as calendarDay } from '../home/date';
+import { catalogQuery } from '../catalog/api';
+import { MAPS_KEY, shopQuery } from '../shops/api';
+import { useMapLabels } from '../shops/mapLabels';
+import { DebtBadge } from '../shops/ShopRow';
+import { useHere } from '../shops/useHere';
+import {
+  LOCAL_PREFIX,
+  agentConfigQuery,
+  isLocalShop,
+  patchOrder,
+  pendingShop,
+  serverShopId,
+  submitOrder,
+} from './api';
+import { BackButton } from './BackButton';
+import { ShopPickerSheet } from './ShopPickerSheet';
+
+/** Rasmiylashtirish — bitta ekran, 4 blok (docs/13 §5). */
+export function CheckoutPage() {
+  const { t } = useTranslation();
+  const session = useSession();
+  const cart = useCart();
+  const config = useQuery(agentConfigQuery(session));
+  const catalog = useQuery(catalogQuery(session, serverShopId(cart.shopId)));
+
+  if (config.isPending || catalog.isPending) {
+    return (
+      <>
+        <PageHeader title={t('orders.checkout.title')} leading={<BackButton fallback="/cart" />} />
+        <PageBody>
+          <SkeletonGroup className="flex flex-col gap-3">
+            <Skeleton className="h-28" />
+            <Skeleton className="h-28" />
+            <Skeleton className="h-20" />
+            <Skeleton className="h-24" />
+          </SkeletonGroup>
+        </PageBody>
+      </>
+    );
+  }
+  if (config.isError || catalog.isError) {
+    return (
+      <>
+        <PageHeader title={t('orders.checkout.title')} leading={<BackButton fallback="/cart" />} />
+        <PageBody>
+          <ErrorState
+            title={t('orders.checkout.loadError')}
+            description={t('common.networkError')}
+            retryLabel={t('common.retry')}
+            retrying={config.isFetching || catalog.isFetching}
+            onRetry={() => {
+              void config.refetch();
+              void catalog.refetch();
+            }}
+          />
+        </PageBody>
+      </>
+    );
+  }
+  if (Object.keys(cart.lines).length === 0) {
+    return (
+      <>
+        <PageHeader title={t('orders.checkout.title')} />
+        <PageBody>
+          <EmptyState
+            icon={<Icon.JuiceCrate aria-hidden />}
+            title={t('cart.emptyTitle')}
+            description={t('cart.emptyText')}
+            action={
+              <Link to="/catalog" className={buttonClass('primary')}>
+                {t('cart.toCatalog')}
+              </Link>
+            }
+          />
+        </PageBody>
+      </>
+    );
+  }
+  return (
+    <CheckoutForm
+      config={config.data}
+      products={catalog.data.items}
+      minOrderAmount={catalog.data.minOrderAmount}
+    />
+  );
+}
+
+function Block({
+  n,
+  title,
+  done,
+  children,
+}: {
+  n: number;
+  title: string;
+  done: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Card className="flex flex-col gap-3" aria-labelledby={`checkout-block-${String(n)}`}>
+      <h2
+        id={`checkout-block-${String(n)}`}
+        className="flex items-center gap-2 font-heading text-md font-bold"
+      >
+        {done ? (
+          <CheckCircle2 aria-hidden className="size-5 text-success" />
+        ) : (
+          <Circle aria-hidden className="size-5 text-3" />
+        )}
+        {title}
+      </h2>
+      {children}
+    </Card>
+  );
+}
+
+function useSelectedShop(shopId: string | null): {
+  shop: Shop | null;
+  loading: boolean;
+} {
+  const session = useSession();
+  const { user } = useAuth();
+  const outbox = useOutbox(user?.id ?? null);
+  const remote = useQuery({
+    ...shopQuery(session, shopId ?? ''),
+    enabled: shopId !== null && !isLocalShop(shopId),
+  });
+  if (!shopId) return { shop: null, loading: false };
+  if (isLocalShop(shopId)) {
+    const entry = outbox?.find((e) => `${LOCAL_PREFIX}${e.id}` === shopId);
+    return { shop: entry ? pendingShop(entry) : null, loading: outbox === null };
+  }
+  return { shop: remote.data ?? null, loading: remote.isPending };
+}
+
+function CheckoutForm({
+  config,
+  products,
+  minOrderAmount,
+}: {
+  config: AgentConfig;
+  products: CatalogProduct[];
+  minOrderAmount: number | null;
+}) {
+  const { t, i18n } = useTranslation();
+  const session = useSession();
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const cart = useCart();
+  const here = useHere();
+  const labels = useMapLabels();
+  const { shop, loading: shopLoading } = useSelectedShop(cart.shopId);
+  const [picking, setPicking] = useState(false);
+
+  const [now] = useState(() => new Date());
+  const days = deliveryDays(now, config);
+  const available = days.filter((d) => d.available);
+  const [date, setDate] = useState(available[0]?.date ?? '');
+  const [slot, setSlot] = useState(config.deliverySlots[0] ?? '');
+  const [payment, setPayment] = useState<AgentPaymentMethod>('CASH');
+  const [comment, setComment] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const totals = cartTotals(cart.lines, products);
+  const missing = missingToMinimum(totals.sum, minOrderAmount);
+  const creditLeft = shop ? creditAvailable(shop.creditLimit, shop.debt) : 0;
+  const creditBlocked = payment === 'CREDIT' && totals.sum > creditLeft;
+
+  const blockers: string[] = [];
+  if (!shop) blockers.push(t('orders.checkout.needShop'));
+  if (!date) blockers.push(t('orders.checkout.noDays'));
+  if (missing > 0) blockers.push(t('cart.minLeft', { amount: formatMoney(missing) }));
+  if (creditBlocked) blockers.push(t('orders.checkout.creditExceeded'));
+
+  const dayLabel = (offset: number, iso: string) =>
+    offset === 0
+      ? t('orders.day.today')
+      : offset === 1
+        ? t('orders.day.tomorrow')
+        : offset === 2
+          ? t('orders.day.afterTomorrow')
+          : calendarDay(iso, i18n.language);
+  const quick = days.slice(0, 3);
+  const later = available.filter((d) => d.offset >= 3);
+
+  const send = async () => {
+    if (!shop || !user || blockers.length > 0) return;
+    setBusy(true);
+    try {
+      const items = Object.entries(cart.lines)
+        .filter(([id]) => products.some((p) => p.id === id))
+        .map(([productId, qtyPacks]) => {
+          const price = products.find((p) => p.id === productId)?.packPrice;
+          return { productId, qtyPacks, ...(price != null ? { expectedUnitPrice: price } : {}) };
+        });
+      const common = {
+        items,
+        deliveryDate: date,
+        deliverySlot: slot,
+        paymentMethod: payment,
+        comment: comment.trim() || null,
+      };
+      if (cart.editing) {
+        const order = await patchOrder(session, cart.editing.id, {
+          ...common,
+          version: cart.editing.version,
+        });
+        cart.completed();
+        await qc.invalidateQueries({ queryKey: ['agent'] });
+        qc.setQueryData(['orders', 'one', order.id], order);
+        toast.success(t('orders.checkout.updated'));
+        void navigate({ to: '/orders/$id', params: { id: order.id } });
+        return;
+      }
+      const local = isLocalShop(shop.id);
+      const body: OrderCreate = {
+        ...common,
+        clientId: cart.orderKey,
+        ...(local ? { shopClientId: shop.id.slice(LOCAL_PREFIX.length) } : { shopId: shop.id }),
+        ...(here.status === 'ok' ? { createdLat: here.here.lat, createdLng: here.here.lng } : {}),
+      };
+      const res = await submitOrder(session, user.id, body, {
+        label: shop.name,
+        amount: totals.sum,
+      });
+      cart.completed();
+      void qc.invalidateQueries({ queryKey: ['agent'] });
+      if (res.kind === 'sent') {
+        qc.setQueryData(['orders', 'one', res.order.id], res.order);
+        void navigate({ to: '/done/$kind/$id', params: { kind: 'order', id: res.order.id } });
+      } else {
+        void navigate({ to: '/done/$kind/$id', params: { kind: 'queued', id: res.clientId } });
+      }
+    } catch (e) {
+      toast.error(errorMessage(t, e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const point = shop?.lat != null && shop.lng != null ? { lat: shop.lat, lng: shop.lng } : null;
+
+  return (
+    <>
+      <PageHeader
+        title={
+          cart.editing
+            ? t('orders.checkout.editTitle', { number: cart.editing.number })
+            : t('orders.checkout.title')
+        }
+        leading={<BackButton fallback="/cart" />}
+      />
+      <PageBody className="flex max-w-2xl flex-col gap-3 pb-6">
+        {/* 1. Magazin */}
+        <Block n={1} title={t('orders.checkout.shop')} done={shop !== null}>
+          {shopLoading ? (
+            <Skeleton className="h-16" />
+          ) : shop ? (
+            <div className="flex flex-col gap-2">
+              <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">{shop.name}</p>
+                  <p className="text-sm text-2">{shop.ownerFullName}</p>
+                  <p className="text-sm text-2">{shop.addressText}</p>
+                  {isLocalShop(shop.id) ? (
+                    <p className="mt-1 text-xs font-semibold text-warning">
+                      {t('orders.checkout.shopQueued')}
+                    </p>
+                  ) : null}
+                </div>
+                <a
+                  href={`tel:${shop.ownerPhone}`}
+                  aria-label={`${t('orders.call')}: ${formatUzPhone(shop.ownerPhone)}`}
+                  className={cn(buttonClass('secondary'), 'size-11 shrink-0 px-0')}
+                >
+                  <Phone aria-hidden className="size-5" />
+                </a>
+              </div>
+              {point && !isLocalShop(shop.id) ? (
+                <MapView
+                  apiKey={MAPS_KEY}
+                  center={point}
+                  zoom={16}
+                  interactive={false}
+                  markers={[{ id: shop.id, ...point, label: shop.name }]}
+                  labels={labels.map}
+                  className="h-32"
+                />
+              ) : null}
+              {shop.creditLimit > 0 || shop.debt > 0 ? (
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <DebtBadge debt={shop.debt} />
+                  <span className="text-2">
+                    {t('orders.checkout.limit')}: <Money value={shop.creditLimit} />
+                  </span>
+                </div>
+              ) : null}
+              {!cart.editing ? (
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setPicking(true);
+                  }}
+                >
+                  {t('orders.checkout.changeShop')}
+                </Button>
+              ) : null}
+            </div>
+          ) : (
+            <Button
+              size="lg"
+              variant="secondary"
+              iconLeft={<Icon.DealerShop aria-hidden />}
+              onClick={() => {
+                setPicking(true);
+              }}
+            >
+              {t('orders.checkout.pickShop')}
+            </Button>
+          )}
+        </Block>
+
+        {/* 2. Yetkazish */}
+        <Block n={2} title={t('orders.checkout.delivery')} done={Boolean(date && slot)}>
+          {available.length === 0 ? (
+            <p className="text-sm text-danger">{t('orders.checkout.noDays')}</p>
+          ) : (
+            <>
+              <div
+                role="group"
+                aria-label={t('orders.checkout.date')}
+                className="flex flex-wrap gap-2"
+              >
+                {quick.map((d) => (
+                  <Chip
+                    key={d.date}
+                    selected={date === d.date}
+                    disabled={!d.available}
+                    title={
+                      d.reason === 'cutoff'
+                        ? t('orders.checkout.cutoff', { time: config.orderCutoffTime })
+                        : undefined
+                    }
+                    onClick={() => {
+                      setDate(d.date);
+                    }}
+                  >
+                    {dayLabel(d.offset, d.date)}
+                  </Chip>
+                ))}
+              </div>
+              {quick[0]?.reason === 'cutoff' ? (
+                <p className="text-xs text-3">
+                  {t('orders.checkout.cutoff', { time: config.orderCutoffTime })}
+                </p>
+              ) : null}
+              {later.length > 0 ? (
+                <Select
+                  label={t('orders.checkout.otherDate')}
+                  value={later.some((d) => d.date === date) ? date : ''}
+                  placeholder={t('orders.checkout.otherDate')}
+                  options={later.map((d) => ({
+                    value: d.date,
+                    label: calendarDay(d.date, i18n.language),
+                  }))}
+                  onValueChange={setDate}
+                />
+              ) : null}
+              <div
+                role="group"
+                aria-label={t('orders.checkout.slot')}
+                className="flex flex-wrap gap-2"
+              >
+                {config.deliverySlots.map((s) => (
+                  <Chip
+                    key={s}
+                    selected={slot === s}
+                    onClick={() => {
+                      setSlot(s);
+                    }}
+                  >
+                    {s.replace('-', '–')}
+                  </Chip>
+                ))}
+              </div>
+            </>
+          )}
+        </Block>
+
+        {/* 3. To'lov */}
+        <Block n={3} title={t('orders.checkout.payment')} done={!creditBlocked}>
+          <SegmentedControl
+            aria-label={t('orders.checkout.payment')}
+            fullWidth
+            value={payment}
+            onValueChange={(v) => {
+              const m = AGENT_PAYMENT_METHODS.find((x) => x === v);
+              if (m) setPayment(m);
+            }}
+            items={AGENT_PAYMENT_METHODS.map((m) => ({ value: m, label: t(`orders.pay.${m}`) }))}
+          />
+          {payment === 'CREDIT' && shop ? (
+            <p className={cn('text-sm', creditBlocked ? 'text-danger' : 'text-2')}>
+              {t('orders.checkout.creditInfo', {
+                debt: formatMoney(shop.debt),
+                limit: formatMoney(shop.creditLimit),
+                left: formatMoney(creditLeft),
+              })}
+              {creditBlocked ? ` — ${t('orders.checkout.creditExceeded')}` : ''}
+            </p>
+          ) : null}
+        </Block>
+
+        {/* 4. Izoh */}
+        <Block n={4} title={t('orders.checkout.comment')} done={comment.trim().length > 0}>
+          <Textarea
+            aria-label={t('orders.checkout.comment')}
+            placeholder={t('orders.checkout.commentPlaceholder')}
+            value={comment}
+            maxLength={500}
+            rows={2}
+            onChange={(e) => {
+              setComment(e.target.value);
+            }}
+          />
+          {config.commentChips.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {config.commentChips.map((c) => (
+                <Chip
+                  key={c}
+                  selected={comment.includes(c)}
+                  onClick={() => {
+                    setComment((prev) =>
+                      prev.includes(c)
+                        ? prev
+                            .replace(c, '')
+                            .replace(/^[\s,]+|[\s,]+$/g, '')
+                            .replace(/,\s*,/g, ',')
+                        : prev.trim()
+                          ? `${prev.trim()}, ${c}`
+                          : c,
+                    );
+                  }}
+                >
+                  {c}
+                </Chip>
+              ))}
+            </div>
+          ) : null}
+        </Block>
+
+        {/* Yakuniy tekshiruv */}
+        <Card className="flex flex-col gap-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-sm text-2">
+              {shop ? `${shop.name} · ` : ''}
+              {t('cart.summary', { packs: totals.packs, units: totals.units })} ·{' '}
+              {t(`orders.pay.${payment}`)}
+            </span>
+            <span className="text-right">
+              <span className="block text-xs text-3">{t('cart.total')}</span>
+              <Money
+                value={totals.sum}
+                data-testid="checkout-total"
+                className="font-display text-2xl font-extrabold"
+              />
+            </span>
+          </div>
+          {blockers.length > 0 ? (
+            <ul className="flex flex-col gap-1 text-sm text-danger" aria-live="polite">
+              {blockers.map((b) => (
+                <li key={b}>{b}</li>
+              ))}
+            </ul>
+          ) : null}
+          <SwipeToConfirm
+            label={cart.editing ? t('orders.checkout.saveEdit') : t('orders.checkout.send')}
+            hint={t('orders.checkout.swipeHint')}
+            disabled={blockers.length > 0 || busy}
+            loading={busy}
+            onConfirm={send}
+          />
+        </Card>
+      </PageBody>
+      <ShopPickerSheet
+        open={picking}
+        onOpenChange={setPicking}
+        here={here}
+        onPick={(s) => {
+          cart.setShop(s.id);
+          setPicking(false);
+        }}
+      />
+    </>
+  );
+}

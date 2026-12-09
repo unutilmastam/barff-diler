@@ -3,8 +3,10 @@
  * chidamli: IndexedDB yo'q (private rejim, eski brauzer) yoki xato bo'lsa — jim, kesh yo'q.
  */
 const DB_NAME = 'barff-offline';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE = 'kv';
+/** Yuborilmaganlar navbati (docs/13 §9). */
+export const OUTBOX_STORE = 'outbox';
 
 export interface CacheEntry<T> {
   value: T;
@@ -21,6 +23,9 @@ function open(): Promise<IDBDatabase | null> {
       const req = indexedDB.open(DB_NAME, DB_VERSION);
       req.onupgradeneeded = () => {
         if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE);
+        if (!req.result.objectStoreNames.contains(OUTBOX_STORE)) {
+          req.result.createObjectStore(OUTBOX_STORE, { keyPath: 'id' });
+        }
       };
       req.onsuccess = () => {
         resolve(req.result);
@@ -38,9 +43,10 @@ function open(): Promise<IDBDatabase | null> {
   return dbPromise;
 }
 
-function run<T>(
+export function run<T>(
   mode: IDBTransactionMode,
   fn: (s: IDBObjectStore) => IDBRequest,
+  store: string = STORE,
 ): Promise<T | null> {
   return open().then(
     (db) =>
@@ -50,7 +56,7 @@ function run<T>(
           return;
         }
         try {
-          const req = fn(db.transaction(STORE, mode).objectStore(STORE));
+          const req = fn(db.transaction(store, mode).objectStore(store));
           req.onsuccess = () => {
             resolve((req.result as T | undefined) ?? null);
           };

@@ -19,6 +19,16 @@ export const ErrorCode = {
   STOCK_NOT_ENOUGH: 'STOCK_NOT_ENOUGH',
   /** 50 m ichida o'xshash magazin bor (docs/13 §5.1) — `details.candidates`, `force: true` bilan o'tadi. */
   SHOP_DUPLICATE_SUSPECT: 'SHOP_DUPLICATE_SUSPECT',
+  /** Buyurtma summasi minimal summadan kam — `details.minOrderAmount`. */
+  ORDER_BELOW_MINIMUM: 'ORDER_BELOW_MINIMUM',
+  /** Qarzga buyurtma limitdan oshadi — `details.available`. */
+  CREDIT_LIMIT_EXCEEDED: 'CREDIT_LIMIT_EXCEEDED',
+  /** Yetkazish sanasi/vaqti mavjud emas (qabul vaqti o'tgan, dam olish kuni). */
+  DELIVERY_DATE_UNAVAILABLE: 'DELIVERY_DATE_UNAVAILABLE',
+  /** Mahsulot narxi shu magazin narx turida yo'q yoki mahsulot faol emas — `details.productIds`. */
+  PRODUCT_UNAVAILABLE: 'PRODUCT_UNAVAILABLE',
+  /** Buyurtma boshqa foydalanuvchi tomonidan o'zgartirilgan (versiya mos emas). */
+  VERSION_CONFLICT: 'VERSION_CONFLICT',
   PAYLOAD_TOO_LARGE: 'PAYLOAD_TOO_LARGE',
   SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
   /** Obuna muddati tugagan yoki tizim bloklangan — 402 (docs/09 §3). */

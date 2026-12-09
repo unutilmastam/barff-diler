@@ -43,6 +43,13 @@
       "when": 1796774601382,
       "tag": "0005_b09_shops_geo",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1796804135022,
+      "tag": "0006_b10_orders",
+      "breakpoints": true
     }
   ]
 }

@@ -51,6 +51,18 @@ export interface AppDefinition {
   tabs?: readonly string[];
   /** Menyudan tashqari sahifalar. */
   routes?: readonly AppExtraRoute[];
+  /** Profil sahifasidagi qo'shimcha havolalar (Diler: statistika, yuborilmaganlar). */
+  profileLinks?: readonly AppProfileLink[];
+  /** Har sahifa ustida (banner, fon sinxronlash) — ilovaga xos, masalan Diler offline banneri. */
+  layoutExtra?: ComponentType;
+}
+
+export interface AppProfileLink {
+  to: string;
+  label: NavLabelKey;
+  icon: ReactNode;
+  /** Havola yonidagi son (masalan, yuborilmaganlar) — komponent. */
+  badge?: ComponentType;
 }
 
 const DefinitionContext = createContext<AppDefinition | null>(null);

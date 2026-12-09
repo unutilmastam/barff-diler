@@ -1,5 +1,6 @@
 import { useSession } from '@barff/core';
 import {
+  Button,
   EmptyState,
   ErrorState,
   Icon,
@@ -13,6 +14,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { catalogQuery } from '../catalog/api';
+import { serverShopId } from '../orders/api';
 import { CartLines } from './CartLines';
 import { CartSummary } from './CartSummary';
 import { cartTotals, useCart } from './store';
@@ -22,7 +24,7 @@ export function CartPage() {
   const { t } = useTranslation();
   const session = useSession();
   const cart = useCart();
-  const catalog = useQuery(catalogQuery(session, cart.shopId));
+  const catalog = useQuery(catalogQuery(session, serverShopId(cart.shopId)));
   const items = catalog.data?.items ?? [];
   const totals = cartTotals(cart.lines, items);
 
@@ -74,7 +76,22 @@ export function CartPage() {
   return (
     <>
       <PageHeader title={t('cart.title')} />
-      <PageBody className="pb-6">{body}</PageBody>
+      <PageBody className="pb-6">
+        {cart.editing ? (
+          <div
+            role="status"
+            className="mb-4 flex items-center gap-3 rounded-lg bg-warning-soft p-3 text-sm text-warning"
+          >
+            <span className="flex-1 font-semibold">
+              {t('orders.editing', { number: cart.editing.number })}
+            </span>
+            <Button size="sm" variant="ghost" onClick={cart.cancelEdit}>
+              {t('orders.stopEditing')}
+            </Button>
+          </div>
+        ) : null}
+        {body}
+      </PageBody>
     </>
   );
 }

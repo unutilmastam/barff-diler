@@ -1,4 +1,5 @@
 import { useAuth } from '@barff/core';
+import { newClientId } from '@barff/shared';
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -16,6 +17,13 @@ export interface CartState {
    * (`/products?shopId=`). Magazin tanlash — B09; null — standart narx turi.
    */
   shopId: string | null;
+  /**
+   * Idempotency-Key (docs/13 §5.5): savat yaratilganda beriladi, yuborilgach yangilanadi —
+   * ikki marta bosilsa ham bitta buyurtma.
+   */
+  orderKey: string;
+  /** NEW buyurtmani tahrirlash rejimi (docs/13 §8). */
+  editing: { id: string; number: string; version: number } | null;
   setQty: (productId: string, packs: number) => void;
   /** Qatorni olib tashlaydi va eski miqdorni qaytaradi (Undo uchun). */
   remove: (productId: string) => number;
@@ -24,6 +32,14 @@ export interface CartState {
   prune: (validIds: ReadonlySet<string>) => void;
   bindOwner: (userId: string) => void;
   clear: () => void;
+  /** Yuborildi: savat bo'shaydi, yangi kalit. */
+  completed: () => void;
+  /** Buyurtmani savatga yuklab tahrirlash. */
+  startEdit: (
+    order: { id: string; number: string; version: number; shopId: string },
+    lines: Record<string, number>,
+  ) => void;
+  cancelEdit: () => void;
 }
 
 export const useCartStore = create<CartState>()(
@@ -32,6 +48,8 @@ export const useCartStore = create<CartState>()(
       ownerId: null,
       lines: {},
       shopId: null,
+      orderKey: newClientId(),
+      editing: null,
       setQty: (productId, packs) => {
         set((state) => {
           const qty = Math.max(0, Math.min(MAX_PACKS, Math.trunc(packs)));
@@ -58,21 +76,55 @@ export const useCartStore = create<CartState>()(
         });
       },
       bindOwner: (userId) => {
-        set((state) =>
-          state.ownerId === userId ? state : { ownerId: userId, lines: {}, shopId: null },
-        );
+        set((state) => {
+          if (state.ownerId === userId) return state;
+          // Egasiz savat (yangi qurilma) — shu sessiyada yig'ilgan: saqlanadi (Bosh ekranda
+          // tanlangan magazin katalogga o'tganda yo'qolmasin).
+          if (state.ownerId === null) return { ownerId: userId };
+          return {
+            ownerId: userId,
+            lines: {},
+            shopId: null,
+            editing: null,
+            orderKey: newClientId(),
+          };
+        });
       },
       clear: () => {
-        set({ lines: {} });
+        set({ lines: {}, editing: null });
+      },
+      completed: () => {
+        set({ lines: {}, editing: null, shopId: null, orderKey: newClientId() });
+      },
+      startEdit: (order, lines) => {
+        set({
+          lines,
+          shopId: order.shopId,
+          editing: { id: order.id, number: order.number, version: order.version },
+        });
+      },
+      cancelEdit: () => {
+        set({ lines: {}, editing: null });
       },
     }),
     {
       name: 'barff-cart-v1',
-      version: 2,
+      version: 3,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ ownerId: s.ownerId, lines: s.lines, shopId: s.shopId }),
-      // v1 → v2: magazin bog'lanishi qo'shildi (savat saqlanadi).
-      migrate: (persisted) => ({ shopId: null, ...(persisted as object) }),
+      partialize: (s) => ({
+        ownerId: s.ownerId,
+        lines: s.lines,
+        shopId: s.shopId,
+        orderKey: s.orderKey,
+        editing: s.editing,
+      }),
+      // v1 → v2: magazin bog'lanishi; v2 → v3: idempotentlik kaliti, tahrir (savat saqlanadi).
+      migrate: (persisted) => ({
+        shopId: null,
+        orderKey: newClientId(),
+        editing: null,
+        ...(persisted as object),
+      }),
     },
   ),
 );

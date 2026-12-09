@@ -107,6 +107,13 @@ export const uzCore = {
     loadError: "Obuna ma'lumotini yuklab bo'lmadi",
     receiptError: "Kvitansiyani ochib bo'lmadi",
   },
+  offline: {
+    banner: "Internet yo'q — buyurtmalar saqlanadi",
+    waiting: '{{count}} ta yozuv yuborilishini kutmoqda',
+    open: "Ko'rish",
+    sent: '{{count}} ta yozuv yuborildi',
+    failed: '{{count}} ta yozuvni server qabul qilmadi',
+  },
   nav: {
     home: 'Bosh',
     subscription: 'Obuna',
@@ -133,6 +140,8 @@ export const uzCore = {
     audit: 'Audit',
     queue: 'Navbat',
     stock: 'Qoldiq',
+    outbox: 'Yuborilmaganlar',
+    myStats: 'Mening statistikam',
     tasks: 'Topshiriqlar',
     cash: 'Kassa',
     history: 'Tarix',

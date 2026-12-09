@@ -1,0 +1,465 @@
+import {
+  agentConfigSchema,
+  agentHomeSchema,
+  agentStatsSchema,
+  apiErrorSchema,
+  authTokenResponseSchema,
+  catalogListSchema,
+  firstDeliveryDay,
+  frequentProductsSchema,
+  orderDetailSchema,
+  orderListSchema,
+  publicReceiptSchema,
+  receiptSchema,
+  receiptSettingsSchema,
+  shopListSchema,
+  syncSchema,
+  type AgentConfig,
+  type CatalogProduct,
+  type OrderCreate,
+} from '@barff/shared';
+import { eq } from 'drizzle-orm';
+import type { FastifyInstance } from 'fastify';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildApp } from '../../app';
+import { loadEnv } from '../../config';
+import { createDatabase, type Database } from '../../db/client';
+import { runMigrations } from '../../db/migrate';
+import * as s from '../../db/schema';
+import { DEFAULT_SEED_PASSWORD, seed } from '../../db/seed';
+import { SEED_STAFF } from '../../db/seed-data';
+import { ulid } from '../../lib/ulid';
+
+const url = process.env.TEST_DATABASE_URL;
+const phone = (key: string) => SEED_STAFF.find((u) => u.key === key)?.phone ?? '';
+const AGENT1 = phone('agent1');
+const AGENT2 = phone('agent2');
+const ADMIN = phone('admin');
+const WAREHOUSE = phone('warehouse');
+
+describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
+  let database: Database;
+  let app: FastifyInstance;
+  const tokens = new Map<string, string>();
+  let cfg: AgentConfig;
+  let shopId = '';
+  let shop2Id = '';
+  let products: CatalogProduct[] = [];
+  let delivery = '';
+
+  const token = async (p: string) => {
+    const cached = tokens.get(p);
+    if (cached) return cached;
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      payload: { phone: p, password: DEFAULT_SEED_PASSWORD },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    const t = authTokenResponseSchema.parse(res.json()).accessToken;
+    tokens.set(p, t);
+    return t;
+  };
+
+  const as = async (
+    p: string,
+    method: 'GET' | 'POST' | 'PATCH',
+    path: string,
+    payload?: unknown,
+    headers: Record<string, string> = {},
+  ) =>
+    app.inject({
+      method,
+      url: `/api/v1${path}`,
+      headers: { authorization: `Bearer ${await token(p)}`, ...headers },
+      ...(payload === undefined ? {} : { payload: payload as Record<string, unknown> }),
+    });
+
+  const price = (i: number) => products[i]?.packPrice ?? 0;
+  const pid = (i: number) => products[i]?.id ?? '';
+
+  /** Minimal summadan (500 000) oshadigan buyurtma. */
+  const body = (over: Partial<OrderCreate> = {}): OrderCreate => ({
+    clientId: ulid(),
+    shopId,
+    items: [
+      { productId: pid(0), qtyPacks: Math.ceil(600_000 / price(0)) },
+      { productId: pid(1), qtyPacks: 1 },
+    ],
+    deliveryDate: delivery,
+    deliverySlot: cfg.deliverySlots[0] ?? '09:00-12:00',
+    paymentMethod: 'CASH',
+    ...over,
+  });
+
+  const create = async (over: Partial<OrderCreate> = {}, who = AGENT1) => {
+    const res = await as(who, 'POST', '/orders', body(over));
+    expect(res.statusCode, res.body).toBe(201);
+    return orderDetailSchema.parse(res.json());
+  };
+
+  beforeAll(async () => {
+    database = createDatabase(url ?? '');
+    await runMigrations(database, () => undefined);
+    await seed(database, { reset: true, log: () => undefined });
+    app = await buildApp({
+      env: loadEnv({ NODE_ENV: 'test', UPLOAD_DIR: mkdtempSync(join(tmpdir(), 'barff-orders-')) }),
+      database: createDatabase(url ?? ''),
+    });
+    await app.ready();
+
+    cfg = agentConfigSchema.parse((await as(AGENT1, 'GET', '/agent/config')).json());
+    delivery = firstDeliveryDay(new Date(), cfg) ?? '';
+    const shops = shopListSchema.parse((await as(AGENT1, 'GET', '/shops?sort=name')).json());
+    shopId = shops.items.find((x) => x.name === 'MOCK Mehrob market')?.id ?? '';
+    shop2Id = shops.items.find((x) => x.name === "MOCK Baraka do'koni")?.id ?? '';
+    const cat = catalogListSchema.parse(
+      (await as(AGENT1, 'GET', `/products?shopId=${shopId}`)).json(),
+    );
+    products = cat.items.filter((p) => p.packPrice !== null && p.availability !== 'OUT');
+    expect(products.length).toBeGreaterThan(2);
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await seed(database, { reset: true, log: () => undefined });
+    await database.close();
+  });
+
+  it('config: yetkazish oynalari, cutoff, chiplar', () => {
+    expect(cfg.deliverySlots.length).toBeGreaterThan(0);
+    expect(cfg.orderCutoffTime).toBe('17:00');
+    expect(cfg.minOrderAmount).toBe(500_000);
+    expect(cfg.offlinePricePolicy).toBe('current');
+    expect(cfg.commentChips).toContain('Ertalab');
+  });
+
+  it('yaratish: BRF raqam, narx muzlatiladi, NEW hodisasi, faoliyat jurnali', async () => {
+    const o = await create({ createdLat: 38.2673, createdLng: 67.8982, comment: '  Ertalab ' });
+    expect(o.number).toMatch(/^BRF-\d{6}-\d{4}$/);
+    expect(o.status).toBe('NEW');
+    expect(o.comment).toBe('Ertalab');
+    expect(o.items[0]?.unitPrice).toBe(price(0));
+    expect(o.total).toBe(o.items.reduce((a, i) => a + i.lineTotal, 0));
+    expect(o.events).toHaveLength(1);
+    expect(o.events[0]?.to).toBe('NEW');
+    // GPS masofasi va "uzoqda" belgisi dilerga ko'rinmaydi.
+    expect(JSON.stringify(o.events)).not.toContain('distanceM');
+    expect(o.canEdit).toBe(true);
+    expect(o.allowedTransitions).toContain('CANCELLED');
+
+    const [row] = await database.db.select().from(s.orders).where(eq(s.orders.publicId, o.id));
+    expect(row?.createdDistanceM).toBeLessThan(50);
+    const log = await database.db
+      .select()
+      .from(s.activityLog)
+      .where(eq(s.activityLog.entityId, o.id));
+    expect(log.map((l) => l.action)).toEqual(['ORDER_CREATED']);
+
+    // Admin masofani ko'radi.
+    const adm = orderDetailSchema.parse((await as(ADMIN, 'GET', `/orders/${o.id}`)).json());
+    expect(JSON.stringify(adm.events)).toContain('distanceM');
+
+    // Narx keyin o'zgarsa ham buyurtmadagi narx o'zgarmaydi.
+    const next = await create();
+    const seqA = Number(o.number.slice(-4));
+    const seqB = Number(next.number.slice(-4));
+    expect(seqB).toBe(seqA + 1);
+  });
+
+  it('idempotentlik: bir xil clientId — bitta buyurtma (200); boshqa diler — 409', async () => {
+    const b = body();
+    const first = await as(AGENT1, 'POST', '/orders', b, { 'idempotency-key': b.clientId });
+    expect(first.statusCode, first.body).toBe(201);
+    const again = await as(AGENT1, 'POST', '/orders', b, { 'idempotency-key': b.clientId });
+    expect(again.statusCode).toBe(200);
+    expect(orderDetailSchema.parse(again.json()).id).toBe(orderDetailSchema.parse(first.json()).id);
+    const count = await database.db
+      .select()
+      .from(s.orders)
+      .where(eq(s.orders.clientId, b.clientId));
+    expect(count).toHaveLength(1);
+
+    const other = await as(AGENT2, 'POST', '/orders', b);
+    expect(other.statusCode).toBe(409);
+
+    const mismatch = await as(AGENT1, 'POST', '/orders', body(), { 'idempotency-key': ulid() });
+    expect(mismatch.statusCode).toBe(400);
+  });
+
+  it('minimal summa, mahsulot, sana va to‘lov qoidalari', async () => {
+    const small = await as(
+      AGENT1,
+      'POST',
+      '/orders',
+      body({ items: [{ productId: pid(1), qtyPacks: 1 }] }),
+    );
+    expect(small.statusCode).toBe(422);
+    expect(apiErrorSchema.parse(small.json()).error.code).toBe('ORDER_BELOW_MINIMUM');
+
+    const unknown = await as(
+      AGENT1,
+      'POST',
+      '/orders',
+      body({ items: [{ productId: ulid(), qtyPacks: 100 }] }),
+    );
+    expect(unknown.statusCode).toBe(422);
+    expect(apiErrorSchema.parse(unknown.json()).error.code).toBe('PRODUCT_UNAVAILABLE');
+
+    const past = await as(AGENT1, 'POST', '/orders', body({ deliveryDate: '2020-01-01' }));
+    expect(past.statusCode).toBe(422);
+    expect(apiErrorSchema.parse(past.json()).error.code).toBe('DELIVERY_DATE_UNAVAILABLE');
+
+    const dup = await as(
+      AGENT1,
+      'POST',
+      '/orders',
+      body({
+        items: [
+          { productId: pid(0), qtyPacks: 1 },
+          { productId: pid(0), qtyPacks: 2 },
+        ],
+      }),
+    );
+    expect(dup.statusCode).toBe(400);
+
+    const wh = await as(WAREHOUSE, 'POST', '/orders', body());
+    expect(wh.statusCode).toBe(403);
+  });
+
+  it('qarz limiti: nasiya kutilayotganlar bilan hisoblanadi', async () => {
+    await database.db
+      .update(s.shops)
+      .set({ creditLimit: 1_000_000, balance: -300_000 })
+      .where(eq(s.shops.publicId, shop2Id));
+    const items = [{ productId: pid(0), qtyPacks: Math.ceil(600_000 / price(0)) }];
+    const ok = await as(
+      AGENT1,
+      'POST',
+      '/orders',
+      body({ shopId: shop2Id, items, paymentMethod: 'CREDIT' }),
+    );
+    // 600k+ ≤ 1 000 000 − 300 000? Agar narx tufayli oshsa, 422 — ikkalasi ham to'g'ri.
+    const total = Math.ceil(600_000 / price(0)) * price(0);
+    if (total <= 700_000) {
+      expect(ok.statusCode, ok.body).toBe(201);
+      const second = await as(
+        AGENT1,
+        'POST',
+        '/orders',
+        body({ shopId: shop2Id, items, paymentMethod: 'CREDIT' }),
+      );
+      expect(second.statusCode).toBe(422);
+      expect(apiErrorSchema.parse(second.json()).error.code).toBe('CREDIT_LIMIT_EXCEEDED');
+    } else {
+      expect(ok.statusCode).toBe(422);
+      expect(apiErrorSchema.parse(ok.json()).error.code).toBe('CREDIT_LIMIT_EXCEEDED');
+    }
+    // Naqd — limitga bog'liq emas.
+    const cash = await as(AGENT1, 'POST', '/orders', body({ shopId: shop2Id, items }));
+    expect(cash.statusCode, cash.body).toBe(201);
+  });
+
+  it('offline: shopClientId, offlineCreatedAt, narx farqi qayd etiladi', async () => {
+    const clientId = ulid();
+    const shopRes = await as(AGENT1, 'POST', '/shops', {
+      name: 'Offline Yangi',
+      ownerFullName: 'Sardor Aliyev',
+      ownerPhone: '+998931234567',
+      addressText: "Denov, Sharq ko'chasi, 3-uy",
+      lat: 38.29,
+      lng: 67.92,
+      geoPrecision: 'exact',
+      clientId,
+      force: true,
+    });
+    expect(shopRes.statusCode, shopRes.body).toBe(201);
+    const takenAt = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const res = await as(
+      AGENT1,
+      'POST',
+      '/orders',
+      body({
+        shopId: undefined,
+        shopClientId: clientId,
+        offlineCreatedAt: takenAt,
+        items: [
+          {
+            productId: pid(0),
+            qtyPacks: Math.ceil(600_000 / price(0)),
+            expectedUnitPrice: price(0) - 1000,
+          },
+        ],
+      }),
+    );
+    expect(res.statusCode, res.body).toBe(201);
+    const o = orderDetailSchema.parse(res.json());
+    expect(o.offlineCreatedAt).toBe(takenAt);
+    // Siyosat `current` — joriy narx, farq ko'rsatiladi.
+    expect(o.items[0]?.unitPrice).toBe(price(0));
+    expect(o.priceChanges).toEqual([
+      { productId: pid(0), expected: price(0) - 1000, actual: price(0) },
+    ]);
+    const log = await database.db
+      .select()
+      .from(s.activityLog)
+      .where(eq(s.activityLog.action, 'SHOP_CREATED'));
+    expect(log.some((l) => l.summary === 'Offline Yangi')).toBe(true);
+
+    // 72 soatdan eski qurilma vaqti ishonchsiz — e'tiborga olinmaydi, buyurtma yo'qolmaydi.
+    const tooOld = await as(
+      AGENT1,
+      'POST',
+      '/orders',
+      body({ offlineCreatedAt: new Date(Date.now() - 100 * 3600_000).toISOString() }),
+    );
+    expect(tooOld.statusCode, tooOld.body).toBe(201);
+    expect(orderDetailSchema.parse(tooOld.json()).offlineCreatedAt).toBeNull();
+  });
+
+  it('tahrir (NEW, versiya) va bekor qilish; boshqa diler ko‘rmaydi', async () => {
+    const o = await create();
+    const upd = await as(AGENT1, 'PATCH', `/orders/${o.id}`, {
+      items: [{ productId: pid(0), qtyPacks: Math.ceil(700_000 / price(0)) }],
+      deliveryDate: o.deliveryDate,
+      deliverySlot: o.deliverySlot,
+      paymentMethod: 'TRANSFER',
+      version: o.version,
+    });
+    expect(upd.statusCode, upd.body).toBe(200);
+    const u = orderDetailSchema.parse(upd.json());
+    expect(u.items).toHaveLength(1);
+    expect(u.paymentMethod).toBe('TRANSFER');
+    expect(u.version).toBe(o.version + 1);
+
+    const stale = await as(AGENT1, 'PATCH', `/orders/${o.id}`, {
+      items: [{ productId: pid(0), qtyPacks: Math.ceil(700_000 / price(0)) }],
+      deliveryDate: o.deliveryDate,
+      deliverySlot: o.deliverySlot,
+      paymentMethod: 'CASH',
+      version: o.version,
+    });
+    expect(stale.statusCode).toBe(409);
+
+    expect((await as(AGENT2, 'GET', `/orders/${o.id}`)).statusCode).toBe(404);
+
+    const cancel = await as(AGENT1, 'POST', `/orders/${o.id}/transition`, { to: 'CANCELLED' });
+    expect(cancel.statusCode, cancel.body).toBe(200);
+    const c = orderDetailSchema.parse(cancel.json());
+    expect(c.status).toBe('CANCELLED');
+    expect(c.canEdit).toBe(false);
+    expect(c.events.map((e) => e.to)).toEqual(['NEW', 'NEW', 'CANCELLED']);
+
+    const bad = await as(AGENT1, 'POST', `/orders/${o.id}/transition`, { to: 'PICKING' });
+    expect(bad.statusCode).toBe(409);
+  });
+
+  it('PICK_ISSUE: diler "davom ettirish" (PICK_ISSUE → PICKING)', async () => {
+    const o = await create();
+    await database.db
+      .update(s.orders)
+      .set({ status: 'PICK_ISSUE' })
+      .where(eq(s.orders.publicId, o.id));
+    const res = await as(AGENT1, 'POST', `/orders/${o.id}/transition`, { to: 'PICKING' });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(orderDetailSchema.parse(res.json()).status).toBe('PICKING');
+  });
+
+  it('bosh ekran, buyurtmalarim, statistika, sync, ko‘p olinganlar', async () => {
+    const homeRes = await as(AGENT1, 'GET', '/agent/home?lat=38.2672&lng=67.8981');
+    expect(homeRes.statusCode, homeRes.body).toBe(200);
+    const home = agentHomeSchema.parse(homeRes.json());
+    expect(home.today.orders).toBeGreaterThan(0);
+    expect(home.active.length).toBeLessThanOrEqual(5);
+    expect(home.activeCount).toBeGreaterThanOrEqual(home.active.length);
+    expect(home.nearby[0]?.name).toBe('MOCK Mehrob market');
+
+    const all = orderListSchema.parse((await as(AGENT1, 'GET', '/agent/orders?tab=all')).json());
+    expect(all.total).toBeGreaterThan(3);
+    const cancelled = orderListSchema.parse(
+      (await as(AGENT1, 'GET', '/agent/orders?status=CANCELLED')).json(),
+    );
+    expect(cancelled.items.every((i) => i.status === 'CANCELLED')).toBe(true);
+    const byShop = orderListSchema.parse(
+      (await as(AGENT1, 'GET', `/agent/orders?shopId=${shop2Id}`)).json(),
+    );
+    expect(byShop.items.every((i) => i.shopId === shop2Id)).toBe(true);
+    const other = orderListSchema.parse((await as(AGENT2, 'GET', '/agent/orders')).json());
+    expect(other.total).toBe(0);
+
+    const stats = agentStatsSchema.parse(
+      (await as(AGENT1, 'GET', '/agent/stats?period=week')).json(),
+    );
+    expect(stats.days).toHaveLength(7);
+    expect(stats.days.at(-1)?.orders).toBe(stats.orders);
+
+    const sync = syncSchema.parse((await as(AGENT1, 'GET', '/sync')).json());
+    expect(sync.shops.length).toBeGreaterThan(0);
+    expect(sync.config.minOrderAmount).toBe(500_000);
+    const later = syncSchema.parse(
+      (await as(AGENT1, 'GET', `/sync?since=${encodeURIComponent(sync.serverTime)}`)).json(),
+    );
+    expect(later.orders).toHaveLength(0);
+
+    const freq = frequentProductsSchema.parse(
+      (await as(AGENT1, 'GET', `/shops/${shopId}/frequent-products`)).json(),
+    );
+    expect(freq.productIds[0]).toBe(pid(0));
+    expect(freq.lastOrder?.items.length).toBeGreaterThan(0);
+  });
+
+  it('chek: o‘chirilgan bo‘lsa 403; yoqilganda snapshot, havola, ommaviy sahifa', async () => {
+    const o = await create();
+    const off = await as(AGENT1, 'POST', `/orders/${o.id}/receipts`, { kind: 'ORDER' });
+    expect(off.statusCode).toBe(403);
+
+    // Faqat ADMIN yoqadi (docs/14 §5).
+    expect(
+      (await as(AGENT1, 'PATCH', '/admin/settings/receipts', { enabledAgent: true })).statusCode,
+    ).toBe(403);
+    const set = await as(ADMIN, 'PATCH', '/admin/settings/receipts', {
+      enabledAgent: true,
+      phone: '+998 90 123 45 67',
+      defaultWidth: 80,
+    });
+    expect(set.statusCode, set.body).toBe(200);
+    expect(receiptSettingsSchema.parse(set.json())).toEqual({
+      enabledAgent: true,
+      enabledCourier: false,
+      phone: '+998 90 123 45 67',
+      footerText: 'Rahmat!',
+      defaultWidth: 80,
+    });
+    const res = await as(AGENT1, 'POST', `/orders/${o.id}/receipts`, { kind: 'ORDER' });
+    expect(res.statusCode, res.body).toBe(201);
+    const r = receiptSchema.parse(res.json());
+    expect(r.path).toBe(`/c/${r.code}`);
+    expect(r.snapshot.orderNumber).toBe(o.number);
+    expect(r.snapshot.total).toBe(o.total);
+    expect(r.snapshot.footerText).toBe('Rahmat!');
+    expect(r.snapshot.company.phone).toBe('+998 90 123 45 67');
+
+    const again = await as(AGENT1, 'POST', `/orders/${o.id}/receipts`, { kind: 'ORDER' });
+    expect(again.statusCode).toBe(200);
+    expect(receiptSchema.parse(again.json()).code).toBe(r.code);
+
+    const printed = await as(AGENT1, 'POST', `/receipts/${r.id}/printed`, { method: 'LINK' });
+    expect(printed.statusCode).toBe(204);
+
+    const pub = await app.inject({ method: 'GET', url: `/api/v1/public/receipts/${r.code}` });
+    expect(pub.statusCode, pub.body).toBe(200);
+    const p = publicReceiptSchema.parse(pub.json());
+    expect(p.status).toBe('NEW');
+    expect(pub.body).not.toContain('createdLat');
+    expect(pub.headers['x-robots-tag']).toBe('noindex');
+
+    const missing = await app.inject({ method: 'GET', url: '/api/v1/public/receipts/0000000000' });
+    expect(missing.statusCode).toBe(404);
+
+    const detail = orderDetailSchema.parse((await as(AGENT1, 'GET', `/orders/${o.id}`)).json());
+    expect(detail.receiptCode).toBe(r.code);
+  });
+});
