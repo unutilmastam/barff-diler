@@ -579,3 +579,15 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 
 **Qoldi**
 - Hali qurilmagan bo'limlar ("Tez orada": admin bosh sahifa, magazinlar, agentlar, hisobotlar...) o'z bosqichida shu uslubda qilinadi.
+
+
+## Holat ranglari (mijoz: "har bir jarayon o'z rangida bo'lsin")
+
+**Qilindi**
+- Kuryer "Ishdaman / Band / Dam" — ixcham kapsula: Ishdaman — ko'k (yo'lda rangi, pulsli nuqta), Band — sariq, Dam — kulrang + oy ikonkasi.
+- Amal tugmalari o'zi olib boradigan holat rangida (`Button tone`, `SwipeToConfirm tone`, `buttonClass(..., tone)`; yangi token `--on-status`):
+  - kuryer: "Qabul qilish" — qabul/yo'lda rangi, "Yo'lga chiqdim" — yo'lda, "Topshirdim" — yetkazildi (yashil), "Yetkazilmadi" — qizil;
+  - ombor: "Yig'ishni boshlash" — yig'ilmoqda, "Tayyor" — tayyor, "Kuryerga berish" — kuryerga berildi; "Davom ettirish" — yumshoq rangli;
+  - admin: "Tasdiqlash" — tasdiqlandi rangi.
+- Buyurtma kartalarida chap tomonda holat rangidagi chiziq (admin Kanban, dispetcher, agent buyurtmalari, kuryer topshiriqlari, ombor navbati); kechikkan — qizil.
+- Tekshiruv: lint, typecheck, test, build, size (admin 179.7 KB), e2e 76 — yashil.

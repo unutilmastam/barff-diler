@@ -1,7 +1,7 @@
 import { useSession } from '@barff/core';
-import { Button, ConfirmDialog, SegmentedControl, cn } from '@barff/ui';
+import { Button, ConfirmDialog, cn } from '@barff/ui';
 import { useQuery } from '@tanstack/react-query';
-import { MapPin, MapPinOff, Power } from 'lucide-react';
+import { MapPin, MapPinOff, Moon, Power } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { tasksQuery } from './api';
@@ -82,21 +82,57 @@ export function DutySwitch({
   const { duty, goOnDuty, dialog } = useGoOnDuty(consent);
   return (
     <>
-      <SegmentedControl
+      <div
+        role="radiogroup"
         aria-label={t('courier.status.label')}
-        value={status === 'OFF' ? 'OFF' : 'FREE'}
-        onValueChange={(v) => {
-          if (v === 'FREE') goOnDuty();
-          else if (v === 'OFF') duty.mutate({ status: 'OFF' });
-        }}
-        items={[
-          {
-            value: 'FREE',
-            label: status === 'BUSY' ? t('courier.status.busy') : t('courier.status.on'),
-          },
-          { value: 'OFF', label: t('courier.status.off') },
-        ]}
-      />
+        className="inline-flex items-center gap-0.5 rounded-full bg-surface-2 p-0.5 ring-1 ring-border/60 ring-inset"
+      >
+        {(['FREE', 'OFF'] as const).map((v) => {
+          const on = v === 'OFF' ? status === 'OFF' : status !== 'OFF';
+          const busy = v === 'FREE' && status === 'BUSY';
+          return (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              disabled={duty.isPending}
+              onClick={() => {
+                if (on) return;
+                if (v === 'FREE') goOnDuty();
+                else duty.mutate({ status: 'OFF' });
+              }}
+              className={cn(
+                'relative inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold',
+                'transition-[background-color,color,box-shadow] duration-(--dur) ease-out',
+                'after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[""]',
+                'focus-visible:shadow-ring focus-visible:outline-none disabled:opacity-60',
+                !on && 'text-3 hover:text-1',
+                on && v === 'FREE' && !busy && 'bg-st-way text-on-status shadow-xs',
+                on && busy && 'bg-st-picking text-on-status shadow-xs',
+                on && v === 'OFF' && 'bg-surface text-1 shadow-xs dark:bg-surface-3',
+              )}
+            >
+              {v === 'FREE' ? (
+                <span
+                  aria-hidden
+                  className={cn(
+                    'size-2 rounded-full',
+                    on ? 'animate-pulse-dot bg-current' : 'bg-st-way',
+                  )}
+                />
+              ) : (
+                <Moon aria-hidden className="size-3.5" />
+              )}
+              {v === 'OFF'
+                ? t('courier.status.off')
+                : busy
+                  ? t('courier.status.busy')
+                  : t('courier.status.on')}
+            </button>
+          );
+        })}
+      </div>
       {dialog}
     </>
   );
@@ -135,7 +171,7 @@ export function GpsIndicator() {
     <span
       role="status"
       className={cn(
-        'inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold',
+        'inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium',
         state === 'ok' && 'bg-success-soft text-success',
         state === 'searching' && 'bg-warning-soft text-warning',
         bad && 'bg-danger-soft text-danger',

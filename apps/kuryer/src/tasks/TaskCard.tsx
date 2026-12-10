@@ -1,5 +1,5 @@
-import type { CourierTask } from '@barff/shared';
-import { Icon, Money, StatusBadge, cn } from '@barff/ui';
+import { ORDER_STATUS_META, type CourierTask } from '@barff/shared';
+import { Icon, Money, StatusBadge, cn, statusBorderClass } from '@barff/ui';
 import { Link } from '@tanstack/react-router';
 import { Clock, MapPin } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -65,8 +65,9 @@ export function TaskCard({ task, distanceM }: { task: CourierTask; distanceM: nu
       params={{ id: task.id }}
       className={cn(
         'flex flex-col gap-3 rounded-lg border bg-surface p-4 shadow-xs transition-shadow duration-(--dur) hover:shadow-md focus-visible:shadow-ring focus-visible:outline-none',
+        'border-l-[3px]',
         task.late ? 'border-danger' : 'border-border/70',
-        task.status === 'ON_THE_WAY' && !task.late && 'border-primary',
+        !task.late && statusBorderClass[ORDER_STATUS_META[task.status].tone],
       )}
     >
       <div className="flex items-start justify-between gap-2">

@@ -49,6 +49,7 @@
   --primary-soft:   #EAF2ED;
   --primary-ring:   rgb(47 118 86 / 0.28);
   --on-primary:     #FFFFFF;
+  --on-status:      #FFFFFF;  /* holat rangli tugma ustidagi matn */
 
   /* ---------- Semantik (vazmin, WCAG AA) ---------- */
   --success: #2F7D57;  --success-soft: #E7F3EC;
@@ -168,6 +169,7 @@
   --primary-soft:  rgb(95 176 138 / 0.14);
   --primary-ring:  rgb(95 176 138 / 0.32);
   --on-primary:    #07170F;
+  --on-status:     #0B0B0C;
 
   --success: #5FB08A;  --success-soft: rgb(95 176 138 / 0.14);
   --warning: #E0A548;  --warning-soft: rgb(224 165 72 / 0.14);

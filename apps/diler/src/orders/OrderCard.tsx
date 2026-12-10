@@ -1,5 +1,5 @@
-import type { OrderSummary } from '@barff/shared';
-import { Money, StatusBadge } from '@barff/ui';
+import { ORDER_STATUS_META, type OrderSummary } from '@barff/shared';
+import { Money, StatusBadge, cn, statusBorderClass } from '@barff/ui';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { formatDateTime } from './format';
@@ -11,7 +11,10 @@ export function OrderCard({ order }: { order: OrderSummary }) {
     <Link
       to="/orders/$id"
       params={{ id: order.id }}
-      className="flex min-h-16 flex-col gap-1 rounded-lg border border-border bg-surface p-3 transition-colors duration-(--dur) hover:bg-surface-2 focus-visible:shadow-ring focus-visible:outline-none"
+      className={cn(
+        'flex min-h-16 flex-col gap-1 rounded-lg border border-l-[3px] border-border bg-surface p-3 transition-colors duration-(--dur) hover:bg-surface-2 focus-visible:shadow-ring focus-visible:outline-none',
+        statusBorderClass[ORDER_STATUS_META[order.status].tone],
+      )}
     >
       <span className="flex items-center justify-between gap-2">
         <span className="truncate font-semibold">{order.shopName}</span>

@@ -241,6 +241,7 @@ function PickView({ order, back }: { order: WarehouseOrderDetail; back: ReactNod
       <Button
         fullWidth
         size="lg"
+        tone="ready"
         loading={finish.isPending || uploading}
         disabled={!allOk}
         iconLeft={<Icon.PickList aria-hidden />}
@@ -268,6 +269,7 @@ function PickView({ order, back }: { order: WarehouseOrderDetail; back: ReactNod
       <Button
         fullWidth
         size="lg"
+        tone="assigned"
         iconLeft={<Icon.DeliveryTruck aria-hidden />}
         onClick={() => {
           setCourierFor(order);

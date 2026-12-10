@@ -47,6 +47,7 @@ export const THEME_COLORS: readonly string[] = [
   'primary-soft',
   'primary-ring',
   'on-primary',
+  'on-status',
   'success',
   'success-soft',
   'warning',

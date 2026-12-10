@@ -67,6 +67,7 @@
   --color-primary-soft: var(--primary-soft);
   --color-primary-ring: var(--primary-ring);
   --color-on-primary: var(--on-primary);
+  --color-on-status: var(--on-status);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);

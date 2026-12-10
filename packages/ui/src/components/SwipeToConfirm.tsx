@@ -6,6 +6,8 @@ import { cn } from '../lib/cn';
 import { SPRING } from '../lib/motion';
 import { MotionScope } from '../lib/MotionScope';
 import { Spinner } from './Spinner';
+import type { StatusTone } from '@barff/shared';
+import { statusSolidClass } from './tones';
 
 export interface SwipeToConfirmProps {
   label: string;
@@ -16,6 +18,8 @@ export interface SwipeToConfirmProps {
   disabled?: boolean;
   loading?: boolean;
   className?: string;
+  /** Jarayon rangi (qaysi holatga o'tadi). Yo'q bo'lsa — asosiy rang. */
+  tone?: StatusTone;
 }
 
 const KNOB = 48;
@@ -34,6 +38,7 @@ export function SwipeToConfirm({
   disabled = false,
   loading = false,
   className,
+  tone,
 }: SwipeToConfirmProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [max, setMax] = useState(0);
@@ -76,7 +81,8 @@ export function SwipeToConfirm({
       <div
         ref={trackRef}
         className={cn(
-          'relative flex h-15 items-center rounded-xl bg-primary p-1.5 text-on-primary shadow-primary select-none',
+          'relative flex h-15 items-center rounded-xl p-1.5 select-none',
+          tone ? cn(statusSolidClass[tone], 'shadow-sm') : 'bg-primary text-on-primary shadow-primary',
           disabled && 'opacity-50',
           className,
         )}
@@ -110,7 +116,7 @@ export function SwipeToConfirm({
           onClick={(e) => {
             e.preventDefault();
           }}
-          className="relative z-1 grid size-12 cursor-grab touch-none place-items-center rounded-lg bg-fg-inverse text-primary-press shadow-md active:cursor-grabbing [&_svg]:size-6"
+          className="relative z-1 grid size-12 cursor-grab touch-none place-items-center rounded-lg bg-surface text-fg shadow-md active:cursor-grabbing [&_svg]:size-6"
         >
           {busy ? <Spinner size={24} /> : icon}
         </m.button>

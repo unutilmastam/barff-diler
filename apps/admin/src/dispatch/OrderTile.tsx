@@ -1,5 +1,5 @@
-import type { DispatchOrder } from '@barff/shared';
-import { Money, StatusBadge, cn } from '@barff/ui';
+import { ORDER_STATUS_META, type DispatchOrder } from '@barff/shared';
+import { Money, StatusBadge, cn, statusBorderClass } from '@barff/ui';
 import { Check, Clock, GripVertical } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useOrderDrag } from './drag';
@@ -40,7 +40,9 @@ export function OrderTile({
         'relative flex items-stretch gap-1 rounded-lg border bg-surface shadow-xs transition-[border-color,box-shadow,opacity] duration-(--dur)',
         selected ? 'border-primary ring-2 ring-primary-ring' : 'border-border',
         focused && !selected && 'border-primary/60',
-        order.late && 'border-l-4 border-l-danger',
+        'border-l-[3px]',
+        statusBorderClass[ORDER_STATUS_META[order.status].tone],
+        order.late && 'border-l-danger',
         isDragging && 'opacity-40',
       )}
     >

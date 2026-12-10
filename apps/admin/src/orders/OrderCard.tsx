@@ -1,5 +1,5 @@
-import { formatMoney, type AdminOrderCard } from '@barff/shared';
-import { Icon, StatusBadge, cn } from '@barff/ui';
+import { ORDER_STATUS_META, formatMoney, type AdminOrderCard } from '@barff/shared';
+import { Icon, StatusBadge, cn, statusBorderClass } from '@barff/ui';
 import { Link } from '@tanstack/react-router';
 import { MapPinOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -15,7 +15,8 @@ export function OrderCard({ order, fresh }: { order: AdminOrderCard; fresh: bool
       params={{ id: order.id }}
       data-order-card={order.id}
       className={cn(
-        'block rounded-md border border-border/70 bg-surface p-3 shadow-xs',
+        'block rounded-md border border-l-[3px] border-border/70 bg-surface p-3 shadow-xs',
+        statusBorderClass[ORDER_STATUS_META[order.status].tone],
         'transition-[box-shadow,background-color,border-color] duration-(--dur-slow)',
         'hover:border-border hover:shadow-md focus-visible:shadow-ring focus-visible:outline-none',
         fresh && 'border-primary bg-primary-soft shadow-md',

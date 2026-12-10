@@ -1,5 +1,6 @@
 import { errorMessage, pickUzRuName, useCatalogFormat, useSession } from '@barff/core';
 import {
+  ORDER_STATUS_META,
   WAREHOUSE_TABS,
   WAREHOUSE_TAB_STATUSES,
   type PickListLine,
@@ -25,6 +26,8 @@ import {
   TabsTrigger,
   buttonClass,
   cn,
+  statusBorderClass,
+  statusToneClass,
   toast,
 } from '@barff/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -170,9 +173,10 @@ function QueueCard({
       data-order-card={order.id}
       data-late={order.late || undefined}
       className={cn(
-        'flex h-full flex-col rounded-lg border border-border bg-surface p-3 shadow-sm',
-        order.late && 'border-l-4 border-l-danger',
+        'flex h-full flex-col rounded-lg border border-l-[3px] border-border bg-surface p-3 shadow-sm',
+        statusBorderClass[ORDER_STATUS_META[order.status].tone],
         order.status === 'PICK_ISSUE' && 'border-st-issue bg-st-issue-bg/40',
+        order.late && 'border-l-danger',
       )}
     >
       <Link
@@ -280,7 +284,11 @@ function CardActions({
         <Link
           to="/pick/$id"
           params={{ id: order.id }}
-          className={buttonClass(order.status === 'PICKING' ? 'primary' : 'secondary', 'md', true)}
+          className={cn(
+            buttonClass('secondary', 'md', true),
+            'border-transparent',
+            statusToneClass[order.status === 'PICKING' ? 'picking' : 'issue'],
+          )}
         >
           {order.status === 'PICKING' ? t('ombor.continue') : t('ombor.openIssue')}
         </Link>
@@ -291,6 +299,7 @@ function CardActions({
           {can('ASSIGNED') ? (
             <Button
               fullWidth
+              tone="assigned"
               iconLeft={<Icon.DeliveryTruck aria-hidden />}
               onClick={() => {
                 onCourier(order);

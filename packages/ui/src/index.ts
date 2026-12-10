@@ -96,6 +96,8 @@ export { Toaster, toast } from './components/Toast';
 export {
   accentToneClass,
   statusBorderClass,
+  statusDotClass,
+  statusSolidClass,
   statusToneClass,
   type AccentTone,
 } from './components/tones';

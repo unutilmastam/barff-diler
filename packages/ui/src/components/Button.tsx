@@ -1,6 +1,8 @@
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import { cn } from '../lib/cn';
 import { Spinner } from './Spinner';
+import { statusSolidClass } from './tones';
+import type { StatusTone } from '@barff/shared';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success';
 export type ButtonSize = 'sm' | 'md' | 'lg';
@@ -36,6 +38,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   iconLeft?: ReactNode;
   iconRight?: ReactNode;
   fullWidth?: boolean;
+  /**
+   * Holat rangi: amal buyurtmani qaysi holatga olib borsa, tugma shu rangda
+   * (masalan "Yig'ishni boshlash" — sariq, "Yo'lga chiqdim" — yashil). `variant` o'rniga.
+   */
+  tone?: StatusTone;
   ref?: Ref<HTMLButtonElement>;
 }
 
@@ -44,8 +51,16 @@ export function buttonClass(
   variant: ButtonVariant = 'primary',
   size: ButtonSize = 'md',
   fullWidth = false,
+  tone?: StatusTone,
 ): string {
-  return cn(buttonBaseClass, buttonVariantClass[variant], sizeClass[size], fullWidth && 'w-full');
+  return cn(
+    buttonBaseClass,
+    tone
+      ? cn('border-transparent shadow-xs hover:brightness-110', statusSolidClass[tone])
+      : buttonVariantClass[variant],
+    sizeClass[size],
+    fullWidth && 'w-full',
+  );
 }
 
 export function Button({
@@ -55,6 +70,7 @@ export function Button({
   iconLeft,
   iconRight,
   fullWidth = false,
+  tone,
   disabled,
   className,
   children,
@@ -66,13 +82,7 @@ export function Button({
       type={type}
       disabled={disabled ?? loading}
       aria-busy={loading || undefined}
-      className={cn(
-        buttonBaseClass,
-        buttonVariantClass[variant],
-        sizeClass[size],
-        fullWidth && 'w-full',
-        className,
-      )}
+      className={cn(buttonClass(variant, size, fullWidth, tone), className)}
       {...props}
     >
       {loading ? <Spinner size={iconSize[size]} /> : iconLeft}

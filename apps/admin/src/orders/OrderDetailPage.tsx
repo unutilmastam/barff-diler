@@ -480,7 +480,7 @@ function Detail({ detail }: { detail: AdminOrderDetail }) {
           <h2 className="font-heading text-md font-bold">{t('adminOrders.detail.actions')}</h2>
           {confirmTarget ? (
             <Button
-              variant="primary"
+              tone={confirmTarget === 'CONFIRMED' ? 'confirmed' : 'picking'}
               size="lg"
               fullWidth
               loading={busy && dialog === null}

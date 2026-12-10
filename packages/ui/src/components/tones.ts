@@ -32,6 +32,38 @@ export const statusBorderClass: Record<StatusTone, string> = {
   cancelled: 'border-l-st-cancelled',
 };
 
+/** To'liq rangli (tugma, belgi): holatga olib boradigan amal shu rangda. */
+export const statusSolidClass: Record<StatusTone, string> = {
+  new: 'bg-st-new text-on-status',
+  confirmed: 'bg-st-confirmed text-on-status',
+  picking: 'bg-st-picking text-on-status',
+  issue: 'bg-st-issue text-on-status',
+  ready: 'bg-st-ready text-on-status',
+  assigned: 'bg-st-assigned text-on-status',
+  accepted: 'bg-st-accepted text-on-status',
+  way: 'bg-st-way text-on-status',
+  done: 'bg-st-done text-on-status',
+  failed: 'bg-st-failed text-on-status',
+  rejected: 'bg-st-rejected text-on-status',
+  cancelled: 'bg-st-cancelled text-on-status',
+};
+
+/** Kichik nuqta (ustun sarlavhasi, ro'yxat). */
+export const statusDotClass: Record<StatusTone, string> = {
+  new: 'bg-st-new',
+  confirmed: 'bg-st-confirmed',
+  picking: 'bg-st-picking',
+  issue: 'bg-st-issue',
+  ready: 'bg-st-ready',
+  assigned: 'bg-st-assigned',
+  accepted: 'bg-st-accepted',
+  way: 'bg-st-way',
+  done: 'bg-st-done',
+  failed: 'bg-st-failed',
+  rejected: 'bg-st-rejected',
+  cancelled: 'bg-st-cancelled',
+};
+
 export type AccentTone = StatusTone | 'primary' | 'danger' | 'warning' | 'info' | 'neutral';
 
 export const accentToneClass: Record<AccentTone, string> = {

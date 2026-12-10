@@ -297,6 +297,7 @@ function TaskView({ task, back }: { task: CourierTaskDetail; back: React.ReactNo
                 <SwipeToConfirm
                   label={can('ON_THE_WAY') ? t('courier.acceptGo') : t('courier.accept')}
                   hint={t('courier.acceptHint')}
+                  tone={can('ON_THE_WAY') ? 'way' : 'accepted'}
                   loading={move.isPending}
                   onConfirm={() =>
                     move
@@ -314,7 +315,7 @@ function TaskView({ task, back }: { task: CourierTaskDetail; back: React.ReactNo
                   {navigateBtn}
                   {can('ON_THE_WAY') ? (
                     <Button
-                      variant="secondary"
+                      tone="way"
                       size="lg"
                       fullWidth
                       loading={move.isPending}
@@ -336,7 +337,7 @@ function TaskView({ task, back }: { task: CourierTaskDetail; back: React.ReactNo
                       <Link
                         to="/task/$id/deliver"
                         params={{ id: task.id }}
-                        className={buttonClass('success', 'lg', true)}
+                        className={buttonClass('primary', 'lg', true, 'done')}
                       >
                         <Icon.PaymentPaid aria-hidden className="size-5" />
                         {t('courier.deliver')}

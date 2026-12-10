@@ -34,6 +34,7 @@ export function StartPickButton({
   return (
     <>
       <Button
+        tone="picking"
         fullWidth={fullWidth}
         size={size}
         loading={start.isPending && short === null}
