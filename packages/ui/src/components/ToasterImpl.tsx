@@ -19,7 +19,7 @@ export function ToasterImpl({ onReady }: { onReady: () => void }) {
         unstyled: true,
         classNames: {
           toast:
-            'flex w-full items-start gap-3 rounded-lg border border-border bg-bg-elevated p-4 text-sm text-1 shadow-lg font-body',
+            'flex w-full items-start gap-3 rounded-lg border border-glass-border bg-bg-elevated glass p-4 text-sm text-1 shadow-lg font-body',
           title: 'font-semibold',
           description: 'text-2',
           icon: 'mt-0.5',

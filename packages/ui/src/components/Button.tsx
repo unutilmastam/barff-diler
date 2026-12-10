@@ -8,10 +8,14 @@ export type ButtonVariant = 'primary' | 'secondary' | 'soft' | 'ghost' | 'danger
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export const buttonVariantClass: Record<ButtonVariant, string> = {
+  // Yonib turgan 3D tugma: yorqin yashil gradient, ichki aks, yashil nur; bosilganda "botadi".
   primary:
-    'border-transparent bg-primary bg-grad-primary text-on-primary shadow-primary hover:brightness-[1.06] active:brightness-95',
-  secondary: 'border-border bg-surface text-1 shadow-xs hover:bg-surface-2',
-  soft: 'border-primary/45 bg-primary-soft text-primary hover:border-primary/70',
+    'border-transparent bg-primary bg-grad-primary text-on-primary shadow-primary text-shadow-tile ' +
+    'hover:-translate-y-px hover:brightness-[1.05] active:translate-y-0 active:brightness-95 active:shadow-sm',
+  // Shaffof shisha tugma.
+  secondary:
+    'border-glass-border glass-soft bg-surface text-1 shadow-sm hover:-translate-y-px hover:shadow-md active:translate-y-0',
+  soft: 'border-primary/30 bg-primary-soft text-primary hover:border-primary/60 hover:glow-neon',
   ghost: 'border-transparent bg-transparent text-2 hover:bg-surface-2 hover:text-1',
   danger: 'border-transparent bg-danger-soft text-danger hover:brightness-95',
   success:
@@ -20,7 +24,7 @@ export const buttonVariantClass: Record<ButtonVariant, string> = {
 
 const sizeClass: Record<ButtonSize, string> = {
   sm: 'h-9 min-w-9 px-3.5 gap-1.5 text-sm rounded-sm',
-  md: 'h-11 min-w-11 px-4.5 gap-2 text-[15px] rounded-md',
+  md: 'h-11 min-w-11 px-5 gap-2 text-[15px] rounded-md',
   lg: 'h-14 min-w-14 px-6 gap-2.5 text-[17px] font-bold rounded-lg [&_svg]:size-5.5',
 };
 
@@ -28,8 +32,8 @@ const iconSize: Record<ButtonSize, number> = { sm: 16, md: 18, lg: 20 };
 
 export const buttonBaseClass =
   'inline-flex select-none items-center justify-center whitespace-nowrap border font-semibold ' +
-  'transition-[background-color,color,box-shadow,transform,opacity] duration-(--dur) ease-out ' +
-  'tracking-[-0.01em] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 cursor-pointer ' +
+  'transition-[background-color,color,box-shadow,transform,opacity,filter] duration-(--dur) ease-out ' +
+  'tracking-[-0.01em] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 cursor-pointer ' +
   '[&_svg]:shrink-0';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

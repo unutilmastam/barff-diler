@@ -54,7 +54,13 @@ export { Dialog, type DialogProps } from './components/Dialog';
 export { IconButton, type IconButtonProps } from './components/IconButton';
 export { Input, type InputProps } from './components/Input';
 export { Logo, type LogoProps } from './components/Logo';
-export { Money, type MoneyProps } from './components/Money';
+export {
+  AnimatedNumber,
+  Money,
+  type AnimatedNumberProps,
+  type MoneyProps,
+} from './components/Money';
+export { useCountUp } from './lib/useCountUp';
 export { MoneyInput, type MoneyInputProps } from './components/MoneyInput';
 export type { NavItem } from './components/nav';
 export { PasswordInput, type PasswordInputProps } from './components/PasswordInput';

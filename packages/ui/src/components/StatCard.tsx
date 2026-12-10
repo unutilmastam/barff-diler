@@ -2,6 +2,7 @@ import { TrendingDown, TrendingUp } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '../lib/cn';
 import { Card } from './Card';
+import { AnimatedNumber } from './Money';
 import { accentTile, accentToneClass, tileToneClass, type AccentTone } from './tones';
 
 export interface StatCardProps {
@@ -56,8 +57,8 @@ export function StatCard({
       ) : null}
       <div className="w-full min-w-0 flex-1">
         <div className="truncate text-[13px] font-medium text-3">{label}</div>
-        <div className="truncate font-display text-[22px] leading-7 font-extrabold tracking-tight tabular-nums">
-          {value}
+        <div className="figure truncate text-[24px] leading-7 text-1">
+          {typeof value === 'number' ? <AnimatedNumber value={value} /> : value}
         </div>
         {delta ? (
           <div

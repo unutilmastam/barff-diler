@@ -28,11 +28,12 @@ export function Card({
     <div
       className={cn(
         appear && 'motion-safe:animate-rise',
-        'rounded-lg border border-border/60 bg-surface card-glass',
+        // Shisha 2-daraja: shaffof oq + blur, oq chegara, ichki yorug'lik aksi (shadow-md).
+        'rounded-lg border border-glass-border card-glass',
         shadowClass[elevation],
         padClass[padding],
         interactive &&
-          'cursor-pointer transition-[box-shadow,transform] duration-(--dur) hover:shadow-lg active:scale-[0.99]',
+          'cursor-pointer transition-[box-shadow,transform] duration-(--dur) ease-out hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[0.99]',
         className,
       )}
       {...props}

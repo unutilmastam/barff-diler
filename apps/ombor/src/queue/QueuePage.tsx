@@ -92,7 +92,7 @@ export function QueuePage() {
               key={k}
               value={k}
               className={cn(
-                'h-auto min-h-24 flex-col justify-center gap-2 rounded-lg border border-border/60 bg-surface card-glass px-1 py-3 shadow-md after:hidden',
+                'h-auto min-h-24 flex-col justify-center gap-2 rounded-lg border border-glass-border card-glass px-1 py-3 shadow-md after:hidden',
                 'text-2 transition-[background-color,box-shadow,transform,border-color] active:scale-[0.97]',
                 'data-[state=active]:-translate-y-0.5 data-[state=active]:font-bold data-[state=active]:shadow-lg',
                 TAB_TILE[k].active,
@@ -213,7 +213,7 @@ function QueueCard({
       data-order-card={order.id}
       data-late={order.late || undefined}
       className={cn(
-        'flex h-full min-w-0 flex-col rounded-lg border border-border/60 bg-surface card-glass p-4 shadow-md',
+        'flex h-full min-w-0 flex-col rounded-lg border border-glass-border card-glass p-4 shadow-md',
         order.status === 'PICK_ISSUE' && 'border-st-issue/60 bg-st-issue-bg/40',
         order.late && 'border-danger/45 ring-1 ring-danger/25',
       )}

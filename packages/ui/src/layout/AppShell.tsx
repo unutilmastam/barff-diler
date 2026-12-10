@@ -97,7 +97,7 @@ export function AppShell({
     : [...tabItems];
 
   return (
-    <div className={cn('flex min-h-dvh bg-bg', className)}>
+    <div className={cn('flex min-h-dvh', className)}>
       <a
         href="#main"
         className="sr-only z-50 rounded-md bg-surface px-4 py-2 shadow-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3"

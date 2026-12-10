@@ -1,10 +1,11 @@
 import { useAuth, useOnline, useSession } from '@barff/core';
-import { formatDistance, formatMoney, type Shop } from '@barff/shared';
+import { formatDistance, type Shop } from '@barff/shared';
 import {
   EmptyState,
   ErrorState,
   Icon,
   Logo,
+  Money,
   PageBody,
   PageHeaderAccessory,
   Sheet,
@@ -326,11 +327,16 @@ function SalesCard({
   return (
     <section
       aria-label={t('home.todaySales')}
-      className="relative overflow-hidden rounded-xl bg-grad-brand p-5 text-on-tile shadow-glow-green"
+      className="relative overflow-hidden rounded-xl border border-fg-inverse/25 bg-grad-brand p-5 text-on-tile shadow-glow-green"
     >
+      {/* Yorug'lik akslari: yuqorida shisha yaltirog'i, o'ngda neon "shar". */}
       <span
         aria-hidden
-        className="pointer-events-none absolute -top-16 -right-12 size-44 rounded-full bg-fg-inverse/10"
+        className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-linear-to-b from-fg-inverse/18 to-transparent"
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -top-16 -right-12 size-44 rounded-full bg-neon/20 blur-2xl"
       />
       <div className="relative flex items-start justify-between gap-3">
         <h2 className="text-[15px] font-semibold opacity-90">{t('home.todaySales')}</h2>
@@ -346,7 +352,7 @@ function SalesCard({
         ) : null}
       </div>
       <p className="relative mt-1 font-heading text-[30px] leading-9 font-extrabold tracking-tight tabular-nums">
-        {formatMoney(amount)}
+        <Money value={amount} animate />
       </p>
       <div className="relative mt-2 flex items-end justify-between gap-3">
         <p className="min-w-0 text-[13px] font-medium opacity-90">
@@ -363,7 +369,9 @@ function SalesCard({
                 key={i}
                 className={cn(
                   'w-2.5 rounded-full',
-                  i === week.length - 1 ? 'bg-fg-inverse' : 'bg-fg-inverse/45',
+                  i === week.length - 1
+                    ? 'bg-fg-inverse shadow-[0_0_12px_rgb(255_255_255/0.6)]'
+                    : 'bg-fg-inverse/45',
                 )}
                 style={{ height: `${String(Math.max(14, Math.round((v / max) * 100)))}%` }}
               />

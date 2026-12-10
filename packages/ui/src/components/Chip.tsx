@@ -43,12 +43,12 @@ export function Chip({
       }}
       className={cn(
         'relative inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium',
-        'transition-colors duration-(--dur) ease-out',
+        'transition-[color,box-shadow,transform] duration-(--dur) ease-out active:scale-[0.96]',
         // ≥ 44px bosish maydoni (ko'rinishi 36px)
         'after:absolute after:inset-x-0 after:-inset-y-1 after:content-[""]',
         selected
-          ? 'border-transparent bg-primary bg-grad-primary font-semibold text-on-primary shadow-primary'
-          : 'border-border bg-surface text-2 hover:bg-surface-2 hover:text-1',
+          ? 'border-transparent bg-primary bg-grad-primary font-semibold text-on-primary shadow-primary text-shadow-tile'
+          : 'border-glass-border glass-soft bg-surface text-2 shadow-xs hover:text-1 hover:shadow-sm',
         className,
       )}
       {...props}

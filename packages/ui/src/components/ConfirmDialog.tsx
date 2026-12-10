@@ -64,7 +64,7 @@ export function ConfirmDialog({
         <AlertDialog.Content
           className={cn(
             'fixed top-1/2 left-1/2 z-50 flex w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-4',
-            'rounded-xl border border-border bg-bg-elevated p-5 shadow-xl outline-none',
+            'rounded-xl border border-glass-border bg-bg-elevated glass p-5 shadow-xl outline-none',
             'data-[state=open]:animate-zoom-in data-[state=closed]:animate-zoom-out',
           )}
           {...(description ? {} : { 'aria-describedby': undefined })}

@@ -1,137 +1,164 @@
 /* =========================================================================
    BARFF DILER — Design tokens (yagona manba)
-   Yo'nalish: "Fresh Vivid" (v3 dizayn, mijoz namunasi bo'yicha): yorqin BARFF yashil,
-   rangli gradient plitkalar (yashil / ko'k / binafsha / to'q sariq), katta yumaloq burchaklar,
-   rangli "nur" soyalar, to'q yashil admin yon paneli.
+   Yo'nalish: "Premium Futuristic Glass" (v4, mijoz ko'rsatmasi): Apple uslubidagi suyuq shisha,
+   yumshoq neyomorfizm, yorug'lik bilan "yonib turgan" 3D tugmalar, meva ranglaridan olingan
+   ambient nur. Asosiy yashil #00C853, to'q #006B35, neon #39FF72, och #B8FF75, fon #F4F8FF.
    Tailwind v4 @theme shu o'zgaruvchilarga bog'lanadi (packages/ui/src/styles/theme.css).
    ========================================================================= */
 
 :root {
-  /* ---------- Brend: BARFF yashil (yorqin) ---------- */
-  --brf-50:  #EEF9F1;
-  --brf-100: #D9F2E0;
-  --brf-200: #B2E4BF;
-  --brf-300: #80D195;
-  --brf-400: #4DBC69;
-  --brf-500: #26A646;   /* brend yashil */
-  --brf-600: #178236;   /* asosiy tugma — oq matn bilan 4.9:1 */
-  --brf-700: #126B2C;
-  --brf-800: #0D4A20;
-  --brf-900: #0A3517;   /* admin yon paneli */
-  --brf-950: #06210E;
+  /* ---------- Brend: BARFF yashil (#00C853 atrofida) ---------- */
+  --brf-50:  #ECFDF3;
+  --brf-100: #D2F9E2;
+  --brf-200: #A6F2C4;
+  --brf-300: #6BE79F;
+  --brf-400: #2FDA77;
+  --brf-500: #00C853;   /* asosiy yashil (mijoz) */
+  --brf-600: #00A846;
+  --brf-700: #007A38;   /* matn/ikonka uchun yashil — #F4F8FF fonda 5.1:1 */
+  --brf-800: #006B35;   /* to'q yashil (mijoz) */
+  --brf-900: #004D27;
+  --brf-950: #00301A;
+  --neon:  #39FF72;     /* neon yashil — nur, faol belgi, grafik urg'usi */
+  --lime:  #B8FF75;     /* och yashil — ambient nur, yaltiroq */
+
+  /* ---------- Urg'u ranglari (mijoz) ---------- */
+  --accent-orange: #FF9D32;
+  --accent-blue:   #238BFF;
+  --accent-purple: #A855F7;
 
   /* ---------- Ta'm urg'u ranglari (mahsulot kartasi, grafik seriyalari) ---------- */
-  --juice-granat:     #D7263D;
-  --juice-apelsin:    #FF8A1F;
+  --juice-granat:     #E0263F;
+  --juice-apelsin:    #FF9D32;
   --juice-olcha:      #A3193F;
-  --juice-shaftoli:   #FFA26B;
-  --juice-olma:       #8CC63F;
+  --juice-shaftoli:   #FFAA70;
+  --juice-olma:       #7CCF3A;
   --juice-multifrukt: #F5B301;
   --juice-qulupnay:   #F0507A;
 
-  /* ---------- Neytral (yorug' tema) — oq kartalar, juda och yashilsimon fon ---------- */
-  --bg:          #F3F6F3;
-  --bg-elevated: #FFFFFF;
-  --surface:     #FFFFFF;
-  --surface-2:   #F1F4F1;
-  --surface-3:   #E4EAE5;
-  --border:      #E3E9E4;
-  --border-strong:#CCD5CE;
-  --text:        #0F1A13;
-  --text-2:      #3E4A42;
-  --text-3:      #66726A;
+  /* ---------- Neytral (yorug') — sovuq oq fon + shaffof shisha sirtlar ---------- */
+  --bg:          #F4F8FF;
+  --bg-elevated: rgb(255 255 255 / 0.84);   /* oyna, Sheet, ochiladigan ro'yxat (blur bilan) */
+  --surface:     rgb(255 255 255 / 0.66);   /* shisha oq (mijoz: 0.65) */
+  --surface-solid:#FFFFFF;
+  --surface-2:   rgb(232 240 251 / 0.70);
+  --surface-3:   rgb(214 226 242 / 0.85);
+  --border:      rgb(100 116 139 / 0.16);
+  --border-strong:rgb(100 116 139 / 0.30);
+  --text:        #14251D;
+  --text-2:      #3F5163;
+  --text-3:      #64748B;
   --text-inverse:#FFFFFF;
-  --overlay:     rgb(8 20 12 / 0.45);
+  --overlay:     rgb(10 24 18 / 0.38);
 
-  --primary:        var(--brf-600);
-  --primary-hover:  var(--brf-700);
-  --primary-press:  var(--brf-700);
-  --primary-soft:   #E4F5E8;
-  --primary-ring:   rgb(38 166 70 / 0.32);
+  --primary:        var(--brf-700);
+  --primary-hover:  var(--brf-800);
+  --primary-press:  var(--brf-800);
+  --primary-soft:   rgb(0 200 83 / 0.12);
+  --primary-ring:   rgb(0 200 83 / 0.34);
   --on-primary:     #FFFFFF;
   --on-status:      #FFFFFF;
 
+  /* ---------- Shisha (3 daraja — muhimligiga qarab) ---------- */
+  /* 1 — ro'yxat qatorlari, kichik bloklar (blur yo'q: tez). 2 — kartalar. 3 — suzuvchi: menyu, oyna. */
+  --glass-1:      linear-gradient(180deg, rgb(255 255 255 / 0.70) 0%, rgb(255 255 255 / 0.52) 100%);
+  --glass-2:      linear-gradient(160deg, rgb(255 255 255 / 0.80) 0%, rgb(255 255 255 / 0.58) 55%, rgb(255 255 255 / 0.50) 100%);
+  --glass-3:      linear-gradient(180deg, rgb(255 255 255 / 0.86) 0%, rgb(255 255 255 / 0.70) 100%);
+  --glass-border: rgb(255 255 255 / 0.80);
+  --glass-blur:   blur(24px) saturate(180%);
+  --glass-blur-strong: blur(24px) saturate(185%);
+  /* Shishaning yuqori chetidagi yorug'lik aksi. */
+  --glass-edge:   linear-gradient(90deg, transparent 6%, rgb(255 255 255 / 0.95) 30%, rgb(255 255 255 / 0.95) 70%, transparent 94%);
+
   /* ---------- Semantik (WCAG AA) ---------- */
-  --success: #15803D;  --success-soft: #E3F6E8;
-  --warning: #B45309;  --warning-soft: #FFF2E0;
-  --danger:  #DC2626;  --danger-soft:  #FDECEC;
-  --info:    #2563EB;  --info-soft:    #E8F0FE;
+  --success: #00853D;  --success-soft: rgb(0 200 83 / 0.12);
+  --warning: #B45309;  --warning-soft: rgb(255 157 50 / 0.16);
+  --danger:  #DC2626;  --danger-soft:  rgb(239 68 68 / 0.12);
+  --info:    #1668D9;  --info-soft:    rgb(35 139 255 / 0.13);
 
   /* ---------- Buyurtma holatlari (fon / matn / nuqta) ---------- */
-  --st-new:        #2563EB;  --st-new-bg:        #E8F0FE;
-  --st-confirmed:  #7C3AED;  --st-confirmed-bg:  #F1EAFE;
-  --st-picking:    #B45309;  --st-picking-bg:    #FFF2E0;
-  --st-issue:      #C2410C;  --st-issue-bg:      #FFEDE3;
-  --st-ready:      #6D35E0;  --st-ready-bg:      #EFE8FD;
-  --st-assigned:   #4F46E5;  --st-assigned-bg:   #ECEBFE;
-  --st-accepted:   #0369A1;  --st-accepted-bg:   #E3F2FB;
-  --st-way:        #178236;  --st-way-bg:        #E3F6E8;
-  --st-done:       #15803D;  --st-done-bg:       #DDF3E3;
-  --st-failed:     #DC2626;  --st-failed-bg:     #FDECEC;
-  --st-rejected:   #B91C1C;  --st-rejected-bg:   #FBE5E5;
-  --st-cancelled:  #6B7280;  --st-cancelled-bg:  #F0F1F3;
+  --st-new:        #1668D9;  --st-new-bg:        rgb(35 139 255 / 0.13);
+  --st-confirmed:  #7C3AED;  --st-confirmed-bg:  rgb(168 85 247 / 0.13);
+  --st-picking:    #B45309;  --st-picking-bg:    rgb(255 157 50 / 0.17);
+  --st-issue:      #C2410C;  --st-issue-bg:      rgb(249 115 22 / 0.15);
+  --st-ready:      #7E2FD9;  --st-ready-bg:      rgb(168 85 247 / 0.14);
+  --st-assigned:   #4F46E5;  --st-assigned-bg:   rgb(99 102 241 / 0.13);
+  --st-accepted:   #0369A1;  --st-accepted-bg:   rgb(14 165 233 / 0.13);
+  --st-way:        #007A38;  --st-way-bg:        rgb(0 200 83 / 0.13);
+  --st-done:       #00853D;  --st-done-bg:       rgb(0 200 83 / 0.15);
+  --st-failed:     #DC2626;  --st-failed-bg:     rgb(239 68 68 / 0.12);
+  --st-rejected:   #B91C1C;  --st-rejected-bg:   rgb(220 38 38 / 0.11);
+  --st-cancelled:  #64748B;  --st-cancelled-bg:  rgb(100 116 139 / 0.13);
 
   /* ---------- To'lov holati (kuryer kartasi) ---------- */
-  --pay-paid:   #15803D;  --pay-paid-bg:   #DDF3E3;
-  --pay-cash:   #B45309;  --pay-cash-bg:   #FFF2E0;
-  --pay-credit: #2563EB;  --pay-credit-bg: #E8F0FE;
+  --pay-paid:   #00853D;  --pay-paid-bg:   rgb(0 200 83 / 0.15);
+  --pay-cash:   #B45309;  --pay-cash-bg:   rgb(255 157 50 / 0.17);
+  --pay-credit: #1668D9;  --pay-credit-bg: rgb(35 139 255 / 0.13);
 
   /* ---------- Gradientlar ---------- */
-  /* Asosiy tugma: yuqoridan yorqin → pastda to'q (o'rtasi oq matn bilan ~4.3:1). */
-  --grad-primary: linear-gradient(180deg, #2DAE4E 0%, #178236 100%);
-  /* Brend kartasi (savdo kartasi, sarlavha bannerlari): to'q yashil. */
-  --grad-brand:  linear-gradient(135deg, #1F9A42 0%, #137332 48%, #0B5224 100%);
+  /* Yaltiroq qatlam: yuqori chap burchakdan yorug'lik + yuqori yarmida oq aks. */
+  --sheen: radial-gradient(120% 75% at 20% 0%, rgb(255 255 255 / 0.42) 0%, rgb(255 255 255 / 0) 55%),
+           linear-gradient(180deg, rgb(255 255 255 / 0.24) 0%, rgb(255 255 255 / 0) 46%);
+  /* Asosiy tugma: yorqin yashil chetdan to'q #006B35 ga. Matn markazida (#00903F) oq bilan
+     ~4,2:1 + qalin matn + matn soyasi (SAVOLLAR #127). */
+  --grad-primary: radial-gradient(120% 90% at 22% 0%, rgb(255 255 255 / 0.30) 0%, rgb(255 255 255 / 0) 50%),
+                  linear-gradient(160deg, #1CCB63 0%, #00903F 45%, #006B35 100%);
+  /* Brend kartasi (bugungi savdo, bannerlar): chuqur yashil + neon aks. */
+  --grad-brand:  radial-gradient(90% 80% at 100% 0%, rgb(57 255 114 / 0.38) 0%, rgb(57 255 114 / 0) 60%),
+                 radial-gradient(70% 70% at 0% 100%, rgb(184 255 117 / 0.20) 0%, rgb(184 255 117 / 0) 65%),
+                 linear-gradient(140deg, #00A846 0%, #007A38 45%, #00532A 100%);
   /* Rangli plitkalar (bosh sahifa tugmalari, KPI ikonkalari). */
-  --grad-green:  linear-gradient(145deg, #3CC35E 0%, #178236 100%);
-  --grad-blue:   linear-gradient(145deg, #4D9BFF 0%, #1F5FE0 100%);
-  --grad-purple: linear-gradient(145deg, #A271FF 0%, #6A33DF 100%);
-  --grad-orange: linear-gradient(145deg, #FB9A2C 0%, #C94A0A 100%);
-  --grad-red:    linear-gradient(145deg, #FF6B6B 0%, #D11F2F 100%);
-  --grad-teal:   linear-gradient(145deg, #2CC5C0 0%, #0B7F86 100%);
-  --grad-fresh:  linear-gradient(145deg, #FFA43A 0%, #F06B2B 55%, #D8394A 100%);
-  --grad-mesh:   radial-gradient(70% 60% at 0% 0%, rgb(38 166 70 / 0.10) 0%, transparent 60%),
-                 radial-gradient(60% 50% at 100% 0%, rgb(255 164 58 / 0.07) 0%, transparent 60%);
-  --grad-glass:  linear-gradient(180deg, rgb(255 255 255 / 0.88), rgb(255 255 255 / 0.74));
-  /* Rangli plitka ustidagi yaltiroq qatlam. */
-  --sheen: radial-gradient(120% 70% at 18% 0%, rgb(255 255 255 / 0.34) 0%, rgb(255 255 255 / 0) 52%),
-           linear-gradient(180deg, rgb(255 255 255 / 0.20) 0%, rgb(255 255 255 / 0) 48%);
-  /* Shisha karta: yuqori chetida oq yaltiroq chiziq. */
-  --card-glass: linear-gradient(180deg, rgb(255 255 255 / 0.96) 0%, rgb(255 255 255 / 0.86) 100%);
-  /* Sahifa foni: yengil yashil-sariq "nur" dog'lari. */
-  --page-glow:  radial-gradient(90% 40% at 0% 0%, rgb(38 166 70 / 0.10) 0%, transparent 65%),
-                radial-gradient(70% 35% at 100% 8%, rgb(77 155 255 / 0.07) 0%, transparent 65%),
-                radial-gradient(80% 40% at 50% 100%, rgb(162 113 255 / 0.05) 0%, transparent 70%);
+  --grad-green:  linear-gradient(150deg, #34E07E 0%, #00B24A 45%, #00703A 100%);
+  --grad-blue:   linear-gradient(150deg, #5CABFF 0%, #238BFF 45%, #1259D1 100%);
+  --grad-purple: linear-gradient(150deg, #C68BFF 0%, #A855F7 45%, #7A2BD6 100%);
+  --grad-orange: linear-gradient(150deg, #FFB65C 0%, #F98A22 45%, #CC560A 100%);
+  --grad-red:    linear-gradient(150deg, #FF7A7A 0%, #EF3B4A 45%, #C21A2C 100%);
+  --grad-teal:   linear-gradient(150deg, #43DCCB 0%, #14B3A6 45%, #0B7C7F 100%);
+  --grad-fresh:  linear-gradient(145deg, #FFB65C 0%, #FF9D32 50%, #E0263F 100%);
+  --grad-mesh:   radial-gradient(70% 60% at 0% 0%, rgb(0 200 83 / 0.12) 0%, transparent 60%),
+                 radial-gradient(60% 50% at 100% 0%, rgb(255 157 50 / 0.10) 0%, transparent 60%);
+  --grad-glass:  var(--glass-3);
+  --card-glass:  var(--glass-2);
+  /* Sahifa foni: meva ranglaridagi ambient nur (yashil, to'q sariq, ko'k, och yashil). */
+  --page-glow:  radial-gradient(55% 42% at 0% 0%, rgb(0 200 83 / 0.20) 0%, transparent 70%),
+                radial-gradient(45% 36% at 100% 2%, rgb(255 157 50 / 0.16) 0%, transparent 70%),
+                radial-gradient(50% 40% at 100% 62%, rgb(35 139 255 / 0.11) 0%, transparent 70%),
+                radial-gradient(60% 45% at 0% 100%, rgb(184 255 117 / 0.26) 0%, transparent 70%),
+                radial-gradient(35% 28% at 55% 38%, rgb(168 85 247 / 0.06) 0%, transparent 70%);
 
-  /* ---------- Soyalar ---------- */
-  --shadow-xs: 0 1px 2px rgb(16 32 22 / 0.05);
-  --shadow-sm: 0 1px 2px rgb(16 32 22 / 0.04), 0 2px 8px rgb(16 32 22 / 0.05);
-  --shadow-md: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(16 32 22 / 0.05), 0 8px 24px -6px rgb(16 32 22 / 0.10);
-  --shadow-lg: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 2px 6px rgb(16 32 22 / 0.05), 0 18px 40px -8px rgb(16 32 22 / 0.16);
-  --shadow-xl: 0 4px 10px rgb(16 32 22 / 0.06), 0 32px 72px -16px rgb(16 32 22 / 0.22);
-  /* Rangli "nur" soyalar (tugma va plitkalar). */
-  /* Har birida: ichki yuqori yaltiroq chiziq + ichki pastki soya (qavariq "shisha") + rangli nur. */
-  --gloss: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -3px 8px rgb(0 0 0 / 0.12);
-  --shadow-primary: var(--gloss), 0 2px 4px rgb(23 130 54 / 0.2), 0 12px 24px -8px rgb(23 130 54 / 0.6);
-  --glow-green:  var(--gloss), 0 4px 8px -2px rgb(23 130 54 / 0.25), 0 14px 28px -10px rgb(23 130 54 / 0.7);
-  --glow-blue:   var(--gloss), 0 4px 8px -2px rgb(31 95 224 / 0.22), 0 14px 28px -10px rgb(31 95 224 / 0.65);
-  --glow-purple: var(--gloss), 0 4px 8px -2px rgb(106 51 223 / 0.22), 0 14px 28px -10px rgb(106 51 223 / 0.65);
-  --glow-orange: var(--gloss), 0 4px 8px -2px rgb(219 86 11 / 0.22), 0 14px 28px -10px rgb(219 86 11 / 0.65);
-  --glow-red:    var(--gloss), 0 4px 8px -2px rgb(209 31 47 / 0.2), 0 14px 28px -10px rgb(209 31 47 / 0.6);
-  --glow-teal:   var(--gloss), 0 4px 8px -2px rgb(11 127 134 / 0.2), 0 14px 28px -10px rgb(11 127 134 / 0.6);
-  --shadow-inset:   inset 0 1px 0 rgb(255 255 255 / 0.6);
-  --shadow-tabbar:  inset 0 1px 0 rgb(255 255 255 / 0.9), 0 -1px 0 rgb(16 32 22 / 0.06), 0 -10px 30px rgb(16 32 22 / 0.08);
+  /* ---------- Soyalar (qatlamli, yumshoq; shisha — ichki oq aks bilan) ---------- */
+  --shadow-xs: 0 1px 2px rgb(31 80 55 / 0.06), inset 0 1px 0 rgb(255 255 255 / 0.7);
+  --shadow-sm: 0 1px 2px rgb(31 80 55 / 0.05), 0 4px 14px rgb(31 80 55 / 0.07), inset 0 1px 1px rgb(255 255 255 / 0.9);
+  --shadow-md: 0 8px 32px rgb(31 80 55 / 0.10), 0 1px 3px rgb(31 80 55 / 0.05),
+               inset 0 1px 1px rgb(255 255 255 / 0.95), inset 0 -1px 1px rgb(255 255 255 / 0.25);
+  --shadow-lg: 0 18px 48px -8px rgb(31 80 55 / 0.18), 0 2px 6px rgb(31 80 55 / 0.06),
+               inset 0 1px 1px rgb(255 255 255 / 0.95), inset 0 -1px 1px rgb(255 255 255 / 0.3);
+  --shadow-xl: 0 6px 14px rgb(31 80 55 / 0.08), 0 36px 80px -16px rgb(20 50 35 / 0.28),
+               inset 0 1px 1px rgb(255 255 255 / 0.95);
+  /* Yorug'lik bilan "yonib turgan" 3D yuza: ichki yuqori aks + ichki pastki soya + rangli nur. */
+  --gloss: inset 0 1px 2px rgb(255 255 255 / 0.55), inset 0 -3px 8px rgb(0 0 0 / 0.14);
+  --shadow-primary: var(--gloss), 0 2px 4px rgb(0 107 53 / 0.22), 0 8px 24px rgb(0 200 83 / 0.30);
+  --glow-green:  var(--gloss), 0 3px 8px -2px rgb(0 107 53 / 0.28), 0 14px 30px -10px rgb(0 200 83 / 0.70);
+  --glow-blue:   var(--gloss), 0 3px 8px -2px rgb(18 89 209 / 0.24), 0 14px 30px -10px rgb(35 139 255 / 0.70);
+  --glow-purple: var(--gloss), 0 3px 8px -2px rgb(122 43 214 / 0.24), 0 14px 30px -10px rgb(168 85 247 / 0.70);
+  --glow-orange: var(--gloss), 0 3px 8px -2px rgb(204 86 10 / 0.24), 0 14px 30px -10px rgb(255 157 50 / 0.75);
+  --glow-red:    var(--gloss), 0 3px 8px -2px rgb(194 26 44 / 0.22), 0 14px 30px -10px rgb(239 59 74 / 0.62);
+  --glow-teal:   var(--gloss), 0 3px 8px -2px rgb(11 124 127 / 0.22), 0 14px 30px -10px rgb(20 179 166 / 0.62);
+  --shadow-inset:   inset 0 1px 0 rgb(255 255 255 / 0.7);
+  --shadow-tabbar:  0 12px 40px -6px rgb(20 50 35 / 0.22), 0 2px 8px rgb(20 50 35 / 0.08),
+                    inset 0 1px 1px rgb(255 255 255 / 0.95), inset 0 -1px 1px rgb(255 255 255 / 0.3);
   --ring:           0 0 0 3px var(--primary-ring);
 
   /* ---------- Radius ---------- */
-  --r-xs: 8px;  --r-sm: 12px;  --r-md: 14px;  --r-lg: 20px;  --r-xl: 28px;  --r-full: 999px;
+  --r-xs: 8px;  --r-sm: 12px;  --r-md: 16px;  --r-lg: 22px;  --r-xl: 28px;  --r-full: 999px;
 
   /* ---------- Bo'shliq (4px panjara) ---------- */
   --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px;  --sp-4: 16px;  --sp-5: 20px;
   --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-12: 48px; --sp-16: 64px;
 
   /* ---------- Tipografiya ---------- */
-  --font-display: "Manrope", "Inter", system-ui, sans-serif;
-  --font-body:    "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Inter", -apple-system, "SF Pro Display", system-ui, sans-serif;
+  --font-body:    "Inter", -apple-system, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
   --font-mono:    "JetBrains Mono", ui-monospace, monospace;
 
   --fs-xs: 12px;   --lh-xs: 16px;
@@ -152,22 +179,26 @@
   --sidebar-w: 260px;
   --sidebar-w-collapsed: 76px;
   --topbar-h: 64px;
-  --tabbar-h: 62px;
+  /* Suzuvchi pastki menyu: balandligi + pastdan oraliq (kontent shuncha joy qoldiradi). */
+  --tabbar-h: 80px;
   /* iPhone klaviaturasi balandligi (packages/core pwa/runtime.ts yangilaydi). */
   --kb-height: 0px;
   --content-max: 1440px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 
-  /* ---------- Yon panel (admin): to'q yashil, faol band — yorqin yashil ---------- */
-  --sidebar-bg:        linear-gradient(180deg, #0D3F1E 0%, #0A3517 45%, #072813 100%);
-  --sidebar-border:    rgb(255 255 255 / 0.06);
-  --sidebar-fg:        #D3E6D8;
-  --sidebar-muted:     #86A690;
-  --sidebar-hover:     rgb(255 255 255 / 0.07);
-  --sidebar-active-bg: linear-gradient(180deg, #2DAE4E 0%, #178236 100%);
+  /* ---------- Yon panel (admin): chuqur yashil shisha, faol band — yonib turgan yashil ---------- */
+  --sidebar-bg:        radial-gradient(120% 40% at 0% 0%, rgb(57 255 114 / 0.16) 0%, transparent 60%),
+                       radial-gradient(100% 35% at 100% 100%, rgb(184 255 117 / 0.10) 0%, transparent 60%),
+                       linear-gradient(180deg, #005A2D 0%, #00431F 50%, #002E16 100%);
+  --sidebar-border:    rgb(255 255 255 / 0.08);
+  --sidebar-fg:        #DDF5E6;
+  --sidebar-muted:     #8FC2A3;
+  --sidebar-hover:     rgb(255 255 255 / 0.08);
+  --sidebar-active-bg: radial-gradient(120% 90% at 20% 0%, rgb(255 255 255 / 0.34) 0%, rgb(255 255 255 / 0) 55%),
+                       linear-gradient(160deg, #22DD70 0%, #00A846 55%, #00803D 100%);
   --sidebar-active-fg: #FFFFFF;
-  --sidebar-active-shadow: 0 8px 18px -8px rgb(45 174 78 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.18);
+  --sidebar-active-shadow: inset 0 1px 2px rgb(255 255 255 / 0.5), 0 0 0 1px rgb(57 255 114 / 0.25), 0 8px 22px -6px rgb(57 255 114 / 0.55);
 
   /* ---------- SMY belgisi (docs/15 §B): kichik, xira, hech narsani to'smaydi ---------- */
   --smy-mark-fs: 10px;
@@ -179,27 +210,35 @@
 }
 
 /* ============================ Qorong'i tema ============================ */
+/* Tungi "neon shisha": juda to'q yashil-qora fon, shaffof to'q shisha, neon yashil urg'u. */
 :root[data-theme="dark"] {
   --smy-mark-opacity: 0.28;
-  --bg:          #06100A;
-  --bg-elevated: #0E1A12;
-  --surface:     #0E1A12;
-  --surface-2:   #142519;
-  --surface-3:   #1C3123;
-  --border:      #1C3022;
-  --border-strong:#2A4532;
-  --text:        #F1F7F2;
-  --text-2:      #B3C5B8;
-  --text-3:      #8A9E90;
-  --overlay:     rgb(0 0 0 / 0.62);
+  --bg:          #050B08;
+  --bg-elevated: rgb(14 26 19 / 0.86);
+  --surface:     rgb(22 38 29 / 0.62);
+  --surface-solid:#0E1A13;
+  --surface-2:   rgb(30 50 38 / 0.66);
+  --surface-3:   rgb(40 64 49 / 0.80);
+  --border:      rgb(160 255 200 / 0.10);
+  --border-strong:rgb(160 255 200 / 0.20);
+  --text:        #EEF8F1;
+  --text-2:      #B4CABC;
+  --text-3:      #8BA295;
+  --overlay:     rgb(0 0 0 / 0.6);
 
-  --primary:       #3DCB63;
-  --primary-hover: #55D677;
-  --primary-press: #33B556;
-  --primary-soft:  rgb(61 203 99 / 0.14);
-  --primary-ring:  rgb(61 203 99 / 0.36);
-  --on-primary:    #03140A;
-  --on-status:     #06100A;
+  --primary:       #39F27A;
+  --primary-hover: #5CFF92;
+  --primary-press: #2BD866;
+  --primary-soft:  rgb(57 255 114 / 0.13);
+  --primary-ring:  rgb(57 255 114 / 0.36);
+  --on-primary:    #02140A;
+  --on-status:     #050B08;
+
+  --glass-1:      linear-gradient(180deg, rgb(30 52 39 / 0.62) 0%, rgb(18 32 24 / 0.50) 100%);
+  --glass-2:      linear-gradient(160deg, rgb(36 62 46 / 0.70) 0%, rgb(20 36 27 / 0.56) 60%, rgb(14 26 19 / 0.52) 100%);
+  --glass-3:      linear-gradient(180deg, rgb(28 48 36 / 0.86) 0%, rgb(14 26 19 / 0.78) 100%);
+  --glass-border: rgb(160 255 200 / 0.14);
+  --glass-edge:   linear-gradient(90deg, transparent 6%, rgb(160 255 200 / 0.35) 30%, rgb(160 255 200 / 0.35) 70%, transparent 94%);
 
   --success: #4ADE80;  --success-soft: rgb(74 222 128 / 0.14);
   --warning: #FBBF24;  --warning-soft: rgb(251 191 36 / 0.14);
@@ -207,57 +246,78 @@
   --info:    #60A5FA;  --info-soft:    rgb(96 165 250 / 0.14);
 
   --st-new: #60A5FA;       --st-new-bg: rgb(96 165 250 / 0.15);
-  --st-confirmed: #B794F6; --st-confirmed-bg: rgb(183 148 246 / 0.15);
+  --st-confirmed: #C084FC; --st-confirmed-bg: rgb(192 132 252 / 0.15);
   --st-picking: #FBBF24;   --st-picking-bg: rgb(251 191 36 / 0.15);
   --st-issue: #FB923C;     --st-issue-bg: rgb(251 146 60 / 0.15);
-  --st-ready: #A78BFA;     --st-ready-bg: rgb(167 139 250 / 0.16);
+  --st-ready: #C084FC;     --st-ready-bg: rgb(192 132 252 / 0.16);
   --st-assigned: #818CF8;  --st-assigned-bg: rgb(129 140 248 / 0.16);
   --st-accepted: #38BDF8;  --st-accepted-bg: rgb(56 189 248 / 0.15);
-  --st-way: #3DCB63;       --st-way-bg: rgb(61 203 99 / 0.15);
+  --st-way: #39F27A;       --st-way-bg: rgb(57 242 122 / 0.15);
   --st-done: #4ADE80;      --st-done-bg: rgb(74 222 128 / 0.15);
   --st-failed: #F87171;    --st-failed-bg: rgb(248 113 113 / 0.15);
   --st-rejected: #FCA5A5;  --st-rejected-bg: rgb(252 165 165 / 0.14);
-  --st-cancelled: #9CA3AF; --st-cancelled-bg: rgb(156 163 175 / 0.14);
+  --st-cancelled: #94A3B8; --st-cancelled-bg: rgb(148 163 184 / 0.14);
   --pay-paid: #4ADE80;   --pay-paid-bg: rgb(74 222 128 / 0.15);
   --pay-cash: #FBBF24;   --pay-cash-bg: rgb(251 191 36 / 0.15);
   --pay-credit: #60A5FA; --pay-credit-bg: rgb(96 165 250 / 0.15);
 
-  --grad-primary: linear-gradient(180deg, #4AD873 0%, #2DB352 100%);
-  --grad-brand:  linear-gradient(135deg, #1B7E37 0%, #0F5A27 50%, #0A3D1B 100%);
-  --grad-mesh:  radial-gradient(70% 60% at 0% 0%, rgb(61 203 99 / 0.12) 0%, transparent 60%);
-  --grad-glass: linear-gradient(180deg, rgb(14 26 18 / 0.88), rgb(10 20 14 / 0.74));
-  --sheen: radial-gradient(120% 70% at 18% 0%, rgb(255 255 255 / 0.26) 0%, rgb(255 255 255 / 0) 52%),
-           linear-gradient(180deg, rgb(255 255 255 / 0.14) 0%, rgb(255 255 255 / 0) 48%);
-  --card-glass: linear-gradient(180deg, rgb(24 40 29 / 0.92) 0%, rgb(14 26 18 / 0.88) 100%);
-  --page-glow:  radial-gradient(90% 40% at 0% 0%, rgb(61 203 99 / 0.16) 0%, transparent 65%),
-                radial-gradient(70% 35% at 100% 10%, rgb(77 155 255 / 0.08) 0%, transparent 65%),
-                radial-gradient(80% 40% at 50% 100%, rgb(162 113 255 / 0.07) 0%, transparent 70%);
-  --shadow-xs: 0 1px 1px rgb(0 0 0 / 0.4);
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4), 0 1px 3px rgb(0 0 0 / 0.3);
-  --shadow-md: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px rgb(61 203 99 / 0.08), 0 8px 22px rgb(0 0 0 / 0.4);
-  --shadow-lg: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 0 0 1px rgb(61 203 99 / 0.10), 0 16px 40px rgb(0 0 0 / 0.5);
-  --shadow-xl: 0 4px 10px rgb(0 0 0 / 0.4), 0 32px 72px rgb(0 0 0 / 0.55);
-  --gloss: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -3px 8px rgb(0 0 0 / 0.2);
-  --shadow-primary: var(--gloss), 0 0 0 1px rgb(61 203 99 / 0.3), 0 10px 28px -6px rgb(61 203 99 / 0.65);
-  --glow-green:  var(--gloss), 0 0 0 1px rgb(61 203 99 / 0.22), 0 12px 28px -10px rgb(61 203 99 / 0.55);
-  --glow-blue:   var(--gloss), 0 0 0 1px rgb(96 165 250 / 0.22), 0 12px 28px -10px rgb(77 155 255 / 0.5);
-  --glow-purple: var(--gloss), 0 0 0 1px rgb(167 139 250 / 0.22), 0 12px 28px -10px rgb(162 113 255 / 0.5);
-  --glow-orange: var(--gloss), 0 0 0 1px rgb(251 146 60 / 0.22), 0 12px 28px -10px rgb(255 164 58 / 0.5);
-  --glow-red:    var(--gloss), 0 0 0 1px rgb(248 113 113 / 0.22), 0 12px 28px -10px rgb(255 107 107 / 0.45);
-  --glow-teal:   var(--gloss), 0 0 0 1px rgb(44 197 192 / 0.22), 0 12px 28px -10px rgb(44 197 192 / 0.45);
+  --grad-primary: radial-gradient(120% 90% at 22% 0%, rgb(255 255 255 / 0.32) 0%, rgb(255 255 255 / 0) 52%),
+                  linear-gradient(160deg, #5CFF92 0%, #22DD70 45%, #00A846 100%);
+  --grad-brand:  radial-gradient(90% 80% at 100% 0%, rgb(57 255 114 / 0.30) 0%, rgb(57 255 114 / 0) 60%),
+                 linear-gradient(140deg, #007A38 0%, #005A2D 50%, #003A1C 100%);
+  --grad-mesh:  radial-gradient(70% 60% at 0% 0%, rgb(57 255 114 / 0.12) 0%, transparent 60%);
+  --sheen: radial-gradient(120% 75% at 20% 0%, rgb(255 255 255 / 0.30) 0%, rgb(255 255 255 / 0) 55%),
+           linear-gradient(180deg, rgb(255 255 255 / 0.16) 0%, rgb(255 255 255 / 0) 46%);
+  --page-glow:  radial-gradient(55% 40% at 0% 0%, rgb(57 255 114 / 0.16) 0%, transparent 70%),
+                radial-gradient(45% 34% at 100% 2%, rgb(255 157 50 / 0.08) 0%, transparent 70%),
+                radial-gradient(50% 40% at 100% 62%, rgb(35 139 255 / 0.09) 0%, transparent 70%),
+                radial-gradient(60% 45% at 0% 100%, rgb(57 255 114 / 0.09) 0%, transparent 70%);
+  --shadow-xs: 0 1px 1px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --shadow-md: inset 0 1px 1px rgb(255 255 255 / 0.08), 0 0 0 1px rgb(57 255 114 / 0.07), 0 10px 30px rgb(0 0 0 / 0.45);
+  --shadow-lg: inset 0 1px 1px rgb(255 255 255 / 0.09), 0 0 0 1px rgb(57 255 114 / 0.10), 0 20px 48px rgb(0 0 0 / 0.55);
+  --shadow-xl: 0 4px 10px rgb(0 0 0 / 0.4), 0 36px 80px rgb(0 0 0 / 0.6);
+  --gloss: inset 0 1px 2px rgb(255 255 255 / 0.4), inset 0 -3px 8px rgb(0 0 0 / 0.22);
+  --shadow-primary: var(--gloss), 0 0 0 1px rgb(57 255 114 / 0.35), 0 10px 30px -6px rgb(57 255 114 / 0.6);
+  --glow-green:  var(--gloss), 0 0 0 1px rgb(57 255 114 / 0.22), 0 12px 30px -10px rgb(57 255 114 / 0.55);
+  --glow-blue:   var(--gloss), 0 0 0 1px rgb(96 165 250 / 0.22), 0 12px 30px -10px rgb(35 139 255 / 0.55);
+  --glow-purple: var(--gloss), 0 0 0 1px rgb(192 132 252 / 0.22), 0 12px 30px -10px rgb(168 85 247 / 0.55);
+  --glow-orange: var(--gloss), 0 0 0 1px rgb(251 146 60 / 0.22), 0 12px 30px -10px rgb(255 157 50 / 0.5);
+  --glow-red:    var(--gloss), 0 0 0 1px rgb(248 113 113 / 0.22), 0 12px 30px -10px rgb(239 59 74 / 0.45);
+  --glow-teal:   var(--gloss), 0 0 0 1px rgb(45 212 191 / 0.22), 0 12px 30px -10px rgb(20 179 166 / 0.45);
   --shadow-inset: inset 0 1px 0 rgb(255 255 255 / 0.05);
-  --shadow-tabbar: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 -1px 0 rgb(61 203 99 / 0.12), 0 -12px 34px rgb(0 0 0 / 0.5);
+  --shadow-tabbar: inset 0 1px 1px rgb(255 255 255 / 0.08), 0 0 0 1px rgb(57 255 114 / 0.12), 0 16px 44px rgb(0 0 0 / 0.6);
 
-  --sidebar-bg:        linear-gradient(180deg, #0B1A10 0%, #07120B 100%);
-  --sidebar-border:    #18291D;
-  --sidebar-fg:        #C9DACD;
-  --sidebar-muted:     #7C9183;
+  --sidebar-bg:        radial-gradient(120% 40% at 0% 0%, rgb(57 255 114 / 0.10) 0%, transparent 60%),
+                       linear-gradient(180deg, #0A1A10 0%, #06110A 100%);
+  --sidebar-border:    rgb(160 255 200 / 0.08);
+  --sidebar-fg:        #CFE5D6;
+  --sidebar-muted:     #7E978A;
   --sidebar-hover:     rgb(255 255 255 / 0.05);
-  --sidebar-active-bg: linear-gradient(180deg, #2DB352 0%, #17853A 100%);
+  --sidebar-active-bg: radial-gradient(120% 90% at 20% 0%, rgb(255 255 255 / 0.28) 0%, rgb(255 255 255 / 0) 55%),
+                       linear-gradient(160deg, #22DD70 0%, #00A846 60%, #007A38 100%);
   --sidebar-active-fg: #FFFFFF;
-  --sidebar-active-shadow: 0 0 0 1px rgb(61 203 99 / 0.3), 0 8px 22px -8px rgb(61 203 99 / 0.7);
+  --sidebar-active-shadow: 0 0 0 1px rgb(57 255 114 / 0.3), 0 8px 24px -8px rgb(57 255 114 / 0.7);
 
   color-scheme: dark;
+}
+
+/* Shaffoflikni kamaytirish so'ralgan yoki blur qo'llanmaydigan brauzer — shisha o'rniga to'liq sirt. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --surface: #FFFFFF; --surface-2: #EEF3FA; --surface-3: #DFE8F3; --bg-elevated: #FFFFFF;
+    --glass-1: linear-gradient(#FFFFFF, #FFFFFF); --glass-2: linear-gradient(#FFFFFF, #FFFFFF);
+    --glass-3: linear-gradient(#FFFFFF, #FFFFFF);
+  }
+  :root[data-theme="dark"] {
+    --surface: #0E1A13; --surface-2: #15261C; --surface-3: #1E3427; --bg-elevated: #0E1A13;
+    --glass-1: linear-gradient(#0E1A13, #0E1A13); --glass-2: linear-gradient(#0E1A13, #0E1A13);
+    --glass-3: linear-gradient(#0E1A13, #0E1A13);
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --bg-elevated: #FFFFFF; --glass-3: linear-gradient(#FFFFFF, #F7FAFF); }
+  :root[data-theme="dark"] { --bg-elevated: #0E1A13; --glass-3: linear-gradient(#122218, #0E1A13); }
 }
 
 @media (prefers-reduced-motion: reduce) {

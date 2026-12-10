@@ -43,7 +43,7 @@ export function SegmentedControl({
       }}
       aria-label={aria['aria-label']}
       className={cn(
-        'inline-flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-surface-2 p-1 ring-1 ring-border/60 ring-inset [scrollbar-width:none]',
+        'inline-flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-surface-2 p-1 ring-1 ring-border/60 ring-inset shadow-[inset_0_1px_3px_rgb(31_80_55/0.08)] [scrollbar-width:none]',
         fullWidth && 'flex w-full',
         className,
       )}
@@ -62,7 +62,7 @@ export function SegmentedControl({
             size === 'sm' ? 'h-8 min-w-8 px-3 text-[13px]' : 'h-9 min-w-9 px-3.5 text-sm',
             'transition-[background-color,color,box-shadow] duration-(--dur) ease-out',
             'hover:text-1 disabled:opacity-50',
-            'data-[state=on]:bg-surface data-[state=on]:font-bold data-[state=on]:text-primary data-[state=on]:shadow-sm dark:data-[state=on]:bg-surface-3',
+            'data-[state=on]:bg-surface-solid data-[state=on]:font-bold data-[state=on]:text-primary data-[state=on]:shadow-md dark:data-[state=on]:bg-surface-3',
             fullWidth && 'flex-1',
             iconOnly && 'px-0',
           )}

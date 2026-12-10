@@ -697,3 +697,22 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Bundle chegarasiga yaqin (diler 179.8 / 180 KB) — keyingi qo'shimchalar uchun zod'ni boshlang'ich chunk'dan chiqarish kerak bo'ladi (#122).
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #121–125.
+
+## Dizayn v4 — premium shisha uslub (mijoz ko'rsatmasi)
+
+**Qilindi** (hamma narsa markazdan, `design/tokens.css` + `packages/ui` orqali — 5 ilova birdan yangilandi)
+- **Ranglar:** mijoz palitrasi — asosiy #00C853, to'q #006B35, neon #39FF72, och #B8FF75, fon #F4F8FF, matn #14251D / #64748B; aksentlar to'q sariq #FF9D32, ko'k #238BFF, binafsha #A855F7. Tekis rang o'rniga gradientlar.
+- **Shisha (3 daraja):** `glass-soft` (ro'yxat qatorlari, blur'siz — tez), `card-glass` (kartalar: blur 24px + saturate 180%), `glass` (suzuvchi menyu, oynalar, Sheet, toast). Oq chegara (`--glass-border`), ichki oq aks + yumshoq soya. `prefers-reduced-transparency` va `backdrop-filter` yo'q brauzerlarda — to'liq oq fon.
+- **Fon nuri:** butun ekran ortida yashil, to'q sariq, ko'k, och yashil "yorug'lik dog'lari" (`body::before`, bir marta chiziladi).
+- **Tugmalar:** asosiy — yonib turgan 3D yashil gradient, ichki aks, yashil nur; ustiga kelganda ko'tariladi, bosilganda "botadi" (scale 0,97). Ikkinchi darajali — shaffof shisha. Chip, segment, kiritish maydoni (ichi botgan shisha) ham yangilandi.
+- **Pastki menyu:** ekran ustida suzib turgan shisha kapsula; faol bo'lim — yashil gradient kapsula + nur. SMY belgisi o'z joyida (e2e tekshiradi).
+- **Shrift:** sarlavha va raqamlar — Inter 800 (SF Pro uslubi), Manrope olib tashlandi. Katta moliyaviy raqamlar uchun `figure` utilitasi.
+- **Animatsiyali statistika:** `useCountUp`, `AnimatedNumber`, `<Money animate>` — raqam 0,7 s da sanab chiqadi (agent "Bugungi savdo", admin KPI kartalari); `prefers-reduced-motion` da darhol.
+- **Qorong'i rejim:** "neon shisha" — qora-yashil fon, shaffof to'q kartalar, neon yashil aksent.
+- Tekshiruv: lint, typecheck, test, build, size (diler 179.8, admin 179.7, ombor 176.9, kuryer 179.0, smy 177.4 KB), prettier, e2e — yashil. Shisha blur va soyalar tezlikka ta'sir qilmasligi o'lchandi (effektlar o'chirilganda ham CPU ×4 natijasi bir xil).
+
+**Qoldi**
+- Haqiqiy iPhone/Android'da ko'rish (blur va nur GPU'da tekshirilmagan).
+- Barg logotipi fayli (#118) — berilsa almashtiriladi.
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #127.

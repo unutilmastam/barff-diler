@@ -15,7 +15,7 @@ export function OrderCard({ order }: { order: OrderSummary }) {
     <Link
       to="/orders/$id"
       params={{ id: order.id }}
-      className="group flex min-h-20 items-center gap-3 rounded-lg border border-border/60 bg-surface card-glass p-3 shadow-md transition-[box-shadow,transform] duration-(--dur) hover:shadow-lg focus-visible:shadow-ring focus-visible:outline-none active:scale-[0.99]"
+      className="group flex min-h-20 items-center gap-3 rounded-lg border border-glass-border card-glass p-3 shadow-md transition-[box-shadow,transform] duration-(--dur) hover:shadow-lg focus-visible:shadow-ring focus-visible:outline-none active:scale-[0.99]"
     >
       <ProductThumbs urls={order.thumbs} layout="single" size="lg" className="shrink-0" />
       <span className="flex min-w-0 flex-1 flex-col gap-1">

@@ -10,8 +10,6 @@
   body {
     min-height: 100dvh;
     background-color: var(--bg);
-    background-image: var(--page-glow);
-    background-attachment: fixed;
     color: var(--text);
     font-family: var(--font-body);
     font-size: var(--fs-md);
@@ -24,12 +22,32 @@
       color var(--dur) var(--ease-out);
   }
 
+  /* Ambient nur (meva ranglari) — alohida qatlam: iOS'da `background-attachment: fixed` ishlamaydi,
+     va skroll paytida qayta chizilmaydi (GPU qatlami). Shisha yuzalar shu nur ustida "jonlanadi". */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--page-glow);
+    transform: translateZ(0);
+  }
+
   h1,
   h2,
   h3,
   h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
+  }
+
+  /* Raqamlar (narx, soni) — bir tekis kenglikda. */
+  .tabular-nums,
+  [data-figure] {
+    font-feature-settings:
+      'tnum' 1,
+      'cv11' 1;
   }
 
   /* Ingichka, nafis chiziqli ikonkalar (lucide standarti 2 — og'ir ko'rinadi). */
@@ -100,4 +118,12 @@
     linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
     conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom /
       calc(var(--tooth) * 2) var(--tooth) repeat-x;
+}
+
+/* Suzuvchi yuzalar (oyna, menyu, toast) — markazdan shisha blur (Dizayn v4). */
+@layer components {
+  .bg-bg-elevated {
+    -webkit-backdrop-filter: var(--glass-blur-strong);
+    backdrop-filter: var(--glass-blur-strong);
+  }
 }

@@ -107,7 +107,7 @@ export function AuthLayout({
   return (
     <div
       className={cn(
-        'relative isolate min-h-dvh bg-bg bg-grad-mesh px-4 pt-[max(var(--safe-top),24px)] pb-[max(var(--safe-bottom),24px)]',
+        'relative isolate min-h-dvh bg-grad-mesh px-4 pt-[max(var(--safe-top),24px)] pb-[max(var(--safe-bottom),24px)]',
         'lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8 lg:p-8',
         className,
       )}

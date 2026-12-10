@@ -122,20 +122,20 @@ function Kpis({ d }: { d: Dashboard }) {
       <StatCard label={t('board.kpi.onTheWay')} value={k.onTheWay} icon={<Truck />} tone="info" />
       <StatCard
         label={t('board.kpi.todaySales')}
-        value={<Money value={k.todaySales} short />}
+        value={<Money value={k.todaySales} short animate />}
         icon={<TrendingUp />}
         delta={t('board.kpi.todayOrders', { count: k.todayOrders })}
         deltaTone="neutral"
       />
       <StatCard
         label={t('board.kpi.todayDelivered')}
-        value={<Money value={k.todayDelivered} short />}
+        value={<Money value={k.todayDelivered} short animate />}
         icon={<CircleCheck />}
         tone="info"
       />
       <StatCard
         label={t('board.kpi.debt')}
-        value={<Money value={k.debtTotal} short />}
+        value={<Money value={k.debtTotal} short animate />}
         icon={<Scale />}
         tone="warning"
       />

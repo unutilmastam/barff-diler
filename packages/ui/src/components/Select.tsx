@@ -27,7 +27,7 @@ export interface SelectProps {
 }
 
 export const popoverPanelClass =
-  'z-50 overflow-hidden rounded-md border border-border bg-bg-elevated text-1 shadow-lg ' +
+  'z-50 overflow-hidden rounded-md border border-glass-border bg-bg-elevated glass text-1 shadow-lg ' +
   'data-[state=open]:animate-pop-in';
 
 export function Select({

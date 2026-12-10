@@ -35,6 +35,13 @@
   --color-brf-800: var(--brf-800);
   --color-brf-900: var(--brf-900);
   --color-brf-950: var(--brf-950);
+  --color-neon: var(--neon);
+  --color-lime: var(--lime);
+  --color-accent-orange: var(--accent-orange);
+  --color-accent-blue: var(--accent-blue);
+  --color-accent-purple: var(--accent-purple);
+  --color-glass-border: var(--glass-border);
+  --color-surface-solid: var(--surface-solid);
 
   --color-juice-granat: var(--juice-granat);
   --color-juice-apelsin: var(--juice-apelsin);
@@ -329,10 +336,20 @@
 @utility bg-grad-mesh {
   background-image: var(--grad-mesh);
 }
+/*
+ * Shisha — 3 daraja (docs/05, v4): muhim yuzalar kuchliroq.
+ *   glass-soft — ro'yxat qatori, kichik blok: shaffof oq, blur YO'Q (uzun ro'yxatda tez).
+ *   card-glass — karta: shaffof oq + blur(24px) saturate(180%).
+ *   glass      — suzuvchi (menyu, sarlavha, oyna, Sheet): zichroq + kuchli blur.
+ * Chegara `--glass-border`, soya `shadow-md` (ichki oq aks) — komponentda.
+ */
+@utility glass-soft {
+  background-image: var(--glass-1);
+}
 @utility glass {
-  background-image: var(--grad-glass);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  background-image: var(--glass-3);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  backdrop-filter: var(--glass-blur-strong);
 }
 
 /* Skeleton "porlashi". */
@@ -346,11 +363,11 @@
   background-size: 200% 100%;
 }
 
-/* Sarlavha tipografiyasi: Manrope 800, qisiq harf oralig'i. */
+/* Sarlavha tipografiyasi: Inter 800 (SF Pro Display uslubi), qisiq harf oralig'i. */
 @utility font-heading {
   font-family: var(--font-display);
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.028em;
 }
 
 /* iPhone safe-area (docs/08). */
@@ -367,7 +384,31 @@
 
 /* Shisha karta foni (yuqori chetida oq yaltiroq). */
 @utility card-glass {
-  background-image: var(--card-glass);
+  background-image: var(--glass-2);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+/* Shisha chetidagi yorug'lik: yuqori chegarasi oq, qolgani nozik. */
+@utility glass-rim {
+  border-color: var(--glass-border);
+  border-bottom-color: var(--border);
+}
+/* Neon yashil yumshoq nur (faol element, muhim raqam). */
+@utility glow-neon {
+  box-shadow:
+    0 0 0 1px rgb(57 255 114 / 0.28),
+    0 8px 28px -6px rgb(0 200 83 / 0.45);
+}
+/* Yorug' gradient ustidagi matn o'qilishi uchun nozik soya (SAVOLLAR #127). */
+@utility text-shadow-tile {
+  text-shadow: 0 1px 1px rgb(0 60 25 / 0.35);
+}
+/* Katta moliyaviy raqamlar: bir xil kenglikdagi raqamlar, qisiq harf oralig'i. */
+@utility figure {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
 }
 /* Ikki tonli ikonka: kontur + ichi yarim shaffof to'ldirilgan (namuna dizayn). */
 @utility icon-duo {

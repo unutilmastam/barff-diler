@@ -64,7 +64,7 @@ export function Sheet({
                 }
               }}
               className={cn(
-                'fixed z-50 flex flex-col border-border bg-bg-elevated shadow-xl outline-none',
+                'fixed z-50 flex flex-col border-glass-border bg-bg-elevated glass shadow-xl outline-none',
                 bottom
                   ? 'inset-x-0 bottom-(--kb-height) max-h-[calc(92dvh-var(--kb-height))] rounded-t-xl border-t pb-safe [html[data-keyboard]_&]:pb-0 data-[state=open]:animate-slide-up data-[state=closed]:animate-slide-down-out'
                   : 'inset-y-0 right-0 w-full max-w-md border-l data-[state=open]:animate-slide-left data-[state=closed]:animate-slide-right-out',

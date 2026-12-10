@@ -15,7 +15,10 @@ export interface BottomTabBarProps {
   smyVariant?: 'mark' | 'full';
 }
 
-/** Telefon pastki paneli (4–5 ta bo'lim), shisha effekti + safe-area. */
+/**
+ * Telefon pastki paneli (4–5 ta bo'lim): ekran ustida "suzib" turgan shaffof shisha kapsula
+ * (Dizayn v4). Faol bo'lim — yonib turgan yashil gradient kapsula + nur. iPhone safe-area hisobda.
+ */
 export function BottomTabBar({
   items,
   activeKey,
@@ -29,32 +32,30 @@ export function BottomTabBar({
     <nav
       aria-label={ariaLabel ?? ui.mainMenu}
       className={cn(
-        'glass fixed inset-x-0 bottom-0 z-40 flex [html[data-keyboard]_&]:hidden justify-around rounded-t-lg px-1.5 pt-1 pb-[max(var(--safe-bottom),var(--smy-strip))] shadow-tabbar',
+        'glass fixed inset-x-2.5 bottom-[max(calc(var(--safe-bottom)-6px),8px)] z-40 flex [html[data-keyboard]_&]:hidden justify-around',
+        'sm:inset-x-[max(12px,calc(50%-280px))] rounded-[26px] border border-glass-border px-1.5 pt-1.5 pb-(--smy-strip) shadow-tabbar',
         className,
       )}
     >
       {items.map((it) => {
         const active = it.key === activeKey;
         const cls = cn(
-          'group relative flex min-h-11 min-w-15 flex-col items-center justify-center gap-[3px] rounded-md px-1 pt-1.5 pb-0.5 text-[10.5px] leading-none tracking-[0.01em]',
-          'transition-colors duration-(--dur) cursor-pointer [&_svg]:size-[23px] [&_svg]:transition-transform [&_svg]:duration-(--dur)',
-          'focus-visible:shadow-ring focus-visible:outline-none',
+          'group relative flex min-h-11 min-w-15 flex-col items-center justify-center gap-[3px] rounded-[18px] px-1 pt-0.5 pb-0.5 text-[10.5px] leading-none tracking-[0.01em]',
+          'transition-colors duration-(--dur) cursor-pointer [&_svg]:size-[22px] [&_svg]:transition-transform [&_svg]:duration-(--dur)',
+          'focus-visible:shadow-ring focus-visible:outline-none active:[&_svg]:scale-90',
           active
-            ? 'icon-duo icon-glow font-bold text-primary [&_svg]:stroke-[2.2] [&_svg]:-translate-y-px'
+            ? 'font-bold text-primary [&_svg]:stroke-[2.2]'
             : 'font-medium text-3 hover:text-1 [&_svg]:stroke-[1.8]',
         );
         const content = (
           <>
-            {/* Faol bo'lim: tepada yonib turgan ingichka chiziq. */}
+            {/* Faol bo'lim: ikonka yonib turgan yashil kapsula ichida. */}
             <span
-              aria-hidden
               className={cn(
-                'absolute -top-1 left-1/2 h-[3px] w-7 -translate-x-1/2 rounded-b-full bg-grad-primary transition-opacity duration-(--dur)',
-                'shadow-[0_2px_10px_var(--primary-ring)]',
-                active ? 'opacity-100' : 'opacity-0',
+                'relative grid h-7.5 w-12 place-items-center rounded-full transition-[background-color,box-shadow,color] duration-(--dur)',
+                active && 'bg-grad-primary text-on-primary shadow-primary',
               )}
-            />
-            <span className="relative grid place-items-center">
+            >
               {it.icon}
               {it.badge ? (
                 <span className="absolute -top-1.5 -right-2.5 grid h-4.5 min-w-4.5 place-items-center rounded-full border-2 border-surface bg-grad-red px-1 text-[10px] leading-none font-bold text-fg-inverse tabular-nums shadow-glow-red">
@@ -90,10 +91,7 @@ export function BottomTabBar({
       })}
       {/* O'ng pastki burchak, tugmalar OSTIDAGI bo'sh polosada (--smy-strip / iPhone safe-area):
           hech bir tugma, ikonka yoki yozuv bilan kesishmaydi — e2e/tests/smy-mark.spec.ts. */}
-      <SmyMark
-        variant={smyVariant}
-        className="absolute right-3 bottom-[max(calc(var(--safe-bottom)-var(--smy-strip)),2px)]"
-      />
+      <SmyMark variant={smyVariant} className="absolute right-4 bottom-px" />
     </nav>
   );
 }

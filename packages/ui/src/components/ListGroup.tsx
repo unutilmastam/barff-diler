@@ -15,7 +15,7 @@ export function ListGroup({ title, footer, className, children }: ListGroupProps
   return (
     <section className={cn('flex flex-col gap-1.5', className)}>
       {title ? <h2 className="px-4 text-[13px] font-medium text-3">{title}</h2> : null}
-      <div className="overflow-hidden rounded-lg border border-border/70 bg-surface shadow-xs">
+      <div className="overflow-hidden rounded-lg border border-glass-border glass-soft bg-surface shadow-sm">
         <div className="divide-y divide-border/70">{children}</div>
       </div>
       {footer ? <div className="px-4 text-xs text-3">{footer}</div> : null}
@@ -154,7 +154,7 @@ export function ChoiceList<T extends string>({
       role="radiogroup"
       aria-label={aria['aria-label']}
       className={cn(
-        'divide-y divide-border/70 overflow-hidden rounded-lg border border-border/70 bg-surface',
+        'divide-y divide-border/70 overflow-hidden rounded-lg border border-glass-border glass-soft bg-surface shadow-sm',
         className,
       )}
     >
