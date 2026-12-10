@@ -100,7 +100,9 @@ function TelegramRow() {
   const create = useMutation({
     mutationFn: () => createTelegramLink(session),
     onSuccess: setLink,
-    onError: (e) => { toast.error(errorMessage(t, e)); },
+    onError: (e) => {
+      toast.error(errorMessage(t, e));
+    },
   });
 
   if (me.isPending) {
