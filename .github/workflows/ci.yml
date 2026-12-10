@@ -32,6 +32,9 @@ jobs:
 
       - name: Lint
         run: pnpm lint
+        env:
+          # Tiplangan ESLint butun monorepo uchun 4 GB dan ko'p xotira oladi (B17 dan keyin).
+          NODE_OPTIONS: --max-old-space-size=8192
 
       - name: Typecheck
         run: pnpm typecheck
