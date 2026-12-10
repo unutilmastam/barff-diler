@@ -107,6 +107,7 @@ export { NavigateButton, type NavigateButtonProps } from './map/NavigateButton';
 export {
   MapView,
   type MapLine,
+  type MapHeatPoint,
   type MapMarkerData,
   type MapMoveState,
   type MapVehicle,

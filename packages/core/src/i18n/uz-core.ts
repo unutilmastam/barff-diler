@@ -87,6 +87,8 @@ export const uzCore = {
     settings: 'Sozlamalar',
     systemSettings: 'Tizim sozlamalari',
     audit: 'Audit',
+    activity: 'Faoliyat',
+    shopMap: 'Xarita',
     queue: 'Navbat',
     stock: 'Qoldiq',
     outbox: 'Yuborilmaganlar',

@@ -24,6 +24,7 @@ import type { Throttle } from './lib/throttle';
 import { authRoutes } from './modules/auth/routes';
 import { catalogRoutes } from './modules/catalog/routes';
 import { GeoService } from './modules/geo/service';
+import { boardRoutes } from './modules/board/routes';
 import { financeRoutes } from './modules/finance/routes';
 import { licenseRoutes } from './modules/license/routes';
 import { warehouseRoutes } from './modules/warehouse/routes';
@@ -262,6 +263,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       await api.register(courierRoutes, { proofPhotos, signatures });
       await api.register(trackingRoutes);
       await api.register(financeRoutes, { receipts: new ExpenseReceiptStore(uploads.dir) });
+      await api.register(boardRoutes);
       await api.register(notifyRoutes, {
         bot: notify?.bot ?? null,
         dispatcher: notify?.dispatcher ?? null,

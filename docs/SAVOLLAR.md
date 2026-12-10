@@ -112,3 +112,10 @@
 | 108 | Tannarx nimaga nisbatan? | qaror — bitta yashik (buyurtma birligi) uchun, so'mda. Biror mahsulotda tannarx bo'lmasa — foyda hisoblanmaydi, "Tannarx kiritilmagan" deb ko'rsatiladi (taxmin qilinmaydi) |
 | 109 | Excel fayl qanday yaratiladi? | qaror — og'ir kutubxona (exceljs, SheetJS) o'rniga o'zimizning kichik XLSX yozuvchi (`apps/api/src/lib/xlsx.ts`, Node `zlib`): bitta varaq, sarlavha, ustun kengliklari. Formulalar/formatlash kerak bo'lsa — keyin |
 | 110 | Bank/onlayn to'lovlar avtomatik keladimi? | ochiq — hozir buxgalter qo'lda kiritadi (usul + kassa). Click/Payme/bank integratsiyasi kerak bo'lsa — alohida bosqich |
+| 111 | Faoliyat ko'rsatkichlari keshlanadimi (`daily_user_stats`)? | qaror — hozircha yo'q: buyurtma/hodisa jadvallaridan so'rov paytida hisoblanadi (indekslar yetarli). Sekinlashsa — kunlik kesh jadvali qo'shiladi |
+| 112 | Grafiklar uchun kutubxona (Recharts)? | qaror — kerak emas: oddiy SVG ustunlar (bundle ≤180 KB talabi). Murakkab grafik kerak bo'lsa — lazy yuklanadigan kutubxona |
+| 113 | Xaritada "yangi" va "uxlab qolgan" magazin | qaror — "yangi": oxirgi 7 kunda qo'shilgan; "uxlab qolgan": 14 kundan beri buyurtma yo'q (`shop_sleep_days` sozlamasi). Raqamlarni BARFF tasdiqlasin |
+| 114 | Zavod nuqtasi qayerdan olinadi? | qaror — Tizim sozlamalari → Rekvizitlar → kenglik/uzunlik (lat/lng). Bo'sh bo'lsa xaritada zavod belgisi chiqmaydi |
+| 115 | Issiqlik xaritasi | qaror — Yandex heatmap moduli o'rniga yumshoq doiralar (buyurtma soniga qarab). Aniqroq kerak bo'lsa — modulni lazy ulash |
+| 116 | `modulePreload: false` | qaror — admin bundle 180 KB chegarasiga yaqinlashdi; chunk'lar service worker'da oldindan keshlanadi, shuning uchun preload yordamchisi kerak emas |
+| 117 | Faoliyat/boshqaruv eksporti | qaror — PDF va Excel (o'zimizning XLSX yozuvchi, #109). Telegram'ga kunlik faoliyat hisobotini yuborish — B16 kunlik hisobotiga qo'shildi |

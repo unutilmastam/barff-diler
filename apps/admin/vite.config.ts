@@ -58,6 +58,11 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    // Barcha chunklar service worker'da oldindan keshlangan (workbox precache) — modulepreload
+    // ro'yxati foyda bermaydi, lekin boshlang'ich JS'ni kattalashtiradi (docs/15 §C: ≤ 180 KB).
+    modulePreload: false,
+  },
   server: {
     port: 5174,
     strictPort: true,

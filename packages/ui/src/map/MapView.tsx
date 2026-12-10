@@ -23,12 +23,48 @@ import { boundsOf, clusterPoints, type GeoPoint } from './clusters';
 import { loadYmaps, type Ymaps } from './loadYmaps';
 import { mapCustomization } from './mapStyle';
 
-export type MarkerTone = 'primary' | 'muted' | 'danger';
+export type MarkerTone = 'primary' | 'muted' | 'danger' | 'success' | 'warning' | 'info';
 
 export interface MapMarkerData extends GeoPoint {
   /** Ekran o'quvchi va tanlanganda ko'rinadigan nom. */
   label: string;
   tone?: MarkerTone;
+  /** 1–3: marker o'lchami (masalan, aylanma bo'yicha). */
+  size?: 1 | 2 | 3;
+  /** Uzuk (punktir) — masalan, "uxlab yotgan" magazin. */
+  ring?: boolean;
+  /** Belgi: magazin (standart), zavod yoki buyurtma. */
+  icon?: 'shop' | 'factory' | 'order';
+}
+
+/** Issiqlik qatlami nuqtasi: og'irlik 0–1. */
+export interface MapHeatPoint {
+  id: string;
+  lat: number;
+  lng: number;
+  weight: number;
+}
+
+/** Klaster rangi — ichidagi eng "yomon" holat. */
+const TONE_RANK: Record<MarkerTone, number> = {
+  muted: 0,
+  success: 1,
+  primary: 2,
+  info: 3,
+  warning: 4,
+  danger: 5,
+};
+function worstTone(tones: readonly (MarkerTone | undefined)[]): MarkerTone {
+  let best: MarkerTone = 'primary';
+  let rank = -1;
+  for (const t of tones) {
+    const v = t ?? 'primary';
+    if (TONE_RANK[v] > rank) {
+      rank = TONE_RANK[v];
+      best = v;
+    }
+  }
+  return best;
 }
 
 /** Harakatlanuvchi obyekt (kuryer): yo'nalish strelkasi, rang — holat (docs/11 §4). */
@@ -119,6 +155,8 @@ export interface MapViewProps {
   selectedVehicleId?: string | null;
   onVehicleClick?: (id: string) => void;
   lines?: readonly MapLine[];
+  /** Issiqlik qatlami (sotuv zichligi). */
+  heat?: readonly MapHeatPoint[];
 }
 
 type LoadState =
@@ -128,34 +166,78 @@ const glassButton =
   'flex size-11 items-center justify-center rounded-full border border-border bg-bg-elevated/85 text-1 shadow-md backdrop-blur-md transition-colors duration-(--dur) hover:bg-bg-elevated focus-visible:shadow-ring focus-visible:outline-none [&_svg]:size-5';
 
 /** Magazin markeri: soyali pin, tanlanganda kattalashadi (docs/13 §7). */
+const TONE_BG: Record<MarkerTone, string> = {
+  primary: 'bg-primary text-on-primary',
+  muted: 'bg-surface-3 text-2',
+  danger: 'bg-danger text-on-primary',
+  success: 'bg-success text-on-primary',
+  warning: 'bg-warning text-on-primary',
+  info: 'bg-info text-on-primary',
+};
+
+const PIN_SIZE = {
+  1: 'size-8 [&_svg]:size-4',
+  2: 'size-10 [&_svg]:size-5',
+  3: 'size-12 [&_svg]:size-6',
+};
+
 function ShopPin({
   tone = 'primary',
   selected,
+  size = 2,
+  ring = false,
+  icon = 'shop',
 }: {
   tone?: MarkerTone | undefined;
   selected: boolean;
+  size?: 1 | 2 | 3 | undefined;
+  ring?: boolean | undefined;
+  icon?: MapMarkerData['icon'];
 }) {
   return (
     <span
       className={cn(
-        'flex size-10 -translate-x-1/2 -translate-y-full items-center justify-center rounded-full rounded-br-none border-2 border-surface shadow-lg transition-transform duration-(--dur) ease-(--ease-out) [&_svg]:size-5',
+        'flex -translate-x-1/2 -translate-y-full items-center justify-center rounded-full rounded-br-none border-2 border-surface shadow-lg transition-transform duration-(--dur) ease-(--ease-out)',
         '-rotate-45 [&>*]:rotate-45',
-        tone === 'primary' && 'bg-primary text-on-primary',
-        tone === 'muted' && 'bg-surface-3 text-2',
-        tone === 'danger' && 'bg-danger text-on-primary',
+        PIN_SIZE[size],
+        TONE_BG[tone],
+        ring && 'outline-2 outline-offset-2 outline-fg-3 outline-dashed',
         selected && 'scale-125 ring-4 ring-primary-ring',
       )}
     >
-      <Icon.DealerShop aria-hidden />
+      {icon === 'factory' ? (
+        <Icon.Factory aria-hidden />
+      ) : icon === 'order' ? (
+        <Icon.OrderNew aria-hidden />
+      ) : (
+        <Icon.DealerShop aria-hidden />
+      )}
     </span>
   );
 }
 
-function ClusterBubble({ count }: { count: number }) {
+function ClusterBubble({ count, tone = 'primary' }: { count: number; tone?: MarkerTone }) {
   return (
-    <span className="flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-primary-ring bg-primary text-sm font-bold text-on-primary shadow-lg">
+    <span
+      className={cn(
+        'flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-primary-ring text-sm font-bold shadow-lg',
+        TONE_BG[tone],
+      )}
+    >
       {count > 99 ? '99+' : count}
     </span>
+  );
+}
+
+function HeatBlob({ weight }: { weight: number }) {
+  const w = Math.max(0.15, Math.min(1, weight));
+  const px = Math.round(40 + w * 80);
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none block -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,var(--danger)_0%,transparent_70%)]"
+      style={{ width: px, height: px, opacity: 0.25 + w * 0.45 }}
+    />
   );
 }
 
@@ -282,6 +364,7 @@ export function MapView({
   selectedVehicleId = null,
   onVehicleClick,
   lines,
+  heat,
 }: MapViewProps) {
   const labels = { ...DEFAULT_LABELS, ...labelsOverride };
   const { resolved: theme } = useTheme();
@@ -452,7 +535,15 @@ export function MapView({
             lng: it.point.lng,
             label: it.point.label,
             zIndex: it.point.id === selectedId ? 1000 : 100,
-            node: <ShopPin tone={it.point.tone} selected={it.point.id === selectedId} />,
+            node: (
+              <ShopPin
+                tone={it.point.tone}
+                selected={it.point.id === selectedId}
+                size={it.point.size}
+                ring={it.point.ring}
+                icon={it.point.icon}
+              />
+            ),
             onClick: () => {
               handleClick(it.point.id);
             },
@@ -463,7 +554,12 @@ export function MapView({
             lng: it.lng,
             label: labels.cluster(it.points.length),
             zIndex: 200,
-            node: <ClusterBubble count={it.points.length} />,
+            node: (
+              <ClusterBubble
+                count={it.points.length}
+                tone={worstTone(it.points.map((p) => p.tone))}
+              />
+            ),
             onClick: () => {
               map.setLocation({
                 center: [it.lng, it.lat],
@@ -473,6 +569,16 @@ export function MapView({
             },
           },
     );
+    for (const h of heat ?? []) {
+      want.push({
+        id: `h:${h.id}`,
+        lat: h.lat,
+        lng: h.lng,
+        label: '',
+        zIndex: 10,
+        node: <HeatBlob weight={h.weight} />,
+      });
+    }
     if (me) {
       want.push({
         id: 'me',
@@ -497,7 +603,8 @@ export function MapView({
         continue;
       }
       const el = document.createElement(w.onClick ? 'button' : 'div');
-      el.setAttribute('aria-label', w.label);
+      if (w.label) el.setAttribute('aria-label', w.label);
+      else el.setAttribute('aria-hidden', 'true');
       el.className = 'barff-map-marker';
       if (w.onClick) {
         el.setAttribute('type', 'button');
@@ -519,7 +626,7 @@ export function MapView({
     );
     // labels — har renderda yangi obyekt; matnlar o'zgarishi kam, kerak emas
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [y, items, selectedId, me?.lat, me?.lng, handleClick, theme, currentZoom]);
+  }, [y, items, selectedId, me?.lat, me?.lng, handleClick, theme, currentZoom, heat]);
 
   // 4) Kuryerlar: yangi joyga 1 s da silliq suriladi (reduced-motion — darhol).
   useEffect(() => {

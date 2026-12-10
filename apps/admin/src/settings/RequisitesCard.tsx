@@ -49,12 +49,23 @@ function RequisitesForm({ initial }: { initial: CompanyRequisites }) {
   const [v, setV] = useState(initial);
   const [busy, setBusy] = useState(false);
   const readOnly = user?.role !== Role.ADMIN;
-  const isMock = Object.values(v).some((x) => x.includes('MOCK'));
+  const isMock = FIELDS.some((f) => v[f].includes('MOCK'));
+  // Zavod nuqtasi (B18 xarita): matn ko'rinishida tahrirlanadi.
+  const [point, setPoint] = useState(() => ({
+    lat: initial.lat === null || initial.lat === undefined ? '' : String(initial.lat),
+    lng: initial.lng === null || initial.lng === undefined ? '' : String(initial.lng),
+  }));
 
   const save = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const parsed = companyRequisitesSchema.safeParse(v);
-    if (!parsed.success) {
+    const lat = point.lat.trim() ? Number(point.lat.replace(',', '.')) : null;
+    const lng = point.lng.trim() ? Number(point.lng.replace(',', '.')) : null;
+    const badPoint =
+      (lat === null) !== (lng === null) ||
+      (lat !== null && !(Math.abs(lat) <= 90)) ||
+      (lng !== null && !(Math.abs(lng) <= 180));
+    const parsed = companyRequisitesSchema.safeParse({ ...v, lat, lng });
+    if (badPoint || !parsed.success) {
       toast.error(t('adminSettings.requisites.invalid'));
       return;
     }
@@ -101,6 +112,25 @@ function RequisitesForm({ initial }: { initial: CompanyRequisites }) {
               }}
             />
           ))}
+          <Input
+            label={t('adminSettings.requisites.lat')}
+            hint={t('adminSettings.requisites.pointHint')}
+            value={point.lat}
+            inputMode="decimal"
+            maxLength={20}
+            onChange={(e) => {
+              setPoint({ ...point, lat: e.target.value });
+            }}
+          />
+          <Input
+            label={t('adminSettings.requisites.lng')}
+            value={point.lng}
+            inputMode="decimal"
+            maxLength={20}
+            onChange={(e) => {
+              setPoint({ ...point, lng: e.target.value });
+            }}
+          />
         </fieldset>
         {readOnly ? null : (
           <Button type="submit" loading={busy} className="self-start">

@@ -16,9 +16,10 @@ const pascal = (name) =>
     .join('');
 
 const template = (variables, { tpl }) => tpl`
+import { SvgIcon } from '../SvgIcon';
 import type { IconProps } from '../types';
 
-export function ${variables.componentName}({ size = 24, title, ...props }: IconProps) {
+export function ${variables.componentName}(props: IconProps) {
   return ${variables.jsx};
 }
 `;
@@ -55,8 +56,14 @@ for (const file of files) {
     },
     { componentName: name },
   );
-  // <title> — ekran o'quvchilar uchun ixtiyoriy nom.
-  const withTitle = code.replace(/(<svg[^>]*>)/, '$1{title ? <title>{title}</title> : null}');
+  // Umumiy qobiq (SvgIcon): atributlar, <title> va props — bir joyda. Faqat ichki shakllar qoladi.
+  const opening = code.match(/<svg[^>]*>/)?.[0] ?? '';
+  if (!/strokeWidth=\{1\.75\}/.test(opening) || !/viewBox="0 0 24 24"/.test(opening)) {
+    throw new Error(`${file}: kutilmagan <svg> atributlari — SvgIcon qobig'iga mos emas`);
+  }
+  const withTitle = code
+    .replace(/<svg[^>]*>/, '<SvgIcon {...props}>')
+    .replace('</svg>', '</SvgIcon>');
   const header = `// AVTOMATIK YARATILGAN — tahrirlamang. Manba: design/icons/${file}\n`;
   await writeFile(
     join(OUT, `${name}.tsx`),

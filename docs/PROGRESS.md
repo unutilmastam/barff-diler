@@ -632,3 +632,23 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Bank ko'chirmasini avtomatik import qilish — yo'q (qo'lda kiritiladi).
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #105–110.
+
+## B18 — Dashboard, xarita, Faoliyat hisoboti, boshqaruv
+
+**Qilindi**
+- **API** (`modules/board`, hammasi obuna middleware'i ortida, RBAC serverda): `/admin/dashboard` (KPI, 7/30 kunlik sotuv, "Diqqat talab", top magazin/mahsulot), `/admin/activity/*` (xodimlar xulosasi, bitta xodimning kuni, jonli lenta, reyting, PDF/Excel eksport), `/admin/shops/map` + Excel eksport (magazin holati: faol/yangi/qarzdor/uxlab qolgan), `/admin/map/orders`, `/admin/reports/:kind`, `/admin/shops` (ro'yxat, tahrir, agentga biriktirish, o'zgartirish so'rovlarini tasdiqlash/rad etish), `/admin/agents`, `/admin/audit`. 9 ta integratsiya testi.
+- **Admin ilovasi** (barcha sahifalar bitta lazy chunk'da):
+  - **Bosh sahifa** — 7 KPI karta, sotuv grafigi (buyurtma — yashil, yetkazilgan — ko'k), "Diqqat talab", top magazinlar va mahsulotlar.
+  - **Faoliyat** — Xodimlar (har bir xodim kartasi + soatbay grafik), Jonli lenta, Reyting; davr va guruh filtri; xodim kuni sahifasi (`/activity/:id`, xarita + vaqt chizig'i).
+  - **Xarita** — magazinlar rang bo'yicha, qatlamlar (buyurtmalar, issiqlik, zavod nuqtasi), filtrlar, magazin kartasi, "Joyi yo'q" ro'yxati, Excel.
+  - **Hisobotlar**, **Magazinlar** (ro'yxat + So'rovlar), **Magazin sahifasi** (OWNER/ACCOUNTANT — faqat ko'radi), **Agentlar**, **Kuryerlar**, **Audit jurnali**.
+- Rekvizitlarda zavod koordinatasi (lat/lng) — xaritada zavod belgisi.
+- `packages/ui` MapView: yangi rang tonlari, marker o'lchami/halqa/ikonka, issiqlik qatlami, klaster eng "yomon" rangni oladi. Ikonkalar umumiy `SvgIcon` orqali (hajm kamaydi).
+- Hajm: `modulePreload: false` (barcha chunk'lar baribir service worker tomonidan oldindan keshlanadi) — admin 177.7 KB.
+- Tekshiruv: lint, typecheck, test (API 201, admin 42), build, size (admin 177.7, diler 177.7, ombor 174.8, kuryer 176.7, smy 175.3 KB), e2e 76 — yashil.
+
+**Qoldi**
+- `daily_user_stats` keshi yo'q — ko'rsatkichlar so'rov paytida hisoblanadi (ma'lumot ko'payganda qo'shiladi).
+- Kartadan magazinni xaritada surib joyini o'zgartirish — yo'q (magazin sahifasidan tahrirlanadi).
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #111–117.

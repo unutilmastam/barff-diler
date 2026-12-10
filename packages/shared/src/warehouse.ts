@@ -279,6 +279,9 @@ export const companyRequisitesSchema = z.object({
   bank: z.string().trim().max(120),
   account: z.string().trim().max(30),
   mfo: z.string().trim().max(10),
+  /** Zavod / ombor nuqtasi — Magazinlar xaritasidagi "Zavod" qatlami (B18, docs/10 §B). */
+  lat: z.number().min(-90).max(90).nullable().optional(),
+  lng: z.number().min(-180).max(180).nullable().optional(),
 });
 export type CompanyRequisites = z.infer<typeof companyRequisitesSchema>;
 

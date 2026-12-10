@@ -488,7 +488,7 @@ async function courierByPublicId(db: Db, publicId: string): Promise<number> {
   return c.id;
 }
 
-async function pointsBetween(
+export async function pointsBetween(
   db: Db,
   courierId: number,
   start: Date,

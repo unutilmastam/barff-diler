@@ -30,6 +30,19 @@ const WarehousePage = lazyPage(() => import('./warehouse/WarehousePage'), 'Wareh
 
 const FinancePage = lazyPage(() => import('./finance/FinancePage'), 'FinancePage');
 
+// B18: boshqaruv paneli — bitta chunk, bir marta import (preload ro'yxati takrorlanmasin).
+const board = () => import('./board/boardPages');
+const DashboardPage = lazyPage(board, 'DashboardPage');
+const ActivityPage = lazyPage(board, 'ActivityPage');
+const UserDayPage = lazyPage(board, 'UserDayPage');
+const ShopMapPage = lazyPage(board, 'ShopMapPage');
+const ReportsPage = lazyPage(board, 'ReportsPage');
+const ShopsPage = lazyPage(board, 'ShopsPage');
+const ShopDetailPage = lazyPage(board, 'ShopDetailPage');
+const AgentsPage = lazyPage(board, 'AgentsPage');
+const CouriersPage = lazyPage(board, 'CouriersPage');
+const AuditPage = lazyPage(board, 'AuditPage');
+
 const StaffPage = lazyPage(() => import('./users/StaffPage'), 'StaffPage');
 const TelegramPage = lazyPage(() => import('./settings/TelegramPage'), 'TelegramPage');
 const SystemSettingsPage = lazyPage(
@@ -40,6 +53,8 @@ const SystemSettingsPage = lazyPage(
 const { ACCOUNTANT, ADMIN, MANAGER, OWNER } = Role;
 /** Boshqaruv: admin va menejer. Direktor (OWNER) — faqat ko'rish (docs/02 §5). */
 const STAFF = [ADMIN, MANAGER] as const;
+/** Ko'rish: boshqaruv + direktor (tahrir sahifaning o'zida yashiriladi, server tekshiradi). */
+const VIEW = [ADMIN, MANAGER, OWNER] as const;
 
 /** BARFF Admin — Sidebar (docs/06 §2). Menyu rolga qarab; ruxsat baribir serverda tekshiriladi. */
 export const definition: AppDefinition = {
@@ -55,6 +70,8 @@ export const definition: AppDefinition = {
           to: '/',
           label: 'nav.dashboard',
           icon: <LayoutDashboard aria-hidden />,
+          // Barcha admin rollari (yo'naltirish halqasi bo'lmasin — roles berilmaydi).
+          component: DashboardPage,
         },
         {
           key: 'orders',
@@ -90,6 +107,24 @@ export const definition: AppDefinition = {
           roles: [ADMIN, MANAGER, OWNER],
           component: TrackingPage,
         },
+        {
+          // B18 (docs/15 §A): xodimlar faoliyati.
+          key: 'activity',
+          to: '/activity',
+          label: 'nav.activity',
+          icon: <Icon.OrderTimeline aria-hidden />,
+          roles: VIEW,
+          component: ActivityPage,
+        },
+        {
+          // B18 (docs/10 §B): magazinlar xaritasi.
+          key: 'shopMap',
+          to: '/map',
+          label: 'nav.shopMap',
+          icon: <Icon.MapPinStore aria-hidden />,
+          roles: [ADMIN, MANAGER, OWNER, ACCOUNTANT],
+          component: ShopMapPage,
+        },
       ],
     },
     {
@@ -122,7 +157,8 @@ export const definition: AppDefinition = {
           to: '/shops',
           label: 'nav.shops',
           icon: <Icon.DealerShop aria-hidden />,
-          roles: STAFF,
+          roles: VIEW,
+          component: ShopsPage,
         },
         {
           // v2 (docs/00 §3): Dilerlar = savdo agentlari (AGENT). Arizalar bo'limi olib tashlandi.
@@ -130,14 +166,16 @@ export const definition: AppDefinition = {
           to: '/agents',
           label: 'nav.agents',
           icon: <Contact aria-hidden />,
-          roles: STAFF,
+          roles: VIEW,
+          component: AgentsPage,
         },
         {
           key: 'couriers',
           to: '/couriers',
           label: 'nav.couriers',
           icon: <Icon.Courier aria-hidden />,
-          roles: STAFF,
+          roles: VIEW,
+          component: CouriersPage,
         },
       ],
     },
@@ -153,7 +191,14 @@ export const definition: AppDefinition = {
           roles: [ADMIN, ACCOUNTANT, MANAGER, OWNER],
           component: FinancePage,
         },
-        { key: 'reports', to: '/reports', label: 'nav.reports', icon: <ChartColumn aria-hidden /> },
+        {
+          key: 'reports',
+          to: '/reports',
+          label: 'nav.reports',
+          icon: <ChartColumn aria-hidden />,
+          roles: [ADMIN, MANAGER, OWNER, ACCOUNTANT],
+          component: ReportsPage,
+        },
       ],
     },
     {
@@ -181,6 +226,7 @@ export const definition: AppDefinition = {
           label: 'nav.audit',
           icon: <FileClock aria-hidden />,
           roles: [ADMIN, OWNER],
+          component: AuditPage,
         },
         {
           // docs/09 §7: faqat ko'rish (uzaytirish — SMY Control).
@@ -203,6 +249,8 @@ export const definition: AppDefinition = {
       navKey: 'systemSettings',
       roles: [ADMIN],
     },
+    { path: '/activity/$id', component: UserDayPage, navKey: 'activity', roles: VIEW },
+    { path: '/shops/$id', component: ShopDetailPage, navKey: 'shops', roles: VIEW },
     { path: '/products/new', component: ProductFormPage, navKey: 'products', roles: STAFF },
     { path: '/products/$id', component: ProductFormPage, navKey: 'products', roles: STAFF },
   ],

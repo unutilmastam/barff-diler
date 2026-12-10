@@ -11,6 +11,7 @@ import { and, count, eq, gt, gte, inArray, isNull, lt, lte, sql, sum } from 'dri
 import type { Db } from '../../db/client';
 import * as s from '../../db/schema';
 import { esc } from '../../lib/telegram-api';
+import { activityDigest } from '../board/activity';
 import { groupChats, markOnce, notifyOrder, notifyQueued, notifyRoles, routesFor } from './hub';
 
 /**
@@ -66,6 +67,16 @@ export async function dailyAdminText(db: Db, now: Date): Promise<string> {
     .from(s.orders)
     .where(and(eq(s.orders.status, 'NEW'), isNull(s.orders.deletedAt)));
   const n = (v: string | number | null | undefined) => Number(v ?? 0);
+  // Faoliyat (docs/15 §A1): eng faol dilerlar va yangi magazinlar.
+  const act = await activityDigest(db, d.iso);
+  const top = act.users
+    .filter((u) => u.group === 'AGENT' && (u.metrics.amount ?? 0) > 0)
+    .sort((a, b) => (b.metrics.amount ?? 0) - (a.metrics.amount ?? 0))
+    .slice(0, 3)
+    .map(
+      (u, i) =>
+        `${String(i + 1)}. ${esc(u.name)} — ${String(u.metrics.orders ?? 0)} ta · ${formatMoney(u.metrics.amount ?? 0)}`,
+    );
   return [
     `<b>Bugungi hisobot · ${d.iso.split('-').reverse().join('.')}</b>`,
     `Yangi buyurtmalar: ${String(created?.n ?? 0)} ta · ${formatMoney(n(created?.total))}`,
@@ -74,6 +85,8 @@ export async function dailyAdminText(db: Db, now: Date): Promise<string> {
     `Yo'lda: ${String(onWay?.n ?? 0)} ta`,
     `Yetkazilmadi: ${String(failed?.n ?? 0)} ta`,
     `Tasdiq kutmoqda: ${String(waiting?.n ?? 0)} ta`,
+    `Yangi magazinlar: ${String(act.totals.newShops)} ta`,
+    ...(top.length > 0 ? ['', '<b>Eng faol dilerlar</b>', ...top] : []),
   ].join('\n');
 }
 

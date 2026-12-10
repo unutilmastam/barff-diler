@@ -259,7 +259,7 @@ export async function findDuplicates(
 /* ------------------------------------------------------------------ yaratish */
 
 export type ShopCreateInput = z.output<typeof shopCreateSchema>;
-type ShopPatchInput = z.output<typeof shopPatchSchema>;
+export type ShopPatchInput = z.output<typeof shopPatchSchema>;
 
 async function defaultPriceListId(db: DbExecutor): Promise<number> {
   const [row] = await db
@@ -352,7 +352,7 @@ export async function createShop(
 
 /* ------------------------------------------------------------------ tahrir */
 
-function patchValues(p: ShopPatchInput): Partial<typeof s.shops.$inferInsert> {
+export function patchValues(p: ShopPatchInput): Partial<typeof s.shops.$inferInsert> {
   const v: Partial<typeof s.shops.$inferInsert> = {};
   if (p.name !== undefined) v.name = p.name;
   if (p.ownerFullName !== undefined) v.ownerFullName = p.ownerFullName;
