@@ -47,6 +47,8 @@ export function lazyPage<K extends string, M extends Record<K, ComponentType>>(
 export function preloadPagesWhenIdle(): void {
   if (typeof window === 'undefined') return;
   const idle = (fn: () => void) => {
+    // Sahifa (yoki test muhiti) yopilgan bo'lishi mumkin — zanjir jim to'xtaydi.
+    if (typeof window === 'undefined') return;
     if ('requestIdleCallback' in window) window.requestIdleCallback(fn, { timeout: 5000 });
     else setTimeout(fn, 50);
   };
