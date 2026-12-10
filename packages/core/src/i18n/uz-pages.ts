@@ -462,6 +462,10 @@ export const uzPages = {
       failedText: "Internet yoki xarita xizmati bilan muammo. Qayta urinib ko'ring.",
       cluster: '{{count}} ta magazin',
       me: 'Siz shu yerdasiz',
+      layers: 'Xarita turi',
+      scheme: 'Sxema',
+      satellite: 'Sputnik',
+      hybrid: 'Gibrid',
     },
     picker: {
       search: 'Manzil qidirish',
@@ -475,7 +479,9 @@ export const uzPages = {
       houseMissing: "Uy raqami topilmadi — qo'lda kiriting",
       houseLabel: 'Uy raqami',
       addressLabel: 'Manzil',
-      manualMode: "Manzilni avtomatik aniqlab bo'lmadi — matnni qo'lda yozing.",
+      manualMode:
+        "Manzil topilmadi — pinni boshqa joyga suring yoki «Pin turgan joy manzilini olish» ni bosing. Kerak bo'lsa qo'lda yozing.",
+      pickHere: 'Pin turgan joy manzilini olish',
       confirm: 'Shu manzilni tanlash',
       noResults: 'Hech narsa topilmadi',
     },

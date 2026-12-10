@@ -21,7 +21,7 @@ import { cn } from '../lib/cn';
 import { useTheme } from '../theme/ThemeProvider';
 import { boundsOf, clusterPoints, type GeoPoint } from './clusters';
 import { loadYmaps, type Ymaps } from './loadYmaps';
-import { mapCustomization } from './mapStyle';
+import { hybridCustomization, mapCustomization } from './mapStyle';
 
 export type MarkerTone = 'primary' | 'muted' | 'danger' | 'success' | 'warning' | 'info';
 
@@ -112,6 +112,10 @@ export interface MapViewLabels {
   retry: string;
   cluster: (n: number) => string;
   me: string;
+  layers: string;
+  scheme: string;
+  satellite: string;
+  hybrid: string;
 }
 
 const DEFAULT_LABELS: MapViewLabels = {
@@ -124,7 +128,34 @@ const DEFAULT_LABELS: MapViewLabels = {
   retry: 'Qayta urinish',
   cluster: (n) => `${String(n)} ta magazin`,
   me: 'Siz shu yerdasiz',
+  layers: 'Xarita turi',
+  scheme: 'Sxema',
+  satellite: 'Sputnik',
+  hybrid: 'Gibrid',
 };
+
+type LayerEntity = Parameters<YMap['addChild']>[0];
+type SatelliteCtor = new (props: Record<string, never>) => LayerEntity;
+
+/** Sputnik qatlami API'ning yangi versiyalarida bor; tur paketida eksport qilinmagan. */
+function satelliteLayerOf(y: Ymaps): SatelliteCtor | null {
+  const c = (y as unknown as { YMapDefaultSatelliteLayer?: SatelliteCtor })
+    .YMapDefaultSatelliteLayer;
+  return typeof c === 'function' ? c : null;
+}
+
+export type MapMode = 'scheme' | 'satellite' | 'hybrid';
+const MODE_KEY = 'barff.mapMode';
+const MODES: readonly MapMode[] = ['scheme', 'hybrid', 'satellite'];
+
+function savedMode(): MapMode {
+  try {
+    const v = localStorage.getItem(MODE_KEY);
+    return v === 'satellite' || v === 'hybrid' ? v : 'scheme';
+  } catch {
+    return 'scheme';
+  }
+}
 
 export interface MapViewProps {
   apiKey: string | undefined;
@@ -390,6 +421,16 @@ export function MapView({
     onUnavailable?.();
   });
   const [initial] = useState(() => ({ center, zoom }));
+  const [mode, setModeState] = useState<MapMode>(savedMode);
+  const [mapEpoch, setMapEpoch] = useState(0);
+  const setMode = (m: MapMode) => {
+    setModeState(m);
+    try {
+      localStorage.setItem(MODE_KEY, m);
+    } catch {
+      /* xususiy rejim — eslab qolinmaydi */
+    }
+  };
 
   // 1) Skript
   useEffect(() => {
@@ -421,11 +462,9 @@ export function MapView({
         location: { center: [start.center.lng, start.center.lat], zoom: start.zoom },
         behaviors: interactive ? ['drag', 'pinchZoom', 'scrollZoom', 'dblClick'] : [],
         theme,
+        copyrightsPosition: 'bottom left',
       },
-      [
-        new y.YMapDefaultSchemeLayer({ customization: mapCustomization(theme) }),
-        new y.YMapDefaultFeaturesLayer({}),
-      ],
+      [new y.YMapDefaultFeaturesLayer({})],
     );
     let lastZoom = Math.round(start.zoom);
     map.addChild(
@@ -443,6 +482,7 @@ export function MapView({
       }),
     );
     mapInstance.current = map;
+    setMapEpoch((n) => n + 1);
     const current = slots.current;
     const vehicleCurrent = vehicleSlots.current;
     return () => {
@@ -457,6 +497,34 @@ export function MapView({
     };
     // Tema o'zgarsa — qayta yaratiladi (stil sxema qatlamida).
   }, [y, theme, interactive, initial]);
+
+  // Asosiy qatlamlar: sxema / sputnik / gibrid (sputnik + yo'l va nomlar).
+  const Satellite = y ? satelliteLayerOf(y) : null;
+  const hasSatellite = Satellite !== null;
+  useEffect(() => {
+    const map = mapInstance.current;
+    if (!y || !map) return;
+    const m = Satellite ? mode : 'scheme';
+    const added: LayerEntity[] = [];
+    if (m !== 'scheme' && Satellite) added.push(new Satellite({}));
+    if (m !== 'satellite') {
+      added.push(
+        new y.YMapDefaultSchemeLayer({
+          customization: m === 'hybrid' ? hybridCustomization() : mapCustomization(theme),
+        }),
+      );
+    }
+    for (const layer of added) map.addChild(layer);
+    return () => {
+      for (const layer of added) {
+        try {
+          map.removeChild(layer);
+        } catch {
+          /* xarita allaqachon yo'q qilingan (tema almashdi) */
+        }
+      }
+    };
+  }, [y, mapEpoch, mode, theme, Satellite]);
 
   useImperativeHandle(
     mapRef,
@@ -764,7 +832,12 @@ export function MapView({
   }
 
   return (
-    <div className={cn('relative isolate overflow-hidden rounded-lg bg-surface-2', className)}>
+    <div
+      className={cn(
+        'barff-map relative isolate overflow-hidden rounded-lg bg-surface-2',
+        className,
+      )}
+    >
       <div ref={containerRef} className="absolute inset-0" />
       {state.status === 'loading' ? <Skeleton className="absolute inset-0 rounded-none" /> : null}
       {children}
@@ -790,6 +863,31 @@ export function MapView({
           >
             <Minus aria-hidden />
           </button>
+        </div>
+      ) : null}
+      {interactive && state.status === 'ready' && hasSatellite ? (
+        <div
+          role="radiogroup"
+          aria-label={labels.layers}
+          className="absolute left-3 top-3 z-10 flex rounded-full border border-border bg-bg-elevated/85 p-0.5 shadow-md backdrop-blur-md"
+        >
+          {MODES.map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={mode === m}
+              className={cn(
+                'min-h-9 rounded-full px-3 text-xs font-semibold transition-colors duration-(--dur) focus-visible:shadow-ring focus-visible:outline-none',
+                mode === m ? 'bg-primary text-on-primary' : 'text-2 hover:text-1',
+              )}
+              onClick={() => {
+                setMode(m);
+              }}
+            >
+              {labels[m]}
+            </button>
+          ))}
         </div>
       ) : null}
       {onLocate && interactive ? (

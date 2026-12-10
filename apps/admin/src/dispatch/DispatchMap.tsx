@@ -26,7 +26,7 @@ export function DispatchMap({
   className?: string;
 }) {
   const { t } = useTranslation();
-  const labels = useMemo<MapViewLabels>(
+  const labels = useMemo<Partial<MapViewLabels>>(
     () => ({
       zoomIn: t('shops.map.zoomIn'),
       zoomOut: t('shops.map.zoomOut'),
@@ -37,6 +37,10 @@ export function DispatchMap({
       retry: t('common.retry'),
       cluster: (n) => t('dispatch.map.cluster', { count: n }),
       me: t('shops.map.me'),
+      layers: t('shops.map.layers'),
+      scheme: t('shops.map.scheme'),
+      satellite: t('shops.map.satellite'),
+      hybrid: t('shops.map.hybrid'),
     }),
     [t],
   );

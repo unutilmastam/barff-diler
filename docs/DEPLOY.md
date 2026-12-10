@@ -203,7 +203,7 @@ GitHub tomonida (Settings → Secrets and variables → Actions):
 
 ## 6a. Bildirishnomalar va Telegram bot (B16, bir marta)
 
-**1) Kalitlar** — API papkasidagi `.env` (cPanel → Setup Node.js App → Environment variables ham bo'ladi). Qiymatlarni repoga qo'ymang:
+**1) Kalitlar (ixtiyoriy, #131)** — qo'yilmasa server o'zi yaratadi/hosil qiladi; qo'lda berish uchun API papkasidagi `.env` (cPanel → Setup Node.js App → Environment variables ham bo'ladi). Qiymatlarni repoga qo'ymang:
 
 ```bash
 # Telegram token shifrlash kaliti (32 bayt, base64). Yaratish: openssl rand -base64 32

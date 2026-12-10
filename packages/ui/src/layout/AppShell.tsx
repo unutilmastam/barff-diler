@@ -14,6 +14,7 @@ import { Sidebar, type SidebarGroup } from '../components/Sidebar';
 import { cn } from '../lib/cn';
 import { MQ_DESKTOP, useMediaQuery } from '../lib/useMediaQuery';
 import { useUiStrings } from '../lib/ui-strings';
+import { StatusBarScrim } from './StatusBarScrim';
 
 // "Ko'proq" paneli (Sheet + motion + radix Dialog) — birinchi ochilishda yuklanadi (docs/15 §C).
 const Sheet = lazy(() => import('../components/Sheet').then((m) => ({ default: m.Sheet })));
@@ -98,6 +99,7 @@ export function AppShell({
 
   return (
     <div className={cn('flex min-h-dvh', className)}>
+      <StatusBarScrim />
       <a
         href="#main"
         className="sr-only z-50 rounded-md bg-surface px-4 py-2 shadow-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -105,7 +107,16 @@ export function AppShell({
         {skipLinkLabel}
       </a>
 
-      <div className="sticky top-0 hidden h-dvh md:block">
+      {/* Joy egallovchi: menyu `fixed` — sahifa qancha uzun bo'lmasin, yashil fon ekran bo'yi
+          qotib turadi (iPad/iPhone Safari'da `sticky` uzilib qolardi). */}
+      <div
+        aria-hidden
+        className={cn(
+          'hidden shrink-0 md:block',
+          desktop ? 'w-(--sidebar-w)' : 'w-(--sidebar-w-collapsed)',
+        )}
+      />
+      <div className="fixed inset-y-0 left-0 z-30 hidden md:block">
         <Sidebar
           groups={groups}
           activeKey={activeKey}

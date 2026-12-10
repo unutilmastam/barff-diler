@@ -65,6 +65,10 @@ export function useMapLabels(): Partial<MapViewLabels> {
       retry: t('common.retry'),
       cluster: (n: number) => t('board.map.cluster', { count: n }),
       me: t('shops.map.me'),
+      layers: t('shops.map.layers'),
+      scheme: t('shops.map.scheme'),
+      satellite: t('shops.map.satellite'),
+      hybrid: t('shops.map.hybrid'),
     }),
     [t],
   );

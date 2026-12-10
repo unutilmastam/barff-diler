@@ -6,7 +6,7 @@ import {
   type GeoSuggestItem,
   type GeoSuggestResponse,
 } from '@barff/shared';
-import { AlertTriangle, MapPin, Search } from 'lucide-react';
+import { AlertTriangle, MapPin, MapPinned, Search } from 'lucide-react';
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Button } from '../components/Button';
 import { Input } from '../components/Input';
@@ -48,6 +48,7 @@ export interface AddressPickerLabels {
   addressLabel: string;
   manualMode: string;
   confirm: string;
+  pickHere: string;
   noResults: string;
   map?: Partial<MapViewLabels>;
 }
@@ -67,6 +68,7 @@ const DEFAULT_LABELS: AddressPickerLabels = {
   addressLabel: 'Manzil',
   manualMode: "Manzilni avtomatik aniqlab bo'lmadi — matnni qo'lda yozing.",
   confirm: 'Shu manzilni tanlash',
+  pickHere: 'Pin turgan joy manzilini olish',
   noResults: 'Hech narsa topilmadi',
 };
 
@@ -128,6 +130,8 @@ export function AddressPicker({
     status: 'idle',
   });
   const cache = useRef(new Map<string, GeoReverseResponse>());
+  /** "Manzilni olish" tugmasi — joriy nuqta uchun qayta so'rov (kesh va qo'lda rejimni chetlab). */
+  const [retry, setRetry] = useState(0);
   const skipFirst = useRef(Boolean(initial.addressText));
   const reverseGeo = useEffectEvent((lat: number, lng: number, signal: AbortSignal) =>
     geocoder.reverse(lat, lng, signal),
@@ -139,11 +143,16 @@ export function AddressPicker({
   // ----- teskari geokodlash: to'xtagandan 500 ms keyin
   useEffect(() => {
     if (moving) return;
+    const key = reverseKey(point.lat, point.lng);
+    if (retry > 0) {
+      skipFirst.current = false;
+      const prev = cache.current.get(key);
+      if (prev && !prev.address) cache.current.delete(key);
+    }
     if (skipFirst.current) {
       skipFirst.current = false;
       return;
     }
-    const key = reverseKey(point.lat, point.lng);
     const apply = (data: GeoReverseResponse) => {
       if (!data.available || !data.address) {
         setResolve({ status: 'manual' });
@@ -176,7 +185,7 @@ export function AddressPicker({
       clearTimeout(timer);
       ctrl.abort();
     };
-  }, [point.lat, point.lng, moving]);
+  }, [point.lat, point.lng, moving, retry]);
 
   // ----- GPS
   const locate = useCallback(() => {
@@ -367,6 +376,20 @@ export function AddressPicker({
           </div>
         )}
       </MapView>
+
+      {mapDown ? null : (
+        <Button
+          variant="secondary"
+          fullWidth
+          iconLeft={<MapPinned aria-hidden />}
+          disabled={moving || resolve.status === 'loading'}
+          onClick={() => {
+            setRetry((n) => n + 1);
+          }}
+        >
+          {labels.pickHere}
+        </Button>
+      )}
 
       {/* GPS holati */}
       {gps.status === 'locating' ? (

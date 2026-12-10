@@ -753,3 +753,23 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Admin bundle 180 KB chegarasida (#122).
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #129–130.
+
+## B20+ — mijoz izohlari (Telegram, push, xarita, menyu, holat belgilari)
+
+**Qilindi**
+- **Telegram bot sahifasi** endi chap menyuda alohida "Telegram bot" bo'limi (Tizim guruhida). Sabab: serverda `SETTINGS_ENCRYPTION_KEY` qo'yilmagan bo'lsa token saqlanmasdi — endi kalit berilmasa JWT kalitidan avtomatik hosil qilinadi (#131).
+- **Push bildirishnoma:** `VAPID_*` kalitlari `.env` da bo'lmasa server birinchi ishga tushganda o'zi yaratib bazada (shifrlangan) saqlaydi. iPhone'da ruxsat oynasi endi bosishning o'zida so'raladi (oldin tarmoq so'rovidan keyin so'ralgani uchun Safari oynani ko'rsatmasdi). Server kaliti almashsa eski obuna avtomatik yangilanadi.
+- **Xarita — manzil avtomatik:** Yandex geokoder kaliti yo'q / limit tugagan / xato bo'lsa server OpenStreetMap (Nominatim) orqali manzilni aniqlaydi (#132). Xarita ostida "Pin turgan joy manzilini olish" tugmasi — bosilsa pin turgan joy manzili qayta olinadi.
+- **Xarita turi:** Sxema / Gibrid / Sputnik almashtirgich (chap yuqorida, tanlov eslab qolinadi).
+- **Yandex yozuvi:** "Yandex Kartalarda ochish" va uzun matn yashirildi; kichik logotip va "Shartlar" havolasi chap pastki burchakda kichraytirilgan (Yandex shartlari bo'yicha logotip qolishi shart).
+- **Admin chap menyu** endi ekranga qotirilgan (`fixed`) — sahifa qancha uzun bo'lsa ham yashil fon tugamaydi.
+- **iPhone status bar** (soat, batareya) ostida ingichka to'q yashil chiziq — oq sarlavha ustida oq yozuv ko'rinmay qolardi.
+- **Kuryer:** "Ishdaman" — yashil, "Dam" — qizil.
+- **Admin:** kuryer holati oldida rangli nuqta (Ishdaman — xira yashil, Yetkazishda — sariq, Dam — xira qizil): Kuryerlar, Yetkazish, Kuzatuv sahifalarida.
+- Tekshiruv: lint, typecheck, test (API 226), build, size (admin 179.98 / 180 KB), prettier, e2e 93 + to'liq oqim 2 — yashil.
+
+**Qoldi**
+- Sputnik/gibrid qatlami va Yandex yozuvining ko'rinishi haqiqiy kalit bilan telefonda tekshirilishi kerak (CI'da xarita kaliti yo'q).
+- Admin bundle 180 KB ning 0,02 KB yaqinida — keyingi qo'shimchadan oldin kamaytirish shart (#122).
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #131–133.

@@ -39,3 +39,36 @@ export function mapCustomization(theme: ResolvedTheme): CustomizationConfig {
   items.push({ tags: { any: ['poi'] }, elements: 'label.icon', stylers: [{ visibility: 'off' }] });
   return items;
 }
+
+/**
+ * Gibrid: sxema qatlamidan faqat yo'llar va nomlar qoladi (yer, suv, bino — shaffof),
+ * ostida sputnik surati ko'rinadi.
+ */
+export function hybridCustomization(): CustomizationConfig {
+  const light = token('--on-primary');
+  const items: CustomizationConfig = [
+    {
+      tags: {
+        any: [
+          'landscape',
+          'land',
+          'water',
+          'park',
+          'national_park',
+          'vegetation',
+          'urban_area',
+          'terrain',
+          'structure',
+          'building',
+          'admin',
+        ],
+      },
+      elements: 'geometry',
+      stylers: [{ visibility: 'off' }],
+    },
+    { tags: { any: ['road'] }, elements: 'geometry', stylers: [{ opacity: 0.6 }] },
+    { tags: { any: ['poi'] }, elements: 'label.icon', stylers: [{ visibility: 'off' }] },
+  ];
+  if (light) items.push({ elements: 'label.text.fill', stylers: [{ color: light }] });
+  return items;
+}

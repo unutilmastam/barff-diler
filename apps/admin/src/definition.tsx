@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Settings,
   ShieldCheck,
+  Send,
   SlidersHorizontal,
   Tags,
   UsersRound,
@@ -222,6 +223,14 @@ export const definition: AppDefinition = {
           component: SystemSettingsPage,
         },
         {
+          key: 'telegram',
+          to: '/system-settings/telegram',
+          label: 'nav.telegram',
+          icon: <Send aria-hidden />,
+          roles: [ADMIN],
+          component: TelegramPage,
+        },
+        {
           key: 'audit',
           to: '/audit',
           label: 'nav.audit',
@@ -244,12 +253,6 @@ export const definition: AppDefinition = {
   ],
   routes: [
     { path: '/orders/$id', component: OrderDetailPage, navKey: 'orders' },
-    {
-      path: '/system-settings/telegram',
-      component: TelegramPage,
-      navKey: 'systemSettings',
-      roles: [ADMIN],
-    },
     {
       path: '/system-settings/data',
       component: DataSetupPage,

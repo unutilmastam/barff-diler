@@ -93,6 +93,7 @@ export const uzCore = {
     audit: 'Audit',
     activity: 'Faoliyat',
     shopMap: 'Xarita',
+    telegram: 'Telegram bot',
     queue: 'Navbat',
     stock: 'Qoldiq',
     outbox: 'Yuborilmaganlar',

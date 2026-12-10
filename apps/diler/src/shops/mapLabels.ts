@@ -16,6 +16,10 @@ export function useMapLabels(): { map: MapViewLabels; picker: AddressPickerLabel
       retry: t('common.retry'),
       cluster: (n) => t('shops.map.cluster', { count: n }),
       me: t('shops.map.me'),
+      layers: t('shops.map.layers'),
+      scheme: t('shops.map.scheme'),
+      satellite: t('shops.map.satellite'),
+      hybrid: t('shops.map.hybrid'),
     };
     const picker: AddressPickerLabels = {
       search: t('shops.picker.search'),
@@ -32,6 +36,7 @@ export function useMapLabels(): { map: MapViewLabels; picker: AddressPickerLabel
       addressLabel: t('shops.picker.addressLabel'),
       manualMode: t('shops.picker.manualMode'),
       confirm: t('shops.picker.confirm'),
+      pickHere: t('shops.picker.pickHere'),
       noResults: t('shops.picker.noResults'),
       map,
     };

@@ -67,6 +67,11 @@ const envSchema = z
     YANDEX_DAILY_LIMIT: z.coerce.number().int().min(0).default(1000),
     /** Testlar/proksi uchun geokoder manzili. */
     YANDEX_GEOCODER_URL: z.url().optional(),
+    /**
+     * Zaxira geokoder (OpenStreetMap Nominatim, kalitsiz) — Yandex kaliti yo'q yoki limit
+     * tugaganda manzil baribir aniqlanadi (#132). `off` — o'chirish.
+     */
+    GEO_FALLBACK_URL: z.union([z.url(), z.literal('off')]).optional(),
     /** Telegram bot tokeni shifri (AES-256-GCM, docs/12 §4). Yo'q bo'lsa bot ulanmaydi. */
     SETTINGS_ENCRYPTION_KEY: z.string().min(32, 'kamida 32 belgi').optional(),
     /** cPanel cron → `/api/v1/cron/tick` (`X-Cron-Key`). Yo'q bo'lsa endpoint o'chiq. */
@@ -160,9 +165,17 @@ export function licenseSecret(env: Env): string {
   return env.LICENSE_SECRET ?? DEV_LICENSE_SECRET;
 }
 
-/** Faqat dev/test: Telegram tokeni shifri. Productionda `.env` dagi kalitsiz bot ulanmaydi. */
+/** Faqat dev/test: Telegram tokeni shifri. */
 const DEV_SETTINGS_KEY = 'dev-only-settings-key-not-for-production-use';
 
+/**
+ * Sozlamalardagi sirlar (Telegram tokeni, VAPID yopiq kaliti) shifri.
+ * `SETTINGS_ENCRYPTION_KEY` berilmasa productionda JWT_ACCESS_SECRET dan alohida domen
+ * bilan hosil qilinadi — server qo'shimcha `.env` sozlamasisiz ishlaydi (#131).
+ * Eslatma: JWT kaliti almashtirilsa, Telegram botni qayta ulash kerak bo'ladi.
+ */
 export function settingsKey(env: Env): string | null {
-  return env.SETTINGS_ENCRYPTION_KEY ?? (env.NODE_ENV === 'production' ? null : DEV_SETTINGS_KEY);
+  if (env.SETTINGS_ENCRYPTION_KEY) return env.SETTINGS_ENCRYPTION_KEY;
+  if (env.NODE_ENV !== 'production') return DEV_SETTINGS_KEY;
+  return env.JWT_ACCESS_SECRET ? `barff-settings-v1:${env.JWT_ACCESS_SECRET}` : null;
 }

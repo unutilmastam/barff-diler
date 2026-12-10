@@ -230,6 +230,37 @@ describe.skipIf(!url)('Magazinlar va geo API (MySQL)', () => {
         available: false,
         reason: 'unconfigured',
       });
+
+      // Kalit yo'q → OSM Nominatim zaxirasi (#132).
+      const osmFetch: typeof fetch = (input) => {
+        const u = new URL(input instanceof Request ? input.url : String(input));
+        expect(u.pathname).toBe('/reverse');
+        return Promise.resolve(
+          Response.json({
+            lat: '38.2701',
+            lon: '67.8901',
+            display_name: 'Денау',
+            address: {
+              house_number: '5',
+              road: 'улица Навои',
+              town: 'Денау',
+              county: 'Денауский район',
+              state: 'Сурхандарьинская область',
+            },
+          }),
+        );
+      };
+      const osm = new GeoService(database.db, {
+        apiKey: undefined,
+        dailyLimit: 100,
+        fetch: osmFetch,
+        fallback: { baseUrl: 'https://osm.test', userAgent: 'test' },
+      });
+      const viaOsm = await osm.reverse(38.2701, 67.8901);
+      expect(viaOsm.available).toBe(true);
+      expect(viaOsm.precision).toBe('exact');
+      expect(viaOsm.address?.text).toMatch(/Navoiy|Navoi/);
+      expect(viaOsm.address?.district).toMatch(/Denov/);
     });
 
     it('kunlik limit: 80% da adminga bildirishnoma (bir marta), 100% da qo‘lda rejim', async () => {

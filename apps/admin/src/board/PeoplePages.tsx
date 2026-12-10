@@ -1,5 +1,5 @@
 import { useSession } from '@barff/core';
-import { Card, EmptyState, Money, PageBody, PageHeader, buttonClass, cn } from '@barff/ui';
+import { Card, DutyDot, EmptyState, Money, PageBody, PageHeader, buttonClass, cn } from '@barff/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Contact, Phone, Truck } from 'lucide-react';
@@ -119,12 +119,6 @@ function Metric({ k, v, danger = false }: { k: string; v: ReactNode; danger?: bo
   );
 }
 
-const COURIER_TONE = {
-  FREE: 'bg-success',
-  BUSY: 'bg-info',
-  OFF: 'bg-surface-3',
-} as const;
-
 /** Kuryerlar: holat, hozirgi yuklama, bugun yetkazilgan. */
 export function CouriersPage() {
   const { t } = useTranslation();
@@ -171,10 +165,7 @@ export function CouriersPage() {
                           <span className="block truncate text-xs text-3">{c.vehicle ?? '—'}</span>
                         </span>
                         <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
-                          <span
-                            aria-hidden
-                            className={cn('size-2.5 rounded-full', COURIER_TONE[c.status ?? 'OFF'])}
-                          />
+                          <DutyDot status={c.status ?? 'OFF'} />
                           {t(`board.couriers.status.${c.status ?? 'OFF'}`)}
                         </span>
                       </Link>
