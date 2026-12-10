@@ -82,7 +82,9 @@ export function SwipeToConfirm({
         ref={trackRef}
         className={cn(
           'relative flex h-15 items-center rounded-xl p-1.5 select-none',
-          tone ? cn(statusSolidClass[tone], 'shadow-sm') : 'bg-primary text-on-primary shadow-primary',
+          tone
+            ? cn(statusSolidClass[tone], 'shadow-sm')
+            : 'bg-primary text-on-primary shadow-primary',
           disabled && 'opacity-50',
           className,
         )}
