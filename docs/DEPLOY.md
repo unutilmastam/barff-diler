@@ -233,6 +233,12 @@ curl -fsS -X POST -H "X-Cron-Key: CRON_KALITI" https://diler.barff.uz/api/v1/cro
 
 ---
 
+**4) Zaxira nusxa** — har kecha baza zaxirasi (cron) va tiklash: [ZAXIRA.md](ZAXIRA.md).
+
+☐ Cron Jobs ro'yxatida `node server.js backup` qatori bor.
+
+---
+
 ## 7. Tekshiruv va monitoring
 
 | Manzil | Kutilgan natija |

@@ -733,3 +733,23 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Ombor navbatidagi buyurtma kartasida faqat butun bloklar soni ko'rinadi (dona — buyurtma ichida).
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #128.
+
+## B20 — Sinov va ishga tushirish
+
+**Qilindi**
+- **To'liq oqim E2E (haqiqiy API + MySQL):** `scripts/e2e-full.sh` + `e2e/tests-full/flow.spec.ts` (CI'da ham). 1) Agent yangi magazin qo'shadi (GPS) → buyurtma (Olma + Anor, 1 380 000 so'm) → ombor admin kutmasdan qabul qilib yig'adi → kuryerga beradi → kuryer qabul, yo'lda, naqd bilan topshiradi + chek → agent "Yetkazildi", magazin qarzi 0 → admin Faoliyat'da hamma harakat. 2) "Admin tasdig'i majburiy" yoqilgan: ombor buyurtmani ko'rmaydi → admin tasdiqlaydi → ombor oladi.
+- **Admin tasdig'i sozlamasi UI'da:** Tizim sozlamalari → "Admin tasdig'i majburiy" (faqat ADMIN o'zgartiradi, auditga yoziladi). `GET/PUT /admin/settings/orders`.
+- **Xavfsizlik:** `security.integration.test.ts` — HAR BIR endpoint × 8 rol jadvali: jadvalda yo'q yangi endpoint testni qizil qiladi; tokensiz/soxta token → 401; ruxsatsiz rol → 403; hech qayerda 5xx yo'q; VENDOR zavod ma'lumotini ko'rmaydi; kuryer bo'limi faqat kuryerga. Tokensiz so'rov endi body tekshiruvidan oldin 401 oladi (auth hook preValidation'ga ko'chirildi).
+- **Telegram, GPS, obuna:** mavjud integratsiya testlari (notify, tracking, license) bilan qoplangan — B16/B15/B07 da yozilgan.
+- **Zaxira nusxa:** `node server.js backup | backup:list | restore <fayl> --yes` (sof JS, mysqldump'siz, gzip, rotatsiya `BACKUP_KEEP=14`). Tiklashdan oldin avtomatik xavfsizlik nusxasi. Cron va yo'riqnoma — `docs/ZAXIRA.md`. CI'da backup → restore sinovi.
+- **Haqiqiy ma'lumot importi:** Admin → Tizim sozlamalari → "Ma'lumotlarni yuklash": mahsulot va magazin Excel shabloni, "Tekshirish" (xatolar qator raqami bilan), "Yuklash" (hammasi yoki hech narsa). O'zimizning XLSX o'quvchi (`lib/xlsx-read.ts`, kutubxonasiz).
+- **MOCK tozalash:** o'sha sahifada; avval zaxira, keyin MOCK buyurtma/to'lov/tarix, MOCK magazin/mahsulot/xodimlar o'chiriladi; `TOZALASH` deb yozib tasdiqlanadi. Test barcha FK bo'yicha "yetim" qator qolmaganini tekshiradi.
+- **`docs/QOLLANMA.md`:** har bir rol uchun qisqa qo'llanma.
+- Tekshiruv: lint, typecheck, test (API 220, shared 2587 …), build, size (diler 179.85, admin 179.8 KB), prettier, e2e (93) va to'liq oqim e2e (2) — yashil.
+
+**Qoldi**
+- Yandex xaritasi CI'da yuklanmaydi (kalit yo'q) — xaritadagi nuqta tanlash qo'lda sinaladi.
+- Haqiqiy serverda: cron'ga `backup` qatorini qo'shish (ZAXIRA.md), birinchi importdan oldin tozalash.
+- Admin bundle 180 KB chegarasida (#122).
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #129–130.

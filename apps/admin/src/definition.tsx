@@ -45,6 +45,7 @@ const AuditPage = lazyPage(board, 'AuditPage');
 
 const StaffPage = lazyPage(() => import('./users/StaffPage'), 'StaffPage');
 const TelegramPage = lazyPage(() => import('./settings/TelegramPage'), 'TelegramPage');
+const DataSetupPage = lazyPage(() => import('./settings/DataSetupPage'), 'DataSetupPage');
 const SystemSettingsPage = lazyPage(
   () => import('./settings/SystemSettingsPage'),
   'SystemSettingsPage',
@@ -246,6 +247,12 @@ export const definition: AppDefinition = {
     {
       path: '/system-settings/telegram',
       component: TelegramPage,
+      navKey: 'systemSettings',
+      roles: [ADMIN],
+    },
+    {
+      path: '/system-settings/data',
+      component: DataSetupPage,
       navKey: 'systemSettings',
       roles: [ADMIN],
     },

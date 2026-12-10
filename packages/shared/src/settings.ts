@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 /**
  * Tizim sozlamalari (`settings` jadvali, kalit → JSON) — v2 kalitlari, docs/00 §6.
  * Migratsiya (0002) shu qiymatlarni `INSERT IGNORE` bilan yozadi; seed ham shu yerdan oladi.
@@ -26,3 +28,10 @@ export const B10_SETTING_DEFAULTS = {
   /** Rasmiylashtirishdagi tez izoh chiplari (docs/13 §5.4). */
   order_comment_chips: ['Orqa eshikdan', 'Ertalab', "Qo'ng'iroq qiling"],
 } as const;
+
+/** Admin → Tizim sozlamalari → Buyurtma jarayoni (B20): `require_admin_confirmation`. */
+export const orderFlowSettingsSchema = z.object({
+  /** true — ombor yangi buyurtmani faqat admin/menejer tasdig'idan keyin oladi. */
+  requireAdminConfirmation: z.boolean(),
+});
+export type OrderFlowSettings = z.infer<typeof orderFlowSettingsSchema>;

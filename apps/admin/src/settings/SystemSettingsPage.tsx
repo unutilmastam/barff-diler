@@ -15,9 +15,10 @@ import {
 } from '@barff/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ChevronRight, Send } from 'lucide-react';
-import { useState, type SubmitEvent } from 'react';
+import { ChevronRight, FileSpreadsheet, Send } from 'lucide-react';
+import { useState, type ReactNode, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { OrderFlowCard } from './OrderFlowCard';
 import { RequisitesCard } from './RequisitesCard';
 
 const KEY = ['admin', 'settings', 'receipts'];
@@ -57,26 +58,58 @@ export function SystemSettingsPage() {
     <>
       <PageHeader title={t('nav.systemSettings')} />
       <PageBody className="flex max-w-2xl flex-col gap-4 pb-6">
-        <Link
+        <SettingsLink
           to="/system-settings/telegram"
-          className="flex min-h-16 items-center gap-3 rounded-lg border border-border/70 bg-surface p-4 shadow-xs transition-colors duration-(--dur-fast) hover:bg-surface-2 focus-visible:shadow-ring focus-visible:outline-none"
-        >
-          <span
-            aria-hidden
-            className="grid size-10 shrink-0 place-items-center rounded-full bg-info-soft text-info [&>svg]:size-5"
-          >
-            <Send />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-medium">{t('tg.title')}</span>
-            <span className="block truncate text-sm text-3">{t('tg.subtitle')}</span>
-          </span>
-          <ChevronRight aria-hidden className="size-4.5 text-3" />
-        </Link>
+          icon={<Send />}
+          tone="bg-info-soft text-info"
+          title={t('tg.title')}
+          hint={t('tg.subtitle')}
+        />
+        <SettingsLink
+          to="/system-settings/data"
+          icon={<FileSpreadsheet />}
+          tone="bg-success-soft text-success"
+          title={t('setup.link')}
+          hint={t('setup.linkHint')}
+        />
+        <OrderFlowCard />
         {body}
         <RequisitesCard />
       </PageBody>
     </>
+  );
+}
+
+function SettingsLink({
+  to,
+  icon,
+  tone,
+  title,
+  hint,
+}: {
+  to: '/system-settings/telegram' | '/system-settings/data';
+  icon: ReactNode;
+  tone: string;
+  title: string;
+  hint: string;
+}) {
+  return (
+    <Link
+      to={to}
+      className="flex min-h-16 items-center gap-3 rounded-lg border border-border/70 bg-surface p-4 shadow-xs transition-colors duration-(--dur-fast) hover:bg-surface-2 focus-visible:shadow-ring focus-visible:outline-none"
+    >
+      <span
+        aria-hidden
+        className={`grid size-10 shrink-0 place-items-center rounded-full [&>svg]:size-5 ${tone}`}
+      >
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium">{title}</span>
+        <span className="block truncate text-sm text-3">{hint}</span>
+      </span>
+      <ChevronRight aria-hidden className="size-4.5 text-3" />
+    </Link>
   );
 }
 

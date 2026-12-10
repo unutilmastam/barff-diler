@@ -40,6 +40,10 @@ const envSchema = z
      * (ogohlantirish bilan, API ishdan to'xtamaydi), dev/test — `<cwd>/.uploads`. Qarang: uploadDir().
      */
     UPLOAD_DIR: z.string().trim().min(1).optional(),
+    /** Zaxira nusxalar papkasi (B20, docs/ZAXIRA.md). */
+    BACKUP_DIR: z.string().trim().min(1).optional(),
+    /** Nechta eng yangi zaxira saqlanadi. */
+    BACKUP_KEEP: z.coerce.number().int().min(1).max(365).default(14),
     /**
      * Obuna imzosi (HMAC-SHA256, docs/09 §3). Faqat serverdagi .env da; productionda majburiy.
      * O'zgartirilsa — eski imzo mos kelmaydi va tizim to'xtaydi (VENDOR uzaytirib qayta imzolaydi).
@@ -107,6 +111,14 @@ const envSchema = z
   });
 
 export type Env = z.infer<typeof envSchema>;
+
+/** Zaxira papkasi: BACKUP_DIR yoki uy papkasidagi `barff-diler-backups` (deploy almashtirmaydi). */
+export function backupDir(env: Env, cwd = process.cwd()): string {
+  if (env.BACKUP_DIR) return env.BACKUP_DIR;
+  return env.NODE_ENV === 'production'
+    ? join(homedir(), 'barff-diler-backups')
+    : join(cwd, '.backups');
+}
 
 /** Productionda UPLOAD_DIR berilmaganda — deploy almashtirmaydigan uy papkasi. */
 export const DEFAULT_PROD_UPLOAD_DIR = join(homedir(), 'barff-diler-uploads');

@@ -8,12 +8,16 @@
  *   node server.js create-user --role AGENT|WAREHOUSE|COURIER|MANAGER --phone <telefon> --name "<ism>"
  *     [--vehicle "<mashina>"] — xodim (vaqtinchalik parol, birinchi kirishda almashtiriladi)
  *   node server.js license:remind — obuna eslatmalari (server o'zi ham soatiga bir tekshiradi)
+ *   node server.js backup [--dir <papka>] [--keep <N>] — baza zaxirasi (cron: har kecha), docs/ZAXIRA.md
+ *   node server.js backup:list [--dir <papka>] — mavjud zaxiralar
+ *   node server.js restore <fayl.sql.gz> --yes — zaxiradan tiklash (avval joriy holat ham saqlanadi)
  */
 import { realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildApp, loggerOptions } from './app';
-import { licenseSecret, loadEnv } from './config';
+import { backupDir, licenseSecret, loadEnv } from './config';
+import { backupDatabase, listBackups, restoreDatabase } from './db/backup';
 import { createDatabase } from './db/client';
 import { createAdmin, createAdminInputSchema } from './db/create-admin';
 import { CLI_USER_ROLES, createUser, createUserInputSchema, parseUserArgs } from './db/create-user';
@@ -57,6 +61,12 @@ function requireDbUrl(): string {
     process.exit(1);
   }
   return env.DATABASE_URL;
+}
+
+/** `--nom qiymat` ko'rinishidagi argument. */
+function argValue(name: string): string | undefined {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : undefined;
 }
 
 async function main() {
@@ -185,6 +195,47 @@ async function main() {
       console.log(`VAPID_PUBLIC_KEY=${keys.publicKey}\nVAPID_PRIVATE_KEY=${keys.privateKey}`);
       return;
     }
+    case 'backup': {
+      const dir = argValue('--dir') ?? backupDir(env);
+      const keepArg = argValue('--keep');
+      const keep = keepArg ? Number(keepArg) : env.BACKUP_KEEP;
+      if (!Number.isInteger(keep) || keep < 1) {
+        console.error('--keep musbat butun son bo‘lishi kerak');
+        process.exit(1);
+      }
+      const r = await backupDatabase(requireDbUrl(), dir, { keep });
+      console.log(
+        `Zaxira tayyor: ${r.file} (${String(r.tables)} jadval, ${String(r.rows)} qator, ${(r.bytes / 1024).toFixed(0)} KB)`,
+      );
+      if (r.removed.length > 0) console.log(`Eski zaxiralar o‘chirildi: ${r.removed.join(', ')}`);
+      return;
+    }
+    case 'backup:list': {
+      const dir = argValue('--dir') ?? backupDir(env);
+      const files = listBackups(dir);
+      console.log(
+        files.length > 0 ? files.map((f) => join(dir, f)).join('\n') : `Zaxira yo‘q: ${dir}`,
+      );
+      return;
+    }
+    case 'restore': {
+      const file = args.find((a) => !a.startsWith('--'));
+      if (!file || !args.includes('--yes')) {
+        console.error(
+          'Foydalanish: server.js restore <fayl.sql.gz> --yes\nDIQQAT: joriy baza zaxiradagi holatga qaytadi.',
+        );
+        process.exit(1);
+      }
+      const url = requireDbUrl();
+      // Xato tiklashdan qaytish uchun — avval joriy holat.
+      const safety = await backupDatabase(url, backupDir(env), { keep: Number.MAX_SAFE_INTEGER });
+      console.log(`Joriy holat saqlandi: ${safety.file}`);
+      const r = await restoreDatabase(url, file);
+      console.log(
+        `Tiklandi: ${file} (${String(r.statements)} buyruq). Serverni qayta ishga tushiring.`,
+      );
+      return;
+    }
     case 'license:remind': {
       const database = createDatabase(requireDbUrl(), { connectionLimit: 1 });
       try {
@@ -271,7 +322,7 @@ async function main() {
     }
     default:
       console.error(
-        `Noma'lum buyruq: ${command}. Foydalanish: server.js [start|migrate|seed [--reset]|create-admin <telefon> "<ism>"|vendor:create --phone <telefon>|create-user --role <rol> --phone <telefon> --name "<ism>"|license:remind|vapid:generate]`,
+        `Noma'lum buyruq: ${command}. Foydalanish: server.js [start|migrate|seed [--reset]|create-admin <telefon> "<ism>"|vendor:create --phone <telefon>|create-user --role <rol> --phone <telefon> --name "<ism>"|license:remind|vapid:generate|backup|backup:list|restore]`,
       );
       process.exit(1);
   }

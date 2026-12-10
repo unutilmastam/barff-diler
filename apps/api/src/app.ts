@@ -1,3 +1,4 @@
+import { setupRoutes } from './modules/setup/routes';
 import cookie from '@fastify/cookie';
 import { API_PREFIX } from '@barff/shared';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
@@ -7,7 +8,15 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { randomUUID } from 'node:crypto';
-import { authSecrets, licenseSecret, loadEnv, settingsKey, uploadDir, type Env } from './config';
+import {
+  authSecrets,
+  backupDir,
+  licenseSecret,
+  loadEnv,
+  settingsKey,
+  uploadDir,
+  type Env,
+} from './config';
 import type { Database } from './db/client';
 import {
   PackedPhotoStore,
@@ -71,6 +80,8 @@ export interface BuildAppOptions {
   autoDispatch?: boolean;
   /** Testlar: chat cheklovi (1/s) kutishini almashtirish. */
   dispatchSleep?: (ms: number) => Promise<void>;
+  /** Testlar (B20 xavfsizlik): har bir marshrut ro'yxatga olinganda chaqiriladi. */
+  onRoute?: (route: { method: string | string[]; url: string }) => void;
 }
 
 declare module 'fastify' {
@@ -107,6 +118,12 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     rewriteUrl: (req) => normalizeApiUrl(req.url ?? '/'),
   }).withTypeProvider<ZodTypeProvider>();
 
+  const onRoute = options.onRoute;
+  if (onRoute) {
+    app.addHook('onRoute', (r) => {
+      onRoute({ method: r.method, url: r.url });
+    });
+  }
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
@@ -270,6 +287,10 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         push,
         cronKey: env.CRON_KEY ?? null,
         cronTick,
+      });
+      await api.register(setupRoutes, {
+        databaseUrl: env.DATABASE_URL ?? null,
+        backupDir: backupDir(env),
       });
     },
     { prefix: API_PREFIX },

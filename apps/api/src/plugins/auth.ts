@@ -70,31 +70,59 @@ export interface RequireAuthOptions {
   allowPasswordChange?: boolean;
 }
 
+/**
+ * Kirish/rol tekshiruvi belgisi: shunday hook'lar `preHandler` dan `preValidation` ga ko'chiriladi
+ * (B20 xavfsizlik) — tokensiz so'rov body/query tekshiruvidan oldin 401 oladi (sxema oshkor bo'lmaydi).
+ */
+const AUTH_HOOK = Symbol('barff.authHook');
+type Tagged = preHandlerAsyncHookHandler & { [AUTH_HOOK]?: true };
+
+function tag(fn: preHandlerAsyncHookHandler): preHandlerAsyncHookHandler {
+  (fn as Tagged)[AUTH_HOOK] = true;
+  return fn;
+}
+
+const isAuthHook = (fn: unknown): boolean =>
+  typeof fn === 'function' && (fn as Tagged)[AUTH_HOOK] === true;
+
 /** Har qanday kirgan foydalanuvchi. */
 export function requireAuth(opts: RequireAuthOptions = {}): preHandlerAsyncHookHandler {
-  return async (req) => {
+  return tag(async (req) => {
     const auth = await authenticate(req);
     if (auth.mustChangePassword && !opts.allowPasswordChange) {
       throw new AppError(403, ErrorCode.PASSWORD_CHANGE_REQUIRED, 'Avval parolni almashtiring');
     }
-  };
+  });
 }
 
 /** RBAC (docs/02 §5) — faqat serverda. Ro'yxatdagi rollardan biri bo'lishi shart. */
 export function requireRole(...roles: readonly Role[]): preHandlerAsyncHookHandler {
   if (roles.length === 0) throw new Error('requireRole: kamida bitta rol');
   const check = requireAuth();
-  return async function (this: FastifyInstance, req, reply) {
+  return tag(async function (this: FastifyInstance, req, reply) {
     await check.call(this, req, reply);
     const auth = req.auth;
     if (!auth || !roles.includes(auth.role)) throw AppError.forbidden();
-  };
+  });
 }
 
 export const authPlugin = fp(
   (app: FastifyInstance, opts: { tokens: TokenService }, done) => {
     app.decorate('tokens', opts.tokens);
     app.decorateRequest('auth', null);
+    // Kirish tekshiruvi — validatsiyadan oldin (preValidation), boshqa preHandler'lar joyida qoladi.
+    app.addHook('onRoute', (route) => {
+      const pre = route.preHandler;
+      if (!pre) return;
+      const list = Array.isArray(pre) ? pre : [pre];
+      const auth = list.filter(isAuthHook);
+      if (auth.length === 0) return;
+      const rest = list.filter((h) => !isAuthHook(h));
+      const prev = route.preValidation;
+      const prevList = prev ? (Array.isArray(prev) ? prev : [prev]) : [];
+      route.preValidation = [...auth, ...prevList];
+      route.preHandler = rest.length > 0 ? rest : undefined;
+    });
     done();
   },
   { name: 'auth' },

@@ -4,6 +4,7 @@ import {
   adminOrderListSchema,
   adminOrderNoteSchema,
   adminOrdersQuerySchema,
+  orderFlowSettingsSchema,
   orderForceStatusSchema,
   agentConfigSchema,
   agentHomeSchema,
@@ -440,6 +441,34 @@ export const orderRoutes: FastifyPluginCallbackZod<OrderRoutesOptions> = (app, o
       },
     },
     async (req) => receipts.updateReceiptSettings(db(req), req.body),
+  );
+
+  /* B20: buyurtma jarayoni — admin tasdig'i majburiymi (docs/00 §6). */
+  app.get(
+    '/admin/settings/orders',
+    {
+      preHandler: requireRole('ADMIN', 'MANAGER', 'OWNER'),
+      schema: {
+        tags: ['orders'],
+        summary: 'Buyurtma jarayoni sozlamalari',
+        response: { 200: orderFlowSettingsSchema },
+      },
+    },
+    async (req) => receipts.getOrderFlowSettings(db(req)),
+  );
+
+  app.put(
+    '/admin/settings/orders',
+    {
+      preHandler: requireRole('ADMIN'),
+      schema: {
+        tags: ['orders'],
+        summary: 'Admin tasdig‘ini yoqish/o‘chirish (faqat ADMIN, auditga yoziladi)',
+        body: orderFlowSettingsSchema,
+        response: { 200: orderFlowSettingsSchema },
+      },
+    },
+    async (req) => receipts.updateOrderFlowSettings(db(req), authOf(req), req.ip, req.body),
   );
 
   done();
