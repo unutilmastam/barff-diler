@@ -1,4 +1,4 @@
-import { errorMessage, useSession } from '@barff/core';
+import { errorMessage, useCatalogFormat, useSession } from '@barff/core';
 import { FAIL_REASONS, formatMoney, type CourierTaskDetail, type FailReason } from '@barff/shared';
 import {
   Button,
@@ -87,6 +87,7 @@ export function TaskPage() {
 
 function TaskView({ task, back }: { task: CourierTaskDetail; back: React.ReactNode }) {
   const { t } = useTranslation();
+  const fmt = useCatalogFormat();
   const session = useSession();
   const navigate = useNavigate();
   const dayLabel = useDayLabel();
@@ -223,7 +224,7 @@ function TaskView({ task, back }: { task: CourierTaskDetail; back: React.ReactNo
                     </p>
                   </div>
                   <span className="font-heading text-lg font-bold tabular-nums text-1">
-                    {it.qtyPacks}
+                    {fmt.qty(it.qtyPacks, it.qtyLoose)}
                   </span>
                 </li>
               ))}

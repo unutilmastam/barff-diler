@@ -62,10 +62,12 @@ function detail(o: ReturnType<typeof order>) {
           volumeMl: 1000,
           imageUrl: '/x.webp',
           qtyPacks: 5,
+          qtyLoose: 0,
           packSize: 12,
           unitPrice: 250_000,
           lineTotal: 1_250_000,
           pickedQty: null,
+          pickedLoose: null,
           pickNote: null,
         },
       ],
@@ -109,9 +111,9 @@ function detail(o: ReturnType<typeof order>) {
     stock: [
       {
         productId: '01PRODUCT00000000000000001',
-        onHand: 2,
+        onHand: 24,
         reserved: 0,
-        available: 2,
+        available: 24,
         heldByOrder: 0,
       },
     ],
@@ -168,8 +170,9 @@ async function mockAdmin(page: Page) {
                 {
                   productId: '01PRODUCT00000000000000001',
                   name: 'MOCK Olma sharbati',
-                  need: 5,
-                  available: 2,
+                  need: 60,
+                  available: 24,
+                  packSize: 12,
                 },
               ],
             },
@@ -216,7 +219,7 @@ test.describe('Admin buyurtmalar — kompyuter', () => {
     const api = await mockAdmin(page);
     await page.goto('/admin/orders');
     await page.locator('[data-order-card]:visible').first().click();
-    await expect(page.getByText('Yetmaydi: 2 bor')).toBeVisible();
+    await expect(page.getByText('Yetmaydi: 2 blok bor')).toBeVisible();
     await expect(page.getByText(/Magazindan .* uzoqda olingan/)).toBeVisible();
     await page.keyboard.press('a');
     await expect(page.getByText("Omborda yetarli qoldiq yo'q")).toBeVisible();

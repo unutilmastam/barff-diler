@@ -1,7 +1,15 @@
-import { errorMessage, isApiError, openPdf, useAuth, useSession } from '@barff/core';
+import {
+  errorMessage,
+  isApiError,
+  openPdf,
+  useAuth,
+  useCatalogFormat,
+  useSession,
+} from '@barff/core';
 import {
   ORDER_STATUS_META,
   formatMoney,
+  totalUnits,
   formatUzPhone,
   type AdminOrderDetail,
   type OrderEvent,
@@ -150,6 +158,7 @@ export function OrderDetailPage() {
 
 function Detail({ detail }: { detail: AdminOrderDetail }) {
   const { t, i18n } = useTranslation();
+  const fmt = useCatalogFormat();
   const session = useSession();
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -420,12 +429,14 @@ function Detail({ detail }: { detail: AdminOrderDetail }) {
               <tbody>
                 {o.items.map((it) => {
                   const st = stockBy.get(it.productId);
-                  const ok = st ? st.available >= it.qtyPacks : false;
+                  const ok = st
+                    ? st.available >= totalUnits(it.qtyPacks, it.qtyLoose, it.packSize)
+                    : false;
                   return (
                     <tr key={it.productId} className="border-b border-border last:border-0">
                       <td className="py-2 font-semibold">{itemName(it.name)}</td>
                       <td className="py-2 pl-3 text-right whitespace-nowrap tabular-nums">
-                        {it.qtyPacks}
+                        {fmt.qty(it.qtyPacks, it.qtyLoose)}
                       </td>
                       <td className="py-2 pl-3 text-right whitespace-nowrap tabular-nums">
                         {formatMoney(it.unitPrice)}
@@ -447,9 +458,11 @@ function Detail({ detail }: { detail: AdminOrderDetail }) {
                             <TriangleAlert aria-hidden className="size-3.5" />
                           )}
                           {ok
-                            ? t('adminOrders.detail.stockOk', { count: st?.available ?? 0 })
+                            ? t('adminOrders.detail.stockOk', {
+                                qty: fmt.units(st?.available ?? 0, it.packSize),
+                              })
                             : t('adminOrders.detail.stockLow', {
-                                count: Math.max(st?.available ?? 0, 0),
+                                qty: fmt.units(Math.max(st?.available ?? 0, 0), it.packSize),
                               })}
                         </span>
                       </td>

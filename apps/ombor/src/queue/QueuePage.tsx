@@ -1,6 +1,7 @@
 import { errorMessage, pickUzRuName, useCatalogFormat, useSession } from '@barff/core';
 import {
   WAREHOUSE_TABS,
+  totalUnits,
   WAREHOUSE_TAB_STATUSES,
   type PickListLine,
   type WarehouseOrderCard,
@@ -502,7 +503,8 @@ function PickListPanel({ date }: { date: string }) {
 function PickListRow({ line, lang }: { line: PickListLine; lang: string }) {
   const { t } = useTranslation();
   const fmt = useCatalogFormat();
-  const short = line.available < 0 || line.onHand < line.packs;
+  const need = totalUnits(line.packs, line.loose, line.packSize);
+  const short = line.available < 0 || line.onHand < need;
   return (
     <li className="flex items-center gap-3 py-2">
       <ProductArt src={line.imageUrl} alt="" flavor={line.flavor} size="sm" />
@@ -512,7 +514,7 @@ function PickListRow({ line, lang }: { line: PickListLine; lang: string }) {
           {fmt.volume(line.volumeMl)} · {t('ombor.pickList.orders', { count: line.orders })}
           {short ? (
             <span className="ml-1 font-semibold text-danger">
-              · {t('ombor.pickList.onHand', { count: line.onHand })}
+              · {t('ombor.pickList.onHand', { qty: fmt.units(line.onHand, line.packSize) })}
             </span>
           ) : null}
         </p>
@@ -525,6 +527,11 @@ function PickListRow({ line, lang }: { line: PickListLine; lang: string }) {
       <span className="min-w-16 text-right font-heading text-xl font-bold tabular-nums">
         {line.packs}
         <small className="ml-1 text-xs font-normal text-3">{t('ombor.packUnit')}</small>
+        {line.loose > 0 ? (
+          <small className="block text-xs font-semibold text-2">
+            + {t('units.pcs', { count: line.loose })}
+          </small>
+        ) : null}
       </span>
     </li>
   );

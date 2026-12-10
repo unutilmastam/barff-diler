@@ -1,7 +1,8 @@
-import { errorMessage, isApiError, useSession } from '@barff/core';
+import { errorMessage, isApiError, useCatalogFormat, useSession } from '@barff/core';
 import {
   ORDER_STATUS_META,
   formatMoney,
+  totalUnits,
   formatUzPhone,
   type OrderDetail,
   type OrderStatus,
@@ -124,6 +125,7 @@ function timelineItems(order: OrderDetail, editedLabel: string): TimelineItem[] 
 
 function OrderDetails({ order }: { order: OrderDetail }) {
   const { t } = useTranslation();
+  const f = useCatalogFormat();
   const session = useSession();
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -151,15 +153,23 @@ function OrderDetails({ order }: { order: OrderDetail }) {
   const edit = () => {
     startEdit(
       { id: order.id, number: order.number, version: order.version, shopId: order.shopId },
-      Object.fromEntries(order.items.map((i) => [i.productId, i.qtyPacks])),
+      Object.fromEntries(
+        order.items.map((i) => [i.productId, totalUnits(i.qtyPacks, i.qtyLoose, i.packSize)]),
+      ),
     );
     void navigate({ to: '/cart' });
   };
 
-  const shortages = order.items.filter((i) => i.pickedQty !== null && i.pickedQty < i.qtyPacks);
+  const shortages = order.items.filter(
+    (i) =>
+      i.pickedQty !== null &&
+      totalUnits(i.pickedQty, i.pickedLoose ?? 0, i.packSize) <
+        totalUnits(i.qtyPacks, i.qtyLoose, i.packSize),
+  );
   const canCancel = order.allowedTransitions.includes('CANCELLED');
   const canContinue = order.status === 'PICK_ISSUE' && order.allowedTransitions.includes('PICKING');
-  const units = order.items.reduce((a, i) => a + i.qtyPacks * i.packSize, 0);
+  const units = order.items.reduce((a, i) => a + totalUnits(i.qtyPacks, i.qtyLoose, i.packSize), 0);
+  const loose = order.items.reduce((a, i) => a + i.qtyLoose, 0);
 
   const cancelButton = canCancel ? (
     <ConfirmDialog
@@ -193,7 +203,7 @@ function OrderDetails({ order }: { order: OrderDetail }) {
         <p className="font-semibold">{order.shopName}</p>
         <Money value={order.total} className="font-display text-2xl font-bold" />
         <p className="text-sm text-2">
-          {t('cart.summary', { packs: order.totalPacks, units })} ·{' '}
+          {t('cart.summary', { qty: f.qty(order.totalPacks, loose), units })} ·{' '}
           {t(`orders.pay.${order.paymentMethod === 'ONLINE' ? 'TRANSFER' : order.paymentMethod}`)} ·{' '}
           {formatShortDay(order.deliveryDate)}, {order.deliverySlot.replace('-', '–')}
         </p>
@@ -221,8 +231,8 @@ function OrderDetails({ order }: { order: OrderDetail }) {
               <li key={i.productId}>
                 {t('orders.issue.line', {
                   name: itemName(i.name),
-                  want: i.qtyPacks,
-                  got: i.pickedQty ?? 0,
+                  want: f.qty(i.qtyPacks, i.qtyLoose),
+                  got: f.qty(i.pickedQty ?? 0, i.pickedLoose ?? 0),
                 })}
                 {i.pickNote ? ` — ${i.pickNote}` : ''}
               </li>
@@ -307,7 +317,7 @@ function OrderDetails({ order }: { order: OrderDetail }) {
                   {itemName(i.name)} · {i.volumeMl} ml
                 </span>
                 <span className="block text-sm text-2 tabular-nums">
-                  {t('orders.packs', { count: i.qtyPacks })} × {formatMoney(i.unitPrice)}
+                  {f.qty(i.qtyPacks, i.qtyLoose)} × {formatMoney(i.unitPrice)}
                 </span>
               </span>
               <Money value={i.lineTotal} className="shrink-0 font-semibold" />

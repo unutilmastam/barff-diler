@@ -1,5 +1,5 @@
 import { useCatalogFormat, useSession } from '@barff/core';
-import { unitPrice, type CatalogProduct } from '@barff/shared';
+import { lineTotalOf, splitUnits, unitPrice, type CatalogProduct } from '@barff/shared';
 import {
   Button,
   Card,
@@ -20,11 +20,12 @@ import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { ArrowLeft, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { cartTotals, MAX_PACKS, useCart } from '../cart/store';
+import { cartTotals, maxShown, shownQty, unitsFromShown, useCart } from '../cart/store';
 import { catalogQuery } from './api';
 import { serverShopId } from '../orders/api';
 import { AvailabilityTag } from './AvailabilityTag';
 import { CartBar } from './CartBar';
+import { UnitToggle } from './UnitToggle';
 
 /** Kod asosidagi marshrutlar turini bermaydi — parametrni xavfsiz o'qiymiz. */
 function paramId(params: unknown): string {
@@ -139,15 +140,21 @@ export function ProductDetails({
   const f = useCatalogFormat();
   const cart = useCart();
   const inCart = cart.lines[product.id] ?? 0;
+  const unit = cart.unit;
+  const pieceMode = unit === 'PIECE';
+  const size = Math.max(product.packSize, 1);
+  const inCartShown = shownQty(inCart, size, unit);
   const [qty, setQty] = useState<number | null>(null);
-  const value = qty ?? Math.max(1, inCart);
+  const value = qty ?? Math.max(1, inCartShown);
   const name = f.name(product.name);
   const price = product.packPrice;
   if (price === null) return null;
   const out = product.availability === 'OUT';
-  const changed = inCart > 0 && value !== inCart;
+  const changed = inCart > 0 && value !== inCartShown;
+  const nextUnits = unitsFromShown(value, inCart, size, unit);
+  const next = splitUnits(nextUnits, size);
   const save = () => {
-    cart.setQty(product.id, value);
+    cart.setQty(product.id, nextUnits);
     setQty(null);
     toast.success(t('product.added'), { description: name });
     onDone?.();
@@ -227,30 +234,42 @@ export function ProductDetails({
         <Card className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <span className="font-semibold">{t('product.quantity')}</span>
+            <UnitToggle />
+          </div>
+          <div className="flex justify-end">
             <Stepper
               size="md"
               value={value}
               min={1}
-              max={MAX_PACKS}
+              max={maxShown(size, unit)}
               disabled={out}
               onChange={setQty}
-              label={t('catalog.qtyLabel', { name })}
-              unit={t('units.packs', { count: value })}
+              label={
+                pieceMode ? t('catalog.qtyLabelPieces', { name }) : t('catalog.qtyLabel', { name })
+              }
+              unit={
+                pieceMode ? t('units.pcs', { count: value }) : t('units.packs', { count: value })
+              }
               decreaseLabel={t('catalog.decrease')}
               increaseLabel={t('catalog.increase')}
             />
           </div>
           <div className="flex items-baseline justify-between text-sm text-2">
-            <span>{t('units.pcs', { count: value * product.packSize })}</span>
+            <span>
+              {pieceMode ? f.qty(next.packs, next.loose) : t('units.pcs', { count: nextUnits })}
+            </span>
             <span>
               {t('product.total')}:{' '}
-              <Money value={value * price} className="font-display text-lg font-bold text-1" />
+              <Money
+                value={lineTotalOf(next.packs, next.loose, price, size)}
+                className="font-display text-lg font-bold text-1"
+              />
             </span>
           </div>
           {inCart > 0 && !changed ? (
             <div className="flex items-center justify-between gap-2 rounded-md bg-primary-soft px-3 py-2">
               <span className="font-semibold text-primary">
-                {t('product.inCart', { count: inCart })}
+                {t('product.inCart', { qty: f.units(inCart, size) })}
               </span>
               <Button
                 variant="ghost"

@@ -1,4 +1,4 @@
-import type { FrequentProducts } from '@barff/shared';
+import { totalUnits, type FrequentProducts } from '@barff/shared';
 import { Button, toast } from '@barff/ui';
 import { History } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -8,9 +8,12 @@ import { useCartStore } from '../cart/store';
 export function RepeatBanner({
   lastOrder,
   validIds,
+  packSize,
 }: {
   lastOrder: NonNullable<FrequentProducts['lastOrder']>;
   validIds: ReadonlySet<string>;
+  /** Mahsulotning blokdagi dona soni (joriy katalogdan). */
+  packSize: (productId: string) => number;
 }) {
   const { t } = useTranslation();
   const setQty = useCartStore((s) => s.setQty);
@@ -25,7 +28,8 @@ export function RepeatBanner({
       <Button
         size="sm"
         onClick={() => {
-          for (const i of items) setQty(i.productId, i.qtyPacks);
+          for (const i of items)
+            setQty(i.productId, totalUnits(i.qtyPacks, i.qtyLoose, packSize(i.productId)));
           toast.success(t('catalog.repeated'));
         }}
       >

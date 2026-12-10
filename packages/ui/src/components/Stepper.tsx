@@ -9,9 +9,9 @@ export interface StepperProps {
   min?: number;
   max?: number;
   step?: number;
-  /** Ekran o'quvchi uchun (masalan "Anor sharbati, yashik"). */
+  /** Ekran o'quvchi uchun (masalan "Anor sharbati, blok"). */
   label: string;
-  /** Miqdor yonidagi birlik ("yashik"). */
+  /** Miqdor yonidagi birlik ("blok"). */
   unit?: string;
   /** `sm` — mahsulot kartasi (36px ko'rinish, bosish maydoni ≥ 44px). */
   size?: 'sm' | 'md' | 'lg';

@@ -26,6 +26,7 @@ const snap: ReceiptSnapshot = {
     {
       name: 'Anor sharbati 1000 ml',
       qtyPacks: 6,
+      qtyLoose: 0,
       packSize: 12,
       unitPrice: 52_000,
       lineTotal: 312_000,
@@ -33,6 +34,7 @@ const snap: ReceiptSnapshot = {
     {
       name: 'Apelsin sharbati 1000 ml',
       qtyPacks: 4,
+      qtyLoose: 0,
       packSize: 12,
       unitPrice: 48_000,
       lineTotal: 192_000,
@@ -59,10 +61,10 @@ describe('chek matni (docs/14 §2)', () => {
     expect(text).toContain('BUYURTMA CHEKI');
     expect(text).toContain('BRF-261208-0042');
     expect(text).toContain('08.12.2026  14:32');
-    expect(text).toContain('6 yashik x 52 000');
+    expect(text).toContain('6 blok x 52 000');
     expect(text).toContain('312 000');
     expect(text).toContain('(72 dona)');
-    expect(text).toContain('JAMI: 10 yashik / 120 dona');
+    expect(text).toContain('JAMI: 10 blok / 120 dona');
     expect(text).toContain("504 000 so'm");
     expect(text).toContain("To'lov: Naqd (kuryerga)");
     expect(text).toContain('Yetkazish: 09.12 · 09:00–12:00');

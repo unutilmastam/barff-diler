@@ -161,8 +161,9 @@ export interface SeedProduct {
   nameUz: string;
   nameUzCyrl: string;
   nameRu: string;
-  /** MOCK: 1 yashik narxi (ulgurji), so'm. */
+  /** MOCK: 1 blok narxi (ulgurji), so'm. */
   packPrice: number;
+  /** Blokda (seed.ts donaga aylantiradi). */
   onHand: number;
   location: string;
 }

@@ -30,7 +30,7 @@ import { createDatabase, type Database } from '../../db/client';
 import { runMigrations } from '../../db/migrate';
 import * as s from '../../db/schema';
 import { DEFAULT_SEED_PASSWORD, seed } from '../../db/seed';
-import { SEED_STAFF } from '../../db/seed-data';
+import { MOCK_PACK_SIZE, SEED_STAFF } from '../../db/seed-data';
 import { ulid } from '../../lib/ulid';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -47,6 +47,8 @@ const WEBP = Buffer.concat([
   Buffer.from('WEBPVP8 '),
   Buffer.alloc(16),
 ]);
+
+const P = MOCK_PACK_SIZE;
 
 describe.skipIf(!url)('Ombor (B12, MySQL)', () => {
   let database: Database;
@@ -146,8 +148,8 @@ describe.skipIf(!url)('Ombor (B12, MySQL)', () => {
     expect(products.length).toBeGreaterThan(2);
     courier1 = await userPublic(phone('courier1'));
     courier2 = await userPublic(phone('courier2'));
-    // Toza boshlanish: ikki mahsulotda 100 dan.
-    await database.db.update(s.stock).set({ onHand: 100, reserved: 0 });
+    // Toza boshlanish: 100 blokdan (qoldiq donada).
+    await database.db.update(s.stock).set({ onHand: 100 * P, reserved: 0 });
   });
 
   afterAll(async () => {
@@ -231,7 +233,7 @@ describe.skipIf(!url)('Ombor (B12, MySQL)', () => {
     expect(pick.statusCode, pick.body).toBe(200);
     const picking = orderDetailSchema.parse(pick.json());
     expect(picking.events.map((e) => e.to)).toEqual(['NEW', 'CONFIRMED', 'PICKING']);
-    expect((await stockOf(pid(0))).reserved).toBe(s0.reserved + 6);
+    expect((await stockOf(pid(0))).reserved).toBe(s0.reserved + 6 * P);
 
     // READY — hamma qator belgilanmagan → 409
     const notAll = await move(
@@ -270,7 +272,7 @@ describe.skipIf(!url)('Ombor (B12, MySQL)', () => {
       pickNote: '1 ta singan',
     });
     expect(issued.events.at(-1)?.meta).toMatchObject({
-      issues: [{ productId: pid(1), need: 4, picked: 3 }],
+      issues: [{ productId: pid(1), need: 4 * P, picked: 3 * P, packSize: P }],
     });
 
     // Diler rozi: qator 3 ga tushadi, summa kamayadi, ortiqcha band bo'shaydi
@@ -281,7 +283,7 @@ describe.skipIf(!url)('Ombor (B12, MySQL)', () => {
     const line1 = continued.items.find((i) => i.productId === pid(1));
     expect(line1?.qtyPacks).toBe(3);
     expect(continued.total).toBe(issued.total - (line1?.unitPrice ?? 0));
-    expect((await stockOf(pid(1))).reserved).toBe(s1Before.reserved - 1);
+    expect((await stockOf(pid(1))).reserved).toBe(s1Before.reserved - P);
 
     // Tayyor yuk rasmi
     const bad = await as(WAREHOUSE, 'POST', '/warehouse/packed-photos', Buffer.from('nope'), {
@@ -372,7 +374,7 @@ describe.skipIf(!url)('Ombor (B12, MySQL)', () => {
       order.version,
     );
     expect(ok.statusCode, ok.body).toBe(200);
-    await database.db.update(s.stock).set({ onHand: 100 });
+    await database.db.update(s.stock).set({ onHand: 100 * P });
   });
 
   it('require_admin_confirmation: NEW navbatda ko‘rinmaydi, omborchi qabul qila olmaydi (409)', async () => {

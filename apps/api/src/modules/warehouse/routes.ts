@@ -88,7 +88,7 @@ export const warehouseRoutes: FastifyPluginCallbackZod<WarehouseRoutesOptions> =
       preHandler: requireRole(...WH_VIEW),
       schema: {
         tags: ['warehouse'],
-        summary: 'Kunlik jami: qaysi mahsulotdan nechta yashik (hali yig‘ilmagan buyurtmalar)',
+        summary: 'Kunlik jami: qaysi mahsulotdan nechta blok (hali yig‘ilmagan buyurtmalar)',
         querystring: pickListQuerySchema,
         response: { 200: pickListSchema },
       },

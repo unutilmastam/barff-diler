@@ -1,5 +1,12 @@
-import { errorMessage, useSession } from '@barff/core';
-import { formatMoney, type CourierConfig, type CourierTaskDetail } from '@barff/shared';
+import { errorMessage, useCatalogFormat, useSession } from '@barff/core';
+import {
+  formatMoney,
+  lineTotalOf,
+  splitUnits,
+  totalUnits,
+  type CourierConfig,
+  type CourierTaskDetail,
+} from '@barff/shared';
 import {
   Button,
   Card,
@@ -99,13 +106,21 @@ function DeliverForm({
   back: React.ReactNode;
 }) {
   const { t } = useTranslation();
+  const fmt = useCatalogFormat();
   const navigate = useNavigate();
   const isCash = task.paymentMethod === 'CASH';
   const alreadyPaid = isCash ? task.total - task.cashToCollect : 0;
 
+  // Topshirilgan miqdor — DONADA (blok + dona, SAVOLLAR #128).
+  const ordered = (i: Item) => totalUnits(i.qtyPacks, i.qtyLoose, i.packSize);
   const [qty, setQty] = useState<Record<string, number>>(() =>
-    Object.fromEntries(task.items.map((i) => [i.productId, i.qtyPacks])),
+    Object.fromEntries(task.items.map((i) => [i.productId, ordered(i)])),
   );
+  const got = (i: Item) => qty[i.productId] ?? ordered(i);
+  const lineSum = (i: Item, units: number) => {
+    const { packs, loose } = splitUnits(units, i.packSize);
+    return lineTotalOf(packs, loose, i.unitPrice, i.packSize);
+  };
   const [cash, setCash] = useState<number | null>(isCash ? task.cashToCollect : null);
   const [cashTouched, setCashTouched] = useState(false);
   const [note, setNote] = useState('');
@@ -115,20 +130,16 @@ function DeliverForm({
   const [done, setDone] = useState<Done | null>(null);
   const sig = useRef<SignaturePadHandle>(null);
 
-  const removed = task.items.reduce(
-    (n, i) => n + (i.qtyPacks - (qty[i.productId] ?? i.qtyPacks)) * i.unitPrice,
-    0,
-  );
-  const returnedPacks = task.items.reduce(
-    (n, i) => n + (i.qtyPacks - (qty[i.productId] ?? i.qtyPacks)),
-    0,
-  );
+  const removed = task.items.reduce((n, i) => n + lineSum(i, ordered(i)) - lineSum(i, got(i)), 0);
+  const returned = task.items
+    .filter((i) => got(i) < ordered(i))
+    .map((i) => fmt.units(ordered(i) - got(i), i.packSize));
   const newTotal = Math.max(task.total - removed, 0);
   const expected = isCash ? Math.max(newTotal - alreadyPaid, 0) : 0;
   // Miqdor o'zgarsa va kuryer summani qo'lda o'zgartirmagan bo'lsa — kutilganiga moslanadi.
   const cashValue = isCash ? (cashTouched ? cash : expected) : null;
   const diff = isCash && cashValue !== null ? cashValue - expected : 0;
-  const nothing = task.items.every((i) => (qty[i.productId] ?? i.qtyPacks) === 0);
+  const nothing = task.items.every((i) => got(i) === 0);
 
   const deliver = useCourierTransition({
     onSuccess: () => {
@@ -162,8 +173,8 @@ function DeliverForm({
       ...(png ? { signature: dataUrlToBlob(png) } : {}),
     };
     const delivered = task.items
-      .filter((i) => (qty[i.productId] ?? i.qtyPacks) < i.qtyPacks)
-      .map((i) => ({ productId: i.productId, qty: qty[i.productId] ?? i.qtyPacks }));
+      .filter((i) => got(i) < ordered(i))
+      .map((i) => ({ productId: i.productId, units: got(i) }));
     // Xato bo'lsa hook o'zi ko'rsatadi.
     await deliver
       .mutateAsync({
@@ -226,15 +237,13 @@ function DeliverForm({
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-1">{i.name}</p>
                     <p className="text-xs text-3">
-                      {i.volumeMl} ml · {i.qtyPacks}
+                      {i.volumeMl} ml · {fmt.qty(i.qtyPacks, i.qtyLoose)}
                     </p>
                   </div>
-                  <Stepper
-                    label={i.name}
-                    value={qty[i.productId] ?? i.qtyPacks}
-                    min={0}
-                    max={i.qtyPacks}
-                    size="md"
+                  <QtyInput
+                    item={i}
+                    units={got(i)}
+                    max={ordered(i)}
                     onChange={(v) => {
                       setQty((prev) => ({ ...prev, [i.productId]: v }));
                     }}
@@ -242,9 +251,9 @@ function DeliverForm({
                 </li>
               ))}
             </ul>
-            {returnedPacks > 0 ? (
+            {returned.length > 0 ? (
               <div className="flex flex-col gap-1 rounded-md bg-warning-soft p-2 text-sm text-warning">
-                <span>{t('courier.deliverPage.returned', { count: returnedPacks })}</span>
+                <span>{t('courier.deliverPage.returned', { qty: returned.join(', ') })}</span>
                 <span className="font-semibold">
                   {t('courier.deliverPage.total', { sum: formatMoney(newTotal) })}
                 </span>
@@ -354,5 +363,65 @@ function DeliverForm({
         </div>
       </PageBody>
     </>
+  );
+}
+
+type Item = CourierTaskDetail['items'][number];
+
+/** Topshirilgan miqdor: blok va dona alohida (blokda 1 dona bo'lsa — faqat bitta). */
+function QtyInput({
+  item,
+  units,
+  max,
+  onChange,
+}: {
+  item: Item;
+  units: number;
+  max: number;
+  onChange: (units: number) => void;
+}) {
+  const { t } = useTranslation();
+  const size = Math.max(item.packSize, 1);
+  const { packs, loose } = splitUnits(units, size);
+  const set = (p: number, l: number) => {
+    onChange(Math.max(0, Math.min(max, totalUnits(p, l, size))));
+  };
+  return (
+    <div className="flex shrink-0 flex-col items-end gap-1">
+      <div className="flex items-center gap-2">
+        <span aria-hidden className="w-9 text-right text-xs font-semibold text-3">
+          {t('stock.packs')}
+        </span>
+        <Stepper
+          label={t('courier.deliverPage.packsOf', { name: item.name })}
+          value={packs}
+          min={0}
+          max={Math.floor(max / size)}
+          size="sm"
+          unit={t('stock.packs')}
+          onChange={(v) => {
+            set(v, loose);
+          }}
+        />
+      </div>
+      {size > 1 ? (
+        <div className="flex items-center gap-2">
+          <span aria-hidden className="w-9 text-right text-xs font-semibold text-3">
+            {t('stock.pieces')}
+          </span>
+          <Stepper
+            label={t('courier.deliverPage.piecesOf', { name: item.name })}
+            value={loose}
+            min={0}
+            max={size - 1}
+            size="sm"
+            unit={t('stock.pieces')}
+            onChange={(v) => {
+              set(packs, v);
+            }}
+          />
+        </div>
+      ) : null}
+    </div>
   );
 }

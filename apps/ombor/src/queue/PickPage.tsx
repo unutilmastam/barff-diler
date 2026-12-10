@@ -1,5 +1,10 @@
 import { errorMessage, pickUzRuName, useCatalogFormat, useSession } from '@barff/core';
-import type { WarehouseOrderDetail, WarehouseOrderLine } from '@barff/shared';
+import {
+  splitUnits,
+  totalUnits,
+  type WarehouseOrderDetail,
+  type WarehouseOrderLine,
+} from '@barff/shared';
 import {
   Button,
   Dialog,
@@ -100,17 +105,26 @@ export function PickPage() {
 /** Planshet yotiq (≥ 1024px): yon panel (preview.html "Ombor planshet"). */
 const MQ_WIDE = '(min-width: 1024px)';
 
-/** Serverdagi picked_qty dan (boshqa planshetda belgilangan bo'lsa) ham holat chiqaramiz. */
+/** Buyurtmadagi miqdor — DONADA (blok + dona, SAVOLLAR #128). */
+const needOf = (line: WarehouseOrderLine) =>
+  totalUnits(line.qtyPacks, line.qtyLoose, line.packSize);
+
+/**
+ * Serverdagi picked_qty dan (boshqa planshetda belgilangan bo'lsa) ham holat chiqaramiz.
+ * Belgidagi `picked` — DONADA.
+ */
 function markOf(line: WarehouseOrderLine, marks: PickMarks): PickMark | undefined {
   const local = marks[line.productId];
   if (local) return local;
   if (line.pickedQty === null) return undefined;
-  if (line.pickedQty >= line.qtyPacks) return { kind: 'ok' };
-  return { kind: 'issue', picked: line.pickedQty, note: line.pickNote ?? '' };
+  const picked = totalUnits(line.pickedQty, line.pickedLoose ?? 0, line.packSize);
+  if (picked >= needOf(line)) return { kind: 'ok' };
+  return { kind: 'issue', picked, note: line.pickNote ?? '' };
 }
 
 function PickView({ order, back }: { order: WarehouseOrderDetail; back: ReactNode }) {
   const { t, i18n } = useTranslation();
+  const fmt = useCatalogFormat();
   const session = useSession();
   const navigate = useNavigate();
   const dayLabel = useDayLabel();
@@ -178,7 +192,7 @@ function PickView({ order, back }: { order: WarehouseOrderDetail; back: ReactNod
       order,
       body: {
         to: 'READY',
-        items: lines.map((l) => ({ productId: l.productId, pickedQty: l.qtyPacks })),
+        items: lines.map((l) => ({ productId: l.productId, pickedUnits: needOf(l) })),
         ...(photoKey ? { photoKey } : {}),
       },
     });
@@ -193,10 +207,10 @@ function PickView({ order, back }: { order: WarehouseOrderDetail; back: ReactNod
           mark?.kind === 'issue'
             ? {
                 productId: line.productId,
-                pickedQty: mark.picked,
+                pickedUnits: mark.picked,
                 ...(mark.note.trim() ? { note: mark.note.trim() } : {}),
               }
-            : { productId: line.productId, pickedQty: line.qtyPacks },
+            : { productId: line.productId, pickedUnits: needOf(line) },
         ),
       },
     });
@@ -362,8 +376,8 @@ function PickView({ order, back }: { order: WarehouseOrderDetail; back: ReactNod
                 <b className="text-st-issue">{t('ombor.pick.issueLabel')}</b>{' '}
                 {t('ombor.pick.issueText', {
                   name: pickUzRuName(line.name, i18n.language),
-                  need: line.qtyPacks,
-                  picked: mark.picked,
+                  need: fmt.qty(line.qtyPacks, line.qtyLoose),
+                  picked: fmt.units(mark.picked, line.packSize),
                 })}
                 {mark.note ? <span className="block text-xs text-2">{mark.note}</span> : null}
               </p>
@@ -447,7 +461,7 @@ function PickLine({
   const { t } = useTranslation();
   const fmt = useCatalogFormat();
   const name = pickUzRuName(line.name, lang);
-  const low = line.onHand < line.qtyPacks;
+  const low = line.onHand < needOf(line);
   return (
     <li
       data-pick-line={line.productId}
@@ -475,11 +489,14 @@ function PickLine({
         </span>
         {mark?.kind === 'issue' ? (
           <span className="block text-sm font-semibold text-st-issue">
-            {t('ombor.pick.pickedOf', { picked: mark.picked, need: line.qtyPacks })}
+            {t('ombor.pick.pickedOf', {
+              picked: fmt.units(mark.picked, line.packSize),
+              need: fmt.qty(line.qtyPacks, line.qtyLoose),
+            })}
           </span>
         ) : low && editable ? (
           <span className="block text-xs font-semibold text-danger">
-            {t('ombor.pick.lowStock', { count: line.onHand })}
+            {t('ombor.pick.lowStock', { qty: fmt.units(line.onHand, line.packSize) })}
           </span>
         ) : null}
       </button>
@@ -489,8 +506,17 @@ function PickLine({
         </span>
       ) : null}
       <span className="min-w-10 text-right font-heading text-2xl sm:min-w-14 sm:text-3xl leading-none font-bold tabular-nums">
-        {line.qtyPacks}
-        <small className="block text-xs font-normal text-3">{t('ombor.packUnit')}</small>
+        {line.qtyPacks > 0 || line.qtyLoose === 0 ? line.qtyPacks : line.qtyLoose}
+        <small className="block text-xs font-normal text-3">
+          {line.qtyPacks > 0 || line.qtyLoose === 0
+            ? t('ombor.packUnit')
+            : t('ombor.pick.actualPieces').toLowerCase()}
+        </small>
+        {line.qtyPacks > 0 && line.qtyLoose > 0 ? (
+          <small className="block text-xs font-semibold text-st-issue">
+            + {t('units.pcs', { count: line.qtyLoose })}
+          </small>
+        ) : null}
       </span>
       {editable ? (
         <IconButton
@@ -522,11 +548,18 @@ function IssueDialog({
   onSave: (mark: PickMark | null) => void;
 }) {
   const { t, i18n } = useTranslation();
+  const fmt = useCatalogFormat();
   const name = pickUzRuName(line.name, i18n.language);
-  const max = Math.max(0, line.qtyPacks - 1);
+  const size = Math.max(line.packSize, 1);
+  // Kamomad — buyurtmadan kam (DONADA).
+  const max = Math.max(0, needOf(line) - 1);
   const [picked, setPicked] = useState(
     current?.kind === 'issue' ? current.picked : Math.min(max, Math.max(0, line.onHand)),
   );
+  const parts = splitUnits(picked, size);
+  const setParts = (packs: number, loose: number) => {
+    setPicked(Math.max(0, Math.min(max, totalUnits(packs, loose, size))));
+  };
   const [note, setNote] = useState(current?.kind === 'issue' ? current.note : '');
 
   return (
@@ -536,7 +569,7 @@ function IssueDialog({
         if (!o) onClose();
       }}
       title={t('ombor.pick.issueTitle', { name })}
-      description={t('ombor.pick.issueDesc', { need: line.qtyPacks })}
+      description={t('ombor.pick.issueDesc', { need: fmt.qty(line.qtyPacks, line.qtyLoose) })}
       footer={
         <>
           {current?.kind === 'issue' ? (
@@ -566,15 +599,39 @@ function IssueDialog({
       <div className="space-y-4">
         <div className="flex flex-col items-center gap-2">
           <span className="text-sm text-2">{t('ombor.pick.actual')}</span>
-          <Stepper
-            value={picked}
-            onChange={setPicked}
-            min={0}
-            max={max}
-            size="lg"
-            label={t('ombor.pick.actualFor', { name })}
-            unit={t('ombor.packUnit')}
-          />
+          <div className="flex flex-wrap items-end justify-center gap-4">
+            <div className="flex flex-col items-center gap-1">
+              <span className="text-xs font-semibold text-3">{t('ombor.pick.actualPacks')}</span>
+              <Stepper
+                value={parts.packs}
+                onChange={(v) => {
+                  setParts(v, parts.loose);
+                }}
+                min={0}
+                max={Math.floor(max / size)}
+                size="lg"
+                label={`${t('ombor.pick.actualFor', { name })} — ${t('ombor.pick.actualPacks')}`}
+                unit={t('ombor.packUnit')}
+              />
+            </div>
+            {size > 1 ? (
+              <div className="flex flex-col items-center gap-1">
+                <span className="text-xs font-semibold text-3">{t('ombor.pick.actualPieces')}</span>
+                <Stepper
+                  value={parts.loose}
+                  onChange={(v) => {
+                    setParts(parts.packs, v);
+                  }}
+                  min={0}
+                  max={size - 1}
+                  size="lg"
+                  label={`${t('ombor.pick.actualFor', { name })} — ${t('ombor.pick.actualPieces')}`}
+                  unit={t('ombor.pick.actualPieces').toLowerCase()}
+                />
+              </div>
+            ) : null}
+          </div>
+          <span className="text-sm font-semibold text-2">{fmt.units(picked, size)}</span>
         </div>
         <Textarea
           label={t('ombor.pick.issueNote')}

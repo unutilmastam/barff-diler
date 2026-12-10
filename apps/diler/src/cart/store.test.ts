@@ -1,28 +1,66 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { cartTotals, MAX_PACKS, missingToMinimum, useCartStore } from './store';
+import {
+  cartTotals,
+  MAX_UNITS,
+  maxShown,
+  missingToMinimum,
+  shownQty,
+  unitsFromShown,
+  useCartStore,
+} from './store';
 
 const s = () => useCartStore.getState();
 
 describe('savat (Zustand)', () => {
   beforeEach(() => {
-    useCartStore.setState({ ownerId: null, lines: {}, shopId: null });
+    useCartStore.setState({
+      ownerId: null,
+      lines: {},
+      legacyPacks: {},
+      shopId: null,
+      unit: 'PACK',
+    });
   });
 
   it('setQty: qo‘shish, chegaralash, 0 — olib tashlash', () => {
     s().setQty('a', 2);
-    s().setQty('b', 5000);
+    s().setQty('b', 500_000);
     s().setQty('c', -3);
     s().setQty('d', 2.7);
-    expect(s().lines).toEqual({ a: 2, b: MAX_PACKS, d: 2 });
+    expect(s().lines).toEqual({ a: 2, b: MAX_UNITS, d: 2 });
     s().setQty('a', 0);
-    expect(s().lines).toEqual({ b: MAX_PACKS, d: 2 });
+    expect(s().lines).toEqual({ b: MAX_UNITS, d: 2 });
   });
 
   it('prune: katalogda yo‘q mahsulotlar olib tashlanadi', () => {
     s().setQty('a', 1);
     s().setQty('b', 1);
-    s().prune(new Set(['a']));
+    s().prune([{ id: 'a', packSize: 12 }]);
     expect(s().lines).toEqual({ a: 1 });
+  });
+
+  it('prune: eski (v3) savatdagi bloklar donaga aylanadi', () => {
+    useCartStore.setState({ lines: { a: 5 }, legacyPacks: { a: 2, b: 1, gone: 3 } });
+    s().prune([
+      { id: 'a', packSize: 12 },
+      { id: 'b', packSize: 6 },
+    ]);
+    expect(s().lines).toEqual({ a: 29, b: 6 });
+    expect(s().legacyPacks).toEqual({});
+  });
+
+  it('DONA | BLOK: ekrandagi son va donaga qaytarish', () => {
+    // 2 blok + 3 dona (blokda 12).
+    expect(shownQty(27, 12, 'PACK')).toBe(2);
+    expect(shownQty(27, 12, 'PIECE')).toBe(27);
+    // BLOK rejimida + bosilsa ortiqcha dona saqlanadi.
+    expect(unitsFromShown(3, 27, 12, 'PACK')).toBe(39);
+    expect(unitsFromShown(0, 27, 12, 'PACK')).toBe(3);
+    expect(unitsFromShown(30, 27, 12, 'PIECE')).toBe(30);
+    expect(maxShown(12, 'PACK')).toBe(999);
+    expect(maxShown(12, 'PIECE')).toBe(11_988);
+    s().setUnit('PIECE');
+    expect(s().unit).toBe('PIECE');
   });
 
   it('bindOwner: boshqa foydalanuvchi — savat tozalanadi', () => {
@@ -54,7 +92,15 @@ describe('savat (Zustand)', () => {
       { id: 'a', packPrice: 120_000, packSize: 12 },
       { id: 'b', packPrice: null, packSize: 12 },
     ]);
-    expect(totals).toEqual({ packs: 2, units: 24, sum: 240_000, lines: 1 });
+    expect(totals).toEqual({ packs: 0, loose: 2, units: 2, sum: 20_000, lines: 1 });
+    // 2 blok + 3 dona: 2 × 120 000 + 3 × 10 000.
+    expect(cartTotals({ a: 27 }, [{ id: 'a', packPrice: 120_000, packSize: 12 }])).toEqual({
+      packs: 2,
+      loose: 3,
+      units: 27,
+      sum: 270_000,
+      lines: 1,
+    });
   });
 
   it('remove: eski miqdorni qaytaradi (Undo), qayta qo‘yish mumkin', () => {

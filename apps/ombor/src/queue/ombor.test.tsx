@@ -62,10 +62,12 @@ function detail(over: Partial<WarehouseOrderDetail> = {}): WarehouseOrderDetail 
         volumeMl: 1000,
         packSize: 12,
         qtyPacks: 5,
+        qtyLoose: 0,
         pickedQty: null,
+        pickedLoose: null,
         pickNote: null,
         location: 'A-03',
-        onHand: 40,
+        onHand: 480,
       },
       {
         productId: P2,
@@ -75,10 +77,12 @@ function detail(over: Partial<WarehouseOrderDetail> = {}): WarehouseOrderDetail 
         volumeMl: 1000,
         packSize: 12,
         qtyPacks: 3,
+        qtyLoose: 0,
         pickedQty: null,
+        pickedLoose: null,
         pickNote: null,
         location: 'B-01',
-        onHand: 2,
+        onHand: 24,
       },
     ],
     ...over,
@@ -135,7 +139,7 @@ describe('Ombor — navbat', () => {
         n += 1;
         return n === 1
           ? apiError(409, 'STOCK_NOT_ENOUGH', 'stock', {
-              lines: [{ productId: P2, name: 'MOCK Olma', need: 3, available: 2 }],
+              lines: [{ productId: P2, name: 'MOCK Olma', need: 36, available: 24, packSize: 12 }],
             })
           : json({});
       },
@@ -144,7 +148,7 @@ describe('Ombor — navbat', () => {
     start();
     fireEvent.click(await screen.findByRole('button', { name: "Qabul qilib yig'ish" }));
     expect(await screen.findByText("Omborda yetarli qoldiq yo'q")).toBeTruthy();
-    expect(screen.getByText('kerak 3, bor 2')).toBeTruthy();
+    expect(screen.getByText('kerak 3 blok, bor 2 blok')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Baribir boshlash' }));
     await waitFor(() => {
       expect(n).toBe(2);
@@ -184,7 +188,7 @@ describe('Ombor — navbat', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Kuryerga berish' }));
     const option = await screen.findByRole('button', { name: /MOCK Sardor/ });
     expect(option.textContent).toContain("Bo'sh");
-    expect(option.textContent).toContain('1 ta buyurtma, 6 yashik');
+    expect(option.textContent).toContain('1 ta buyurtma, 6 blok');
     fireEvent.click(option);
     const dialog = screen.getByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Kuryerga berish' }));
@@ -209,7 +213,7 @@ describe("Ombor — yig'ish", () => {
     expect(screen.getByText('0 / 2')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'MOCK Anor — olindi' }));
     expect(screen.getByText('1 / 2')).toBeTruthy();
-    expect(localStorage.getItem(`ombor:pick:${ID}`)).toContain(P1);
+    expect(localStorage.getItem(`ombor:pick2:${ID}`)).toContain(P1);
     expect(ready).toHaveProperty('disabled', true);
     fireEvent.click(screen.getByRole('button', { name: 'MOCK Olma — olindi' }));
     expect(ready).toHaveProperty('disabled', false);
@@ -220,13 +224,13 @@ describe("Ombor — yig'ish", () => {
     expect(transitions(api)[0]?.body).toEqual({
       to: 'READY',
       items: [
-        { productId: P1, pickedQty: 5 },
-        { productId: P2, pickedQty: 3 },
+        { productId: P1, pickedUnits: 60 },
+        { productId: P2, pickedUnits: 36 },
       ],
     });
     // Muvaffaqiyatdan keyin navbatga qaytadi, belgilar tozalanadi.
     expect(await screen.findByRole('heading', { name: 'Navbat' })).toBeTruthy();
-    expect(localStorage.getItem(`ombor:pick:${ID}`)).toBeNull();
+    expect(localStorage.getItem(`ombor:pick2:${ID}`)).toBeNull();
   });
 
   it('kamomad: haqiqiy miqdor + izoh → "Kamomadni yuborish" (PICK_ISSUE)', async () => {
@@ -244,7 +248,7 @@ describe("Ombor — yig'ish", () => {
       target: { value: 'Ikkitasi singan' },
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Belgilash' }));
-    expect(await screen.findByText(/3 o‘rniga 2 yashik/, { selector: 'span' })).toBeTruthy();
+    expect(await screen.findByText(/3 blok o‘rniga 2 blok/, { selector: 'span' })).toBeTruthy();
     const send = screen.getByRole('button', { name: 'Kamomadni yuborish' });
     expect(send).toHaveProperty('disabled', true);
     fireEvent.click(screen.getByRole('button', { name: 'MOCK Anor — olindi' }));
@@ -256,8 +260,8 @@ describe("Ombor — yig'ish", () => {
     expect(transitions(api)[0]?.body).toEqual({
       to: 'PICK_ISSUE',
       items: [
-        { productId: P1, pickedQty: 5 },
-        { productId: P2, pickedQty: 2, note: 'Ikkitasi singan' },
+        { productId: P1, pickedUnits: 60 },
+        { productId: P2, pickedUnits: 24, note: 'Ikkitasi singan' },
       ],
     });
   });
@@ -272,10 +276,10 @@ describe('Ombor — qoldiq', () => {
     volumeMl: 1000,
     packSize: 12,
     isActive: true,
-    onHand: 2,
-    reserved: 3,
-    available: -1,
-    minLevel: 10,
+    onHand: 24,
+    reserved: 36,
+    available: -12,
+    minLevel: 120,
     location: 'B-01',
     low: true,
   };
@@ -285,7 +289,7 @@ describe('Ombor — qoldiq', () => {
       ...signedInRoutes(fakeUser('WAREHOUSE')),
       'GET /stock': () => json({ items: [row] }),
       'GET /stock?low=true': () => json({ items: [row] }),
-      'POST /stock/movements': () => json({ ...row, onHand: 26, available: 23, low: false }, 201),
+      'POST /stock/movements': () => json({ ...row, onHand: 312, available: 276, low: false }, 201),
     });
     start('/stock');
     expect(await screen.findByText('MOCK Olma')).toBeTruthy();
@@ -304,6 +308,7 @@ describe('Ombor — qoldiq', () => {
       );
     });
     const post = api.calls.find((c) => c.method === 'POST' && c.path === '/stock/movements');
-    expect(post?.body).toEqual({ productId: P2, type: 'IN', qty: 24 });
+    // 24 blok × 12 = 288 dona (qoldiq DONADA).
+    expect(post?.body).toEqual({ productId: P2, type: 'IN', qty: 288 });
   });
 });

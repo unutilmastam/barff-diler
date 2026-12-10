@@ -1,17 +1,20 @@
 import { useCatalogFormat } from '@barff/core';
-import type { CatalogProduct } from '@barff/shared';
+import { unitPrice, type CatalogProduct } from '@barff/shared';
 import { Money, ProductArt, Stepper, cn, haptic } from '@barff/ui';
 import { Link } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MAX_PACKS } from '../cart/store';
+import { maxShown, shownQty, unitsFromShown, type QtyUnit } from '../cart/store';
 import { AvailabilityTag } from './AvailabilityTag';
 
 export interface ProductCardProps {
   product: CatalogProduct;
+  /** Savatdagi miqdor — DONADA. */
   qty: number;
-  /** Barqaror (useCallback) bo'lishi kerak — karta `memo`: savat o'zgarsa faqat o'sha karta chiziladi. */
+  /** Hisob birligi (DONA | BLOK) — narx va Stepper shu birlikda. */
+  unit: QtyUnit;
+  /** Yangi miqdor DONADA. Barqaror (useCallback) bo'lishi kerak — karta `memo`: savat o'zgarsa faqat o'sha karta chiziladi. */
   onQtyChange: (id: string, qty: number) => void;
   /** Kartani bosish — mahsulot Sheet'i (havola yangi oynada ham ochiladi). */
   onOpen?: (id: string) => void;
@@ -21,12 +24,13 @@ export interface ProductCardProps {
 }
 
 /**
- * Katalog kartasi (preview.html "Diler · Katalog"): rasm, nom, hajm/yashik, narx, `+` → Stepper.
+ * Katalog kartasi (preview.html "Diler · Katalog"): rasm, nom, hajm/blok, narx, `+` → Stepper.
  * `memo` — `+` bosilganda boshqa kartalar qayta chizilmaydi (INP ≤ 100 ms, docs/15 §C).
  */
 export const ProductCard = memo(function ProductCard({
   product,
   qty,
+  unit,
   onQtyChange,
   onOpen,
   onEdit,
@@ -36,7 +40,17 @@ export const ProductCard = memo(function ProductCard({
   const f = useCatalogFormat();
   const name = f.name(product.name);
   const out = product.availability === 'OUT';
-  const price = product.packPrice;
+  const pieceMode = unit === 'PIECE';
+  const size = Math.max(product.packSize, 1);
+  const price =
+    product.packPrice === null
+      ? null
+      : pieceMode
+        ? unitPrice(product.packPrice, size)
+        : product.packPrice;
+  const shown = shownQty(qty, size, unit);
+  // BLOK rejimida bloklarga to'lmagan dona ham bo'lsa — aniq miqdor alohida ko'rsatiladi.
+  const mixed = !pieceMode && qty > 0 && qty % size !== 0;
 
   return (
     <article
@@ -89,18 +103,25 @@ export const ProductCard = memo(function ProductCard({
               className="font-heading text-[17px] font-extrabold"
             />
           ) : null}
-          <span className="block truncate text-xs text-3">{t('units.perPack')}</span>
+          <span className="block truncate text-xs text-3">
+            {pieceMode ? t('units.perUnit') : t('units.perPack')}
+          </span>
+          {mixed ? (
+            <span className="block truncate text-xs font-semibold text-primary">
+              {t('catalog.inCartQty', { qty: f.units(qty, size) })}
+            </span>
+          ) : null}
         </div>
-        {qty > 0 ? (
+        {shown > 0 ? (
           <Stepper
             size="sm"
             tone="solid"
-            value={qty}
+            value={shown}
             min={0}
-            max={MAX_PACKS}
+            max={maxShown(size, unit)}
             onChange={(v) => {
               haptic();
-              onQtyChange(product.id, v);
+              onQtyChange(product.id, unitsFromShown(v, qty, size, unit));
             }}
             {...(onEdit
               ? {
@@ -110,8 +131,10 @@ export const ProductCard = memo(function ProductCard({
                   valueClickLabel: t('catalog.qtyEdit'),
                 }
               : {})}
-            label={t('catalog.qtyLabel', { name })}
-            unit={t('units.packs', { count: qty })}
+            label={
+              pieceMode ? t('catalog.qtyLabelPieces', { name }) : t('catalog.qtyLabel', { name })
+            }
+            unit={pieceMode ? t('units.pcs', { count: shown }) : t('units.packs', { count: shown })}
             decreaseLabel={t('catalog.decrease')}
             increaseLabel={t('catalog.increase')}
             className="w-full justify-between @[14rem]:w-auto"
@@ -122,7 +145,7 @@ export const ProductCard = memo(function ProductCard({
             disabled={out || price === null}
             onClick={() => {
               haptic();
-              onQtyChange(product.id, 1);
+              onQtyChange(product.id, unitsFromShown(shown + 1, qty, size, unit));
             }}
             aria-label={t('catalog.add', { name })}
             className={cn(

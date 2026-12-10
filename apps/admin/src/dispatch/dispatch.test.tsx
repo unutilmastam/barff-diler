@@ -82,7 +82,7 @@ describe('Admin dispetcher (B13)', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'B-000102 — belgilash' }));
     const bar = screen.getByRole('region', { name: 'Belgilangan buyurtmalar' });
     expect(within(bar).getByText('2 ta belgilandi')).toBeTruthy();
-    expect(within(bar).getByText(/12 yashik/)).toBeTruthy();
+    expect(within(bar).getByText(/12 blok/)).toBeTruthy();
 
     fireEvent.click(within(bar).getByRole('button', { name: 'Kuryerga berish' }));
     fireEvent.click(await screen.findByRole('button', { name: /MOCK Kuryer 2/ }));
@@ -148,7 +148,7 @@ describe('Admin dispetcher (B13)', () => {
     expect(await screen.findByText("Kuryerga beriladigan buyurtma yo'q")).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: 'Kuryerlar' }));
     const card = await screen.findByRole('region', { name: 'MOCK Kuryer 1' });
-    expect(within(card).getByText('1 ta buyurtma, 12 yashik')).toBeTruthy();
+    expect(within(card).getByText('1 ta buyurtma, 12 blok')).toBeTruthy();
     expect(within(card).getByText(/rejada/)).toBeTruthy();
     fireEvent.click(
       within(card).getByRole('button', { name: 'B-000103 — kuryerdan qaytarib olish' }),

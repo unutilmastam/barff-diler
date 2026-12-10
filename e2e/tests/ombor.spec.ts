@@ -66,7 +66,9 @@ function detail(c: ReturnType<typeof card>) {
         volumeMl: 1000,
         packSize: 12,
         qtyPacks: 5,
+        qtyLoose: 0,
         pickedQty: null,
+        pickedLoose: null,
         pickNote: null,
         location: 'A-03',
         onHand: 40,
@@ -79,7 +81,9 @@ function detail(c: ReturnType<typeof card>) {
         volumeMl: 1000,
         packSize: 12,
         qtyPacks: 3,
+        qtyLoose: 0,
         pickedQty: null,
+        pickedLoose: null,
         pickNote: null,
         location: 'B-01',
         onHand: 2,
@@ -216,7 +220,7 @@ for (const width of [1024, 768]) {
 
       // Kunlik jami
       await page.getByRole('button', { name: /Kunlik jami/ }).click();
-      await expect(page.getByText('16 yashik · 2 ta buyurtma')).toBeVisible();
+      await expect(page.getByText('16 blok · 2 ta buyurtma')).toBeVisible();
 
       await page.getByRole('button', { name: "Qabul qilib yig'ish" }).click();
       await expect(page.getByRole('heading', { name: "Yig'ish · BRF-261209-0001" })).toBeVisible();
@@ -248,7 +252,7 @@ test.describe('Ombor — telefon 360px', () => {
     await page.getByRole('tab', { name: /Tayyor/ }).click();
     await page.getByRole('button', { name: 'Kuryerga berish' }).click();
     const sheet = page.getByRole('dialog');
-    await expect(sheet.getByText('2 ta buyurtma, 14 yashik')).toBeVisible();
+    await expect(sheet.getByText('2 ta buyurtma, 14 blok')).toBeVisible();
     await sheet.getByRole('button', { name: /MOCK Sardor/ }).click();
     await sheet.getByRole('button', { name: 'Kuryerga berish' }).click();
     await expect(page.getByText('Buyurtma kuryerga berildi')).toBeVisible();

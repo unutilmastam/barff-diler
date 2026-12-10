@@ -1,11 +1,11 @@
 import { useCatalogFormat } from '@barff/core';
-import type { CatalogProduct } from '@barff/shared';
+import { lineTotalOf, splitUnits, unitPrice, type CatalogProduct } from '@barff/shared';
 import { IconButton, Money, ProductArt, Stepper, cn, haptic, toast } from '@barff/ui';
 import { Trash2 } from 'lucide-react';
 import { useRef, useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QuantityPad } from '../catalog/QuantityPad';
-import { MAX_PACKS, useCartStore } from './store';
+import { maxShown, shownQty, unitsFromShown, useCartStore } from './store';
 
 /** Shuncha px chapga surilsa — o'chiriladi. */
 const SWIPE_DELETE_PX = 96;
@@ -46,8 +46,14 @@ function CartLine({
   const undoText = useUndoText();
   const f = useCatalogFormat();
   const setQty = useCartStore((s) => s.setQty);
+  const unit = useCartStore((s) => s.unit);
   const name = f.name(product.name);
-  const price = product.packPrice ?? 0;
+  const size = Math.max(product.packSize, 1);
+  const pieceMode = unit === 'PIECE';
+  const packPrice = product.packPrice ?? 0;
+  const price = pieceMode ? unitPrice(packPrice, size) : packPrice;
+  const shown = shownQty(qty, size, unit);
+  const { packs, loose } = splitUnits(qty, size);
   const [dx, setDx] = useState(0);
   const drag = useRef<{ x: number; y: number; id: number; active: boolean } | null>(null);
 
@@ -105,7 +111,8 @@ function CartLine({
             <div className="min-w-0">
               <p className="truncate font-heading text-sm font-bold">{name}</p>
               <p className="text-xs text-3">
-                <Money value={price} /> ·{' '}
+                <Money value={price} suffix={false} />{' '}
+                {pieceMode ? t('units.perUnit') : t('units.perPack')} ·{' '}
                 {t('catalog.packInfo', {
                   volume: f.volume(product.volumeMl),
                   count: product.packSize,
@@ -125,24 +132,35 @@ function CartLine({
           <div className="flex items-center justify-between gap-2">
             <Stepper
               size="sm"
-              value={qty}
+              value={shown}
               min={0}
-              max={MAX_PACKS}
+              max={maxShown(size, unit)}
               onChange={(v) => {
                 haptic();
-                if (v === 0) removeWithUndo(product, undoText(name));
-                else setQty(product.id, v);
+                const next = unitsFromShown(v, qty, size, unit);
+                if (next === 0) removeWithUndo(product, undoText(name));
+                else setQty(product.id, next);
               }}
               onValueClick={onEdit}
               valueClickLabel={t('catalog.qtyEdit')}
-              label={t('catalog.qtyLabel', { name })}
-              unit={t('units.packs', { count: qty })}
+              label={
+                pieceMode ? t('catalog.qtyLabelPieces', { name }) : t('catalog.qtyLabel', { name })
+              }
+              unit={
+                pieceMode ? t('units.pcs', { count: shown }) : t('units.packs', { count: shown })
+              }
               decreaseLabel={t('catalog.decrease')}
               increaseLabel={t('catalog.increase')}
             />
             <span className="text-right">
               <span className="sr-only">{t('cart.lineSum')}: </span>
-              <Money value={qty * price} className="font-display font-bold" />
+              <Money
+                value={lineTotalOf(packs, loose, packPrice, size)}
+                className="block font-display font-bold"
+              />
+              {loose > 0 && packs > 0 ? (
+                <span className="block text-xs text-3">{f.qty(packs, loose)}</span>
+              ) : null}
             </span>
           </div>
         </div>
@@ -163,6 +181,7 @@ export function CartLines({
   const undoText = useUndoText();
   const f = useCatalogFormat();
   const setQty = useCartStore((s) => s.setQty);
+  const unit = useCartStore((s) => s.unit);
   const [editing, setEditing] = useState<CatalogProduct | null>(null);
   const rows = products.filter((p) => (lines[p.id] ?? 0) > 0 && p.packPrice !== null);
 
@@ -188,10 +207,13 @@ export function CartLines({
             if (!o) setEditing(null);
           }}
           name={f.name(editing.name)}
-          value={lines[editing.id] ?? 0}
+          value={shownQty(lines[editing.id] ?? 0, editing.packSize, unit)}
+          unit={unit}
+          packSize={editing.packSize}
           onSubmit={(v) => {
-            if (v === 0) removeWithUndo(editing, undoText(f.name(editing.name)));
-            else setQty(editing.id, v);
+            const next = unitsFromShown(v, lines[editing.id] ?? 0, editing.packSize, unit);
+            if (next === 0) removeWithUndo(editing, undoText(f.name(editing.name)));
+            else setQty(editing.id, next);
           }}
         />
       ) : null}

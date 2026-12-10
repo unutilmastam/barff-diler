@@ -48,8 +48,10 @@ export function stockEffect(from: OrderStatus, to: OrderStatus): StockEffect {
 export const stockShortageSchema = z.object({
   productId: z.string(),
   name: z.string(),
+  /** Donada. */
   need: z.number().int(),
   available: z.number().int(),
+  packSize: z.number().int().default(1),
 });
 export type StockShortage = z.infer<typeof stockShortageSchema>;
 

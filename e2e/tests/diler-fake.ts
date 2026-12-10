@@ -91,7 +91,7 @@ const CONFIG = {
 interface OrderBody {
   clientId: string;
   shopId?: string;
-  items: { productId: string; qtyPacks: number }[];
+  items: { productId: string; qtyPacks: number; qtyLoose?: number }[];
   deliveryDate: string;
   deliverySlot: string;
   paymentMethod: string;
@@ -133,10 +133,13 @@ export async function mockDiler(page: Page): Promise<FakeApi> {
         volumeMl: p.volumeMl,
         imageUrl: p.imageUrl,
         qtyPacks: i.qtyPacks,
+        qtyLoose: i.qtyLoose ?? 0,
         packSize: p.packSize,
         unitPrice: p.packPrice,
-        lineTotal: p.packPrice * i.qtyPacks,
+        lineTotal:
+          p.packPrice * i.qtyPacks + (i.qtyLoose ?? 0) * Math.round(p.packPrice / p.packSize),
         pickedQty: null,
+        pickedLoose: null,
         pickNote: null,
       };
     });

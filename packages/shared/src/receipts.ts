@@ -18,6 +18,8 @@ export type ReceiptWidth = (typeof RECEIPT_WIDTHS)[number];
 export const receiptLineSchema = z.object({
   name: z.string(),
   qtyPacks: z.number().int(),
+  /** Blokdan ortiq dona (eski cheklarda yo'q → 0). */
+  qtyLoose: z.number().int().default(0),
   packSize: z.number().int(),
   unitPrice: moneySchema,
   lineTotal: moneySchema,

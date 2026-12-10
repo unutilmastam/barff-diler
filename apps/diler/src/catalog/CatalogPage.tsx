@@ -18,7 +18,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CartLines } from '../cart/CartLines';
 import { CartSummary } from '../cart/CartSummary';
-import { cartTotals, useCart } from '../cart/store';
+import { cartTotals, shownQty, unitsFromShown, useCart } from '../cart/store';
 import { catalogCacheKey, catalogQuery, categoriesQuery } from './api';
 import { CartBar } from './CartBar';
 import { frequentQuery, serverShopId } from '../orders/api';
@@ -28,6 +28,7 @@ import { ProductCard } from './ProductCard';
 import { GRID_CLASS, ProductGrid } from './ProductGrid';
 import { ProductDetails } from './ProductPage';
 import { QuantityPad } from './QuantityPad';
+import { UnitToggle } from './UnitToggle';
 
 const MQ_TABLET = '(min-width: 768px)';
 
@@ -114,7 +115,7 @@ export function CatalogPage() {
   const items = useMemo(() => products.data?.items ?? [], [products.data]);
   const { prune } = cart;
   useEffect(() => {
-    if (products.data) prune(new Set(products.data.items.map((p) => p.id)));
+    if (products.data) prune(products.data.items);
   }, [products.data, prune]);
 
   const chips = useMemo(() => {
@@ -207,6 +208,7 @@ export function CatalogPage() {
               product={p}
               eager={i < 4}
               qty={cart.lines[p.id] ?? 0}
+              unit={cart.unit}
               onQtyChange={cart.setQty}
               onOpen={setOpenId}
               onEdit={setEditId}
@@ -222,7 +224,7 @@ export function CatalogPage() {
 
   return (
     <>
-      <PageHeader title={t('nav.catalog')} />
+      <PageHeader title={t('nav.catalog')} actions={<UnitToggle />} />
       <PageBody className="pb-6 md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:items-start md:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0">
           <h2 className="sr-only">{t('nav.catalog')}</h2>
@@ -276,10 +278,11 @@ export function CatalogPage() {
             </div>
           ) : null}
 
-          {frequent.data?.lastOrder && totals.packs === 0 ? (
+          {frequent.data?.lastOrder && totals.lines === 0 ? (
             <RepeatBanner
               lastOrder={frequent.data.lastOrder}
               validIds={new Set(items.map((p) => p.id))}
+              packSize={(id) => items.find((p) => p.id === id)?.packSize ?? 1}
             />
           ) : null}
           {body}
@@ -334,9 +337,14 @@ export function CatalogPage() {
             if (!o) setEditId(null);
           }}
           name={f.name(editProduct.name)}
-          value={cart.lines[editProduct.id] ?? 0}
+          value={shownQty(cart.lines[editProduct.id] ?? 0, editProduct.packSize, cart.unit)}
+          unit={cart.unit}
+          packSize={editProduct.packSize}
           onSubmit={(v) => {
-            cart.setQty(editProduct.id, v);
+            cart.setQty(
+              editProduct.id,
+              unitsFromShown(v, cart.lines[editProduct.id] ?? 0, editProduct.packSize, cart.unit),
+            );
           }}
         />
       ) : null}

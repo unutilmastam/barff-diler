@@ -128,9 +128,13 @@ export const pickListLineSchema = z.object({
   flavor: z.string(),
   volumeMl: z.number().int(),
   location: z.string().nullable(),
-  /** Shu kunga hali yig'ilmagan buyurtmalardagi jami yashik. */
+  /** Shu kunga hali yig'ilmagan buyurtmalardagi jami blok. */
   packs: z.number().int(),
+  /** ... va qo'shimcha dona (bloklarga aylantirilmagan yig'indi). */
+  loose: z.number().int().default(0),
+  packSize: z.number().int().default(1),
   orders: z.number().int(),
+  /** Qoldiq — DONADA (formatUnits bilan ko'rsatiladi). */
   onHand: z.number().int(),
   available: z.number().int(),
 });
@@ -156,9 +160,12 @@ export const warehouseOrderLineSchema = z.object({
   volumeMl: z.number().int(),
   packSize: z.number().int(),
   qtyPacks: z.number().int(),
+  qtyLoose: z.number().int().default(0),
   pickedQty: z.number().int().nullable(),
+  pickedLoose: z.number().int().nullable().default(null),
   pickNote: z.string().nullable(),
   location: z.string().nullable(),
+  /** Qoldiq — donada. */
   onHand: z.number().int(),
 });
 export type WarehouseOrderLine = z.infer<typeof warehouseOrderLineSchema>;
@@ -211,6 +218,7 @@ export const stockRowSchema = z.object({
   volumeMl: z.number().int(),
   packSize: z.number().int(),
   isActive: z.boolean(),
+  /** Qoldiq, band, mavjud, minimal daraja — hammasi DONADA (blok = packSize dona). */
   onHand: z.number().int(),
   reserved: z.number().int(),
   available: z.number().int(),
@@ -231,6 +239,7 @@ export const stockMovementInputSchema = z
   .object({
     productId: z.string().min(1),
     type: z.enum(MANUAL_STOCK_TYPES),
+    /** Donada (ekranda blok + dona kiritiladi). */
     qty: z
       .number()
       .int()

@@ -2,6 +2,7 @@ import {
   MANUAL_STOCK_TYPES,
   Role,
   STOCK_MOVEMENT_TYPES,
+  splitUnits,
   type ManualStockType,
   type StockRow,
 } from '@barff/shared';
@@ -176,6 +177,7 @@ function StockRowCard({
 }) {
   const { t, i18n } = useTranslation();
   const fmt = useCatalogFormat();
+  const short = (units: number) => shortQty(units, row.packSize);
   const name = pickUzRuName(row.name, i18n.language);
   return (
     <li>
@@ -202,10 +204,15 @@ function StockRowCard({
             {fmt.volume(row.volumeMl)} · {t('stock.perPack', { count: row.packSize })}
           </p>
           <dl className="mt-1.5 grid grid-cols-4 gap-1 text-center text-xs">
-            <Num label={t('stock.onHand')} value={row.onHand} />
-            <Num label={t('stock.reserved')} value={row.reserved} />
-            <Num label={t('stock.available')} value={row.available} strong danger={row.low} />
-            <Num label={t('stock.min')} value={row.minLevel} />
+            <Num label={t('stock.onHand')} value={short(row.onHand)} />
+            <Num label={t('stock.reserved')} value={short(row.reserved)} />
+            <Num
+              label={t('stock.available')}
+              value={short(row.available)}
+              strong
+              danger={row.low}
+            />
+            <Num label={t('stock.min')} value={short(row.minLevel)} />
           </dl>
         </div>
         <div className="flex shrink-0 flex-col gap-1">
@@ -237,6 +244,13 @@ function StockRowCard({
   );
 }
 
+/** Qoldiq DONADA — ixcham "12+5" (blok + dona) ko'rinishi; to'liq matn `title` da. */
+function shortQty(units: number, packSize: number): string {
+  const sign = units < 0 ? '−' : '';
+  const { packs, loose } = splitUnits(Math.abs(units), Math.max(packSize, 1));
+  return `${sign}${String(packs)}${loose > 0 ? `+${String(loose)}` : ''}`;
+}
+
 function Num({
   label,
   value,
@@ -244,7 +258,7 @@ function Num({
   danger,
 }: {
   label: string;
-  value: number;
+  value: string;
   strong?: boolean;
   danger?: boolean;
 }) {
@@ -271,10 +285,15 @@ function MovementDialog({ row, onClose }: { row: StockRow; onClose: () => void }
   const qc = useQueryClient();
   const [type, setType] = useState<ManualStockType>('IN');
   const [qtyText, setQtyText] = useState('');
+  // Kiritish birligi: blok (× blokdagi dona) yoki dona. Qoldiq serverda DONADA (SAVOLLAR #128).
+  const [inUnit, setInUnit] = useState<'PACK' | 'PIECE'>('PACK');
+  const fmt = useCatalogFormat();
+  const size = Math.max(row.packSize, 1);
   const [note, setNote] = useState('');
   const [touched, setTouched] = useState(false);
 
-  const qty = Number.parseInt(qtyText, 10);
+  const entered = Number.parseInt(qtyText, 10);
+  const qty = Number.isInteger(entered) ? entered * (inUnit === 'PACK' ? size : 1) : Number.NaN;
   const qtyValid =
     Number.isInteger(qty) && qty !== 0 && (type === 'ADJUST' || qty > 0) && row.onHand + qty >= 0;
   const noteValid = type === 'IN' || note.trim().length > 0;
@@ -317,7 +336,7 @@ function MovementDialog({ row, onClose }: { row: StockRow; onClose: () => void }
         if (!o) onClose();
       }}
       title={t('stock.moveTitle', { name: pickUzRuName(row.name, i18n.language) })}
-      description={t('stock.moveNow', { onHand: row.onHand })}
+      description={t('stock.moveNow', { onHand: fmt.units(row.onHand, size) })}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -353,10 +372,30 @@ function MovementDialog({ row, onClose }: { row: StockRow; onClose: () => void }
           onChange={(e) => {
             setQtyText(e.target.value.replace(/[^\d-]/g, '').slice(0, 7));
           }}
-          suffix={t('stock.packs')}
+          suffix={inUnit === 'PACK' ? t('stock.packs') : t('stock.pieces')}
           error={qtyError}
           autoFocus
         />
+        {size > 1 ? (
+          <SegmentedControl
+            aria-label={t('stock.unit')}
+            fullWidth
+            value={inUnit}
+            onValueChange={(v) => {
+              setInUnit(v === 'PIECE' ? 'PIECE' : 'PACK');
+            }}
+            items={[
+              { value: 'PACK', label: t('stock.packs') },
+              { value: 'PIECE', label: t('stock.pieces') },
+            ]}
+          />
+        ) : null}
+        {Number.isInteger(qty) && qty !== 0 ? (
+          <p className="text-sm text-2">
+            {qty > 0 ? '+' : ''}
+            {fmt.units(qty, size)} → {fmt.units(row.onHand + qty, size)}
+          </p>
+        ) : null}
         <Textarea
           label={type === 'ADJUST' ? t('stock.noteRequired') : t('stock.note')}
           value={note}
@@ -382,7 +421,7 @@ function HistorySheet({ row, onClose }: { row: StockRow | null; onClose: () => v
       }}
       title={row ? t('stock.historyTitle', { name: pickUzRuName(row.name, i18n.language) }) : ''}
     >
-      {row && <HistoryList productId={row.productId} />}
+      {row && <HistoryList productId={row.productId} packSize={row.packSize} />}
     </Sheet>
   );
 }
@@ -395,8 +434,9 @@ const TIME_FMT = new Intl.DateTimeFormat('ru-RU', {
   minute: '2-digit',
 });
 
-function HistoryList({ productId }: { productId: string }) {
+function HistoryList({ productId, packSize }: { productId: string; packSize: number }) {
   const { t } = useTranslation();
+  const fmt = useCatalogFormat();
   const { session } = useAuth();
   const q = useQuery(stockMovementsQuery(session, productId));
   const typeLabel = (type: string) => {
@@ -432,11 +472,12 @@ function HistoryList({ productId }: { productId: string }) {
         <li key={m.id} className="flex items-start gap-3 py-2.5">
           <span
             className={cn(
-              'min-w-12 text-right font-heading font-bold tabular-nums',
+              'min-w-20 text-right font-heading text-sm font-bold tabular-nums',
               m.qty > 0 ? 'text-success' : 'text-danger',
             )}
           >
-            {m.qty > 0 ? `+${m.qty}` : m.qty}
+            {m.qty > 0 ? '+' : ''}
+            {fmt.units(m.qty, packSize)}
           </span>
           <div className="min-w-0 flex-1 text-sm">
             <p className="font-semibold">

@@ -219,7 +219,11 @@ export async function frequentProducts(
   let lastOrder: FrequentProducts['lastOrder'] = null;
   if (last) {
     const items = await db
-      .select({ productId: s.products.publicId, qtyPacks: s.orderItems.qtyPacks })
+      .select({
+        productId: s.products.publicId,
+        qtyPacks: s.orderItems.qtyPacks,
+        qtyLoose: s.orderItems.qtyLoose,
+      })
       .from(s.orderItems)
       .innerJoin(s.products, eq(s.products.id, s.orderItems.productId))
       .where(eq(s.orderItems.orderId, last.id));

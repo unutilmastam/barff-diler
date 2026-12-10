@@ -63,7 +63,7 @@ const linesSql =
     Number,
   );
 const pickedLinesSql =
-  sql`(SELECT COUNT(*) FROM ${s.orderItems} WHERE ${s.orderItems.orderId} = ${s.orders.id} AND ${s.orderItems.pickedQty} = ${s.orderItems.qtyPacks})`.mapWith(
+  sql`(SELECT COUNT(*) FROM ${s.orderItems} WHERE ${s.orderItems.orderId} = ${s.orders.id} AND ${s.orderItems.pickedQty} = ${s.orderItems.qtyPacks} AND COALESCE(${s.orderItems.pickedLoose}, 0) = ${s.orderItems.qtyLoose})`.mapWith(
     Number,
   );
 const packsSql =
@@ -227,7 +227,9 @@ export async function warehouseOrder(
       volumeMl: item.productSnapshot.volumeMl,
       packSize: item.packSize,
       qtyPacks: item.qtyPacks,
+      qtyLoose: item.qtyLoose,
       pickedQty: item.pickedQty,
+      pickedLoose: item.pickedLoose,
       pickNote: item.pickNote,
       location: location ?? null,
       onHand: onHand ?? 0,
@@ -263,6 +265,8 @@ export async function pickList(db: Db, q: z.output<typeof pickListQuerySchema>):
       onHand: s.stock.onHand,
       reserved: s.stock.reserved,
       packs: sql<number>`SUM(${s.orderItems.qtyPacks})`.mapWith(Number),
+      loose: sql<number>`SUM(${s.orderItems.qtyLoose})`.mapWith(Number),
+      packSize: s.products.packSize,
       orders: sql<number>`COUNT(DISTINCT ${s.orders.id})`.mapWith(Number),
     })
     .from(s.orderItems)
@@ -278,6 +282,7 @@ export async function pickList(db: Db, q: z.output<typeof pickListQuerySchema>):
       s.products.imageUrl,
       s.products.flavor,
       s.products.volumeMl,
+      s.products.packSize,
       s.stock.location,
       s.stock.onHand,
       s.stock.reserved,
@@ -294,6 +299,8 @@ export async function pickList(db: Db, q: z.output<typeof pickListQuerySchema>):
       volumeMl: r.volumeMl,
       location: r.location ?? null,
       packs: r.packs,
+      loose: r.loose,
+      packSize: r.packSize,
       orders: r.orders,
       onHand: r.onHand ?? 0,
       available: (r.onHand ?? 0) - (r.reserved ?? 0),
@@ -566,6 +573,7 @@ export async function invoiceData(
       volumeMl: i.productSnapshot.volumeMl,
       packSize: i.packSize,
       qtyPacks: i.qtyPacks,
+      qtyLoose: i.qtyLoose,
       unitPrice: i.unitPrice,
       lineTotal: i.lineTotal,
     })),

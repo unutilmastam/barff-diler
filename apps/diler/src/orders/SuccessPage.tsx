@@ -1,4 +1,5 @@
-import { useAuth, useOutbox, useSession } from '@barff/core';
+import { useAuth, useCatalogFormat, useOutbox, useSession } from '@barff/core';
+import { totalUnits } from '@barff/shared';
 import { Card, ErrorState, Money, PageBody, Skeleton, SkeletonGroup, buttonClass } from '@barff/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
@@ -60,6 +61,7 @@ function NextActions({ orderId }: { orderId: string | null }) {
 
 function Sent({ id }: { id: string }) {
   const { t } = useTranslation();
+  const f = useCatalogFormat();
   const session = useSession();
   const order = useQuery(orderQuery(session, id));
   const config = useQuery(agentConfigQuery(session));
@@ -98,8 +100,11 @@ function Sent({ id }: { id: string }) {
         <Money value={o.total} className="font-display text-2xl font-bold" />
         <p className="text-sm text-2">
           {t('cart.summary', {
-            packs: o.totalPacks,
-            units: o.items.reduce((a, i) => a + i.qtyPacks * i.packSize, 0),
+            qty: f.qty(
+              o.totalPacks,
+              o.items.reduce((a, i) => a + i.qtyLoose, 0),
+            ),
+            units: o.items.reduce((a, i) => a + totalUnits(i.qtyPacks, i.qtyLoose, i.packSize), 0),
           })}
         </p>
       </Card>

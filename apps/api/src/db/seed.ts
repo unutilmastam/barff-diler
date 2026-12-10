@@ -224,18 +224,19 @@ export async function seed(database: Database, opts: SeedOptions = {}): Promise<
           packPrice: Math.round((p.packPrice * (100 - VIP_DISCOUNT_PERCENT)) / 100 / 1000) * 1000,
         },
       ]);
+      // Qoldiq donada saqlanadi (seed-data blokda).
       await tx.insert(s.stock).values({
         productId,
-        onHand: p.onHand,
+        onHand: p.onHand * MOCK_PACK_SIZE,
         reserved: 0,
-        minLevel: 10,
+        minLevel: 10 * MOCK_PACK_SIZE,
         location: p.location,
       });
       if (p.onHand > 0) {
         await tx.insert(s.stockMovements).values({
           productId,
           type: 'IN',
-          qty: p.onHand,
+          qty: p.onHand * MOCK_PACK_SIZE,
           note: 'MOCK boshlang‘ich qoldiq',
         });
       }

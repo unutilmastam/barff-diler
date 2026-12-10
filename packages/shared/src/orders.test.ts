@@ -107,7 +107,7 @@ describe('orderCreateSchema', () => {
     ).toBe(false);
   });
 
-  it('takrorlangan mahsulot, 0 yashik, ONLINE to‘lov — rad', () => {
+  it('takrorlangan mahsulot, 0 blok, ONLINE to‘lov — rad', () => {
     const dup = { ...base, shopId: 's1', items: [...base.items, ...base.items] };
     expect(orderCreateSchema.safeParse(dup).success).toBe(false);
     expect(

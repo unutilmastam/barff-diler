@@ -143,8 +143,8 @@ export function ProductsPage() {
               <span aria-hidden className={cn('size-2 rounded-full', DOT[p.availability])} />
               <span className="sr-only">{t(`availability.${p.availability}`)}:</span>
               {t('adminProducts.stockValue', {
-                available: p.stock.available,
-                onHand: p.stock.onHand,
+                available: f.units(p.stock.available, p.packSize),
+                onHand: f.units(p.stock.onHand, p.packSize),
               })}
             </span>
           );
@@ -241,8 +241,8 @@ export function ProductsPage() {
                   <span className="inline-flex items-center gap-1.5 text-2">
                     <span aria-hidden className={cn('size-2 rounded-full', DOT[p.availability])} />
                     {t('adminProducts.stockValue', {
-                      available: p.stock.available,
-                      onHand: p.stock.onHand,
+                      available: f.units(p.stock.available, p.packSize),
+                      onHand: f.units(p.stock.onHand, p.packSize),
                     })}
                   </span>
                 </div>

@@ -716,3 +716,20 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Barg logotipi fayli (#118) — berilsa almashtiriladi.
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #127.
+
+## Dona / Blok — dona bilan sotish (mijoz talabi)
+
+**Qilindi**
+- **Agent ilovasi:** katalog sarlavhasining o'ng burchagida shisha "DONA | BLOK" almashtirgichi (mahsulot oynasida ham). BLOK rejimida kartada blok narxi va +/− blok bilan; DONA rejimida dona narxi (blok ÷ blokdagi dona, avtomatik) va +/− dona bilan. Savat, raqamli klaviatura, rasmiylashtirish, buyurtma va muvaffaqiyat sahifalari "2 blok + 3 dona" ko'rinishida. Tanlov qurilmada eslab qolinadi; eski savat (blokda) avtomatik donaga aylantiriladi.
+- **Server:** `order_items.qty_loose`, `picked_loose` ustunlari; ortiqcha dona bloklarga aylantiriladi; summa = blok × narx + dona × dona narxi. Qoldiq (`stock`) va harakatlar endi DONADA (migratsiya 0014). Yig'ish, kamomad, kuryer topshirishi (qisman), nakladnoy PDF, chek, Telegram xabarlari dona bilan.
+- **Ombor:** yig'ish ekranida "3 blok + 5 dona", kamomadda blok va dona alohida; qoldiq ekranida "12+5" (blok+dona), kirim/tuzatishni blokda yoki donada kiritish.
+- **Kuryer:** topshirishda magazin kamroq olsa — blok va dona alohida kamaytiriladi, summa dona narxi bilan qayta hisoblanadi.
+- **Admin:** buyurtma tafsiloti va tahririda dona; mahsulot qoldig'i blok+dona; mahsulot qo'shish/tahrirlash (Admin → Mahsulotlar) o'z joyida, "Minimal qoldiq" blokda.
+- "Yashik" so'zi hamma joyda "blok" ga almashtirildi (uz, ўз, ru).
+- Tekshiruv: lint, typecheck, test, build, size, prettier, e2e.
+
+**Qoldi**
+- Dona narxini qo'lda belgilash (hozir avtomatik) — kerak bo'lsa.
+- Ombor navbatidagi buyurtma kartasida faqat butun bloklar soni ko'rinadi (dona — buyurtma ichida).
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #128.

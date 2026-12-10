@@ -118,7 +118,7 @@ describe.skipIf(!url)('Katalog va narxlar API (MySQL)', () => {
       expect(w?.imageUrl).toBe('/api/v1/files/products/mock-granat.webp');
     });
 
-    it('availability: 8 yashik, min 10 → LOW', async () => {
+    it('availability: 8 blok, min 10 → LOW', async () => {
       const list = catalogListSchema.parse((await as(AGENT, 'GET', '/products')).json());
       expect(list.items.find((p) => p.flavor === 'shaftoli')?.availability).toBe('LOW');
       expect(list.items.find((p) => p.flavor === 'apelsin')?.availability).toBe('IN_STOCK');

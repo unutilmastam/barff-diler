@@ -14,7 +14,10 @@ import {
   formatMoney,
   formatOrderNumber,
   isDeliveryDayAllowed,
+  lineTotalOf,
   orderTotals,
+  splitUnits,
+  totalUnits,
   requiresReason,
   tashkentDate,
   toIsoDay,
@@ -211,7 +214,9 @@ const MAX_FROZEN_PRICE_DRIFT = 0.2;
 
 interface Line {
   product: PricedProduct;
+  /** Butun blok va ortiqcha dona (normallashtirilgan: loose < packSize). */
   qtyPacks: number;
+  qtyLoose: number;
   unitPrice: number;
   expected: number | undefined;
 }
@@ -249,7 +254,11 @@ function priceLines(
     if (expected !== undefined && expected !== unitPrice) {
       priceChanges.push({ productId: product.publicId, expected, actual: unitPrice });
     }
-    lines.push({ product, qtyPacks: item.qtyPacks, unitPrice, expected });
+    const { packs, loose } = splitUnits(
+      totalUnits(item.qtyPacks, item.qtyLoose, product.packSize),
+      product.packSize,
+    );
+    lines.push({ product, qtyPacks: packs, qtyLoose: loose, unitPrice, expected });
   }
   return { lines, priceChanges };
 }
@@ -403,6 +412,7 @@ export async function createOrder(
   const totals = orderTotals(
     lines.map((l) => ({
       qtyPacks: l.qtyPacks,
+      qtyLoose: l.qtyLoose,
       packSize: l.product.packSize,
       unitPrice: l.unitPrice,
     })),
@@ -469,9 +479,10 @@ export async function createOrder(
             imageUrl: l.product.imageUrl,
           },
           qtyPacks: l.qtyPacks,
+          qtyLoose: l.qtyLoose,
           packSize: l.product.packSize,
           unitPrice: l.unitPrice,
-          lineTotal: l.qtyPacks * l.unitPrice,
+          lineTotal: lineTotalOf(l.qtyPacks, l.qtyLoose, l.unitPrice, l.product.packSize),
         })),
       );
       await tx.insert(s.orderEvents).values({
@@ -624,10 +635,12 @@ export async function getOrder(db: Db, auth: AuthContext, publicId: string): Pro
       volumeMl: item.productSnapshot.volumeMl,
       imageUrl: imageUrl(item.productSnapshot.imageUrl),
       qtyPacks: item.qtyPacks,
+      qtyLoose: item.qtyLoose,
       packSize: item.packSize,
       unitPrice: item.unitPrice,
       lineTotal: item.lineTotal,
       pickedQty: item.pickedQty,
+      pickedLoose: item.pickedLoose,
       pickNote: item.pickNote,
     })),
     events: outEvents,
@@ -696,7 +709,7 @@ export async function orderThumbs(
   return map;
 }
 
-/** Ro'yxat qatorlari: buyurtma + magazin + yashik soni. */
+/** Ro'yxat qatorlari: buyurtma + magazin + blok soni. */
 export async function orderSummaries(
   db: DbExecutor,
   where: SQL | undefined,
@@ -778,6 +791,7 @@ export async function updateOrder(
   const totals = orderTotals(
     priced.map((l) => ({
       qtyPacks: l.qtyPacks,
+      qtyLoose: l.qtyLoose,
       packSize: l.product.packSize,
       unitPrice: l.unitPrice,
     })),
@@ -823,9 +837,10 @@ export async function updateOrder(
           imageUrl: l.product.imageUrl,
         },
         qtyPacks: l.qtyPacks,
+        qtyLoose: l.qtyLoose,
         packSize: l.product.packSize,
         unitPrice: l.unitPrice,
-        lineTotal: l.qtyPacks * l.unitPrice,
+        lineTotal: lineTotalOf(l.qtyPacks, l.qtyLoose, l.unitPrice, l.product.packSize),
       })),
     );
     const shortages = held

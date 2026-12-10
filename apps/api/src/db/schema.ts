@@ -307,7 +307,7 @@ export const products = mysqlTable(
     flavor: varchar('flavor', { length: 40 }).notNull(),
     volumeMl: int('volume_ml').notNull(),
     packSize: int('pack_size').notNull(),
-    /** Yashik tannarxi (B17, ixtiyoriy) — kiritilmasa foyda taxmin qilinmaydi. */
+    /** Blok tannarxi (B17, ixtiyoriy) — kiritilmasa foyda taxmin qilinmaydi. */
     costPrice: money('cost_price'),
     packWeightG: int('pack_weight_g'),
     sku: varchar('sku', { length: 40 }).unique(),
@@ -336,7 +336,7 @@ export const priceListItems = mysqlTable(
     productId: fk('product_id')
       .notNull()
       .references(() => products.id, { onDelete: 'cascade' }),
-    /** 1 yashik narxi, so'm. */
+    /** 1 blok narxi, so'm. */
     packPrice: money('pack_price').notNull(),
     ...timestamps,
   },
@@ -352,7 +352,7 @@ export const stock = mysqlTable('stock', {
   productId: fk('product_id')
     .primaryKey()
     .references(() => products.id, { onDelete: 'cascade' }),
-  /** Yashik. available = on_hand − reserved. */
+  /** DONADA (0014 migratsiyasidan beri). available = on_hand − reserved. */
   onHand: int('on_hand').notNull().default(0),
   reserved: int('reserved').notNull().default(0),
   minLevel: int('min_level').notNull().default(0),
@@ -540,11 +540,14 @@ export const orderItems = mysqlTable(
       .references(() => products.id),
     productSnapshot: json('product_snapshot').$type<ProductSnapshot>().notNull(),
     qtyPacks: int('qty_packs').notNull(),
+    /** Blokdan ortiq dona (0 … pack_size−1), SAVOLLAR #128. */
+    qtyLoose: int('qty_loose').notNull().default(0),
     packSize: int('pack_size').notNull(),
-    /** 1 yashik narxi. */
+    /** 1 blok narxi (dona narxi = unit_price ÷ pack_size, yaxlitlangan). */
     unitPrice: money('unit_price').notNull(),
     lineTotal: money('line_total').notNull(),
     pickedQty: int('picked_qty'),
+    pickedLoose: int('picked_loose'),
     pickNote: varchar('pick_note', { length: 255 }),
     ...timestamps,
   },
@@ -604,7 +607,7 @@ export const stockMovements = mysqlTable(
       .notNull()
       .references(() => products.id),
     type: mysqlEnum('type', STOCK_MOVEMENT_TYPES).notNull(),
-    /** Yashik, ishorali (+ kirim / − chiqim). */
+    /** Donada, ishorali (+ kirim / − chiqim). */
     qty: int('qty').notNull(),
     orderId: fk('order_id').references(() => orders.id),
     userId: fk('user_id').references(() => users.id),

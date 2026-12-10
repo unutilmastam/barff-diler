@@ -1,3 +1,4 @@
+import { lineTotalOf, totalUnits } from './qty';
 import { z } from 'zod';
 import { listResponseSchema, localizedNameSchema, moneySchema } from './catalog';
 import { ORDER_STATUS_VALUES, PAYMENT_METHODS, PAYMENT_STATUSES, ROLE_VALUES } from './enums';
@@ -16,9 +17,11 @@ import { addDays, tashkentDate, type CalendarDate } from './subscription';
 export const AGENT_PAYMENT_METHODS = ['CASH', 'CREDIT', 'TRANSFER'] as const;
 export type AgentPaymentMethod = (typeof AGENT_PAYMENT_METHODS)[number];
 
-/** Bir buyurtmadagi eng ko'p qator va bir qatordagi eng ko'p yashik. */
+/** Bir buyurtmadagi eng ko'p qator va bir qatordagi eng ko'p blok. */
 export const ORDER_MAX_LINES = 100;
 export const ORDER_MAX_PACKS = 9_999;
+/** Bitta qatorda dona (blokdan ortig'i, server blokka aylantiradi). */
+export const ORDER_MAX_LOOSE = 9_999;
 /** Yetkazish sanasi necha kun oldinga tanlanadi. */
 export const DELIVERY_MAX_DAYS_AHEAD = 14;
 /** Offline buyurtma necha soatdan keyin "eskirgan" hisoblanadi (narx muzlatish chegarasi). */
@@ -141,12 +144,17 @@ export const receiptCodeSchema = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{10}$/);
 
 /* ------------------------------------------------------------------ yaratish */
 
-export const orderItemInputSchema = z.object({
-  productId: z.string().min(1).max(40),
-  qtyPacks: z.number().int().min(1).max(ORDER_MAX_PACKS),
-  /** Qurilmadagi (keshdagi) 1 yashik narxi — narx farqini aniqlash uchun. */
-  expectedUnitPrice: moneySchema.optional(),
-});
+export const orderItemInputSchema = z
+  .object({
+    productId: z.string().min(1).max(40),
+    /** Butun blok. */
+    qtyPacks: z.number().int().min(0).max(ORDER_MAX_PACKS),
+    /** Qo'shimcha dona (blokdan ortig'i; ≥ packSize bo'lsa server blokka aylantiradi). */
+    qtyLoose: z.number().int().min(0).max(ORDER_MAX_LOOSE).default(0),
+    /** Qurilmadagi (keshdagi) 1 blok narxi — narx farqini aniqlash uchun. */
+    expectedUnitPrice: moneySchema.optional(),
+  })
+  .refine((i) => i.qtyPacks + i.qtyLoose > 0, { error: 'miqdor 0' });
 export type OrderItemInput = z.infer<typeof orderItemInputSchema>;
 
 const orderBodyBase = z.object({
@@ -206,7 +214,10 @@ export type OrderUpdate = z.input<typeof orderUpdateSchema>;
 /** Yig'ish varag'i qatori (B12: `PICK_ISSUE` / `READY` payload). */
 export const pickLineInputSchema = z.object({
   productId: z.string().min(1),
-  pickedQty: z.number().int().min(0).max(100_000),
+  /** Yig'ilgan blok (eski). `pickedUnits` berilsa — u ustun. */
+  pickedQty: z.number().int().min(0).max(100_000).optional(),
+  /** Yig'ilgan jami dona. */
+  pickedUnits: z.number().int().min(0).max(10_000_000).optional(),
   note: z.string().trim().max(255).optional(),
 });
 export type PickLineInput = z.input<typeof pickLineInputSchema>;
@@ -232,7 +243,7 @@ export const orderTransitionSchema = z.object({
   signatureKey: z.string().max(80).optional(),
   /** B14 `DELIVERED`: qabul qilgan shaxs (chekda). */
   receivedBy: z.string().trim().max(80).optional(),
-  /** B14 `DELIVERED`: haqiqatda topshirilgan yashiklar (kam bo'lsa qolgani omborga qaytadi). */
+  /** B14 `DELIVERED`: haqiqatda topshirilgan bloklar (kam bo'lsa qolgani omborga qaytadi). */
   delivered: z.array(deliveredLineSchema).max(200).optional(),
   /** B14 `FAILED`: sabab (kuryer uchun majburiy). */
   failReason: z.enum(FAIL_REASONS).optional(),
@@ -248,11 +259,16 @@ export const orderItemSchema = z.object({
   volumeMl: z.number().int(),
   imageUrl: z.string(),
   qtyPacks: z.number().int(),
+  /** Blokdan ortiq dona (0 … packSize−1). */
+  qtyLoose: z.number().int().default(0),
   packSize: z.number().int(),
+  /** 1 blok narxi (dona narxi = unitPrice ÷ packSize). */
   unitPrice: moneySchema,
   lineTotal: moneySchema,
-  /** Ombor yig'gan (PICK_ISSUE da farq ko'rinadi). */
+  /** Ombor yig'gan blok (PICK_ISSUE da farq ko'rinadi). */
   pickedQty: z.number().int().nullable(),
+  /** Ombor yig'gan ortiqcha dona. */
+  pickedLoose: z.number().int().nullable().default(null),
   pickNote: z.string().nullable(),
 });
 export type OrderItem = z.infer<typeof orderItemSchema>;
@@ -387,7 +403,13 @@ export const frequentProductsSchema = z.object({
     .object({
       number: z.string(),
       createdAt: z.string(),
-      items: z.array(z.object({ productId: z.string(), qtyPacks: z.number().int() })),
+      items: z.array(
+        z.object({
+          productId: z.string(),
+          qtyPacks: z.number().int(),
+          qtyLoose: z.number().int().default(0),
+        }),
+      ),
     })
     .nullable(),
 });
@@ -407,7 +429,9 @@ export type SyncResponse = z.infer<typeof syncSchema>;
 
 export interface PricedLine {
   qtyPacks: number;
+  qtyLoose?: number;
   packSize: number;
+  /** 1 blok narxi. */
   unitPrice: number;
 }
 
@@ -420,9 +444,10 @@ export function orderTotals(lines: readonly PricedLine[]): {
   let pieces = 0;
   let total = 0;
   for (const l of lines) {
+    const loose = l.qtyLoose ?? 0;
     packs += l.qtyPacks;
-    pieces += l.qtyPacks * l.packSize;
-    total += l.qtyPacks * l.unitPrice;
+    pieces += totalUnits(l.qtyPacks, loose, l.packSize);
+    total += lineTotalOf(l.qtyPacks, loose, l.unitPrice, l.packSize);
   }
   return { packs, pieces, total };
 }

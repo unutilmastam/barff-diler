@@ -8,7 +8,7 @@ import type {
   CourierTaskDetail,
   CourierTasks,
 } from '@barff/shared';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { definition } from '../definition';
 
@@ -74,6 +74,7 @@ function detail(over: Partial<CourierTaskDetail> = {}): CourierTaskDetail {
         volumeMl: 1000,
         imageUrl: '/a.webp',
         qtyPacks: 5,
+        qtyLoose: 0,
         packSize: 12,
         unitPrice: 150_000,
       },
@@ -83,6 +84,7 @@ function detail(over: Partial<CourierTaskDetail> = {}): CourierTaskDetail {
         volumeMl: 1000,
         imageUrl: '/b.webp',
         qtyPacks: 3,
+        qtyLoose: 0,
         packSize: 12,
         unitPrice: 166_667,
       },
@@ -118,7 +120,7 @@ describe('Kuryer — topshiriqlar', () => {
     expect(screen.getByText('Olinadigan naqd')).toBeTruthy();
     expect(screen.getAllByText(/1 250 000/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Kechikmoqda/)).toBeTruthy();
-    expect(screen.getByText(/8 yashik/)).toBeTruthy();
+    expect(screen.getByText(/8 blok/)).toBeTruthy();
     expect(screen.getByText(/300 000/)).toBeTruthy();
   });
 
@@ -252,15 +254,15 @@ describe('Kuryer — tafsilot va topshirish', () => {
     start(`/task/${ID}/deliver`);
     const cash = await screen.findByLabelText('Olingan naqd');
     expect((cash as HTMLInputElement).value).toBe('1 250 001');
-    // P2 dan 1 yashik kam: −166 667
-    const minus = screen.getAllByRole('button', { name: 'Kamaytirish' })[1];
-    if (!minus) throw new Error('stepper');
+    // P2 dan 1 blok kam: −166 667
+    const olmaPacks = screen.getByRole('group', { name: 'MOCK Olma — blok' });
+    const minus = within(olmaPacks).getByRole('button', { name: 'Kamaytirish' });
     fireEvent.pointerDown(minus);
     fireEvent.pointerUp(minus);
     await waitFor(() => {
       expect((cash as HTMLInputElement).value).toBe('1 083 334');
     });
-    expect(screen.getByText(/Omborga qaytadi: 1 yashik/)).toBeTruthy();
+    expect(screen.getByText(/Omborga qaytadi: 1 blok/)).toBeTruthy();
 
     fireEvent.change(cash, { target: { value: '1 000 000' } });
     expect(await screen.findByText(/Farq:/)).toBeTruthy();
@@ -279,7 +281,7 @@ describe('Kuryer — tafsilot va topshirish', () => {
       to: 'DELIVERED',
       cashCollected: 1_000_000,
       note: 'Mayda yo‘q',
-      delivered: [{ productId: P2, qty: 2 }],
+      delivered: [{ productId: P2, units: 24 }],
     });
     expect(await screen.findByText('Topshirildi!')).toBeTruthy();
   });

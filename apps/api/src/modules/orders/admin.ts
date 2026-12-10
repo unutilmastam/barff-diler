@@ -233,7 +233,10 @@ export async function adminOrderDetail(
         productId: s.products.publicId,
         onHand: s.stock.onHand,
         reserved: s.stock.reserved,
-        qty: s.orderItems.qtyPacks,
+        // Qoldiq donada — buyurtma qatori ham donada.
+        qty: sql<number>`${s.orderItems.qtyPacks} * ${s.orderItems.packSize} + ${s.orderItems.qtyLoose}`.mapWith(
+          Number,
+        ),
       })
       .from(s.orderItems)
       .innerJoin(s.products, eq(s.products.id, s.orderItems.productId))

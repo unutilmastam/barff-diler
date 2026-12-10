@@ -8,6 +8,10 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { formatMoney, formatUzPhone, type CompanyRequisites } from '@barff/shared';
+
+/** "3", "3+5d" (blok + dona). */
+const qtyCell = (l: InvoiceLine) =>
+  l.qtyLoose ? `${String(l.qtyPacks)}+${String(l.qtyLoose)}d` : String(l.qtyPacks);
 import { embedPdfFonts } from './pdf-fonts';
 
 export interface InvoiceLine {
@@ -15,6 +19,8 @@ export interface InvoiceLine {
   volumeMl: number;
   packSize: number;
   qtyPacks: number;
+  /** Blokdan ortiq dona (bo'lmasa 0). */
+  qtyLoose?: number;
   unitPrice: number;
   lineTotal: number;
 }
@@ -157,8 +163,8 @@ export async function renderInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
     y -= 16;
     text('No', cols.no, 9, bold, muted);
     text('Mahsulot', cols.name, 9, bold, muted);
-    rightText('Yashikda', cols.pack + 30, 9, bold, muted);
-    rightText('Yashik', cols.qty + 20, 9, bold, muted);
+    rightText('Blokda', cols.pack + 30, 9, bold, muted);
+    rightText('Blok', cols.qty + 20, 9, bold, muted);
     rightText('Narx', cols.price + 20, 9, bold, muted);
     rightText('Summa', cols.sum, 9, bold, muted);
     y -= 6;
@@ -175,7 +181,7 @@ export async function renderInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
     text(String(i + 1), cols.no, 10);
     text(clip(`${l.name} ${String(l.volumeMl)} ml`, cols.pack - cols.name - 30, 10), cols.name, 10);
     rightText(`${String(l.packSize)} dona`, cols.pack + 30, 10, regular, muted);
-    rightText(String(l.qtyPacks), cols.qty + 20, 10, bold);
+    rightText(qtyCell(l), cols.qty + 20, 10, bold);
     rightText(formatMoney(l.unitPrice, false), cols.price + 20, 10);
     rightText(formatMoney(l.lineTotal, false), cols.sum, 10);
     y -= 5;
@@ -183,8 +189,15 @@ export async function renderInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
   });
 
   const packs = data.lines.reduce((a, l) => a + l.qtyPacks, 0);
+  const loose = data.lines.reduce((a, l) => a + (l.qtyLoose ?? 0), 0);
   y -= 18;
-  text(`Jami: ${String(data.lines.length)} xil, ${String(packs)} yashik`, left, 10, regular, muted);
+  text(
+    `Jami: ${String(data.lines.length)} xil, ${String(packs)} blok${loose > 0 ? ` + ${String(loose)} dona` : ''}`,
+    left,
+    10,
+    regular,
+    muted,
+  );
   if (data.discount > 0) {
     rightText(`Chegirma: ${formatMoney(data.discount)}`, right, 10, regular, muted);
     y -= 16;

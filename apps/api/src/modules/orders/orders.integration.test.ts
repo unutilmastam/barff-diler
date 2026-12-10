@@ -170,6 +170,28 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
     expect(seqB).toBe(seqA + 1);
   });
 
+  it('dona: blok + dona, ortiqcha dona blokka aylanadi, summa dona narxida', async () => {
+    const size = products[1]?.packSize ?? 1;
+    const piece = Math.round(price(1) / size);
+    const o = await create({
+      items: [
+        { productId: pid(0), qtyPacks: Math.ceil(600_000 / price(0)) },
+        // 1 blok + (blok + 3) dona → 2 blok + 3 dona
+        { productId: pid(1), qtyPacks: 1, qtyLoose: size + 3 },
+      ],
+    });
+    const line = o.items.find((i) => i.productId === pid(1));
+    expect(line).toMatchObject({ qtyPacks: 2, qtyLoose: 3 });
+    expect(line?.lineTotal).toBe(2 * price(1) + 3 * piece);
+    const zero = await as(
+      AGENT1,
+      'POST',
+      '/orders',
+      body({ items: [{ productId: pid(0), qtyPacks: 0, qtyLoose: 0 }] }),
+    );
+    expect(zero.statusCode).toBe(400);
+  });
+
   it('idempotentlik: bir xil clientId — bitta buyurtma (200); boshqa diler — 409', async () => {
     const b = body();
     const first = await as(AGENT1, 'POST', '/orders', b, { 'idempotency-key': b.clientId });

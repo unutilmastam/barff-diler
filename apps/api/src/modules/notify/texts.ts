@@ -1,5 +1,6 @@
 import {
   formatMoney,
+  formatQty,
   latinToCyrillic,
   type FailReason,
   type Locale,
@@ -30,7 +31,7 @@ export interface OrderBrief {
   courierName: string | null;
   courierPhone: string | null;
   rejectReason: string | null;
-  items: { name: string; nameRu: string; packs: number }[];
+  items: { name: string; nameRu: string; packs: number; loose: number }[];
 }
 
 export interface EventExtra {
@@ -107,11 +108,11 @@ const ORDER_TEXTS: Partial<Record<NotificationEvent, Pair>> = {
   WAREHOUSE_TASK: {
     uz: (o) => [
       `Yig'ish: ${o.number}`,
-      `${o.shopName} · ${day(o.deliveryDate)} ${o.deliverySlot} · ${String(packs(o))} yashik`,
+      `${o.shopName} · ${day(o.deliveryDate)} ${o.deliverySlot} · ${packs(o)}`,
     ],
     ru: (o) => [
       `Сборка: ${o.number}`,
-      `${o.shopName} · ${day(o.deliveryDate)} ${o.deliverySlot} · ${String(packs(o))} ящ.`,
+      `${o.shopName} · ${day(o.deliveryDate)} ${o.deliverySlot} · ${packs(o, true)}`,
     ],
   },
   PICK_ISSUE: {
@@ -178,8 +179,13 @@ const ORDER_TEXTS: Partial<Record<NotificationEvent, Pair>> = {
   },
 };
 
-function packs(o: OrderBrief): number {
-  return o.items.reduce((a, i) => a + i.packs, 0);
+const RU_QTY = { pack: 'бл.', piece: 'шт.' };
+
+/** Buyurtma yuki: "5 blok + 3 dona" (ru: "5 бл. + 3 шт."). */
+function packs(o: OrderBrief, ru = false): string {
+  const p = o.items.reduce((a, i) => a + i.packs, 0);
+  const l = o.items.reduce((a, i) => a + i.loose, 0);
+  return ru ? formatQty(p, l, RU_QTY) : formatQty(p, l);
 }
 
 function payLine(l: Lang, o: OrderBrief, loc: Locale): string {
@@ -225,7 +231,7 @@ export function orderTelegram(
     lines.push('');
     for (const i of o.items.slice(0, 15))
       lines.push(
-        `• ${esc(L === 'ru' ? i.nameRu : i.name)} — ${String(i.packs)} ${t('yashik', 'ящ.')}`,
+        `• ${esc(L === 'ru' ? i.nameRu : i.name)} — ${t(formatQty(i.packs, i.loose), formatQty(i.packs, i.loose, RU_QTY))}`,
       );
     if (o.items.length > 15) lines.push(`… +${String(o.items.length - 15)}`);
     lines.push('');
@@ -237,7 +243,7 @@ export function orderTelegram(
     lines.push('');
     lines.push(`${esc(o.address)}${o.landmark ? ` (${esc(o.landmark)})` : ''}`);
     lines.push(
-      `${t('Yuk', 'Груз')}: ${String(packs(o))} ${t('yashik', 'ящ.')} · ${day(o.deliveryDate)} ${esc(o.deliverySlot)}`,
+      `${t('Yuk', 'Груз')}: ${t(packs(o), packs(o, true))} · ${day(o.deliveryDate)} ${esc(o.deliverySlot)}`,
     );
     lines.push(
       o.paymentMethod === 'CASH'

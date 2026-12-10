@@ -62,10 +62,12 @@ function detail(over: Partial<AdminOrderDetail['order']> = {}): AdminOrderDetail
           volumeMl: 500,
           imageUrl: '/x.webp',
           qtyPacks: 5,
+          qtyLoose: 0,
           packSize: 12,
           unitPrice: 250_000,
           lineTotal: 1_250_000,
           pickedQty: null,
+          pickedLoose: null,
           pickNote: null,
         },
       ],
@@ -109,9 +111,9 @@ function detail(over: Partial<AdminOrderDetail['order']> = {}): AdminOrderDetail
     stock: [
       {
         productId: '01PROD0000000000000000000A',
-        onHand: 2,
+        onHand: 24,
         reserved: 0,
-        available: 2,
+        available: 24,
         heldByOrder: 0,
       },
     ],
@@ -165,8 +167,9 @@ describe('Admin buyurtmalar (B11)', () => {
                 {
                   productId: '01PROD0000000000000000000A',
                   name: 'MOCK Qulupnay',
-                  need: 5,
-                  available: 2,
+                  need: 60,
+                  available: 24,
+                  packSize: 12,
                 },
               ],
             })
@@ -174,7 +177,7 @@ describe('Admin buyurtmalar (B11)', () => {
       },
     });
     start(`/orders/${ID}`);
-    expect(await screen.findByText('Yetmaydi: 2 bor')).toBeTruthy();
+    expect(await screen.findByText('Yetmaydi: 2 blok bor')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Tasdiqlash' }));
     expect(await screen.findByText("Omborda yetarli qoldiq yo'q")).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Baribir tasdiqlash' }));

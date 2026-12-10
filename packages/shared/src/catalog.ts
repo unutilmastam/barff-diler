@@ -31,14 +31,14 @@ export function availabilityOf(available: number, minLevel: number): Availabilit
   return 'IN_STOCK';
 }
 
-/** Yashik narxidan dona narxi (yaxlitlangan, faqat ko'rsatish uchun). */
+/** Blok narxidan dona narxi (yaxlitlangan, faqat ko'rsatish uchun). */
 export function unitPrice(packPrice: number, packSize: number): number {
   return packSize > 0 ? Math.round(packPrice / packSize) : 0;
 }
 
 /** Pul qiymati: butun, manfiy emas, xavfsiz son (BIGINT so'm). */
 export const moneySchema = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
-/** Narx: 1 yashik, 1 so'mdan 1 mlrd so'mgacha. */
+/** Narx: 1 blok, 1 so'mdan 1 mlrd so'mgacha. */
 export const packPriceSchema = z.number().int().min(1).max(1_000_000_000);
 
 export const localizedNameSchema = z.object({
@@ -72,7 +72,7 @@ export const catalogProductSchema = z.object({
   shelfLifeDays: z.number().int().nullable(),
   imageUrl: z.string(),
   barcode: z.string().nullable(),
-  /** 1 yashik narxi: diler — o'z narx turidan (narxsiz mahsulot dilerga ko'rsatilmaydi), xodim — standart narx turidan (null bo'lishi mumkin). */
+  /** 1 blok narxi: diler — o'z narx turidan (narxsiz mahsulot dilerga ko'rsatilmaydi), xodim — standart narx turidan (null bo'lishi mumkin). */
   packPrice: moneySchema.nullable(),
   availability: z.enum(AVAILABILITY_VALUES),
   isMock: z.boolean(),
@@ -135,7 +135,7 @@ export const productInputSchema = z.object({
   volumeMl: z.number().int().min(50).max(20_000),
   packSize: z.number().int().min(1).max(200),
   packWeightG: z.number().int().min(1).max(100_000).nullable(),
-  /** Tannarx — 1 yashik (B17, Foyda hisobi). Yo'q bo'lsa foyda taxmin qilinmaydi. */
+  /** Tannarx — 1 blok (B17, Foyda hisobi). Yo'q bo'lsa foyda taxmin qilinmaydi. */
   costPrice: z.number().int().min(0).max(1_000_000_000).nullable().default(null),
   shelfLifeDays: z.number().int().min(1).max(3650).nullable(),
   sku: optionalText(40),
@@ -143,6 +143,7 @@ export const productInputSchema = z.object({
   imageKey: imageKeySchema,
   isActive: z.boolean(),
   sort: z.number().int().min(0).max(100_000),
+  /** Minimal qoldiq — BLOKDA (bazada donada saqlanadi). */
   minLevel: z.number().int().min(0).max(100_000),
   location: optionalText(20),
 });
@@ -170,6 +171,7 @@ export const adminProductSchema = z.object({
   isMock: z.boolean(),
   /** Standart narx turidagi narx. */
   defaultPackPrice: moneySchema.nullable(),
+  /** onHand/reserved/available — DONADA; minLevel — BLOKDA (forma uchun). */
   stock: z.object({
     onHand: z.number().int(),
     reserved: z.number().int(),

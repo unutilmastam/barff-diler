@@ -1,3 +1,4 @@
+import { useCatalogFormat } from '@barff/core';
 import type { StockShortage } from '@barff/shared';
 import { Button, Dialog, Icon } from '@barff/ui';
 import { useNavigate } from '@tanstack/react-router';
@@ -19,6 +20,7 @@ export function StartPickButton({
   size?: 'md' | 'lg';
 }) {
   const { t } = useTranslation();
+  const fmt = useCatalogFormat();
   const navigate = useNavigate();
   const [short, setShort] = useState<StockShortage[] | null>(null);
   const start = useOrderTransition({
@@ -78,7 +80,10 @@ export function StartPickButton({
             <li key={l.productId} className="flex justify-between gap-3">
               <span className="min-w-0 truncate">{l.name}</span>
               <span className="shrink-0 font-semibold tabular-nums text-danger">
-                {t('ombor.shortLine', { need: l.need, available: l.available })}
+                {t('ombor.shortLine', {
+                  need: fmt.units(l.need, l.packSize),
+                  available: fmt.units(l.available, l.packSize),
+                })}
               </span>
             </li>
           ))}

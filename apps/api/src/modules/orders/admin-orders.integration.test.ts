@@ -25,7 +25,7 @@ import { createDatabase, type Database } from '../../db/client';
 import { runMigrations } from '../../db/migrate';
 import * as s from '../../db/schema';
 import { DEFAULT_SEED_PASSWORD, seed } from '../../db/seed';
-import { SEED_STAFF } from '../../db/seed-data';
+import { MOCK_PACK_SIZE, SEED_STAFF } from '../../db/seed-data';
 import { ulid } from '../../lib/ulid';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -96,18 +96,22 @@ describe.skipIf(!url)('Admin nazorati va tasdiqlash (B11, MySQL)', () => {
     return p?.id ?? 0;
   };
 
+  // Qoldiq bazada donada; test qiymatlari blokda (MOCK_PACK_SIZE dona).
+  const P = MOCK_PACK_SIZE;
   const stockOf = async (publicId: string) => {
     const [row] = await database.db
       .select({ onHand: s.stock.onHand, reserved: s.stock.reserved })
       .from(s.stock)
       .where(eq(s.stock.productId, await productRow(publicId)));
-    return row ?? { onHand: 0, reserved: 0 };
+    return row
+      ? { onHand: row.onHand / P, reserved: row.reserved / P }
+      : { onHand: 0, reserved: 0 };
   };
 
   const setStock = async (publicId: string, onHand: number, reserved = 0) => {
     await database.db
       .update(s.stock)
-      .set({ onHand, reserved })
+      .set({ onHand: onHand * P, reserved: reserved * P })
       .where(eq(s.stock.productId, await productRow(publicId)));
   };
 
@@ -222,7 +226,7 @@ describe.skipIf(!url)('Admin nazorati va tasdiqlash (B11, MySQL)', () => {
     const err = apiErrorSchema.parse(wh.json()).error;
     expect(err.code).toBe('STOCK_NOT_ENOUGH');
     expect(err.details).toMatchObject({
-      lines: [{ productId: pid(2), need: qty, available: qty - 1 }],
+      lines: [{ productId: pid(2), need: qty * P, available: (qty - 1) * P, packSize: P }],
     });
     expect((await stockOf(pid(2))).reserved).toBe(0);
 
@@ -234,7 +238,7 @@ describe.skipIf(!url)('Admin nazorati va tasdiqlash (B11, MySQL)', () => {
     });
     expect(forced.statusCode, forced.body).toBe(200);
     const d = orderDetailSchema.parse(forced.json());
-    expect(d.events.at(-1)?.meta).toMatchObject({ shortage: [{ need: qty }] });
+    expect(d.events.at(-1)?.meta).toMatchObject({ shortage: [{ need: qty * P }] });
     expect((await stockOf(pid(2))).reserved).toBe(qty);
 
     // Ombor endi qabul qiladi (allaqachon band) — NEW→PICKING emas, CONFIRMED→PICKING.
@@ -374,7 +378,12 @@ describe.skipIf(!url)('Admin nazorati va tasdiqlash (B11, MySQL)', () => {
     );
     expect(d.agent?.name).toBe('MOCK Agent Jasur');
     expect(d.adminNote).toBe('MOCK qo‘ng‘iroq qilish');
-    expect(d.stock[0]).toMatchObject({ onHand: 500, reserved: 7, available: 493, heldByOrder: 0 });
+    expect(d.stock[0]).toMatchObject({
+      onHand: 500 * P,
+      reserved: 7 * P,
+      available: 493 * P,
+      heldByOrder: 0,
+    });
     expect(d.editable).toBe(true);
     expect(d.canForce).toBe(true);
     expect(d.shop.ordersCount).toBeGreaterThan(0);
@@ -387,7 +396,11 @@ describe.skipIf(!url)('Admin nazorati va tasdiqlash (B11, MySQL)', () => {
     const after = adminOrderDetailSchema.parse(
       (await as(ADMIN, 'GET', `/admin/orders/${o.id}`)).json(),
     );
-    expect(after.stock[0]).toMatchObject({ reserved: 7 + qty, heldByOrder: qty, available: 493 });
+    expect(after.stock[0]).toMatchObject({
+      reserved: (7 + qty) * P,
+      heldByOrder: qty * P,
+      available: 493 * P,
+    });
     const mgr = adminOrderDetailSchema.parse(
       (await as(MANAGER, 'GET', `/admin/orders/${o.id}`)).json(),
     );

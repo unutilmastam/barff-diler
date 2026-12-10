@@ -6,7 +6,10 @@ import {
   V2_SETTING_DEFAULTS,
   distanceMeters,
   formatMoney,
+  lineTotalOf,
   orderTotals,
+  splitUnits,
+  totalUnits,
   type CourierConfig,
   type OrderStatus,
   type orderTransitionSchema,
@@ -92,14 +95,17 @@ export async function applyDeliveredQuantities(
       publicId: s.products.publicId,
       snapshot: s.orderItems.productSnapshot,
       qtyPacks: s.orderItems.qtyPacks,
+      qtyLoose: s.orderItems.qtyLoose,
       packSize: s.orderItems.packSize,
       unitPrice: s.orderItems.unitPrice,
     })
     .from(s.orderItems)
     .innerJoin(s.products, eq(s.products.id, s.orderItems.productId))
     .where(eq(s.orderItems.orderId, order.id));
+  // Hisob donada: `units` (yangi ilova) yoki `qty` blok (eski ilova / offline navbat).
+  const need = new Map(rows.map((r) => [r.id, totalUnits(r.qtyPacks, r.qtyLoose, r.packSize)]));
   const byPublic = new Map(rows.map((r) => [r.publicId, r]));
-  const next = new Map(rows.map((r) => [r.id, r.qtyPacks]));
+  const next = new Map(need);
   const seen = new Set<string>();
   for (const l of input.delivered) {
     const row = byPublic.get(l.productId);
@@ -107,34 +113,44 @@ export async function applyDeliveredQuantities(
       throw AppError.badRequest('Buyurtmada bunday mahsulot yo‘q', { productId: l.productId });
     if (seen.has(l.productId)) throw AppError.badRequest('Mahsulot ikki marta yuborildi');
     seen.add(l.productId);
-    if (l.qty > row.qtyPacks) {
+    const units = l.units ?? (l.qty ?? 0) * row.packSize;
+    if (units > (need.get(row.id) ?? 0)) {
       throw AppError.badRequest('Topshirilgan miqdor buyurtmadan ko‘p', { productId: l.productId });
     }
-    next.set(row.id, l.qty);
+    next.set(row.id, units);
   }
-  const reduced = rows.filter((r) => (next.get(r.id) ?? r.qtyPacks) < r.qtyPacks);
+  const reduced = rows.filter((r) => (next.get(r.id) ?? 0) < (need.get(r.id) ?? 0));
   if (reduced.length === 0) return { set: {}, meta: {} };
-  const left = rows.filter((r) => (next.get(r.id) ?? r.qtyPacks) > 0);
+  const left = rows.filter((r) => (next.get(r.id) ?? 0) > 0);
   if (left.length === 0) {
     throw AppError.conflict('Hech narsa topshirilmadi — «Yetkazilmadi» ni tanlang');
   }
   const release: StockLine[] = [];
   for (const r of reduced) {
-    const qty = next.get(r.id) ?? 0;
+    const units = next.get(r.id) ?? 0;
     release.push({
       productId: r.productId,
-      qty: r.qtyPacks - qty,
+      qty: (need.get(r.id) ?? 0) - units,
+      packSize: r.packSize,
       name: r.snapshot.nameUz,
       publicId: r.publicId,
     });
-    if (qty === 0) await tx.delete(s.orderItems).where(eq(s.orderItems.id, r.id));
-    else
+    if (units === 0) await tx.delete(s.orderItems).where(eq(s.orderItems.id, r.id));
+    else {
+      const { packs, loose } = splitUnits(units, r.packSize);
       await tx
         .update(s.orderItems)
-        .set({ qtyPacks: qty, lineTotal: qty * r.unitPrice, pickedQty: qty })
+        .set({
+          qtyPacks: packs,
+          qtyLoose: loose,
+          lineTotal: lineTotalOf(packs, loose, r.unitPrice, r.packSize),
+          pickedQty: packs,
+          pickedLoose: loose,
+        })
         .where(eq(s.orderItems.id, r.id));
+    }
   }
-  // Qaytgan yashiklar omborda qoladi: faqat band bo'shatiladi.
+  // Qaytgan mahsulot omborda qoladi: faqat band bo'shatiladi.
   await applyStockEffect(tx, 'release', release, {
     orderId: order.id,
     userId: auth.userId,
@@ -142,11 +158,10 @@ export async function applyDeliveredQuantities(
     note: `${order.number}: kuryerdan qaytdi`,
   });
   const totals = orderTotals(
-    left.map((r) => ({
-      qtyPacks: next.get(r.id) ?? r.qtyPacks,
-      packSize: r.packSize,
-      unitPrice: r.unitPrice,
-    })),
+    left.map((r) => {
+      const { packs, loose } = splitUnits(next.get(r.id) ?? 0, r.packSize);
+      return { qtyPacks: packs, qtyLoose: loose, packSize: r.packSize, unitPrice: r.unitPrice };
+    }),
   );
   const total = Math.max(totals.total - order.discount, 0);
   return {
@@ -155,8 +170,9 @@ export async function applyDeliveredQuantities(
       returned: reduced.map((r) => ({
         productId: r.publicId,
         name: r.snapshot.nameUz,
-        from: r.qtyPacks,
+        from: need.get(r.id) ?? 0,
         to: next.get(r.id) ?? 0,
+        packSize: r.packSize,
       })),
       totalBefore: order.total,
       totalAfter: total,

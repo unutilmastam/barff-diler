@@ -446,7 +446,7 @@ export async function reportTable(
         ],
         columns: [
           { title: 'Mahsulot', width: 2.6, xw: 30 },
-          { title: 'Yashik', width: 0.9, xw: 10 },
+          { title: 'Blok', width: 0.9, xw: 10 },
           { title: 'Tushum', width: 1.5, align: 'right', xw: 16 },
           { title: 'Tannarx', width: 1.5, align: 'right', xw: 16 },
           { title: 'Marja', width: 1.5, align: 'right', xw: 16 },

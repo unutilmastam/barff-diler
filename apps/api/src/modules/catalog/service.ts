@@ -246,7 +246,7 @@ export async function listAdminProducts(db: Db, f: AdminProductFilter): Promise<
         onHand,
         reserved,
         available: onHand - reserved,
-        minLevel,
+        minLevel: Math.round(minLevel / Math.max(p.packSize, 1)),
         location: st?.location ?? null,
       },
       availability: availabilityOf(onHand - reserved, minLevel),
@@ -389,7 +389,7 @@ export async function createProduct(
       productId: res.insertId,
       onHand: 0,
       reserved: 0,
-      minLevel: d.minLevel,
+      minLevel: d.minLevel * Math.max(d.packSize, 1),
       location: d.location,
     });
     await audit(tx, auth, ip, 'product.create', 'product', publicId, null, d);
@@ -426,17 +426,19 @@ export async function updateProduct(
     if (Object.keys(cols).length > 0) {
       await tx.update(s.products).set(cols).where(eq(s.products.id, row.id));
     }
-    if (d.minLevel !== undefined || d.location !== undefined) {
+    const minUnits =
+      d.minLevel === undefined ? undefined : d.minLevel * Math.max(d.packSize ?? row.packSize, 1);
+    if (minUnits !== undefined || d.location !== undefined) {
       await tx
         .insert(s.stock)
         .values({
           productId: row.id,
-          minLevel: d.minLevel ?? 0,
+          minLevel: minUnits ?? 0,
           location: d.location ?? null,
         })
         .onDuplicateKeyUpdate({
           set: {
-            ...(d.minLevel !== undefined && { minLevel: d.minLevel }),
+            ...(minUnits !== undefined && { minLevel: minUnits }),
             ...(d.location !== undefined && { location: d.location }),
           },
         });

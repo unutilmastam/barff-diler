@@ -97,15 +97,23 @@ export function receiptLines(s: ReceiptSnapshot, width: ReceiptWidth = 58): Rece
     lines.push(...wrap(l.name, cols).map<ReceiptLine>((x) => ({ kind: 'text', text: x })));
     lines.push(
       ...text(
-        spread(`  ${String(l.qtyPacks)} yashik x ${money(l.unitPrice)}`, money(l.lineTotal), cols),
+        spread(`  ${String(l.qtyPacks)} blok x ${money(l.unitPrice)}`, money(l.lineTotal), cols),
       ),
     );
-    lines.push({ kind: 'small', text: `  (${String(l.qtyPacks * l.packSize)} dona)` });
+    // Ortiqcha dona (SAVOLLAR #128) — dona narxi blok narxidan (blok ÷ blokdagi dona).
+    const loose = l.qtyLoose;
+    lines.push({
+      kind: 'small',
+      text:
+        loose > 0
+          ? `  + ${String(loose)} dona (jami ${String(l.qtyPacks * l.packSize + loose)} dona)`
+          : `  (${String(l.qtyPacks * l.packSize)} dona)`,
+    });
   }
   lines.push(rule);
   lines.push({
     kind: 'text',
-    text: `JAMI: ${String(s.totalPacks)} yashik / ${String(s.totalPieces)} dona`,
+    text: `JAMI: ${String(s.totalPacks)} blok / ${String(s.totalPieces)} dona`,
   });
   lines.push(
     ...text(spread('SUMMA:', `${money(s.total)} so'm`, cols)).map<ReceiptLine>((l) => ({

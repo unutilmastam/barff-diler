@@ -398,10 +398,10 @@ function FormSection() {
             </Row>
           </div>
           <Row className="justify-between">
-            <span className="text-sm font-semibold text-2">Miqdor (yashik) — uzoq bosing</span>
+            <span className="text-sm font-semibold text-2">Miqdor (blok) — uzoq bosing</span>
             <Stepper
-              label="Anor sharbati, yashik"
-              unit="yashik"
+              label="Anor sharbati, blok"
+              unit="blok"
               value={qty}
               onChange={setQty}
               max={99}
@@ -501,7 +501,7 @@ function CardsSection() {
           value="11"
           tone="picking"
           icon={<Icon.PickList />}
-          delta="286 yashik"
+          delta="286 blok"
           deltaTone="neutral"
         />
         <StatCard
@@ -526,7 +526,7 @@ function CardsSection() {
             <b className="font-display text-lg font-bold">BRF-0042</b>
             <StatusBadge status={OrderStatus.ON_THE_WAY} />
           </div>
-          <p className="text-sm text-2">MOCK Denov Savdo · 12 yashik</p>
+          <p className="text-sm text-2">MOCK Denov Savdo · 12 blok</p>
           <div className="flex items-center justify-between">
             <Money value={3_450_000} className="font-display font-bold" />
             <PaymentBadge kind={PaymentBadgeKind.CASH} />
@@ -534,7 +534,7 @@ function CardsSection() {
         </Card>
         <Card padding="md" elevation="sm" className="border-l-4 border-l-st-issue">
           <b className="text-sm">Kamomad:</b>
-          <p className="text-sm text-2">Olma sharbati — 5 o&apos;rniga 3 yashik bor (MOCK).</p>
+          <p className="text-sm text-2">Olma sharbati — 5 o&apos;rniga 3 blok bor (MOCK).</p>
         </Card>
         <Card elevation="lg" className="bg-grad-brand text-fg-inverse">
           <small className="opacity-80">Holati</small>
@@ -612,7 +612,7 @@ function OverlaysSection() {
         open={sheet}
         onOpenChange={setSheet}
         title="Savat"
-        description="8 yashik · 96 dona (MOCK)"
+        description="8 blok · 96 dona (MOCK)"
         footer={
           <Button
             size="lg"
@@ -634,7 +634,7 @@ function OverlaysSection() {
                 <b className="text-sm">{name} sharbati</b>
                 <div className="text-xs text-3">1 L · 12 dona</div>
               </div>
-              <Stepper label={`${name}, yashik`} value={idx + 1} onChange={() => undefined} />
+              <Stepper label={`${name}, blok`} value={idx + 1} onChange={() => undefined} />
             </div>
           ))}
         </div>
@@ -747,7 +747,7 @@ const columns: ColumnDef<MockOrder>[] = [
     meta: { label: "To'lov" },
     cell: ({ row }) => <PaymentBadge kind={row.original.payment} />,
   },
-  { accessorKey: 'boxes', header: 'Yashik', meta: { label: 'Yashik', align: 'right' } },
+  { accessorKey: 'boxes', header: 'Blok', meta: { label: 'Blok', align: 'right' } },
   {
     accessorKey: 'total',
     header: 'Summa',
@@ -798,7 +798,7 @@ function TableSection() {
               <StatusBadge status={r.status} size="sm" />
             </div>
             <div className="text-sm text-2">
-              {r.dealer} · {r.boxes} yashik
+              {r.dealer} · {r.boxes} blok
             </div>
             <div className="flex items-center justify-between">
               <Money value={r.total} className="font-display font-bold" />
@@ -857,7 +857,7 @@ function StatesSection() {
               {
                 key: '3',
                 title: "Omborda yig'ildi — tayyor",
-                description: '11:40 · 12 yashik',
+                description: '11:40 · 12 blok',
                 state: 'done',
               },
               {

@@ -264,7 +264,7 @@ async function compute(db: Db, r: Range, onlyUser?: number): Promise<Computed> {
   ]);
   const eventOrders = await ordersByIds(db, [...new Set(events.map((e) => e.orderId))]);
   const orderById = new Map([...created, ...eventOrders].map((o) => [o.id, o]));
-  // Yig'ilgan yashiklar (READY o'tishidagi buyurtmalar).
+  // Yig'ilgan bloklar (READY o'tishidagi buyurtmalar).
   const readyIds = [...new Set(events.filter((e) => e.toStatus === 'READY').map((e) => e.orderId))];
   const packRows =
     readyIds.length === 0

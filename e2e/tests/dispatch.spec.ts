@@ -204,7 +204,7 @@ test.describe('Dispetcher — telefon 360px', () => {
     expect(await noHorizontalScroll(page)).toBeLessThanOrEqual(0);
     await bar.getByRole('button', { name: 'Kuryerga berish' }).click();
     const sheet = page.getByRole('dialog');
-    await expect(sheet.getByText('2 ta buyurtma, 14 yashik')).toBeVisible();
+    await expect(sheet.getByText('2 ta buyurtma, 14 blok')).toBeVisible();
     await sheet.getByRole('button', { name: /MOCK Sardor/ }).click();
     await expect(page.getByText('1 ta buyurtma MOCK Sardor ga berildi')).toBeVisible();
     expect(api.assigns[0]).toEqual({

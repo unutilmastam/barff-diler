@@ -1,5 +1,7 @@
 import {
   ACCEPT_LATE_MIN,
+  formatQty,
+  formatUnits,
   DAILY_ADMIN_HOUR,
   DAILY_WAREHOUSE_HOUR,
   STALE_NEW_MIN,
@@ -117,11 +119,15 @@ export async function warehouseQueueText(db: Db): Promise<string> {
   ].join('\n');
 }
 
-/** 08:00 — bugun yetkaziladigan buyurtmalar bo'yicha mahsulotlar (yashik). */
+/** 08:00 — bugun yetkaziladigan buyurtmalar bo'yicha mahsulotlar (blok + dona). */
 export async function dailyWarehouseText(db: Db, now: Date): Promise<string> {
   const d = tashkentDay(now);
   const rows = await db
-    .select({ snap: s.orderItems.productSnapshot, packs: s.orderItems.qtyPacks })
+    .select({
+      snap: s.orderItems.productSnapshot,
+      packs: s.orderItems.qtyPacks,
+      loose: s.orderItems.qtyLoose,
+    })
     .from(s.orderItems)
     .innerJoin(s.orders, eq(s.orders.id, s.orderItems.orderId))
     .where(
@@ -132,15 +138,22 @@ export async function dailyWarehouseText(db: Db, now: Date): Promise<string> {
       ),
     );
   if (rows.length === 0) return "Bugun yig'iladigan buyurtma yo'q.";
-  const byName = new Map<string, number>();
-  for (const r of rows) byName.set(r.snap.nameUz, (byName.get(r.snap.nameUz) ?? 0) + r.packs);
-  const total = [...byName.values()].reduce((a, b) => a + b, 0);
+  const byName = new Map<string, { packs: number; loose: number }>();
+  for (const r of rows) {
+    const cur = byName.get(r.snap.nameUz) ?? { packs: 0, loose: 0 };
+    byName.set(r.snap.nameUz, { packs: cur.packs + r.packs, loose: cur.loose + r.loose });
+  }
+  const all = [...byName.values()];
+  const total = formatQty(
+    all.reduce((a, b) => a + b.packs, 0),
+    all.reduce((a, b) => a + b.loose, 0),
+  );
   return [
     `<b>Kunlik yig'ish ro'yxati · ${d.iso.split('-').reverse().join('.')}</b>`,
     ...[...byName.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .map(([name, packs]) => `• ${esc(name)} — ${String(packs)} yashik`),
-    `Jami: ${String(total)} yashik`,
+      .sort((a, b) => b[1].packs - a[1].packs)
+      .map(([name, q]) => `• ${esc(name)} — ${formatQty(q.packs, q.loose)}`),
+    `Jami: ${total}`,
   ].join('\n');
 }
 
@@ -210,6 +223,7 @@ export async function runNotifyReminders(db: Db, now = new Date()): Promise<Remi
       name: s.products.nameUz,
       available: sql<number>`${s.stock.onHand} - ${s.stock.reserved}`.mapWith(Number),
       min: s.stock.minLevel,
+      packSize: s.products.packSize,
     })
     .from(s.stock)
     .innerJoin(s.products, eq(s.products.id, s.stock.productId))
@@ -222,7 +236,7 @@ export async function runNotifyReminders(db: Db, now = new Date()): Promise<Remi
   for (const p of low) {
     if (!(await markOnce(db, `LOW:${String(p.productId)}:${d.iso}`))) continue;
     const title = `Qoldiq kam: ${p.name}`;
-    const body = `Mavjud ${String(p.available)} yashik (chegara ${String(p.min)}).`;
+    const body = `Mavjud ${formatUnits(p.available, p.packSize)} (chegara ${formatUnits(p.min, p.packSize)}).`;
     await notifyRoles(
       db,
       ['ADMIN', 'MANAGER', 'WAREHOUSE'],

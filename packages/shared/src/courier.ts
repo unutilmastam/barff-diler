@@ -38,7 +38,7 @@ export type CourierConfig = z.infer<typeof courierConfigSchema>;
 /** Kuryer ko'radigan holatlar (faol). */
 export const COURIER_ACTIVE_STATUSES = ['ASSIGNED', 'ACCEPTED', 'ON_THE_WAY'] as const;
 
-/** Taxminiy og'irlik: litr ≈ kg + idish/yashik 8%. */
+/** Taxminiy og'irlik: litr ≈ kg + idish/blok 8%. */
 export function estimateWeightKg(lines: readonly { volumeMl: number; pieces: number }[]): number {
   const litres = lines.reduce((s, l) => s + (l.volumeMl * l.pieces) / 1000, 0);
   return Math.round(litres * 1.08);
@@ -92,6 +92,7 @@ export const courierTaskItemSchema = z.object({
   volumeMl: z.number().int(),
   imageUrl: z.string(),
   qtyPacks: z.number().int(),
+  qtyLoose: z.number().int().default(0),
   packSize: z.number().int(),
   unitPrice: moneySchema,
 });
@@ -129,11 +130,17 @@ export const courierGeoSchema = z.object({
 });
 export type CourierGeo = z.input<typeof courierGeoSchema>;
 
-/** `DELIVERED` — qator bo'yicha haqiqatda topshirilgan yashik (kam bo'lsa — qolgani omborga qaytadi). */
-export const deliveredLineSchema = z.object({
-  productId: z.string().min(1),
-  qty: z.number().int().min(0).max(100_000),
-});
+/**
+ * `DELIVERED` — qator bo'yicha haqiqatda topshirilgan miqdor (kam bo'lsa — qolgani omborga
+ * qaytadi). `units` — donada (yangi); `qty` — blokda (eski ilova / offline navbatdagi yozuvlar).
+ */
+export const deliveredLineSchema = z
+  .object({
+    productId: z.string().min(1),
+    qty: z.number().int().min(0).max(100_000).optional(),
+    units: z.number().int().min(0).max(10_000_000).optional(),
+  })
+  .refine((l) => l.qty !== undefined || l.units !== undefined, { error: 'miqdor yo‘q' });
 export type DeliveredLine = z.input<typeof deliveredLineSchema>;
 
 /* ------------------------------------------------------------------ kassa, tarix, holat */

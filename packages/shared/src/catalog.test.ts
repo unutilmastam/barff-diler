@@ -18,7 +18,7 @@ describe('availabilityOf', () => {
 });
 
 describe('unitPrice', () => {
-  it('yashik narxi / dona, butun so‘m', () => {
+  it('blok narxi / dona, butun so‘m', () => {
     expect(unitPrice(156_000, 12)).toBe(13_000);
     expect(unitPrice(100_000, 3)).toBe(33_333);
     expect(unitPrice(100, 0)).toBe(0);

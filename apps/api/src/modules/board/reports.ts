@@ -219,7 +219,7 @@ export async function boardReport(
       subtitle: sub,
       columns: [
         { title: 'Mahsulot', width: 2.6, xw: 32 },
-        { title: 'Yashik', width: 1, xw: 12, align: 'right' },
+        { title: 'Blok', width: 1, xw: 12, align: 'right' },
         { title: 'Summa', width: 1.6, xw: 18, align: 'right', money: true },
         { title: 'Ulush', width: 1, xw: 10, align: 'right' },
       ],
@@ -370,7 +370,7 @@ const METRIC_LABEL: Record<ActivityMetricKey, string> = {
   farFromShop: 'uzoqdan',
   confirmed: 'tasdiqladi',
   picked: 'yig‘di',
-  packs: 'yashik',
+  packs: 'blok',
   avgPickMin: 'o‘rt. yig‘ish, daq',
   shortages: 'kamomad',
   handedOver: 'kuryerga berdi',
@@ -405,7 +405,7 @@ export async function activityTable(
     fields: [
       ['Buyurtmalar', `${String(t.orders)} ta · ${formatMoney(t.amount)}`],
       ['Yangi magazinlar', String(t.newShops)],
-      ['Yig‘ilgan yashiklar', String(t.pickedPacks)],
+      ['Yig‘ilgan bloklar', String(t.pickedPacks)],
       ['Yetkazildi / yetkazilmadi', `${String(t.delivered)} / ${String(t.failed)}`],
       ['Yig‘ilgan naqd', formatMoney(t.cashCollected)],
       ['Kuryerlar masofasi', `${t.distanceKm.toFixed(1)} km`],

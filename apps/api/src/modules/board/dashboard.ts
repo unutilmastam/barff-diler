@@ -21,7 +21,7 @@ import type { Db } from '../../db/client';
 import * as s from '../../db/schema';
 import { imageUrl } from '../../lib/files';
 import { daysBetween, dayEnd, dayStart, tashkentDaySql, todayIso } from '../finance/common';
-import { addDays, formatMoney, parseIsoDay, toIsoDay } from '@barff/shared';
+import { addDays, formatMoney, formatUnits, parseIsoDay, toIsoDay } from '@barff/shared';
 import { mapShops } from './map';
 
 const MIN = 60_000;
@@ -241,6 +241,7 @@ async function attention(
         onHand: s.stock.onHand,
         reserved: s.stock.reserved,
         minLevel: s.stock.minLevel,
+        packSize: s.products.packSize,
       })
       .from(s.stock)
       .innerJoin(s.products, eq(s.products.id, s.stock.productId))
@@ -290,7 +291,7 @@ async function attention(
       kind: 'LOW_STOCK' as const,
       id: p.id,
       title: p.name,
-      subtitle: `${String(p.onHand - p.reserved)}/${String(p.minLevel)}`,
+      subtitle: `${formatUnits(p.onHand - p.reserved, p.packSize)} / ${formatUnits(p.minLevel, p.packSize)}`,
       at: null,
     })),
   ];

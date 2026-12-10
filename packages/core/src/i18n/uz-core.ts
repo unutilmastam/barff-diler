@@ -110,9 +110,9 @@ export const uzCore = {
     ml: '{{value}} ml',
     l: '{{value}} L',
     pcs: '{{count}} dona',
-    packs: '{{count}} yashik',
+    packs: '{{count}} blok',
     days: '{{count}} kun',
-    perPack: "so'm / yashik",
+    perPack: "so'm / blok",
     perUnit: "so'm / dona",
   },
   flavors: {

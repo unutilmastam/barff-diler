@@ -1,4 +1,11 @@
-import { orderTotals, type OrderStatus, type PickLineInput } from '@barff/shared';
+import {
+  lineTotalOf,
+  orderTotals,
+  splitUnits,
+  totalUnits,
+  type OrderStatus,
+  type PickLineInput,
+} from '@barff/shared';
 import { and, eq } from 'drizzle-orm';
 import type { DbExecutor } from '../../db/client';
 import * as s from '../../db/schema';
@@ -31,9 +38,15 @@ interface ItemRow {
   publicId: string;
   name: string;
   qtyPacks: number;
+  qtyLoose: number;
   unitPrice: number;
   packSize: number;
   pickedQty: number | null;
+  pickedLoose: number | null;
+  /** Buyurtma qilingan jami dona. */
+  need: number;
+  /** Yig'ilgan jami dona (belgilanmagan — null). */
+  picked: number | null;
 }
 
 async function itemRows(tx: DbExecutor, orderId: number): Promise<ItemRow[]> {
@@ -44,14 +57,27 @@ async function itemRows(tx: DbExecutor, orderId: number): Promise<ItemRow[]> {
       publicId: s.products.publicId,
       snapshot: s.orderItems.productSnapshot,
       qtyPacks: s.orderItems.qtyPacks,
+      qtyLoose: s.orderItems.qtyLoose,
       unitPrice: s.orderItems.unitPrice,
       packSize: s.orderItems.packSize,
       pickedQty: s.orderItems.pickedQty,
+      pickedLoose: s.orderItems.pickedLoose,
     })
     .from(s.orderItems)
     .innerJoin(s.products, eq(s.products.id, s.orderItems.productId))
     .where(eq(s.orderItems.orderId, orderId));
-  return rows.map((r) => ({ ...r, name: r.snapshot.nameUz }));
+  return rows.map((r) => ({
+    ...r,
+    name: r.snapshot.nameUz,
+    need: totalUnits(r.qtyPacks, r.qtyLoose, r.packSize),
+    picked: r.pickedQty === null ? null : totalUnits(r.pickedQty, r.pickedLoose ?? 0, r.packSize),
+  }));
+}
+
+/** Yig'ilgan donani `picked_qty` (blok) + `picked_loose` (dona) ga yozish uchun. */
+function pickedCols(units: number, packSize: number) {
+  const { packs, loose } = splitUnits(units, packSize);
+  return { pickedQty: packs, pickedLoose: loose };
 }
 
 /** Kiritilgan qatorlarni buyurtma qatorlariga moslab, `picked_qty`/`pick_note` ni yozadi. */
@@ -61,7 +87,7 @@ async function savePicked(
   input: PickLineInput[],
 ): Promise<Map<number, number>> {
   const byPublic = new Map(rows.map((r) => [r.publicId, r]));
-  const picked = new Map(rows.map((r) => [r.id, r.pickedQty ?? r.qtyPacks]));
+  const picked = new Map(rows.map((r) => [r.id, r.picked ?? r.need]));
   const seen = new Set<string>();
   for (const line of input) {
     const row = byPublic.get(line.productId);
@@ -69,13 +95,17 @@ async function savePicked(
       throw AppError.badRequest('Buyurtmada bunday mahsulot yo‘q', { productId: line.productId });
     if (seen.has(line.productId)) throw AppError.badRequest('Mahsulot ikki marta yuborildi');
     seen.add(line.productId);
-    if (line.pickedQty > row.qtyPacks) {
+    const units = line.pickedUnits ?? (line.pickedQty ?? 0) * row.packSize;
+    if (units > row.need) {
       throw AppError.badRequest('Yig‘ilgan miqdor buyurtmadan ko‘p', { productId: line.productId });
     }
-    picked.set(row.id, line.pickedQty);
+    picked.set(row.id, units);
     await tx
       .update(s.orderItems)
-      .set({ pickedQty: line.pickedQty, pickNote: line.note?.trim() ? line.note.trim() : null })
+      .set({
+        ...pickedCols(units, row.packSize),
+        pickNote: line.note?.trim() ? line.note.trim() : null,
+      })
       .where(eq(s.orderItems.id, row.id));
   }
   return picked;
@@ -100,12 +130,13 @@ export async function warehouseStep(
     const rows = await itemRows(tx, order.id);
     const picked = await savePicked(tx, rows, input.items);
     const issues = rows
-      .filter((r) => (picked.get(r.id) ?? r.qtyPacks) < r.qtyPacks)
+      .filter((r) => (picked.get(r.id) ?? r.need) < r.need)
       .map((r) => ({
         productId: r.publicId,
         name: r.name,
-        need: r.qtyPacks,
+        need: r.need,
         picked: picked.get(r.id) ?? 0,
+        packSize: r.packSize,
       }));
     if (issues.length === 0) throw AppError.badRequest('Kamomad yo‘q — «Tayyor» ni bosing');
     meta.issues = issues;
@@ -115,7 +146,7 @@ export async function warehouseStep(
     const rows = await itemRows(tx, order.id);
     if (input.items) {
       const picked = await savePicked(tx, rows, input.items);
-      const short = rows.find((r) => (picked.get(r.id) ?? 0) < r.qtyPacks);
+      const short = rows.find((r) => (picked.get(r.id) ?? 0) < r.need);
       if (short) {
         throw AppError.conflict('Hamma qator belgilanmagan — kamomad bo‘lsa «Kamomad» ni tanlang', {
           productId: short.publicId,
@@ -123,7 +154,10 @@ export async function warehouseStep(
       }
     }
     for (const r of rows) {
-      await tx.update(s.orderItems).set({ pickedQty: r.qtyPacks }).where(eq(s.orderItems.id, r.id));
+      await tx
+        .update(s.orderItems)
+        .set({ pickedQty: r.qtyPacks, pickedLoose: r.qtyLoose })
+        .where(eq(s.orderItems.id, r.id));
     }
     if (input.photoKey) {
       if (!photoExists(input.photoKey)) throw AppError.badRequest('Rasm topilmadi — qayta yuklang');
@@ -140,27 +174,33 @@ export async function warehouseStep(
   // Magazin kamaytirilgan miqdorga rozi (docs/00 §5): qatorlar picked_qty ga tushadi, ortiqcha band bo'shaydi.
   if (from === 'PICK_ISSUE' && to === 'PICKING') {
     const rows = await itemRows(tx, order.id);
-    const reduced = rows.filter((r) => r.pickedQty !== null && r.pickedQty < r.qtyPacks);
+    const reduced = rows.filter((r) => r.picked !== null && r.picked < r.need);
     if (reduced.length > 0) {
-      const left = rows.filter((r) => (r.pickedQty ?? r.qtyPacks) > 0);
+      const left = rows.filter((r) => (r.picked ?? r.need) > 0);
       if (left.length === 0) {
         throw AppError.conflict('Hech narsa yig‘ilmadi — buyurtmani bekor qiling');
       }
       const release: StockLine[] = [];
       for (const r of reduced) {
-        const next = r.pickedQty ?? 0;
+        const next = r.picked ?? 0;
         release.push({
           productId: r.productId,
-          qty: r.qtyPacks - next,
+          qty: r.need - next,
+          packSize: r.packSize,
           name: r.name,
           publicId: r.publicId,
         });
         if (next === 0) {
           await tx.delete(s.orderItems).where(eq(s.orderItems.id, r.id));
         } else {
+          const { packs, loose } = splitUnits(next, r.packSize);
           await tx
             .update(s.orderItems)
-            .set({ qtyPacks: next, lineTotal: next * r.unitPrice })
+            .set({
+              qtyPacks: packs,
+              qtyLoose: loose,
+              lineTotal: lineTotalOf(packs, loose, r.unitPrice, r.packSize),
+            })
             .where(eq(s.orderItems.id, r.id));
         }
       }
@@ -171,19 +211,19 @@ export async function warehouseStep(
         note: `${order.number}: kamaytirilgan miqdor`,
       });
       const totals = orderTotals(
-        left.map((r) => ({
-          qtyPacks: r.pickedQty ?? r.qtyPacks,
-          packSize: r.packSize,
-          unitPrice: r.unitPrice,
-        })),
+        left.map((r) => {
+          const { packs, loose } = splitUnits(r.picked ?? r.need, r.packSize);
+          return { qtyPacks: packs, qtyLoose: loose, packSize: r.packSize, unitPrice: r.unitPrice };
+        }),
       );
       set.subtotal = totals.total;
       set.total = Math.max(totals.total - order.discount, 0);
       meta.reduced = reduced.map((r) => ({
         productId: r.publicId,
         name: r.name,
-        from: r.qtyPacks,
-        to: r.pickedQty ?? 0,
+        from: r.need,
+        to: r.picked ?? 0,
+        packSize: r.packSize,
       }));
       meta.totalBefore = order.total;
       meta.totalAfter = set.total;

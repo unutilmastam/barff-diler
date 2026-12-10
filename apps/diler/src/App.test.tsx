@@ -60,7 +60,13 @@ function start(path = '/') {
 
 describe('BARFF Agent', () => {
   beforeEach(() => {
-    useCartStore.setState({ ownerId: null, lines: {}, shopId: null });
+    useCartStore.setState({
+      ownerId: null,
+      lines: {},
+      legacyPacks: {},
+      shopId: null,
+      unit: 'PACK',
+    });
     sessionStorage.clear();
   });
 
@@ -119,14 +125,35 @@ describe('BARFF Agent', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: "olcha sharbati — savatga qo'shish" }),
     );
-    expect(screen.getByRole('group', { name: 'olcha sharbati, yashik soni' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'olcha sharbati, blok soni' })).toBeTruthy();
     const cartLink = await screen.findByRole('link', {
-      name: /Savatga o'tish: 1 yashik · 12 dona/,
+      name: /Savatga o'tish: 1 blok · jami 12 dona/,
     });
     expect(cartLink.textContent).toContain('150 000');
-    expect(useCartStore.getState().lines).toEqual({ '01BBBBBBBBBBBBBBBBBBBBBBBB': 1 });
+    expect(useCartStore.getState().lines).toEqual({ '01BBBBBBBBBBBBBBBBBBBBBBBB': 12 });
     const out = screen.getByRole('button', { name: "granat sharbati — savatga qo'shish" });
     expect((out as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('katalog: DONA rejimi — dona narxi va dona bo‘yicha qo‘shish', async () => {
+    mockApi(catalogRoutes());
+    start('/catalog');
+    const toggle = await screen.findByRole('radiogroup', { name: /Hisob birligi/ });
+    fireEvent.click(within(toggle).getByRole('radio', { name: 'DONA' }));
+    expect(useCartStore.getState().unit).toBe('PIECE');
+    expect(within(toggle).getByRole('radio', { name: 'DONA' }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    fireEvent.click(screen.getByRole('button', { name: "olma sharbati — savatga qo'shish" }));
+    expect(screen.getByRole('group', { name: 'olma sharbati, dona soni' })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('button', { name: "Ko'paytirish" }), { key: 'Enter' });
+    expect(useCartStore.getState().lines).toEqual({ '01AAAAAAAAAAAAAAAAAAAAAAAA': 2 });
+    // Dona narxi: 120 000 / 12 = 10 000 → 2 dona = 20 000.
+    const cartLink = await screen.findByRole('link', { name: /Savatga o'tish: 2 dona/ });
+    expect(cartLink.textContent).toContain('20 000');
+    // BLOK ga qaytsa — karta "+" tugmasi, savatdagi aniq miqdor ko'rinadi.
+    fireEvent.click(within(toggle).getByRole('radio', { name: 'BLOK' }));
+    expect(await screen.findByText('Savatda: 2 dona')).toBeTruthy();
   });
 
   it('katalog: bo‘sh holat', async () => {
@@ -155,8 +182,8 @@ describe('BARFF Agent', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'olma sharbati' })).toBeTruthy();
     fireEvent.keyDown(screen.getByRole('button', { name: "Ko'paytirish" }), { key: 'Enter' });
     fireEvent.click(screen.getByRole('button', { name: "Savatga qo'shish" }));
-    expect(useCartStore.getState().lines).toEqual({ '01AAAAAAAAAAAAAAAAAAAAAAAA': 2 });
-    expect(await screen.findByText('Savatda: 2 yashik')).toBeTruthy();
+    expect(useCartStore.getState().lines).toEqual({ '01AAAAAAAAAAAAAAAAAAAAAAAA': 24 });
+    expect(await screen.findByText('Savatda: 2 blok')).toBeTruthy();
   });
 
   it('mahsulot sahifasi: topilmadi', async () => {
@@ -172,17 +199,17 @@ describe('BARFF Agent', () => {
       await screen.findByRole('button', { name: "olma sharbati — savatga qo'shish" }),
     );
     fireEvent.click(screen.getByRole('button', { name: /Miqdorni kiritish: 1/ }));
-    const pad = await screen.findByRole('dialog', { name: /olma sharbati — yashik soni/ });
+    const pad = await screen.findByRole('dialog', { name: /olma sharbati — blok soni/ });
     fireEvent.click(within(pad).getByRole('button', { name: '20' }));
-    expect(useCartStore.getState().lines).toEqual({ '01AAAAAAAAAAAAAAAAAAAAAAAA': 20 });
+    expect(useCartStore.getState().lines).toEqual({ '01AAAAAAAAAAAAAAAAAAAAAAAA': 240 });
 
     fireEvent.click(screen.getByRole('button', { name: /Miqdorni kiritish: 20/ }));
-    const pad2 = await screen.findByRole('dialog', { name: /yashik soni/ });
+    const pad2 = await screen.findByRole('dialog', { name: /blok soni/ });
     fireEvent.click(within(pad2).getByRole('button', { name: '3' }));
     fireEvent.click(within(pad2).getByRole('button', { name: '5' }));
     expect(within(pad2).getByText('35')).toBeTruthy();
     fireEvent.click(within(pad2).getByRole('button', { name: 'Tayyor' }));
-    expect(useCartStore.getState().lines).toEqual({ '01AAAAAAAAAAAAAAAAAAAAAAAA': 35 });
+    expect(useCartStore.getState().lines).toEqual({ '01AAAAAAAAAAAAAAAAAAAAAAAA': 420 });
   });
 
   it('katalog: kartani bosish — mahsulot Sheet’i, savatga qo‘shilgach yopiladi', async () => {
@@ -192,7 +219,7 @@ describe('BARFF Agent', () => {
     const sheet = await screen.findByRole('dialog', { name: 'olcha sharbati' });
     expect(window.location.pathname).toBe('/catalog');
     fireEvent.click(within(sheet).getByRole('button', { name: "Savatga qo'shish" }));
-    expect(useCartStore.getState().lines).toEqual({ '01BBBBBBBBBBBBBBBBBBBBBBBB': 1 });
+    expect(useCartStore.getState().lines).toEqual({ '01BBBBBBBBBBBBBBBBBBBBBBBB': 12 });
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: 'olcha sharbati' })).toBeNull();
     });
@@ -201,7 +228,7 @@ describe('BARFF Agent', () => {
   it('savat: qatorlar, minimal summa, o‘chirish → Qaytarish (Undo)', async () => {
     useCartStore.setState({
       ownerId: AGENT.id,
-      lines: { '01AAAAAAAAAAAAAAAAAAAAAAAA': 1, '01BBBBBBBBBBBBBBBBBBBBBBBB': 1 },
+      lines: { '01AAAAAAAAAAAAAAAAAAAAAAAA': 12, '01BBBBBBBBBBBBBBBBBBBBBBBB': 12 },
       shopId: null,
     });
     mockApi(catalogRoutes());
@@ -212,11 +239,11 @@ describe('BARFF Agent', () => {
       true,
     );
     fireEvent.click(screen.getByRole('button', { name: "olma sharbati — savatdan o'chirish" }));
-    expect(useCartStore.getState().lines).toEqual({ '01BBBBBBBBBBBBBBBBBBBBBBBB': 1 });
+    expect(useCartStore.getState().lines).toEqual({ '01BBBBBBBBBBBBBBBBBBBBBBBB': 12 });
     fireEvent.click(await screen.findByRole('button', { name: 'Qaytarish' }));
     expect(useCartStore.getState().lines).toEqual({
-      '01AAAAAAAAAAAAAAAAAAAAAAAA': 1,
-      '01BBBBBBBBBBBBBBBBBBBBBBBB': 1,
+      '01AAAAAAAAAAAAAAAAAAAAAAAA': 12,
+      '01BBBBBBBBBBBBBBBBBBBBBBBB': 12,
     });
   });
 

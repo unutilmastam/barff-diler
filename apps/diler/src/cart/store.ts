@@ -1,17 +1,51 @@
 import { useAuth } from '@barff/core';
-import { newClientId } from '@barff/shared';
+import { lineTotalOf, newClientId, splitUnits } from '@barff/shared';
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-/** Bitta mahsulotdan eng ko'p yashik (xato bosishdan himoya). */
+/** Bitta mahsulotdan eng ko'p blok (xato bosishdan himoya). */
 export const MAX_PACKS = 999;
+/** Bitta mahsulotdan eng ko'p dona. */
+export const MAX_UNITS = 99_999;
+
+/**
+ * Hisob birligi (SAVOLLAR #128): BLOK — katalog va savatda blok soni/narxi, DONA — dona soni/narxi.
+ * Savatda miqdor har doim DONADA saqlanadi; buyurtmada blok + dona ga ajratiladi.
+ */
+export type QtyUnit = 'PACK' | 'PIECE';
+
+/** Ekrandagi son: BLOK rejimida butun bloklar, DONA rejimida jami dona. */
+export function shownQty(units: number, packSize: number, unit: QtyUnit): number {
+  return unit === 'PACK' ? Math.floor(units / Math.max(packSize, 1)) : units;
+}
+
+/** Ekrandagi son → savatdagi dona (BLOK rejimida ortiqcha dona saqlanadi). */
+export function unitsFromShown(
+  shown: number,
+  prevUnits: number,
+  packSize: number,
+  unit: QtyUnit,
+): number {
+  if (unit === 'PIECE') return shown;
+  const size = Math.max(packSize, 1);
+  return shown * size + (prevUnits % size);
+}
+
+/** Ekrandagi son chegarasi. */
+export function maxShown(packSize: number, unit: QtyUnit): number {
+  return unit === 'PACK' ? MAX_PACKS : Math.min(MAX_UNITS, MAX_PACKS * Math.max(packSize, 1));
+}
 
 export interface CartState {
   /** Savat egasi (foydalanuvchi id) — boshqa hisob kirsa savat tozalanadi. */
   ownerId: string | null;
-  /** productId → yashik soni (> 0). */
+  /** productId → DONA soni (> 0). */
   lines: Record<string, number>;
+  /** Eski (v3) savatdagi blok soni — katalog kelganda donaga aylantiriladi. */
+  legacyPacks: Record<string, number>;
+  /** Tanlangan hisob birligi (DONA | BLOK). */
+  unit: QtyUnit;
   /**
    * Savat bog'langan magazin (docs/13 §4) — narx shu magazin narx turidan olinadi
    * (`/products?shopId=`). Magazin tanlash — B09; null — standart narx turi.
@@ -24,12 +58,13 @@ export interface CartState {
   orderKey: string;
   /** NEW buyurtmani tahrirlash rejimi (docs/13 §8). */
   editing: { id: string; number: string; version: number } | null;
-  setQty: (productId: string, packs: number) => void;
+  setQty: (productId: string, units: number) => void;
+  setUnit: (unit: QtyUnit) => void;
   /** Qatorni olib tashlaydi va eski miqdorni qaytaradi (Undo uchun). */
   remove: (productId: string) => number;
   setShop: (shopId: string | null) => void;
-  /** Katalogda yo'q (o'chirilgan / narxi olingan) mahsulotlarni olib tashlash. */
-  prune: (validIds: ReadonlySet<string>) => void;
+  /** Katalogda yo'q (o'chirilgan / narxi olingan) mahsulotlarni olib tashlash; eski savatni aylantirish. */
+  prune: (products: readonly { id: string; packSize: number }[]) => void;
   bindOwner: (userId: string) => void;
   clear: () => void;
   /** Yuborildi: savat bo'shaydi, yangi kalit. */
@@ -47,12 +82,17 @@ export const useCartStore = create<CartState>()(
     (set, get) => ({
       ownerId: null,
       lines: {},
+      legacyPacks: {},
+      unit: 'PACK',
       shopId: null,
       orderKey: newClientId(),
       editing: null,
-      setQty: (productId, packs) => {
+      setUnit: (unit) => {
+        set((state) => (state.unit === unit ? state : { unit }));
+      },
+      setQty: (productId, units) => {
         set((state) => {
-          const qty = Math.max(0, Math.min(MAX_PACKS, Math.trunc(packs)));
+          const qty = Math.max(0, Math.min(MAX_UNITS, Math.trunc(units)));
           const lines = Object.fromEntries(
             Object.entries(state.lines).filter(([id]) => id !== productId),
           );
@@ -68,11 +108,20 @@ export const useCartStore = create<CartState>()(
       setShop: (shopId) => {
         set((state) => (state.shopId === shopId ? state : { shopId }));
       },
-      prune: (validIds) => {
+      prune: (products) => {
         set((state) => {
-          const entries = Object.entries(state.lines).filter(([id]) => validIds.has(id));
-          if (entries.length === Object.keys(state.lines).length) return state;
-          return { lines: Object.fromEntries(entries) };
+          const size = new Map(products.map((p) => [p.id, p.packSize]));
+          const legacy = Object.entries(state.legacyPacks);
+          const entries = Object.entries(state.lines).filter(([id]) => size.has(id));
+          if (legacy.length === 0 && entries.length === Object.keys(state.lines).length) {
+            return state;
+          }
+          const lines = Object.fromEntries(entries);
+          for (const [id, packs] of legacy) {
+            const ps = size.get(id);
+            if (ps !== undefined && packs > 0) lines[id] = (lines[id] ?? 0) + packs * ps;
+          }
+          return { lines, legacyPacks: {} };
         });
       },
       bindOwner: (userId) => {
@@ -84,6 +133,7 @@ export const useCartStore = create<CartState>()(
           return {
             ownerId: userId,
             lines: {},
+            legacyPacks: {},
             shopId: null,
             editing: null,
             orderKey: newClientId(),
@@ -91,14 +141,21 @@ export const useCartStore = create<CartState>()(
         });
       },
       clear: () => {
-        set({ lines: {}, editing: null });
+        set({ lines: {}, legacyPacks: {}, editing: null });
       },
       completed: () => {
-        set({ lines: {}, editing: null, shopId: null, orderKey: newClientId() });
+        set({
+          lines: {},
+          legacyPacks: {},
+          editing: null,
+          shopId: null,
+          orderKey: newClientId(),
+        });
       },
       startEdit: (order, lines) => {
         set({
           lines,
+          legacyPacks: {},
           shopId: order.shopId,
           editing: { id: order.id, number: order.number, version: order.version },
         });
@@ -109,22 +166,31 @@ export const useCartStore = create<CartState>()(
     }),
     {
       name: 'barff-cart-v1',
-      version: 3,
+      version: 4,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({
         ownerId: s.ownerId,
         lines: s.lines,
+        legacyPacks: s.legacyPacks,
+        unit: s.unit,
         shopId: s.shopId,
         orderKey: s.orderKey,
         editing: s.editing,
       }),
-      // v1 → v2: magazin bog'lanishi; v2 → v3: idempotentlik kaliti, tahrir (savat saqlanadi).
-      migrate: (persisted) => ({
-        shopId: null,
-        orderKey: newClientId(),
-        editing: null,
-        ...(persisted as object),
-      }),
+      // v1 → v2: magazin bog'lanishi; v2 → v3: idempotentlik kaliti, tahrir (savat saqlanadi);
+      // v3 → v4: qatorlar donada — eski blok sonlari `legacyPacks` ga, katalog kelganda aylanadi.
+      migrate: (persisted, version) => {
+        const old = (persisted ?? {}) as Partial<CartState>;
+        const base = {
+          shopId: null,
+          orderKey: newClientId(),
+          editing: null,
+          unit: 'PACK' as QtyUnit,
+          ...old,
+        };
+        if (version < 4) return { ...base, lines: {}, legacyPacks: old.lines ?? {} };
+        return { legacyPacks: {}, ...base };
+      },
     },
   ),
 );
@@ -140,7 +206,11 @@ export function useCart() {
 }
 
 export interface CartTotals {
+  /** Butun bloklar (qatorlar bo'yicha). */
   packs: number;
+  /** Bloklarga to'lmagan ortiqcha dona (qatorlar bo'yicha). */
+  loose: number;
+  /** Jami dona. */
   units: number;
   sum: number;
   lines: number;
@@ -152,13 +222,15 @@ export function cartTotals(
   products: readonly { id: string; packPrice: number | null; packSize: number }[],
 ): CartTotals {
   const byId = new Map(products.map((p) => [p.id, p]));
-  const totals: CartTotals = { packs: 0, units: 0, sum: 0, lines: 0 };
-  for (const [id, packs] of Object.entries(lines)) {
+  const totals: CartTotals = { packs: 0, loose: 0, units: 0, sum: 0, lines: 0 };
+  for (const [id, units] of Object.entries(lines)) {
     const p = byId.get(id);
     if (p?.packPrice == null) continue;
+    const { packs, loose } = splitUnits(units, p.packSize);
     totals.packs += packs;
-    totals.units += packs * p.packSize;
-    totals.sum += packs * p.packPrice;
+    totals.loose += loose;
+    totals.units += units;
+    totals.sum += lineTotalOf(packs, loose, p.packPrice, p.packSize);
     totals.lines += 1;
   }
   return totals;

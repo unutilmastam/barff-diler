@@ -31,7 +31,7 @@ import { courierConfig } from './step';
 
 const agentU = alias(s.users, 'cr_agent');
 
-const lineStats = sql<string>`(SELECT CONCAT(COALESCE(SUM(${s.orderItems.qtyPacks}), 0), ':', COALESCE(SUM(${s.orderItems.qtyPacks} * ${s.orderItems.packSize}), 0), ':', COALESCE(SUM(${s.orderItems.qtyPacks} * ${s.orderItems.packSize} * JSON_EXTRACT(${s.orderItems.productSnapshot}, '$.volumeMl')), 0)) FROM ${s.orderItems} WHERE ${s.orderItems.orderId} = ${s.orders.id})`;
+const lineStats = sql<string>`(SELECT CONCAT(COALESCE(SUM(${s.orderItems.qtyPacks}), 0), ':', COALESCE(SUM(${s.orderItems.qtyPacks} * ${s.orderItems.packSize} + ${s.orderItems.qtyLoose}), 0), ':', COALESCE(SUM((${s.orderItems.qtyPacks} * ${s.orderItems.packSize} + ${s.orderItems.qtyLoose}) * JSON_EXTRACT(${s.orderItems.productSnapshot}, '$.volumeMl')), 0)) FROM ${s.orderItems} WHERE ${s.orderItems.orderId} = ${s.orders.id})`;
 
 function taskSelect(db: Db) {
   return db
@@ -190,6 +190,7 @@ export async function courierTask(
       volumeMl: item.productSnapshot.volumeMl,
       imageUrl: imageUrl(item.productSnapshot.imageUrl),
       qtyPacks: item.qtyPacks,
+      qtyLoose: item.qtyLoose,
       packSize: item.packSize,
       unitPrice: item.unitPrice,
     })),

@@ -2,7 +2,7 @@ import { Button, Sheet, cn, haptic } from '@barff/ui';
 import { Delete } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MAX_PACKS } from '../cart/store';
+import { maxShown, type QtyUnit } from '../cart/store';
 
 const QUICK = [10, 20, 50] as const;
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
@@ -12,7 +12,11 @@ export interface QuantityPadProps {
   onOpenChange: (open: boolean) => void;
   /** Mahsulot nomi (sarlavha). */
   name: string;
+  /** Joriy son — tanlangan birlikda (blok yoki dona). */
   value: number;
+  /** Hisob birligi; dona rejimida chegarani hisoblash uchun blokdagi dona soni. */
+  unit?: QtyUnit;
+  packSize?: number;
   /** Yangi miqdor (0 — savatdan olib tashlash). */
   onSubmit: (value: number) => void;
 }
@@ -21,19 +25,29 @@ export interface QuantityPadProps {
  * Katta raqamli klaviatura (docs/13 §3): kalkulyator ko'rinishi, bir bosishda 10/20/50.
  * Telefon klaviaturasi ochilmaydi — tugmalar 56px, bir qo'lda bosiladi.
  */
-export function QuantityPad({ open, onOpenChange, name, value, onSubmit }: QuantityPadProps) {
+export function QuantityPad({
+  open,
+  onOpenChange,
+  name,
+  value,
+  unit = 'PACK',
+  packSize = 1,
+  onSubmit,
+}: QuantityPadProps) {
   const { t } = useTranslation();
+  const max = maxShown(packSize, unit);
+  const pieces = unit === 'PIECE';
   // Ochilganda birinchi bosilgan raqam eski qiymatni almashtiradi (kalkulyatordagidek).
   const [draft, setDraft] = useState({ text: String(value), fresh: true });
   const num = Number(draft.text || '0');
-  const over = num > MAX_PACKS;
+  const over = num > max;
 
   const press = (d: string) => {
     haptic();
     setDraft((prev) => {
       const base = prev.fresh ? '' : prev.text;
       const next = (base + d).replace(/^0+(?=\d)/, '');
-      return { text: next.slice(0, 4), fresh: false };
+      return { text: next.slice(0, pieces ? 5 : 4), fresh: false };
     });
   };
   const back = () => {
@@ -41,7 +55,7 @@ export function QuantityPad({ open, onOpenChange, name, value, onSubmit }: Quant
     setDraft((prev) => ({ text: prev.fresh ? '' : prev.text.slice(0, -1), fresh: false }));
   };
   const submit = (v: number) => {
-    onSubmit(Math.min(MAX_PACKS, v));
+    onSubmit(Math.min(max, v));
     onOpenChange(false);
   };
 
@@ -52,7 +66,7 @@ export function QuantityPad({ open, onOpenChange, name, value, onSubmit }: Quant
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title={t('catalog.padTitle', { name })}
+      title={pieces ? t('catalog.padTitlePieces', { name }) : t('catalog.padTitle', { name })}
       side="bottom"
     >
       <div className="flex flex-col gap-3">
@@ -68,7 +82,9 @@ export function QuantityPad({ open, onOpenChange, name, value, onSubmit }: Quant
         </output>
         {over ? (
           <p role="alert" className="text-sm text-danger">
-            {t('catalog.padMax', { count: MAX_PACKS })}
+            {pieces
+              ? t('catalog.padMaxPieces', { count: max })
+              : t('catalog.padMax', { count: max })}
           </p>
         ) : null}
         <div role="group" aria-label={t('catalog.padQuick')} className="grid grid-cols-3 gap-2">

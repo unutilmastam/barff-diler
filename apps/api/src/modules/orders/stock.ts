@@ -3,6 +3,7 @@ import {
   type StockEffect,
   type StockMovementType,
   type StockShortage,
+  totalUnits,
 } from '@barff/shared';
 import { eq, inArray, sql } from 'drizzle-orm';
 import type { DbExecutor } from '../../db/client';
@@ -17,7 +18,9 @@ import { AppError } from '../../lib/errors';
 
 export interface StockLine {
   productId: number;
+  /** Donada. */
   qty: number;
+  packSize: number;
   name: string;
   publicId: string;
 }
@@ -33,7 +36,9 @@ export async function orderStockLines(tx: DbExecutor, orderId: number): Promise<
   const rows = await tx
     .select({
       productId: s.orderItems.productId,
-      qty: s.orderItems.qtyPacks,
+      packs: s.orderItems.qtyPacks,
+      loose: s.orderItems.qtyLoose,
+      packSize: s.orderItems.packSize,
       snapshot: s.orderItems.productSnapshot,
       publicId: s.products.publicId,
     })
@@ -42,12 +47,14 @@ export async function orderStockLines(tx: DbExecutor, orderId: number): Promise<
     .where(eq(s.orderItems.orderId, orderId));
   const by = new Map<number, StockLine>();
   for (const r of rows) {
+    const qty = totalUnits(r.packs, r.loose, r.packSize);
     const prev = by.get(r.productId);
-    if (prev) prev.qty += r.qty;
+    if (prev) prev.qty += qty;
     else
       by.set(r.productId, {
         productId: r.productId,
-        qty: r.qty,
+        qty,
+        packSize: r.packSize,
         name: r.snapshot.nameUz,
         publicId: r.publicId,
       });
@@ -109,6 +116,7 @@ export async function applyStockEffect(
           name: l.name,
           need: l.qty,
           available: Math.max(available, 0),
+          packSize: l.packSize,
         });
       }
     }

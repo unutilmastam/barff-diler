@@ -178,7 +178,10 @@ describe.skipIf(!url)('Kuryer (B14, MySQL)', () => {
       .from(s.users)
       .where(eq(s.users.phone, COURIER1));
     courier1 = u?.id ?? '';
-    await database.db.update(s.stock).set({ onHand: 200, reserved: 0 });
+    // Qoldiq donada: 200 blok.
+    await database.db
+      .update(s.stock)
+      .set({ onHand: 200 * (products[0]?.packSize ?? 1), reserved: 0 });
   });
 
   afterAll(async () => {
@@ -315,8 +318,8 @@ describe.skipIf(!url)('Kuryer (B14, MySQL)', () => {
     expect(typeof adminView.events.at(-1)?.meta?.distanceM).toBe('number');
 
     const after = await stockOf(pid(1));
-    expect(after.onHand).toBe(before.onHand - enough(1));
-    expect(after.reserved).toBe(before.reserved - enough(1));
+    expect(after.onHand).toBe(before.onHand - enough(1) * (products[1]?.packSize ?? 1));
+    expect(after.reserved).toBe(before.reserved - enough(1) * (products[1]?.packSize ?? 1));
 
     const [shopAfter] = await database.db
       .select({ balance: s.shops.balance })
@@ -422,10 +425,10 @@ describe.skipIf(!url)('Kuryer (B14, MySQL)', () => {
     expect(d.paymentStatus).toBe('PAID');
     const a0 = await stockOf(pid(0));
     const a2 = await stockOf(pid(2));
-    expect(a0.onHand).toBe(s0.onHand - enough(0));
-    // Qaytgan yashiklar omborda: onHand o'zgarmaydi, band bo'shaydi.
+    expect(a0.onHand).toBe(s0.onHand - enough(0) * (products[0]?.packSize ?? 1));
+    // Qaytgan bloklar omborda: onHand o'zgarmaydi, band bo'shaydi.
     expect(a2.onHand).toBe(s2.onHand);
-    expect(a2.reserved).toBe(s2.reserved - 4);
+    expect(a2.reserved).toBe(s2.reserved - 4 * (products[2]?.packSize ?? 1));
   });
 
   it('yetkazilmadi: sabab majburiy, yuk band qoladi; OTHER — izoh', async () => {

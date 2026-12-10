@@ -1,3 +1,4 @@
+import { useCatalogFormat } from '@barff/core';
 import {
   ORDER_STATUS_META,
   ORDER_STATUS_VALUES,
@@ -103,6 +104,7 @@ export function ShortageDialog({
   onConfirm: () => void;
 }) {
   const { t } = useTranslation();
+  const fmt = useCatalogFormat();
   return (
     <Dialog
       open={lines !== null}
@@ -127,8 +129,8 @@ export function ShortageDialog({
           <li key={l.productId} className="rounded-md bg-warning-soft px-3 py-2 text-1">
             {t('adminOrders.detail.shortLine', {
               name: l.name,
-              need: l.need,
-              available: l.available,
+              need: fmt.units(l.need, l.packSize),
+              available: fmt.units(l.available, l.packSize),
             })}
           </li>
         ))}

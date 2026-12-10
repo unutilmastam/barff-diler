@@ -91,7 +91,11 @@ export async function orderBrief(db: DbExecutor, orderId: number): Promise<Order
     .limit(1);
   if (!row) return null;
   const items = await db
-    .select({ snap: s.orderItems.productSnapshot, packs: s.orderItems.qtyPacks })
+    .select({
+      snap: s.orderItems.productSnapshot,
+      packs: s.orderItems.qtyPacks,
+      loose: s.orderItems.qtyLoose,
+    })
     .from(s.orderItems)
     .where(eq(s.orderItems.orderId, orderId));
   const a = row.o.addressSnapshot;
@@ -112,7 +116,12 @@ export async function orderBrief(db: DbExecutor, orderId: number): Promise<Order
     courierName: row.courierName,
     courierPhone: row.courierPhone,
     rejectReason: row.o.rejectReason,
-    items: items.map((i) => ({ name: i.snap.nameUz, nameRu: i.snap.nameRu, packs: i.packs })),
+    items: items.map((i) => ({
+      name: i.snap.nameUz,
+      nameRu: i.snap.nameRu,
+      packs: i.packs,
+      loose: i.loose,
+    })),
   };
 }
 

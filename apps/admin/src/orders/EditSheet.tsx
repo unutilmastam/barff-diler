@@ -1,8 +1,9 @@
-import { useSession } from '@barff/core';
+import { useCatalogFormat, useSession } from '@barff/core';
 import {
   AGENT_PAYMENT_METHODS,
   ORDER_MAX_PACKS,
   formatMoney,
+  lineTotalOf,
   type AdminOrderDetail,
   type AgentPaymentMethod,
 } from '@barff/shared';
@@ -24,7 +25,7 @@ import { useTranslation } from 'react-i18next';
 import { shopCatalogQuery, tashkentDay } from './api';
 
 export interface EditValues {
-  items: { productId: string; qtyPacks: number }[];
+  items: { productId: string; qtyPacks: number; qtyLoose: number }[];
   deliveryDate: string;
   deliverySlot: string;
   paymentMethod: AgentPaymentMethod;
@@ -34,7 +35,11 @@ export interface EditValues {
 interface Line {
   productId: string;
   name: string;
+  /** Blok soni. */
   qty: number;
+  /** Ortiqcha dona (0…packSize−1). */
+  loose: number;
+  packSize: number;
   /** Mavjud qatorda muzlatilgan narx, yangisida — joriy. */
   price: number;
 }
@@ -59,6 +64,7 @@ export function EditSheet({
   onSave: (v: EditValues) => void;
 }) {
   const { t, i18n } = useTranslation();
+  const fmt = useCatalogFormat();
   const session = useSession();
   const o = detail.order;
   const name = (n: { uz: string; ru: string }) => (i18n.language === 'ru' ? n.ru : n.uz);
@@ -67,6 +73,8 @@ export function EditSheet({
       productId: i.productId,
       name: name(i.name),
       qty: i.qtyPacks,
+      loose: i.qtyLoose,
+      packSize: Math.max(i.packSize, 1),
       price: i.unitPrice,
     })),
   );
@@ -90,10 +98,11 @@ export function EditSheet({
     [catalog.data, lines, i18n.language],
   );
 
-  const total = lines.reduce((a, l) => a + l.qty * l.price, 0);
+  const sumOf = (l: Line) => lineTotalOf(l.qty, l.loose, l.price, l.packSize);
+  const total = lines.reduce((a, l) => a + sumOf(l), 0);
   const slotOk = SLOT.test(slot);
   const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= tashkentDay(0);
-  const valid = lines.length > 0 && slotOk && dateOk;
+  const valid = lines.length > 0 && lines.every((l) => l.qty + l.loose > 0) && slotOk && dateOk;
 
   return (
     <Sheet
@@ -115,7 +124,11 @@ export function EditSheet({
                 return;
               }
               onSave({
-                items: lines.map((l) => ({ productId: l.productId, qtyPacks: l.qty })),
+                items: lines.map((l) => ({
+                  productId: l.productId,
+                  qtyPacks: l.qty,
+                  qtyLoose: l.loose,
+                })),
                 deliveryDate: date,
                 deliverySlot: slot,
                 paymentMethod: payment,
@@ -135,21 +148,39 @@ export function EditSheet({
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{l.name}</p>
                 <p className="text-xs text-3 tabular-nums">
-                  {formatMoney(l.price)} × {l.qty} = {formatMoney(l.price * l.qty)}
+                  {formatMoney(l.price)} × {fmt.qty(l.qty, l.loose)} = {formatMoney(sumOf(l))}
                 </p>
               </div>
-              <Stepper
-                value={l.qty}
-                min={1}
-                max={ORDER_MAX_PACKS}
-                size="sm"
-                label={t('adminOrders.edit.qtyLabel', { name: l.name })}
-                onChange={(v) => {
-                  setLines((ls) =>
-                    ls.map((x) => (x.productId === l.productId ? { ...x, qty: v } : x)),
-                  );
-                }}
-              />
+              <div className="flex flex-col items-end gap-1">
+                <Stepper
+                  value={l.qty}
+                  min={0}
+                  max={ORDER_MAX_PACKS}
+                  size="sm"
+                  label={t('adminOrders.edit.qtyLabel', { name: l.name })}
+                  unit={t('stock.packs')}
+                  onChange={(v) => {
+                    setLines((ls) =>
+                      ls.map((x) => (x.productId === l.productId ? { ...x, qty: v } : x)),
+                    );
+                  }}
+                />
+                {l.packSize > 1 ? (
+                  <Stepper
+                    value={l.loose}
+                    min={0}
+                    max={l.packSize - 1}
+                    size="sm"
+                    label={`${t('adminOrders.edit.qtyLabel', { name: l.name })} — ${t('stock.pieces')}`}
+                    unit={t('stock.pieces')}
+                    onChange={(v) => {
+                      setLines((ls) =>
+                        ls.map((x) => (x.productId === l.productId ? { ...x, loose: v } : x)),
+                      );
+                    }}
+                  />
+                ) : null}
+              </div>
               <IconButton
                 variant="ghost"
                 label={t('adminOrders.edit.remove')}
@@ -179,6 +210,8 @@ export function EditSheet({
                 productId: p.id,
                 name: i18n.language === 'ru' ? p.name.ru : p.name.uz,
                 qty: 1,
+                loose: 0,
+                packSize: Math.max(p.packSize, 1),
                 price: p.packPrice ?? 0,
               },
             ]);

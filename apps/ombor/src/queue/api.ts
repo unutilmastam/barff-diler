@@ -130,7 +130,8 @@ const marksSchema = z.record(
   ]),
 );
 
-const marksKey = (id: string) => `ombor:pick:${id}`;
+// v2: `picked` — DONADA (SAVOLLAR #128); eski (blokdagi) belgilar o'qilmaydi.
+const marksKey = (id: string) => `ombor:pick2:${id}`;
 
 export function loadMarks(id: string): PickMarks {
   try {

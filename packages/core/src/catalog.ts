@@ -1,4 +1,4 @@
-import { isJuiceFlavor, type LocalizedName } from '@barff/shared';
+import { isJuiceFlavor, splitUnits, type LocalizedName } from '@barff/shared';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -28,6 +28,22 @@ export function useCatalogFormat() {
         return t(`units.${unit}`, { value });
       },
       flavor: (f: string) => (isJuiceFlavor(f) ? t(`flavors.${f}`) : f),
+      /** Blok + dona: "2 blok + 3 dona", "5 dona", "3 blok" (joriy tilda). */
+      qty: (packs: number, loose = 0) => {
+        const parts: string[] = [];
+        if (packs > 0 || loose === 0) parts.push(t('units.packs', { count: packs }));
+        if (loose > 0) parts.push(t('units.pcs', { count: loose }));
+        return parts.join(' + ');
+      },
+      /** Jami donani blok + dona ko'rinishida. */
+      units: (units: number, packSize: number) => {
+        const sign = units < 0 ? '−' : '';
+        const { packs, loose } = splitUnits(Math.abs(units), packSize);
+        const parts: string[] = [];
+        if (packs > 0 || loose === 0) parts.push(t('units.packs', { count: packs }));
+        if (loose > 0) parts.push(t('units.pcs', { count: loose }));
+        return sign + parts.join(' + ');
+      },
     }),
     [t, lang],
   );

@@ -1,10 +1,11 @@
-import { errorMessage, useAuth, useOutbox, useSession } from '@barff/core';
+import { errorMessage, useAuth, useCatalogFormat, useOutbox, useSession } from '@barff/core';
 import {
   AGENT_PAYMENT_METHODS,
   creditAvailable,
   deliveryDays,
   formatMoney,
   formatUzPhone,
+  splitUnits,
   type AgentConfig,
   type AgentPaymentMethod,
   type CatalogProduct,
@@ -184,6 +185,7 @@ function CheckoutForm({
   minOrderAmount: number | null;
 }) {
   const { t, i18n } = useTranslation();
+  const f = useCatalogFormat();
   const session = useSession();
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -231,9 +233,16 @@ function CheckoutForm({
     try {
       const items = Object.entries(cart.lines)
         .filter(([id]) => products.some((p) => p.id === id))
-        .map(([productId, qtyPacks]) => {
-          const price = products.find((p) => p.id === productId)?.packPrice;
-          return { productId, qtyPacks, ...(price != null ? { expectedUnitPrice: price } : {}) };
+        .map(([productId, units]) => {
+          const p = products.find((x) => x.id === productId);
+          const price = p?.packPrice;
+          const { packs, loose } = splitUnits(units, p?.packSize ?? 1);
+          return {
+            productId,
+            qtyPacks: packs,
+            qtyLoose: loose,
+            ...(price != null ? { expectedUnitPrice: price } : {}),
+          };
         });
       const common = {
         items,
@@ -496,8 +505,11 @@ function CheckoutForm({
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-sm text-2">
               {shop ? `${shop.name} · ` : ''}
-              {t('cart.summary', { packs: totals.packs, units: totals.units })} ·{' '}
-              {t(`orders.pay.${payment}`)}
+              {t('cart.summary', {
+                qty: f.qty(totals.packs, totals.loose),
+                units: totals.units,
+              })}{' '}
+              · {t(`orders.pay.${payment}`)}
             </span>
             <span className="text-right">
               <span className="block text-xs text-3">{t('cart.total')}</span>

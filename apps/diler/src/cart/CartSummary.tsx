@@ -1,3 +1,4 @@
+import { useCatalogFormat } from '@barff/core';
 import { formatMoney } from '@barff/shared';
 import { Button, ConfirmDialog, Money, cn, toast } from '@barff/ui';
 import { useNavigate } from '@tanstack/react-router';
@@ -16,6 +17,7 @@ export function CartSummary({
   className?: string;
 }) {
   const { t } = useTranslation();
+  const f = useCatalogFormat();
   const clear = useCartStore((s) => s.clear);
   const navigate = useNavigate();
   const missing = missingToMinimum(totals.sum, minOrderAmount);
@@ -28,7 +30,7 @@ export function CartSummary({
     <div className={cn('flex flex-col gap-3', className)}>
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-sm text-2">
-          {t('cart.summary', { packs: totals.packs, units: totals.units })}
+          {t('cart.summary', { qty: f.qty(totals.packs, totals.loose), units: totals.units })}
         </span>
         <span className="text-right">
           <span className="block text-xs text-3">{t('cart.total')}</span>

@@ -159,6 +159,7 @@ export async function createReceipt(
   const lines = items.map((i) => ({
     name: `${i.productSnapshot.nameUz} ${i.productSnapshot.volumeMl} ml`,
     qtyPacks: i.qtyPacks,
+    qtyLoose: i.qtyLoose,
     packSize: i.packSize,
     unitPrice: i.unitPrice,
     lineTotal: i.lineTotal,

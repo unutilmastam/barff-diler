@@ -24,7 +24,7 @@ import { createDatabase, type Database } from '../../db/client';
 import { runMigrations } from '../../db/migrate';
 import * as s from '../../db/schema';
 import { DEFAULT_SEED_PASSWORD, seed } from '../../db/seed';
-import { SEED_STAFF } from '../../db/seed-data';
+import { MOCK_PACK_SIZE, SEED_STAFF } from '../../db/seed-data';
 import { ulid } from '../../lib/ulid';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -165,7 +165,7 @@ describe.skipIf(!url)('Dispetcher (B13, MySQL)', () => {
     courier1 = await userPublic(phone('courier1'));
     courier2 = await userPublic(phone('courier2'));
     // Toza boshlanish: ikki mahsulotda 100 dan.
-    await database.db.update(s.stock).set({ onHand: 100, reserved: 0 });
+    await database.db.update(s.stock).set({ onHand: 100 * MOCK_PACK_SIZE, reserved: 0 });
   });
 
   afterAll(async () => {
