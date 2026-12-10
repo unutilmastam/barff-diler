@@ -25,7 +25,7 @@ Har bir bosqich oxirida Claude Code `docs/PROGRESS.md` ni yangilaydi.
 | B18 | Dashboard, xarita, **Faoliyat hisoboti** | "bugun kim nima qildi", magazinlar xaritasi |
 | B19 | PWA sayqal + tezlik | offline, 3 til, Lighthouse, bundle nazorati |
 | B20 | Sinov va ishga tushirish | E2E, xavfsizlik, zaxira |
-| B21+ | Kengaytmalar | magazin o'zi buyurtma beradigan ilova, Click/Payme, App Store |
+| B21+ | Kengaytmalar | Click/Payme, App Store (magazin ilovasi va GPS qurilma — kerak emas, #126) |
 
 > **v2 (2026-12-08):** mijoz talabi bilan jarayon o'zgardi — avval `docs/00-V2-OZGARISHLAR.md` ni o'qing. B06 dan boshlab raqamlar yangilandi.
 
@@ -276,7 +276,7 @@ B20:
 - Playwright E2E to'liq oqim: diler magazinda buyurtma oladi (yangi magazin + xarita) → ombor admin kutmasdan qabul qiladi va yig'adi → ombor kuryerga beradi → kuryer qabul/topshirdi + chek → diler "Yetkazildi" ko'radi, magazin balansi to'g'ri, faoliyat hisobotida hamma harakat bor. Ikkinchi oqim: require_admin_confirmation yoqilgan.
 - Xavfsizlik tekshiruvi: har bir endpoint uchun rol testlari (VENDOR zavod ma'lumotini ko'ra olmasligi, kuryer boshqa buyurtmani ko'ra olmasligi, /c/:code faqat bitta chek va h.k.).
 - Telegram E2E (Bot API mock): token ulash → yangi buyurtma guruhga keladi → botdan tasdiqlash → ilovada CONFIRMED.
-- GPS E2E: soxta qurilma nuqtalari → admin xaritasida kuryer harakatlanadi → diler buyurtmasida va /c/:code da masofa kamayadi → "Yetib keldi" push.
+- GPS E2E (faqat kuryer telefoni, mashina GPS qurilmasi yo'q — #96, #126): soxta telefon nuqtalari → admin xaritasida kuryer harakatlanadi → diler buyurtmasida va /c/:code da masofa kamayadi → "Yetib keldi" push.
 - Obuna E2E: muddat tugashi → banner → GRACE → SUSPENDED (5 ilovada SuspendedScreen) → VENDOR uzaytiradi → hammasi ishlaydi, ma'lumotlar joyida.
 - Zaxira nusxa skripti + cron, tiklash yo'riqnomasi.
 - MOCK ma'lumotlarni tozalash skripti, haqiqiy mahsulot va magazinlar importi (Excel shablon).
@@ -285,7 +285,7 @@ Faqat B20. Commit: "B20: ishga tushirishga tayyor".
 ```
 
 ## B21+ — Kengaytmalar (keyin)
-- **Magazin ilovasi** (eski "Mijoz ilovasi"): magazin egasi o'zi buyurtma beradi — ixtiyoriy, diler o'rnatib beradi
+- ~~**Magazin ilovasi**~~ (magazin egasi o'zi buyurtma beradi) — **kerak emas** (mijoz qarori, #126). Buyurtmani faqat agent (diler ilovasi) oladi
 - Fiskal chek (onlayn-KKM / OFD) integratsiyasi
 - Click / Payme onlayn to'lov (magazin oldindan to'laydi → `payment_status=PAID`)
 - Capacitor: Play Market va App Store ilovasi (native push, fon geolokatsiya)
