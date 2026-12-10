@@ -7,7 +7,7 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { randomUUID } from 'node:crypto';
-import { authSecrets, licenseSecret, loadEnv, uploadDir, type Env } from './config';
+import { authSecrets, licenseSecret, loadEnv, settingsKey, uploadDir, type Env } from './config';
 import type { Database } from './db/client';
 import {
   PackedPhotoStore,
@@ -39,6 +39,15 @@ import { errorHandlerPlugin } from './plugins/error-handler';
 import { securityPlugin } from './plugins/security';
 import { subscriptionPlugin } from './plugins/subscription';
 import { telegramVendorNotifier } from './lib/vendor-telegram';
+import { SecretBox } from './lib/secret-box';
+import { httpTelegram, type TelegramCall } from './lib/telegram-api';
+import { WebPushSender, type PushFetch } from './lib/web-push';
+import { TelegramBotService } from './modules/notify/bot';
+import { NotifyDispatcher } from './modules/notify/dispatcher';
+import { onNotifyQueued, setNotifyAppUrl } from './modules/notify/hub';
+import { runNotifyReminders } from './modules/notify/reports';
+import { notifyRoutes } from './modules/notify/routes';
+import { trackingTick } from './modules/tracking/service';
 
 export interface BuildAppOptions {
   env?: Env;
@@ -52,6 +61,20 @@ export interface BuildAppOptions {
   geo?: GeoService | null;
   /** Obuna xizmati (testlarda soxta vaqt/xabarchi bilan). Standart — baza bo'lsa yaratiladi. */
   license?: LicenseService | null;
+  /** Testlar: soxta Telegram Bot API va push xizmati. */
+  telegramCall?: TelegramCall;
+  pushFetch?: PushFetch;
+  /** Testlar: navbatni avtomatik yubormaslik (dispetcher qo'lda chaqiriladi). */
+  autoDispatch?: boolean;
+  /** Testlar: chat cheklovi (1/s) kutishini almashtirish. */
+  dispatchSleep?: (ms: number) => Promise<void>;
+}
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    /** Bildirishnoma yuboruvchi va bot (baza bo'lsa). */
+    notify: { dispatcher: NotifyDispatcher; bot: TelegramBotService } | null;
+  }
 }
 
 /** pino: maxfiy sarlavhalar logga tushmaydi. */
@@ -122,6 +145,81 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         : null;
   await app.register(subscriptionPlugin, { license });
 
+  // Bildirishnomalar va Telegram bot (B16).
+  setNotifyAppUrl(env.APP_URL);
+  const secretKey = settingsKey(env);
+  const box = secretKey ? new SecretBox(secretKey) : null;
+  const call = options.telegramCall ?? httpTelegram(env.TELEGRAM_API_URL);
+  const push =
+    env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY
+      ? new WebPushSender(
+          {
+            publicKey: env.VAPID_PUBLIC_KEY,
+            privateKey: env.VAPID_PRIVATE_KEY,
+            subject: env.VAPID_SUBJECT,
+          },
+          options.pushFetch,
+        )
+      : null;
+  const notify = database
+    ? {
+        dispatcher: new NotifyDispatcher(database.db, {
+          push,
+          call,
+          box,
+          ...(options.dispatchSleep ? { sleep: options.dispatchSleep } : {}),
+          log: (msg, meta) => {
+            app.log.warn(meta ?? {}, msg);
+          },
+        }),
+        bot: new TelegramBotService(database.db, {
+          call,
+          box,
+          suspended: async () =>
+            license ? (await license.snapshot()).status.state === 'SUSPENDED' : false,
+          log: (msg, meta) => {
+            app.log.warn(meta ?? {}, msg);
+          },
+        }),
+      }
+    : null;
+  app.decorate('notify', notify);
+  if (notify && options.autoDispatch !== false && env.NODE_ENV !== 'test') {
+    // Yangi yozuv — 1,5 s dan keyin yuborish (tranzaksiya yopilgan bo'ladi).
+    let timer: NodeJS.Timeout | null = null;
+    onNotifyQueued(() => {
+      if (timer) return;
+      timer = setTimeout(() => {
+        timer = null;
+        notify.dispatcher.run().catch((err: unknown) => {
+          app.log.error({ err }, 'bildirishnoma yuborish xatosi');
+        });
+      }, 1500);
+      timer.unref();
+    });
+    app.addHook('onClose', (_app, next) => {
+      onNotifyQueued(null);
+      if (timer) clearTimeout(timer);
+      next();
+    });
+  }
+  const cronTick = notify
+    ? async () => {
+        const out: Record<string, unknown> = {};
+        if (license) out.license = await license.runReminders();
+        if (license && (await license.snapshot()).status.state === 'SUSPENDED') {
+          out.suspended = true;
+          return out;
+        }
+        if (database) {
+          out.reminders = await runNotifyReminders(database.db);
+          await trackingTick(database.db);
+        }
+        out.dispatch = await notify.dispatcher.run();
+        return out;
+      }
+    : null;
+
   // Swagger: productionda faqat ADMIN (docs/04), dev/test'da ochiq.
   const docsEnabled = env.DOCS_ENABLED ?? env.NODE_ENV !== 'production';
   if (docsEnabled) await app.register(docsPlugin, { adminOnly: env.NODE_ENV === 'production' });
@@ -161,6 +259,13 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       await api.register(staffRoutes, { avatars: new AvatarStore(uploads.dir) });
       await api.register(courierRoutes, { proofPhotos, signatures });
       await api.register(trackingRoutes);
+      await api.register(notifyRoutes, {
+        bot: notify?.bot ?? null,
+        dispatcher: notify?.dispatcher ?? null,
+        push,
+        cronKey: env.CRON_KEY ?? null,
+        cronTick,
+      });
     },
     { prefix: API_PREFIX },
   );

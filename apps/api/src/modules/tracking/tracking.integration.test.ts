@@ -262,7 +262,13 @@ describe.skipIf(!url)('Jonli kuzatuv (B15, MySQL)', () => {
       .select({ type: s.notifications.type })
       .from(s.notifications)
       .where(eq(s.notifications.orderId, ord?.id ?? 0));
-    expect(notes.map((n) => n.type).sort()).toEqual(['COURIER_APPROACHING', 'COURIER_ARRIVED']);
+    // B16 dan buyon buyurtma hodisalari ham bor — faqat kuzatuv turlari tekshiriladi.
+    expect(
+      notes
+        .map((n) => n.type)
+        .filter((t) => t === 'COURIER_APPROACHING' || t === 'COURIER_ARRIVED')
+        .sort(),
+    ).toEqual(['COURIER_APPROACHING', 'COURIER_ARRIVED']);
     const pos = await database.db.select().from(s.positions);
     expect(pos.length).toBe(4);
 

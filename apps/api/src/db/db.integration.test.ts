@@ -30,13 +30,13 @@ describe.skipIf(!url)('MySQL: migratsiya + MOCK seed', () => {
     await database.close();
   });
 
-  it('barcha 33 jadval (v2: shops, dealer* yo‘q; B07: obuna; B09: geo, so‘rovlar; B10: cheklar, faoliyat, hisoblagich; B14: courier_live; B15: positions, tracking_alerts, order_tracking) + migratsiya jurnali, utf8mb4_unicode_ci', async () => {
+  it('barcha 40 jadval (B16: bildirishnoma belgilari, Telegram 6 jadval; v2: shops, dealer* yo‘q; B07: obuna; B09: geo, so‘rovlar; B10: cheklar, faoliyat, hisoblagich; B14: courier_live; B15: positions, tracking_alerts, order_tracking) + migratsiya jurnali, utf8mb4_unicode_ci', async () => {
     const [rows] = await database.pool.query(
       `SELECT TABLE_NAME AS name, TABLE_COLLATION AS coll FROM information_schema.tables
        WHERE table_schema = DATABASE()`,
     );
     const tables = rows as { name: string; coll: string }[];
-    expect(tables.filter((t) => t.name !== '__drizzle_migrations')).toHaveLength(33);
+    expect(tables.filter((t) => t.name !== '__drizzle_migrations')).toHaveLength(40);
     const names = tables.map((t) => t.name);
     expect(names).toContain('shops');
     expect(names.filter((n) => n.startsWith('dealer'))).toEqual([]);

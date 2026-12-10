@@ -41,6 +41,7 @@ import { ulid } from '../../lib/ulid';
 import { pruneEmptyTrip } from '../dispatch/trips';
 import type { AuthContext } from '../../plugins/auth';
 import { logActivity } from '../activity/log';
+import { eventsForTransition, notifyOrder } from '../notify/hub';
 import { agentCanSeeAllShops } from '../catalog/service';
 import {
   afterCourierStep,
@@ -381,7 +382,7 @@ export async function createOrder(
   }
 
   const shop = await resolveShop(db, auth, input);
-  const cfg = await agentConfig(db);
+  const [cfg, gate] = await Promise.all([agentConfig(db), requireAdminConfirmation(db)]);
   const takenAt = offlineTakenAt(input.offlineCreatedAt, now);
   checkDelivery(cfg, input.deliveryDate, input.deliverySlot, now, takenAt ?? now);
 
@@ -495,6 +496,9 @@ export async function createOrder(
         lat: gps?.lat ?? null,
         lng: gps?.lng ?? null,
       });
+      // Bildirishnomalar (B16): admin — yangi buyurtma; tasdiq majburiy bo'lmasa ombor ham.
+      await notifyOrder(tx, 'ORDER_NEW', orderId, { actorId: auth.userId, gate });
+      if (!gate) await notifyOrder(tx, 'WAREHOUSE_TASK', orderId, { actorId: auth.userId, gate });
     });
   } catch (e) {
     // Bir vaqtda ikki so'rov (ikki marta bosish) — ikkinchisi unique'ga uriladi.
@@ -978,6 +982,13 @@ export async function transitionOrder(
       });
     }
     await afterCourierStep(tx, order, to, now);
+    for (const ev of eventsForTransition(order.status, to, steps, adminGate)) {
+      await notifyOrder(tx, ev, order.id, {
+        actorId: auth.userId,
+        gate: adminGate,
+        extra: { note: input.note ?? null, failReason: input.failReason ?? null },
+      });
+    }
     if (to === 'CANCELLED' || (order.status === 'PICK_ISSUE' && to === 'PICKING')) {
       await logActivity(tx, auth, {
         action: to === 'CANCELLED' ? 'ORDER_CANCELLED' : 'ORDER_CONTINUED',

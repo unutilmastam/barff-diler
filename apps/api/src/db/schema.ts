@@ -23,6 +23,9 @@ import {
   RECEIPT_METHODS,
   SUBSCRIPTION_PAYMENT_METHODS,
   TRIP_STATUSES,
+  CHAT_PURPOSES,
+  TELEGRAM_BOT_STATUSES,
+  TELEGRAM_CHAT_PURPOSES,
   type ReceiptSnapshot,
 } from '@barff/shared';
 import { sql } from 'drizzle-orm';
@@ -33,6 +36,7 @@ import {
   date,
   decimal,
   index,
+  primaryKey,
   int,
   json,
   mysqlEnum,
@@ -64,6 +68,9 @@ export interface ProductSnapshot {
   imageUrl: string;
 }
 
+const DELIVERY_STATES = ['PENDING', 'SENT', 'SKIPPED', 'FAILED'] as const;
+const OUTBOX_STATUSES = ['PENDING', 'SENT', 'FAILED'] as const;
+
 const latLng = (name: string) => decimal(name, { precision: 9, scale: 6, mode: 'number' });
 
 /* ------------------------------------------------------------------ foydalanuvchilar */
@@ -83,6 +90,7 @@ export const users = mysqlTable(
     avatarUrl: varchar('avatar_url', { length: 255 }),
     locale: mysqlEnum('locale', LOCALES).notNull().default('uz'),
     telegramChatId: bigint('telegram_chat_id', { mode: 'number' }),
+    telegramUsername: varchar('telegram_username', { length: 64 }),
     isActive: boolean('is_active').notNull().default(true),
     /** docs/07: admin parolni tiklasa — birinchi kirishda almashtirish majburiy. */
     mustChangePassword: boolean('must_change_password').notNull().default(false),
@@ -652,9 +660,126 @@ export const notifications = mysqlTable(
     body: varchar('body', { length: 500 }),
     orderId: fk('order_id').references(() => orders.id),
     readAt: utc('read_at'),
+    /** Web-push yuborish holati (B16). Push obunasi yo'q bo'lsa — SKIPPED. */
+    pushState: mysqlEnum('push_state', DELIVERY_STATES).notNull().default('PENDING'),
+    /** Shaxsiy Telegram (B16). Hisob ulanmagan yoki rolga kerak emas — SKIPPED. */
+    tgState: mysqlEnum('tg_state', DELIVERY_STATES).notNull().default('PENDING'),
     ...timestamps,
   },
-  (t) => [index('notifications_user_read_idx').on(t.userId, t.readAt, t.createdAt)],
+  (t) => [
+    index('notifications_user_read_idx').on(t.userId, t.readAt, t.createdAt),
+    index('notifications_push_idx').on(t.pushState, t.createdAt),
+    index('notifications_tg_idx').on(t.tgState, t.createdAt),
+  ],
+);
+
+/** Bir martalik hodisalar (eslatma, kunlik hisobot) — takror yuborilmasin. */
+export const notificationMarks = mysqlTable('notification_marks', {
+  key: varchar('key', { length: 80 }).primaryKey(),
+  createdAt: utc('created_at')
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP(3)`),
+});
+
+/* ------------------------------------------------------------------ Telegram bot (docs/12 §5) */
+
+/** Zavod boti — bitta qator (id = 1). Token AES-256-GCM bilan shifrlangan (base64). */
+export const telegramBot = mysqlTable('telegram_bot', {
+  id: int('id', { unsigned: true }).primaryKey(),
+  botId: bigint('bot_id', { mode: 'number' }),
+  username: varchar('username', { length: 64 }),
+  name: varchar('name', { length: 128 }),
+  tokenEnc: varchar('token_enc', { length: 255 }),
+  tokenLast4: char('token_last4', { length: 4 }),
+  webhookSecretHash: char('webhook_secret_hash', { length: 64 }),
+  status: mysqlEnum('status', TELEGRAM_BOT_STATUSES).notNull().default('DISCONNECTED'),
+  lastError: varchar('last_error', { length: 255 }),
+  lastUpdateAt: utc('last_update_at'),
+  connectedBy: fk('connected_by').references(() => users.id),
+  connectedAt: utc('connected_at'),
+  ...timestamps,
+});
+
+export const telegramChats = mysqlTable(
+  'telegram_chats',
+  {
+    id: id(),
+    chatId: bigint('chat_id', { mode: 'number' }).notNull().unique(),
+    type: mysqlEnum('type', ['PRIVATE', 'GROUP', 'SUPERGROUP']).notNull(),
+    title: varchar('title', { length: 128 }),
+    purpose: mysqlEnum('purpose', TELEGRAM_CHAT_PURPOSES).notNull(),
+    userId: fk('user_id').references(() => users.id, { onDelete: 'cascade' }),
+    linkedAt: utc('linked_at')
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP(3)`),
+    isActive: boolean('is_active').notNull().default(true),
+    ...timestamps,
+  },
+  (t) => [index('telegram_chats_purpose_idx').on(t.purpose, t.isActive)],
+);
+
+export const telegramLinkCodes = mysqlTable('telegram_link_codes', {
+  code: varchar('code', { length: 24 }).primaryKey(),
+  purpose: mysqlEnum('purpose', TELEGRAM_CHAT_PURPOSES).notNull(),
+  userId: fk('user_id').references(() => users.id, { onDelete: 'cascade' }),
+  expiresAt: utc('expires_at').notNull(),
+  usedAt: utc('used_at'),
+  createdAt: utc('created_at')
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP(3)`),
+});
+
+export const telegramOutbox = mysqlTable(
+  'telegram_outbox',
+  {
+    id: id(),
+    chatId: bigint('chat_id', { mode: 'number' }).notNull(),
+    text: text('text').notNull(),
+    replyMarkup: json('reply_markup').$type<unknown>(),
+    notificationId: fk('notification_id').references(() => notifications.id, {
+      onDelete: 'set null',
+    }),
+    status: mysqlEnum('status', OUTBOX_STATUSES).notNull().default('PENDING'),
+    attempts: smallint('attempts', { unsigned: true }).notNull().default(0),
+    nextTryAt: utc('next_try_at')
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP(3)`),
+    sentAt: utc('sent_at'),
+    tgMessageId: bigint('tg_message_id', { mode: 'number' }),
+    error: varchar('error', { length: 255 }),
+    ...timestamps,
+  },
+  (t) => [
+    index('telegram_outbox_status_idx').on(t.status, t.nextTryAt),
+    index('telegram_outbox_chat_idx').on(t.chatId, t.sentAt),
+  ],
+);
+
+/** Inline tugma nonce'lari — bir martalik (docs/12 §4). */
+export const telegramActions = mysqlTable('telegram_actions', {
+  nonce: varchar('nonce', { length: 24 }).primaryKey(),
+  orderId: fk('order_id')
+    .notNull()
+    .references(() => orders.id, { onDelete: 'cascade' }),
+  kind: mysqlEnum('kind', ['ORDER_NEW', 'COURIER_ASSIGNED']).notNull(),
+  usedAt: utc('used_at'),
+  usedBy: fk('used_by').references(() => users.id),
+  result: varchar('result', { length: 160 }),
+  createdAt: utc('created_at')
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP(3)`),
+});
+
+/** Hodisa → guruh (admin sozlamasi). Qator yo'q bo'lsa — DEFAULT_EVENT_ROUTES. */
+export const telegramEventRoutes = mysqlTable(
+  'telegram_event_routes',
+  {
+    event: varchar('event', { length: 30 }).notNull(),
+    purpose: mysqlEnum('purpose', CHAT_PURPOSES).notNull(),
+    enabled: boolean('enabled').notNull(),
+    ...timestamps,
+  },
+  (t) => [primaryKey({ columns: [t.event, t.purpose] })],
 );
 
 /* ------------------------------------------------------------------ tizim */

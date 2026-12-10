@@ -133,6 +133,7 @@ export {
   AppShell,
   PageBody,
   PageHeader,
+  PageHeaderAccessory,
   type AppShellProps,
   type PageHeaderProps,
   type ShellNavItem,

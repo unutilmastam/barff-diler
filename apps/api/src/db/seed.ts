@@ -39,6 +39,13 @@ export interface SeedResult {
 
 /** Barcha jadvallar (FK tartibiga bog'liq emas — FOREIGN_KEY_CHECKS o'chiriladi). */
 const ALL_TABLES = [
+  'telegram_outbox',
+  'telegram_actions',
+  'telegram_link_codes',
+  'telegram_chats',
+  'telegram_event_routes',
+  'telegram_bot',
+  'notification_marks',
   'positions',
   'tracking_alerts',
   'order_tracking',

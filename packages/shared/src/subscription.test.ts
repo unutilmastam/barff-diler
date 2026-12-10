@@ -153,6 +153,10 @@ describe('to‘xtatilganda ochiq yo‘llar (docs/09 §3)', () => {
     ['/products', false],
     ['/healthz', false],
     ['/vendors', false],
+    ['/telegram/webhook', true],
+    ['/cron/tick', true],
+    ['/telegram/other', false],
+    ['/admin/telegram', false],
   ] as const)('%s → %s', (path, open) => {
     expect(isLicenseExemptPath(path)).toBe(open);
   });

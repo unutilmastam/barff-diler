@@ -591,3 +591,25 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
   - admin: "Tasdiqlash" — tasdiqlandi rangi.
 - Buyurtma kartalarida chap tomonda holat rangidagi chiziq (admin Kanban, dispetcher, agent buyurtmalari, kuryer topshiriqlari, ombor navbati); kechikkan — qizil.
 - Tekshiruv: lint, typecheck, test, build, size (admin 179.7 KB), e2e 76 — yashil.
+
+
+## B16 — Bildirishnomalar va Telegram bot
+
+**Qilindi**
+- **Baza** (migratsiya `0012_b16_notifications`): `notifications` ga push/Telegram holati, `notification_marks`, `telegram_bot` (token AES-256-GCM shifrlangan), `telegram_chats`, `telegram_link_codes`, `telegram_outbox`, `telegram_actions` (bir martalik nonce), `telegram_event_routes`.
+- **Hodisalar:** buyurtma yaratilishi va har bir holat o'tishi bilan bir tranzaksiyada bildirishnoma + Telegram navbati yoziladi (rol bo'yicha: agent, admin, ombor, kuryer).
+- **Web-push:** sof Node `crypto` (RFC 8291 + VAPID), `/push/config`, `/push/subscribe`; 410 — obuna o'chadi. Har ilovada `push-sw.js` (Workbox `importScripts`): xabar → bildirishnoma, bosilsa buyurtma ochiladi; kuryerga yangi topshiriq — ovozli/tebranuvchi.
+- **Telegram bot** (webhook, `secret_token`): Admin → Tizim sozlamalari → Telegram bot — qadamlar, token (parol maydoni, hech qachon qaytarilmaydi/logga tushmaydi), holat paneli, guruhlarni `/ulash KOD` bilan ulash, sinov xabari, uzish, "qaysi xabar qaysi guruhga" jadvali.
+  - Rolga qarab buyruqlar (`/bugun`, `/navbat`, `/kassa`, `/buyurtmalar`, `/balans`, `/til`...); admin botdan yangi buyurtmani tasdiqlaydi/rad etadi (sabab tanlab), kuryer "Qabul qilish" — RBAC + holat mashinasi, nonce bir marta, xabar tahrirlanadi.
+  - `telegram_outbox`: chatga 1 xabar/s, guruhga 20/daqiqa, 429 `retry_after`, 403 — chat uziladi, 5 urinish.
+  - Kunlik hisobot: admin 20:00, ombor 08:00; eslatmalar: NEW 30 daqiqa, ASSIGNED 15 daqiqa; qoldiq kam.
+- **Har ilovada:** sarlavhada qo'ng'iroqcha (o'qilmaganlar soni), `/notifications` sahifasi (4 holat, "Hammasini o'qildi", bosilsa buyurtma), Sozlamalar → push o'chirgichi va "Telegram'ni ulash" (10 daqiqalik havola) / uzish.
+- **Cron:** `/api/v1/cron/tick` (`X-Cron-Key`) — `docs/DEPLOY.md` §6a.
+- Hajm uchun: obuna matnlari ham lazy chunk'ga o'tdi (admin 179.4 KB).
+- Tekshiruv: lint, typecheck, test (API 184, shared 2572, core 51, admin 33...), build, size (hammasi ≤ 180 KB), e2e 76 — yashil.
+
+**Qoldi**
+- VENDOR obuna xabarlari — avvalgidek alohida `VENDOR_BOT_TOKEN` orqali (B07), o'zgarmadi.
+- iPhone o'rnatish sahifasi (`/install`) — docs/08 bosqichida.
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #100–104.

@@ -9,3 +9,7 @@ export const ChangePasswordPage = lazyPage(
 export const SettingsPage = lazyPage(() => import('../pages/SettingsPage'), 'SettingsPage');
 export const WrongAppPage = lazyPage(() => import('../pages/WrongAppPage'), 'WrongAppPage');
 export const ProfilePage = lazyPage(() => import('../pages/ProfilePage'), 'ProfilePage');
+export const NotificationsPage = lazyPage(
+  () => import('../notifications/NotificationsPage'),
+  'NotificationsPage',
+);

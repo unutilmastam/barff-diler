@@ -14,6 +14,8 @@ import {
   toast,
 } from '@barff/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { ChevronRight, Send } from 'lucide-react';
 import { useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RequisitesCard } from './RequisitesCard';
@@ -55,6 +57,22 @@ export function SystemSettingsPage() {
     <>
       <PageHeader title={t('nav.systemSettings')} />
       <PageBody className="flex max-w-2xl flex-col gap-4 pb-6">
+        <Link
+          to="/system-settings/telegram"
+          className="flex min-h-16 items-center gap-3 rounded-lg border border-border/70 bg-surface p-4 shadow-xs transition-colors duration-(--dur-fast) hover:bg-surface-2 focus-visible:shadow-ring focus-visible:outline-none"
+        >
+          <span
+            aria-hidden
+            className="grid size-10 shrink-0 place-items-center rounded-full bg-info-soft text-info [&>svg]:size-5"
+          >
+            <Send />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">{t('tg.title')}</span>
+            <span className="block truncate text-sm text-3">{t('tg.subtitle')}</span>
+          </span>
+          <ChevronRight aria-hidden className="size-4.5 text-3" />
+        </Link>
         {body}
         <RequisitesCard />
       </PageBody>

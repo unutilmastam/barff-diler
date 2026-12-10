@@ -55,8 +55,17 @@ export const MAX_EXTEND_MONTHS = 24;
 /**
  * SUSPENDED holatda ham ochiq yo'llar (API_PREFIX dan keyingi qism, docs/09 §3).
  * `/health`, `/auth/*`, `/license/status`, `/vendor/*`.
+ * B16: `/telegram/webhook` (o'zi "ishlamayapti" deb javob beradi — Telegram qayta yubormasin)
+ * va `/cron/tick` (obuna eslatmalari SUSPENDED da ham ishlaydi; qolganlari to'xtaydi).
  */
-export const LICENSE_EXEMPT_PATHS = ['/health', '/auth/', '/license/status', '/vendor/'] as const;
+export const LICENSE_EXEMPT_PATHS = [
+  '/health',
+  '/auth/',
+  '/license/status',
+  '/vendor/',
+  '/telegram/webhook',
+  '/cron/tick',
+] as const;
 
 export function isLicenseExemptPath(pathAfterPrefix: string): boolean {
   const p = pathAfterPrefix.split('?')[0] ?? '';

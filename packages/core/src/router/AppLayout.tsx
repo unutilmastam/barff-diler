@@ -1,17 +1,30 @@
-import { AppShell, Logo, type ShellNavItem } from '@barff/ui';
+import { AppShell, Logo, PageHeaderAccessory, type ShellNavItem } from '@barff/ui';
 import { Link, Outlet, useLocation, useNavigate, useRouter } from '@tanstack/react-router';
 import { Settings } from 'lucide-react';
 import { lazy, Suspense, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppInfo, useAuth } from '../auth/context';
+import { pageMessagesReady } from '../i18n';
 import { useLicense } from '../license/useLicense';
 import { initials } from '../pages/initials';
 // Obuna ko'rinishlari kamdan-kam kerak — alohida chunk (docs/15 §C).
-const LicenseBanner = lazy(() =>
-  import('../license/LicenseViews').then((m) => ({ default: m.LicenseBanner })),
-);
+// Matnlari uz-pages da — chunk bilan birga kutiladi.
+const licenseViews = () =>
+  Promise.all([import('../license/LicenseViews'), pageMessagesReady()]).then(([m]) => m);
+const LicenseBanner = lazy(() => licenseViews().then((m) => ({ default: m.LicenseBanner })));
 const LicenseSuspendedView = lazy(() =>
-  import('../license/LicenseViews').then((m) => ({ default: m.LicenseSuspendedView })),
+  licenseViews().then((m) => ({ default: m.LicenseSuspendedView })),
+);
+// Qo'ng'iroqcha (B16) — alohida chunk; matnlari uz-pages da.
+const NotificationBell = lazy(() =>
+  Promise.all([import('../notifications/NotificationBell'), pageMessagesReady()]).then(([m]) => ({
+    default: m.NotificationBell,
+  })),
+);
+const bell = (
+  <Suspense fallback={null}>
+    <NotificationBell />
+  </Suspense>
 );
 import { staticPrefix, useAppDefinition, visibleGroups, smyVariantFor } from './definition';
 
@@ -158,7 +171,9 @@ export function AppLayout() {
         </Suspense>
       ) : null}
       {def.layoutExtra ? <def.layoutExtra /> : null}
-      <Outlet />
+      <PageHeaderAccessory value={bell}>
+        <Outlet />
+      </PageHeaderAccessory>
     </AppShell>
   );
 }

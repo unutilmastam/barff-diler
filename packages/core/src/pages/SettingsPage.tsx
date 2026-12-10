@@ -11,20 +11,13 @@ import {
   toast,
 } from '@barff/ui';
 import { useNavigate } from '@tanstack/react-router';
-import {
-  BellRing,
-  ChevronRight,
-  ChevronsUpDown,
-  KeyRound,
-  Languages,
-  LogOut,
-  SunMoon,
-} from 'lucide-react';
+import { ChevronRight, ChevronsUpDown, KeyRound, Languages, LogOut, SunMoon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/context';
 import { isLocale, LOCALE_LABELS, setLocale } from '../i18n';
 import { APP_VERSION } from '../version';
+import { NotificationSettings } from '../notifications/NotificationSettings';
 import { ChangePasswordForm } from './ChangePasswordForm';
 
 function initialsOf(name: string): string {
@@ -130,14 +123,7 @@ export function SettingsPage() {
           />
         </ListGroup>
 
-        <ListGroup>
-          <ListRow
-            icon={<BellRing />}
-            iconTone="primary"
-            title={t('settings.notifications')}
-            subtitle={t('settings.pushSoon')}
-          />
-        </ListGroup>
+        <NotificationSettings />
 
         <ListGroup title={t('settings.security')}>
           <ListButtonRow

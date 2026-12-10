@@ -3,6 +3,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { PUSH_SW_FILE, pushServiceWorker } from '../../packages/core/vite/push-sw.ts';
 
 // Ilova o'z papkasida ishlaydi: diler.barff.uz/ombor/ — service worker faqat shu scope'ni boshqaradi.
 const BASE = '/ombor/';
@@ -18,6 +19,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    pushServiceWorker(),
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
@@ -49,6 +51,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // B16: push → bildirishnoma, bosilsa buyurtma ochiladi.
+        importScripts: [PUSH_SW_FILE],
         navigateFallback: `${BASE}index.html`,
         navigateFallbackDenylist: [/^\/api\//],
       },

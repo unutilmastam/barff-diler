@@ -29,6 +29,7 @@ const TrackingPage = lazyPage(() => import('./tracking/TrackingPage'), 'Tracking
 const WarehousePage = lazyPage(() => import('./warehouse/WarehousePage'), 'WarehousePage');
 
 const StaffPage = lazyPage(() => import('./users/StaffPage'), 'StaffPage');
+const TelegramPage = lazyPage(() => import('./settings/TelegramPage'), 'TelegramPage');
 const SystemSettingsPage = lazyPage(
   () => import('./settings/SystemSettingsPage'),
   'SystemSettingsPage',
@@ -192,6 +193,12 @@ export const definition: AppDefinition = {
   ],
   routes: [
     { path: '/orders/$id', component: OrderDetailPage, navKey: 'orders' },
+    {
+      path: '/system-settings/telegram',
+      component: TelegramPage,
+      navKey: 'systemSettings',
+      roles: [ADMIN],
+    },
     { path: '/products/new', component: ProductFormPage, navKey: 'products', roles: STAFF },
     { path: '/products/$id', component: ProductFormPage, navKey: 'products', roles: STAFF },
   ],

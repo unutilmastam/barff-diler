@@ -15,7 +15,13 @@ import { AppLayout } from './AppLayout';
 import { allNavItems, type AppDefinition, type AppNavItem } from './definition';
 import { redirectIfAuthenticated, requireAppUser } from './guards';
 import { lazy, Suspense } from 'react';
-import { ChangePasswordPage, LoginPage, SettingsPage, WrongAppPage } from './lazyCorePages';
+import {
+  ChangePasswordPage,
+  LoginPage,
+  NotificationsPage,
+  SettingsPage,
+  WrongAppPage,
+} from './lazyCorePages';
 import { lazyPage, PageFallback } from './lazyPage';
 
 const ComingSoonPage = lazy(() =>
@@ -99,6 +105,12 @@ export function buildRouteTree(def: AppDefinition) {
     component: SettingsPage,
   });
 
+  const notificationsRoute = createRoute({
+    getParentRoute: () => appRoute,
+    path: '/notifications',
+    component: NotificationsPage,
+  });
+
   const navRoutes: AnyRoute[] = allNavItems(def)
     .filter((it) => it.to !== '/settings')
     .map((item) =>
@@ -131,7 +143,7 @@ export function buildRouteTree(def: AppDefinition) {
     loginRoute,
     wrongAppRoute,
     changePasswordRoute,
-    appRoute.addChildren([settingsRoute, ...navRoutes, ...extraRoutes]),
+    appRoute.addChildren([settingsRoute, notificationsRoute, ...navRoutes, ...extraRoutes]),
   ]);
 }
 

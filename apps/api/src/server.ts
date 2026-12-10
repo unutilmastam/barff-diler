@@ -24,6 +24,8 @@ import { listenTarget, loadEnvFileInto } from './lib/runtime';
 import { telegramVendorNotifier } from './lib/vendor-telegram';
 import { LicenseService } from './modules/license/service';
 import { prunePositions, trackingTick } from './modules/tracking/service';
+import { runNotifyReminders } from './modules/notify/reports';
+import { generateVapidKeys } from './lib/web-push';
 
 const selfPath = fileURLToPath(import.meta.url);
 
@@ -177,6 +179,12 @@ async function main() {
       }
       return;
     }
+    case 'vapid:generate': {
+      // Web-push kalitlari (B16) — .env ga qo'shiladi; bir marta.
+      const keys = generateVapidKeys();
+      console.log(`VAPID_PUBLIC_KEY=${keys.publicKey}\nVAPID_PRIVATE_KEY=${keys.privateKey}`);
+      return;
+    }
     case 'license:remind': {
       const database = createDatabase(requireDbUrl(), { connectionLimit: 1 });
       try {
@@ -240,12 +248,30 @@ async function main() {
             app.log.error({ err }, 'kuzatuv tick xatosi');
           });
         }, 60_000).unref();
+        // Bildirishnomalar (B16): eslatmalar har daqiqa, navbat har 10 s. cPanel cron
+        // (/api/v1/cron/tick) — jarayon uxlab qolsa ham ishlashi uchun (docs/DEPLOY.md).
+        const notify = app.notify;
+        if (notify) {
+          setInterval(() => {
+            void (async () => {
+              if (license && (await license.snapshot()).status.state === 'SUSPENDED') return;
+              await runNotifyReminders(database.db);
+            })().catch((err: unknown) => {
+              app.log.error({ err }, 'eslatmalar xatosi');
+            });
+          }, 60_000).unref();
+          setInterval(() => {
+            notify.dispatcher.run().catch((err: unknown) => {
+              app.log.error({ err }, 'bildirishnoma yuborish xatosi');
+            });
+          }, 10_000).unref();
+        }
       }
       return;
     }
     default:
       console.error(
-        `Noma'lum buyruq: ${command}. Foydalanish: server.js [start|migrate|seed [--reset]|create-admin <telefon> "<ism>"|vendor:create --phone <telefon>|create-user --role <rol> --phone <telefon> --name "<ism>"|license:remind]`,
+        `Noma'lum buyruq: ${command}. Foydalanish: server.js [start|migrate|seed [--reset]|create-admin <telefon> "<ism>"|vendor:create --phone <telefon>|create-user --role <rol> --phone <telefon> --name "<ism>"|license:remind|vapid:generate]`,
       );
       process.exit(1);
   }

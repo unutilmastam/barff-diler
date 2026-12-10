@@ -201,6 +201,38 @@ GitHub tomonida (Settings → Secrets and variables → Actions):
 
 ---
 
+## 6a. Bildirishnomalar va Telegram bot (B16, bir marta)
+
+**1) Kalitlar** — API papkasidagi `.env` (cPanel → Setup Node.js App → Environment variables ham bo'ladi). Qiymatlarni repoga qo'ymang:
+
+```bash
+# Telegram token shifrlash kaliti (32 bayt, base64). Yaratish: openssl rand -base64 32
+SETTINGS_ENCRYPTION_KEY=...
+# Cron kaliti (kamida 16 belgi). Yaratish: openssl rand -hex 24
+CRON_KEY=...
+# Web-push (VAPID). Yaratish: Terminal → API papkasida `node server.js vapid:generate`
+VAPID_PUBLIC_KEY=...
+VAPID_PRIVATE_KEY=...
+VAPID_SUBJECT=mailto:admin@barff.uz
+```
+
+So'ng Node.js ilovasini **Restart** qiling.
+
+**2) Cron — har daqiqada** (navbatdagi xabarlar, 30/15 daqiqalik eslatmalar, qoldiq kamligi, kunlik hisobotlar). cPanel → **Cron Jobs** → **Add New Cron Job** → `Once Per Minute (* * * * *)`, Command:
+
+```
+curl -fsS -X POST -H "X-Cron-Key: CRON_KALITI" https://diler.barff.uz/api/v1/cron/tick >/dev/null 2>&1
+```
+
+(`CRON_KALITI` — `.env` dagi `CRON_KEY` qiymati.) Server o'zi ham har daqiqada ishlaydi; cron Node uxlab qolgan paytlar uchun.
+
+**3) Bot** — Admin ilovasi → **Tizim sozlamalari → Telegram bot**: @BotFather'da bot yarating, tokenni qo'ying, "Ulash". Webhook va buyruqlar avtomatik o'rnatiladi. Guruhlar: "Ulash" → botni guruhga qo'shing → guruhga `/ulash BRF-XXXX` yozing.
+
+☐ Telegram bot sahifasida holat "Ishlayapti".
+☐ Cron Jobs ro'yxatida `* * * * *` qatori bor.
+
+---
+
 ## 7. Tekshiruv va monitoring
 
 | Manzil | Kutilgan natija |

@@ -1,5 +1,13 @@
 import { Ellipsis } from 'lucide-react';
-import { lazy, Suspense, useState, type MouseEvent, type ReactNode } from 'react';
+import {
+  createContext,
+  lazy,
+  Suspense,
+  useContext,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { BottomTabBar } from '../components/BottomTabBar';
 import type { NavItem } from '../components/nav';
 import { Sidebar, type SidebarGroup } from '../components/Sidebar';
@@ -172,7 +180,15 @@ export interface PageHeaderProps {
 }
 
 /** Sahifa sarlavhasi — telefonda yopishqoq shisha panel (safe-area bilan). */
+/**
+ * Ilova karkasi bergan sarlavha qo'shimchasi (masalan, bildirishnoma qo'ng'iroqchasi) —
+ * faqat yuqori darajadagi sahifalarda (`leading` — "orqaga" — yo'q bo'lsa) ko'rinadi.
+ */
+export const PageHeaderAccessory = createContext<ReactNode>(null);
+
 export function PageHeader({ title, subtitle, actions, leading, className }: PageHeaderProps) {
+  const accessory = useContext(PageHeaderAccessory);
+  const extra = leading ? null : accessory;
   return (
     <header
       className={cn(
@@ -189,7 +205,12 @@ export function PageHeader({ title, subtitle, actions, leading, className }: Pag
           </h1>
           {subtitle ? <p className="truncate text-sm text-3">{subtitle}</p> : null}
         </div>
-        {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+        {actions || extra ? (
+          <div className="flex shrink-0 items-center gap-2">
+            {actions}
+            {extra}
+          </div>
+        ) : null}
       </div>
     </header>
   );

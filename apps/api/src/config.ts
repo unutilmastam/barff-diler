@@ -63,6 +63,25 @@ const envSchema = z
     YANDEX_DAILY_LIMIT: z.coerce.number().int().min(0).default(1000),
     /** Testlar/proksi uchun geokoder manzili. */
     YANDEX_GEOCODER_URL: z.url().optional(),
+    /** Telegram bot tokeni shifri (AES-256-GCM, docs/12 §4). Yo'q bo'lsa bot ulanmaydi. */
+    SETTINGS_ENCRYPTION_KEY: z.string().min(32, 'kamida 32 belgi').optional(),
+    /** cPanel cron → `/api/v1/cron/tick` (`X-Cron-Key`). Yo'q bo'lsa endpoint o'chiq. */
+    CRON_KEY: z.string().min(16, 'kamida 16 belgi').optional(),
+    /** Web-push VAPID juftligi (base64url, P-256). Yo'q bo'lsa push o'chiq — ilova ichida ko'rinadi. */
+    VAPID_PUBLIC_KEY: z
+      .string()
+      .regex(/^[\w-]{86,88}$/, 'base64url (65 bayt)')
+      .optional(),
+    VAPID_PRIVATE_KEY: z
+      .string()
+      .regex(/^[\w-]{42,44}$/, 'base64url (32 bayt)')
+      .optional(),
+    VAPID_SUBJECT: z
+      .string()
+      .regex(/^(mailto:|https:\/\/)/, 'mailto: yoki https://')
+      .default('mailto:admin@barff.uz'),
+    /** Testlar uchun: Telegram Bot API manzili. */
+    TELEGRAM_API_URL: z.url().default('https://api.telegram.org'),
     /** Access JWT imzosi (HS256). Productionda majburiy, kamida 32 belgi. */
     JWT_ACCESS_SECRET: z.string().min(32, 'kamida 32 belgi').optional(),
     /** Refresh token xeshi uchun HMAC kaliti. Productionda majburiy, kamida 32 belgi. */
@@ -127,4 +146,11 @@ export const DEV_LICENSE_SECRET = 'dev-only-license-secret-not-for-production-us
 /** Obuna imzo kaliti (productionda loadEnv usiz ishga tushmaydi). */
 export function licenseSecret(env: Env): string {
   return env.LICENSE_SECRET ?? DEV_LICENSE_SECRET;
+}
+
+/** Faqat dev/test: Telegram tokeni shifri. Productionda `.env` dagi kalitsiz bot ulanmaydi. */
+const DEV_SETTINGS_KEY = 'dev-only-settings-key-not-for-production-use';
+
+export function settingsKey(env: Env): string | null {
+  return env.SETTINGS_ENCRYPTION_KEY ?? (env.NODE_ENV === 'production' ? null : DEV_SETTINGS_KEY);
 }
