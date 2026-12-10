@@ -1,0 +1,1 @@
+import"./portal-CpuztBvv.js";var e=localStorage.getItem(`barff-theme`),t=e===`dark`||e!==`light`&&window.matchMedia(`(prefers-color-scheme: dark)`).matches;document.documentElement.dataset.theme=t?`dark`:`light`;

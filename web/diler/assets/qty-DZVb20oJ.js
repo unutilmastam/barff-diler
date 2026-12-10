@@ -1,0 +1,1 @@
+import{Y as e}from"./api-B9vL6G5v.js";function t(e,t,n){return e*n+t}function n(e,t){if(t<=1)return{packs:e,loose:0};let n=Math.floor(e/t);return{packs:n,loose:e-n*t}}function r(t,n,r,i){return t*r+n*e(r,i)}export{n,t as r,r as t};

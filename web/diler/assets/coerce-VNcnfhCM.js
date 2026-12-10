@@ -1,0 +1,1 @@
+import{Yt as e,cn as t}from"./index-Dayc64D1.js";function n(n){return t(e,n)}export{n as t};

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="uz">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#F3F6F3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#06100A" media="(prefers-color-scheme: dark)" />
+    <meta name="description" content="BARFF diler tizimi — ilovalarga kirish" />
+    <title>BARFF Diler tizimi</title>
+    <script type="module" crossorigin src="/assets/main-DpVMN4p5.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/portal-CpuztBvv.js">
+    <link rel="stylesheet" crossorigin href="/assets/portal-DaoIes2o.css">
+  </head>
+  <body>
+    <main class="grid min-h-dvh place-items-center px-5 pt-safe pb-safe">
+      <div class="flex w-full max-w-sm flex-col items-center gap-4 text-center">
+        <h1 class="font-heading text-4xl text-primary-press">BARFF</h1>
+        <p class="text-2">Ilovani tanlang</p>
+        <!-- v2 (docs/00 §2): 4 ta ilova. SMY ilovasi portalda yo'q. Ro'yxat packages/shared PORTAL_APPS bilan test qilinadi. -->
+        <nav class="grid w-full gap-3" aria-label="Ilovalar">
+          <a class="portal-link" href="/diler/">BARFF Agent</a>
+          <a class="portal-link" href="/admin/">BARFF Admin</a>
+          <a class="portal-link" href="/ombor/">BARFF Ombor</a>
+          <a class="portal-link" href="/kuryer/">BARFF Kuryer</a>
+        </nav>
+      </div>
+    </main>
+    <div
+      class="pointer-events-none fixed inset-x-0 bottom-[max(var(--safe-bottom),8px)] flex justify-center"
+    >
+      <span class="smy-mark" aria-hidden="true">SMY</span>
+    </div>
+  </body>
+</html>

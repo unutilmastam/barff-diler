@@ -1,0 +1,10 @@
+{
+  "name": "barff-diler-api",
+  "version": "0.0.0+bfdbe6a",
+  "private": true,
+  "type": "module",
+  "main": "app.cjs",
+  "engines": {
+    "node": ">=20"
+  }
+}

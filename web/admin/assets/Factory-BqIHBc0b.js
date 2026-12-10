@@ -1,0 +1,1 @@
+import{Gt as e,X as t}from"./index-ZeiRMcrQ.js";var n=e();function r(e){return(0,n.jsx)(t,{...e,children:(0,n.jsx)(`path`,{d:`M2.5 20.5h19M3.5 20.5V11l5 3v-3l5 3v-3l5 3V4.5H21v16M7 17.5h1.5M11.5 17.5H13M16 17.5h1.5`})})}export{r as t};
