@@ -163,7 +163,8 @@ describe('Admin boshqaruv (B18)', () => {
   it('bosh sahifa: KPI, diqqat talab, top magazin va mahsulot', async () => {
     mockApi({ ...base('ADMIN'), 'GET /admin/dashboard?days=7': () => json(DASHBOARD) });
     start('/');
-    expect(await screen.findByText('Yangi buyurtmalar')).toBeTruthy();
+    expect((await screen.findAllByText('Yangi buyurtmalar')).length).toBeGreaterThan(0);
+    expect(screen.getByText('Faol buyurtmalar holati')).toBeTruthy();
     expect(screen.getByText(/30 daqiqadan beri olinmagan/)).toBeTruthy();
     expect(screen.getByText('MOCK Granat 1 L')).toBeTruthy();
     expect(screen.getAllByText(/MOCK Mehrob market/).length).toBeGreaterThan(0);

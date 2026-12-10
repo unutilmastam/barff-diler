@@ -37,8 +37,8 @@ export function ProductCard({
     <article
       className={cn(
         // @container: tor kartada (telefon, 2 ustun) Stepper narx ostiga tushadi.
-        '@container relative flex flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-sm',
-        'transition-shadow duration-(--dur) hover:shadow-md',
+        '@container relative flex flex-col overflow-hidden rounded-lg border border-border/60 bg-surface shadow-md',
+        'transition-shadow duration-(--dur) hover:shadow-lg',
         out && 'opacity-75',
       )}
     >
@@ -78,7 +78,11 @@ export function ProductCard({
       <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-2 gap-y-2 px-2.5 pt-2 pb-2.5">
         <div className="min-w-0 flex-1 leading-tight">
           {price !== null ? (
-            <Money value={price} suffix={false} className="font-display text-md font-bold" />
+            <Money
+              value={price}
+              suffix={false}
+              className="font-heading text-[17px] font-extrabold"
+            />
           ) : null}
           <span className="block truncate text-xs text-3">{t('units.perPack')}</span>
         </div>
@@ -110,14 +114,14 @@ export function ProductCard({
             }}
             aria-label={t('catalog.add', { name })}
             className={cn(
-              'relative grid size-9 shrink-0 cursor-pointer place-items-center rounded-md bg-primary text-on-primary shadow-primary',
+              'relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-primary bg-grad-primary text-on-primary shadow-primary',
               'transition-transform duration-(--dur-fast) active:scale-95',
               'after:absolute after:-inset-1 after:content-[""]',
               'focus-visible:shadow-ring focus-visible:outline-none',
-              'disabled:cursor-not-allowed disabled:bg-surface-3 disabled:text-3 disabled:shadow-none',
+              'disabled:cursor-not-allowed disabled:bg-surface-3 disabled:bg-none disabled:text-3 disabled:shadow-none',
             )}
           >
-            <Plus size={18} aria-hidden />
+            <Plus size={20} strokeWidth={2.6} aria-hidden />
           </button>
         )}
       </div>

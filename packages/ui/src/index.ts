@@ -99,8 +99,13 @@ export {
   statusDotClass,
   statusSolidClass,
   statusToneClass,
+  accentTile,
+  tileToneClass,
   type AccentTone,
+  type TileTone,
 } from './components/tones';
+export { IconTile, actionTileClass, type IconTileProps } from './components/IconTile';
+export { ProductThumbs, type ProductThumbsProps } from './components/ProductThumbs';
 
 // Xarita / navigatsiya
 export { NavigateButton, type NavigateButtonProps } from './map/NavigateButton';

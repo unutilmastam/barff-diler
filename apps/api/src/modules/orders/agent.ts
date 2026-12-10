@@ -81,7 +81,7 @@ export async function agentHome(
   near: { lat: number; lng: number } | undefined,
   now = new Date(),
 ): Promise<AgentHome> {
-  const [today, active, [activeCount], nearby] = await Promise.all([
+  const [today, active, [activeCount], nearby, week] = await Promise.all([
     periodTotals(db, auth, tashkentDayStart(now), tashkentDayStart(now, 1)),
     orderSummaries(db, and(mineWhere(auth), ACTIVE), { limit: 5 }),
     db
@@ -91,8 +91,15 @@ export async function agentHome(
     near
       ? listShops(db, auth, { near, sort: 'near', page: 1, limit: 3 })
       : Promise.resolve({ items: [] }),
+    agentStats(db, auth, 'week', now),
   ]);
-  return { today, active, activeCount: activeCount?.n ?? 0, nearby: nearby.items };
+  return {
+    today,
+    active,
+    activeCount: activeCount?.n ?? 0,
+    nearby: nearby.items,
+    week: week.days.map((d) => d.amount),
+  };
 }
 
 /** GET /agent/orders (docs/13 §8). */

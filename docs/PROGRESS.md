@@ -652,3 +652,22 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Kartadan magazinni xaritada surib joyini o'zgartirish — yo'q (magazin sahifasidan tahrirlanadi).
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #111–117.
+
+## Dizayn v3 — namuna rasmlar bo'yicha yorqin "shisha" uslub (B19 dan oldin, mijoz talabi)
+
+**Qilindi**
+- `design/tokens.css` yangilandi: yorqin yashil brend, holat ranglari, gradientlar (`--grad-*`), yaltiroq qatlam (`--sheen`), qavariq "shisha" soya (`--gloss`), rangli nurli soyalar (`--glow-*`), shisha karta foni (`--card-glass`), sahifa foni nurlari (`--page-glow`); qorong'i temada neon yashil va yashil chegarali kartalar.
+- `packages/ui`: `IconTile` (rangli gradient plitka, ikki tonli ikonka), `actionTileClass` (bosh sahifadagi katta plitka-tugmalar), `ProductThumbs` (buyurtma kartasidagi mahsulot rasmlari), holat rangidagi tugmalar va "surib tasdiqlash" — yaltiroq gradient; `Card` — shisha fon; yangi utilitalar `card-glass`, `icon-duo`, `icon-glow`.
+- Pastki menyu ingichka (76 → 62 px): faol bo'lim — yashil ikki tonli ikonka + nur, tepada yonib turgan chiziq; qizil gradient belgi.
+- API: buyurtma/ombor/kuryer ro'yxatlariga `thumbs` (mahsulot rasmlari, 200px, ko'pi bilan 3 ta); agent bosh sahifasiga haftalik savdo (`week`).
+- Diler: bosh sahifa (profil kartasi, "Bugungi savdo" kartasi, 4 rangli plitka), buyurtma kartasi mahsulot rasmi bilan, katalog kartalari, savat paneli.
+- Ombor: hisoblagichlar — raqam rangli yaltiroq doira ichida; buyurtma kartasida mahsulot rasmlari; tugmalar gradient.
+- Kuryer: topshiriq kartasi (rangli plitka, mahsulot rasmlari, to'lov bloki), surib tasdiqlash tugmasi gradient.
+- Admin: yashil gradient yon panel, KPI plitkalari, gradient ustunli grafik, holatlar doira diagrammasi.
+- Tekshiruv: lint, typecheck, test, build, size (admin 178.2, diler 178.3, ombor 175.3, kuryer 177.2, smy 175.8 KB), prettier, e2e 76 — yashil.
+
+**Qoldi**
+- "BARFF Fruit Drinks" barg logotipi fayli yo'q — hozirgi logo qoldi (#118).
+- B19 (PWA sayqal + tezlik) — to'xtatilgan, foydalanuvchi aytganda davom etadi.
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #118–120.

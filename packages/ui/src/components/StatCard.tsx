@@ -1,14 +1,15 @@
+import { TrendingDown, TrendingUp } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '../lib/cn';
 import { Card } from './Card';
-import { accentToneClass, type AccentTone } from './tones';
+import { accentTile, accentToneClass, tileToneClass, type AccentTone } from './tones';
 
 export interface StatCardProps {
   label: ReactNode;
   value: ReactNode;
   icon?: ReactNode;
   tone?: AccentTone;
-  /** Qo'shimcha qator: "+3 so'nggi soatda". */
+  /** Qo'shimcha qator: "+3 so'nggi soatda" yoki "+15%". */
   delta?: ReactNode;
   deltaTone?: 'positive' | 'negative' | 'neutral';
   className?: string;
@@ -20,7 +21,10 @@ const deltaClass = {
   neutral: 'text-3',
 } as const;
 
-/** KPI kartasi (admin dashboard). */
+/**
+ * KPI kartasi (namuna dizayn): chapda rangli gradient plitka + oq ikonka,
+ * katta raqam, ostida nomi; o'sish/pasayish — yashil/qizil strelka bilan.
+ */
 export function StatCard({
   label,
   value,
@@ -30,23 +34,45 @@ export function StatCard({
   deltaTone = 'positive',
   className,
 }: StatCardProps) {
+  const tile = accentTile[tone];
   return (
-    <Card padding="md" elevation="sm" className={cn('flex items-center gap-3', className)}>
+    <Card
+      padding="md"
+      elevation="md"
+      className={cn(
+        '@container flex flex-col items-start gap-3 @[13rem]:flex-row @[13rem]:items-center @[13rem]:gap-3.5',
+        className,
+      )}
+    >
       {icon ? (
         <div
           className={cn(
-            'grid size-11 shrink-0 place-items-center rounded-md [&_svg]:size-5.5',
-            accentToneClass[tone],
+            'grid size-12 shrink-0 place-items-center rounded-md [&_svg]:size-6 [&_svg]:stroke-[2.1]',
+            tile ? tileToneClass[tile] : accentToneClass[tone],
           )}
         >
           {icon}
         </div>
       ) : null}
-      <div className="min-w-0">
-        <div className="text-[13px] text-3">{label}</div>
-        <div className="font-display text-xl font-bold tracking-tight tabular-nums">{value}</div>
+      <div className="w-full min-w-0 flex-1">
+        <div className="truncate text-[13px] font-medium text-3">{label}</div>
+        <div className="truncate font-display text-[22px] leading-7 font-extrabold tracking-tight tabular-nums">
+          {value}
+        </div>
         {delta ? (
-          <div className={cn('text-[11px] font-bold', deltaClass[deltaTone])}>{delta}</div>
+          <div
+            className={cn(
+              'mt-0.5 inline-flex items-center gap-1 text-xs font-bold [&_svg]:size-3.5',
+              deltaClass[deltaTone],
+            )}
+          >
+            {deltaTone === 'positive' ? (
+              <TrendingUp aria-hidden />
+            ) : deltaTone === 'negative' ? (
+              <TrendingDown aria-hidden />
+            ) : null}
+            {delta}
+          </div>
         ) : null}
       </div>
     </Card>

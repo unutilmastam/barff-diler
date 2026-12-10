@@ -27,23 +27,35 @@ export function BottomTabBar({
     <nav
       aria-label={ariaLabel}
       className={cn(
-        'glass fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-border px-2 pt-2 pb-[max(var(--safe-bottom),var(--smy-strip))]',
+        'glass fixed inset-x-0 bottom-0 z-40 flex justify-around rounded-t-lg px-1.5 pt-1 pb-[max(var(--safe-bottom),var(--smy-strip))] shadow-tabbar',
         className,
       )}
     >
       {items.map((it) => {
         const active = it.key === activeKey;
         const cls = cn(
-          'relative flex min-h-11 min-w-16 flex-col items-center gap-1 rounded-md px-2 py-1 text-[10.5px] font-medium tracking-[0.01em]',
-          'transition-colors duration-(--dur) cursor-pointer [&_svg]:size-[22px]',
-          active ? 'text-primary [&_svg]:stroke-[2.1]' : 'text-3 hover:text-1',
+          'group relative flex min-h-11 min-w-15 flex-col items-center justify-center gap-[3px] rounded-md px-1 pt-1.5 pb-0.5 text-[10.5px] leading-none tracking-[0.01em]',
+          'transition-colors duration-(--dur) cursor-pointer [&_svg]:size-[23px] [&_svg]:transition-transform [&_svg]:duration-(--dur)',
+          'focus-visible:shadow-ring focus-visible:outline-none',
+          active
+            ? 'icon-duo icon-glow font-bold text-primary [&_svg]:stroke-[2.2] [&_svg]:-translate-y-px'
+            : 'font-medium text-3 hover:text-1 [&_svg]:stroke-[1.8]',
         );
         const content = (
           <>
-            <span className="relative">
+            {/* Faol bo'lim: tepada yonib turgan ingichka chiziq. */}
+            <span
+              aria-hidden
+              className={cn(
+                'absolute -top-1 left-1/2 h-[3px] w-7 -translate-x-1/2 rounded-b-full bg-grad-primary transition-opacity duration-(--dur)',
+                'shadow-[0_2px_10px_var(--primary-ring)]',
+                active ? 'opacity-100' : 'opacity-0',
+              )}
+            />
+            <span className="relative grid place-items-center">
               {it.icon}
               {it.badge ? (
-                <span className="absolute -top-1 -right-2.5 grid h-4.5 min-w-4.5 place-items-center rounded-full border-2 border-surface bg-juice-granat px-1 text-[10px] font-bold text-fg-inverse tabular-nums">
+                <span className="absolute -top-1.5 -right-2.5 grid h-4.5 min-w-4.5 place-items-center rounded-full border-2 border-surface bg-grad-red px-1 text-[10px] leading-none font-bold text-fg-inverse tabular-nums shadow-glow-red">
                   {it.badge > 99 ? '99+' : it.badge}
                   <span className="sr-only"> ta yangi</span>
                 </span>

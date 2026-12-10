@@ -26,13 +26,13 @@ export function CartBar({ totals }: { totals: CartTotals }) {
         key={`${String(totals.packs)}-${String(totals.sum)}`}
         className={cn(
           'pointer-events-auto mx-auto flex h-16 max-w-xl items-center gap-3 rounded-xl py-2 pr-2 pl-3.5 animate-bump',
-          'bg-brf-900 text-fg-inverse shadow-xl dark:bg-primary dark:text-on-primary',
+          'bg-grad-brand text-on-tile shadow-glow-green',
           'focus-visible:shadow-ring focus-visible:outline-none',
         )}
       >
         <span className="relative grid size-10 shrink-0 place-items-center rounded-md bg-fg-inverse/15">
           <ShoppingBasket aria-hidden className="size-5.5" />
-          <span className="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-xs font-bold text-on-primary tabular-nums dark:bg-brf-950 dark:text-primary">
+          <span className="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-juice-granat px-1 text-xs font-bold text-fg-inverse tabular-nums">
             {totals.lines}
           </span>
         </span>
@@ -42,7 +42,7 @@ export function CartBar({ totals }: { totals: CartTotals }) {
             {t('cart.summary', { packs: totals.packs, units: totals.units })}
           </span>
         </span>
-        <span className="flex h-12 items-center gap-1 rounded-lg bg-primary px-4 text-sm font-bold text-on-primary dark:bg-brf-950 dark:text-primary">
+        <span className="flex h-12 items-center gap-1 rounded-lg bg-surface px-4 text-sm font-extrabold text-primary shadow-sm [text-shadow:none]">
           {t('cart.go')}
           <ChevronRight aria-hidden className="size-4.5" />
         </span>

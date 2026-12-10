@@ -1,34 +1,41 @@
-import { ORDER_STATUS_META, type OrderSummary } from '@barff/shared';
-import { Money, StatusBadge, cn, statusBorderClass } from '@barff/ui';
+import type { OrderSummary } from '@barff/shared';
+import { Money, ProductThumbs, StatusBadge } from '@barff/ui';
 import { Link } from '@tanstack/react-router';
+import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatDateTime } from './format';
 
-/** Buyurtma kartasi (docs/13 §8): raqam, magazin, summa, holat, vaqt. */
+/**
+ * Buyurtma kartasi (docs/13 §8, namuna dizayn): chapda mahsulot rasmi ("+N" belgisi bilan),
+ * magazin nomi va holat belgisi, summa (qalin), raqam va vaqt.
+ */
 export function OrderCard({ order }: { order: OrderSummary }) {
   const { t } = useTranslation();
   return (
     <Link
       to="/orders/$id"
       params={{ id: order.id }}
-      className={cn(
-        'flex min-h-16 flex-col gap-1 rounded-lg border border-l-[3px] border-border bg-surface p-3 transition-colors duration-(--dur) hover:bg-surface-2 focus-visible:shadow-ring focus-visible:outline-none',
-        statusBorderClass[ORDER_STATUS_META[order.status].tone],
-      )}
+      className="group flex min-h-20 items-center gap-3 rounded-lg border border-border/60 bg-surface card-glass p-3 shadow-md transition-[box-shadow,transform] duration-(--dur) hover:shadow-lg focus-visible:shadow-ring focus-visible:outline-none active:scale-[0.99]"
     >
-      <span className="flex items-center justify-between gap-2">
-        <span className="truncate font-semibold">{order.shopName}</span>
-        <StatusBadge status={order.status} size="sm" />
-      </span>
-      <span className="flex items-baseline justify-between gap-2 text-sm text-2">
-        <span className="tabular-nums">
-          {order.number} · {formatDateTime(order.createdAt)}
+      <ProductThumbs urls={order.thumbs} layout="single" size="lg" className="shrink-0" />
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="truncate text-[15px] leading-tight font-bold">{order.shopName}</span>
+        <span className="flex items-center justify-between gap-2">
+          <Money
+            value={order.total}
+            className="font-heading text-[16px] leading-tight font-extrabold text-fg"
+          />
+          <StatusBadge status={order.status} size="sm" className="shrink-0" />
         </span>
-        <span className="text-right">
-          <Money value={order.total} className="font-bold text-fg" />
-          <span className="sr-only"> · {t('orders.packs', { count: order.totalPacks })}</span>
+        <span className="truncate text-xs text-3 tabular-nums">
+          #{order.number.replace(/^[A-Z]+-/, '')} · {formatDateTime(order.createdAt)} ·{' '}
+          {t('orders.packs', { count: order.totalPacks })}
         </span>
       </span>
+      <ChevronRight
+        aria-hidden
+        className="size-4.5 shrink-0 text-3 transition-transform duration-(--dur) group-hover:translate-x-0.5"
+      />
     </Link>
   );
 }

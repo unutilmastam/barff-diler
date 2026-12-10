@@ -81,6 +81,8 @@ export const courierTaskSchema = z.object({
   agentPhone: z.string().nullable(),
   comment: z.string().nullable(),
   version: z.number().int(),
+  /** Mahsulot rasmlari (200px, ko'pi bilan 3 ta) — ro'yxat kartasidagi kichik rasmlar. */
+  thumbs: z.array(z.string()).default([]),
 });
 export type CourierTask = z.infer<typeof courierTaskSchema>;
 

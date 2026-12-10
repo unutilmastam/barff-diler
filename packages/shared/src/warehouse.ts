@@ -102,6 +102,8 @@ export const warehouseOrderCardSchema = z.object({
   lastEvent: lastEventSchema.nullable(),
   version: z.number().int(),
   allowedTransitions: z.array(z.enum(ORDER_STATUS_VALUES)),
+  /** Mahsulot rasmlari (200px, ko'pi bilan 3 ta) — ro'yxat kartasidagi kichik rasmlar. */
+  thumbs: z.array(z.string()).default([]),
 });
 export type WarehouseOrderCard = z.infer<typeof warehouseOrderCardSchema>;
 

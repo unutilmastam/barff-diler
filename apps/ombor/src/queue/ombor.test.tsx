@@ -20,6 +20,7 @@ const COURIER = '01COUR0000000000000000000A';
 function card(over: Partial<WarehouseOrderCard> = {}): WarehouseOrderCard {
   return {
     id: ID,
+    thumbs: [],
     number: 'B-000101',
     status: 'NEW',
     shopName: 'MOCK Baraka market',

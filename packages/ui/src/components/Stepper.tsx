@@ -92,7 +92,7 @@ export function Stepper({
 
   const solid = tone === 'solid';
   const btn = cn(
-    'relative grid place-items-center rounded-md transition-colors duration-(--dur-fast) cursor-pointer',
+    'relative grid place-items-center rounded-full transition-colors duration-(--dur-fast) cursor-pointer [&_svg]:stroke-[2.6]',
     'active:scale-95 disabled:pointer-events-none disabled:opacity-40',
     solid ? 'text-on-primary hover:bg-on-primary/15' : 'text-primary hover:bg-primary-soft',
     size === 'sm' && 'size-9 after:absolute after:-inset-1 after:content-[""]',
@@ -118,11 +118,10 @@ export function Stepper({
       role="group"
       aria-label={label}
       className={cn(
-        'inline-flex items-center rounded-lg',
+        'inline-flex items-center rounded-full',
         solid
-          ? 'bg-primary text-on-primary shadow-primary'
-          : 'border border-border bg-surface shadow-xs',
-        size === 'sm' && 'rounded-md',
+          ? 'bg-primary bg-grad-primary text-on-primary shadow-primary'
+          : 'border border-border/70 bg-surface-2',
         disabled && 'opacity-60',
         className,
       )}

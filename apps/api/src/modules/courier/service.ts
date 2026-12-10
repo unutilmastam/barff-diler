@@ -21,7 +21,7 @@ import * as s from '../../db/schema';
 import { AppError } from '../../lib/errors';
 import { imageUrl } from '../../lib/files';
 import type { AuthContext } from '../../plugins/auth';
-import { requireAdminConfirmation } from '../orders/service';
+import { orderThumbs, requireAdminConfirmation } from '../orders/service';
 import { courierConfig } from './step';
 
 /**
@@ -80,6 +80,7 @@ function taskOf(r: TaskRow, now: Date): CourierTask {
     agentPhone: r.agentPhone ?? null,
     comment: o.comment,
     version: o.version,
+    thumbs: [],
   };
 }
 
@@ -128,7 +129,11 @@ export async function courierTasks(
     courierConfig(db),
     cashOnHand(db, auth.userId),
   ]);
-  const items = rows.map((r) => taskOf(r, now));
+  const thumbs = await orderThumbs(
+    db,
+    rows.map((r) => r.order.id),
+  );
+  const items = rows.map((r) => ({ ...taskOf(r, now), thumbs: thumbs.get(r.order.id) ?? [] }));
   // Yo'ldagi birinchi, keyin qabul qilingan, keyin yangilar.
   const rank = { ON_THE_WAY: 0, ACCEPTED: 1, ASSIGNED: 2 } as Record<string, number>;
   items.sort((a, b) => (rank[a.status] ?? 3) - (rank[b.status] ?? 3));

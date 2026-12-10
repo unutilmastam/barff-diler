@@ -1,6 +1,5 @@
 import { errorMessage, pickUzRuName, useCatalogFormat, useSession } from '@barff/core';
 import {
-  ORDER_STATUS_META,
   WAREHOUSE_TABS,
   WAREHOUSE_TAB_STATUSES,
   type PickListLine,
@@ -24,15 +23,16 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  ProductThumbs,
   buttonClass,
   cn,
-  statusBorderClass,
-  statusToneClass,
+  tileToneClass,
   toast,
+  type TileTone,
 } from '@barff/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ChevronDown, Clock, FileText, Info, RotateCcw, UserRoundCog } from 'lucide-react';
+import { ChevronDown, Clock, FileText, Info, Play, RotateCcw, UserRoundCog } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { dayOf, openInvoice, pickListQuery, queueQuery, tashkentDay, type DayFilter } from './api';
@@ -83,13 +83,31 @@ export function QueuePage() {
           if (next) setTab(next);
         }}
       >
-        <TabsList aria-label={t('ombor.tabsLabel')} className="w-full overflow-x-auto">
+        <TabsList
+          aria-label={t('ombor.tabsLabel')}
+          className="grid w-full grid-cols-3 gap-2.5 overflow-visible border-0"
+        >
           {WAREHOUSE_TABS.map((k) => (
-            <TabsTrigger key={k} value={k} className="min-h-11 shrink-0">
-              {t(`ombor.tab.${k}`)}
-              <span className="ml-1.5 rounded-full bg-surface-3 px-1.5 text-xs tabular-nums">
+            <TabsTrigger
+              key={k}
+              value={k}
+              className={cn(
+                'h-auto min-h-24 flex-col justify-center gap-2 rounded-lg border border-border/60 bg-surface card-glass px-1 py-3 shadow-md after:hidden',
+                'text-2 transition-[background-color,box-shadow,transform,border-color] active:scale-[0.97]',
+                'data-[state=active]:-translate-y-0.5 data-[state=active]:font-bold data-[state=active]:shadow-lg',
+                TAB_TILE[k].active,
+              )}
+            >
+              <span
+                className={cn(
+                  'grid size-12 place-items-center rounded-full font-heading text-[20px] leading-none font-extrabold tabular-nums ring-4',
+                  tileToneClass[TAB_TILE[k].tile],
+                  TAB_TILE[k].ring,
+                )}
+              >
                 {byTab(k).length}
               </span>
+              <span className="text-[13px] leading-tight font-semibold">{t(`ombor.tab.${k}`)}</span>
             </TabsTrigger>
           ))}
         </TabsList>
@@ -106,7 +124,7 @@ export function QueuePage() {
               ) : (
                 <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                   {list.map((o) => (
-                    <li key={o.id}>
+                    <li key={o.id} className="min-w-0">
                       <QueueCard order={o} onCourier={setCourierFor} />
                     </li>
                   ))}
@@ -154,6 +172,28 @@ export function QueuePage() {
   );
 }
 
+/** Navbat bo'limlari — namuna dizayn: shisha plitka, raqam yaltiroq rangli doira ichida. */
+const TAB_TILE: Record<WarehouseTab, { tile: TileTone; ring: string; active: string }> = {
+  pick: {
+    tile: 'orange',
+    ring: 'ring-st-picking-bg',
+    active:
+      'data-[state=active]:border-st-picking/50 data-[state=active]:bg-st-picking-bg data-[state=active]:text-st-picking!',
+  },
+  ready: {
+    tile: 'purple',
+    ring: 'ring-st-ready-bg',
+    active:
+      'data-[state=active]:border-st-ready/50 data-[state=active]:bg-st-ready-bg data-[state=active]:text-st-ready!',
+  },
+  handed: {
+    tile: 'green',
+    ring: 'ring-st-way-bg',
+    active:
+      'data-[state=active]:border-st-way/50 data-[state=active]:bg-st-way-bg data-[state=active]:text-st-way!',
+  },
+};
+
 /* ------------------------------------------------------------------ karta */
 
 function QueueCard({
@@ -173,10 +213,9 @@ function QueueCard({
       data-order-card={order.id}
       data-late={order.late || undefined}
       className={cn(
-        'flex h-full flex-col rounded-lg border border-l-[3px] border-border bg-surface p-3 shadow-sm',
-        statusBorderClass[ORDER_STATUS_META[order.status].tone],
-        order.status === 'PICK_ISSUE' && 'border-st-issue bg-st-issue-bg/40',
-        order.late && 'border-l-danger',
+        'flex h-full min-w-0 flex-col rounded-lg border border-border/60 bg-surface card-glass p-4 shadow-md',
+        order.status === 'PICK_ISSUE' && 'border-st-issue/60 bg-st-issue-bg/40',
+        order.late && 'border-danger/45 ring-1 ring-danger/25',
       )}
     >
       <Link
@@ -185,11 +224,21 @@ function QueueCard({
         className="-m-1 block rounded-md p-1 focus-visible:shadow-ring focus-visible:outline-none"
       >
         <div className="flex items-start justify-between gap-2">
-          <span className="font-mono text-xs font-semibold text-2">{order.number}</span>
+          <span className="font-heading text-[17px] font-extrabold tracking-tight text-1 tabular-nums">
+            #{order.number.replace(/^[A-Z]+-/, '')}
+          </span>
           <StatusBadge status={order.status} size="sm" />
         </div>
-        <p className="mt-1 truncate font-heading text-lg font-bold text-1">{order.shopName}</p>
-        <p className="truncate text-sm text-2">{order.addressText}</p>
+        <div className="mt-2 flex items-center gap-3">
+          <ProductThumbs
+            urls={order.thumbs}
+            extra={order.thumbs.length ? Math.max(0, order.lines - order.thumbs.length) : 0}
+          />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[16px] leading-tight font-bold text-1">{order.shopName}</p>
+            <p className="mt-0.5 truncate text-sm text-2">{order.addressText}</p>
+          </div>
+        </div>
       </Link>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <span
@@ -216,14 +265,14 @@ function QueueCard({
             </span>
           </div>
           <div
-            className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-3"
+            className="mt-1 h-2 overflow-hidden rounded-full bg-surface-3"
             role="progressbar"
             aria-valuenow={progress}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-label={t('ombor.progress')}
           >
-            <div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} />
+            <div className="h-full rounded-full bg-grad-orange" style={{ width: `${progress}%` }} />
           </div>
         </div>
       ) : null}
@@ -284,12 +333,14 @@ function CardActions({
         <Link
           to="/pick/$id"
           params={{ id: order.id }}
-          className={cn(
-            buttonClass('secondary', 'md', true),
-            'border-transparent',
-            statusToneClass[order.status === 'PICKING' ? 'picking' : 'issue'],
+          className={buttonClass(
+            'primary',
+            'md',
+            true,
+            order.status === 'PICKING' ? 'picking' : 'issue',
           )}
         >
+          <Play aria-hidden className="size-4.5 fill-current" />
           {order.status === 'PICKING' ? t('ombor.continue') : t('ombor.openIssue')}
         </Link>
       );

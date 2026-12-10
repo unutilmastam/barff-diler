@@ -138,7 +138,7 @@ export function AppLayout() {
       moreLabel={t('common.more')}
       sidebarHeader={
         <div className="flex items-center gap-3">
-          <Logo className="h-10" />
+          <Logo variant="onDark" className="h-11" />
           <span className="min-w-0">
             <span className="block font-heading text-[15px] font-bold tracking-tight text-sidebar-active-fg">
               BARFF
@@ -150,7 +150,7 @@ export function AppLayout() {
       railHeader={
         <span
           title={app.name}
-          className="grid size-11 place-items-center rounded-md bg-primary text-on-primary shadow-primary [&_svg]:size-5.5"
+          className="grid size-11 place-items-center rounded-md bg-grad-green text-on-tile shadow-glow-green [&_svg]:size-5.5"
         >
           {def.icon}
           <span className="sr-only">{app.name}</span>

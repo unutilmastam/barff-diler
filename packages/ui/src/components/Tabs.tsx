@@ -22,8 +22,8 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof RTabs
       className={cn(
         'relative inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 px-3.5 text-sm font-semibold text-3',
         'transition-colors duration-(--dur) hover:text-1',
-        'after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-transparent after:transition-colors',
-        'data-[state=active]:text-1 data-[state=active]:after:bg-primary',
+        'after:absolute after:inset-x-2 after:-bottom-px after:h-[3px] after:rounded-full after:bg-transparent after:transition-colors',
+        'data-[state=active]:text-primary data-[state=active]:after:bg-primary',
         '[&_svg]:size-4.5',
         className,
       )}

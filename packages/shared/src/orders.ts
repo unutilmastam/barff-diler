@@ -295,6 +295,8 @@ export const orderSummarySchema = z.object({
   updatedAt: z.string(),
   /** Idempotentlik kaliti — outbox yozuvini server buyurtmasiga bog'lash uchun. */
   clientId: z.string().nullable(),
+  /** Mahsulot rasmlari (200px, ko'pi bilan 3 ta) — ro'yxat kartasidagi kichik rasmlar. */
+  thumbs: z.array(z.string()).default([]),
 });
 export type OrderSummary = z.infer<typeof orderSummarySchema>;
 
@@ -355,6 +357,8 @@ export const agentHomeSchema = z.object({
   activeCount: z.number().int(),
   /** `?lat&lng` berilsa — eng yaqin 3 ta magazin. */
   nearby: z.array(shopSchema),
+  /** Oxirgi 7 kun savdosi (eskidan → bugun), bosh ekrandagi kichik grafik uchun. */
+  week: z.array(moneySchema).default([]),
 });
 export type AgentHome = z.infer<typeof agentHomeSchema>;
 

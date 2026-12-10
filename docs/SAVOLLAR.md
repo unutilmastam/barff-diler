@@ -119,3 +119,6 @@
 | 115 | Issiqlik xaritasi | qaror — Yandex heatmap moduli o'rniga yumshoq doiralar (buyurtma soniga qarab). Aniqroq kerak bo'lsa — modulni lazy ulash |
 | 116 | `modulePreload: false` | qaror — admin bundle 180 KB chegarasiga yaqinlashdi; chunk'lar service worker'da oldindan keshlanadi, shuning uchun preload yordamchisi kerak emas |
 | 117 | Faoliyat/boshqaruv eksporti | qaror — PDF va Excel (o'zimizning XLSX yozuvchi, #109). Telegram'ga kunlik faoliyat hisobotini yuborish — B16 kunlik hisobotiga qo'shildi |
+| 118 | Namuna rasmlardagi "BARFF Fruit Drinks" barg logotipi | ochiq — repoda bu logo fayli yo'q (faqat `assets/brand/barff-logo-*.png`). Hozirgi logo qoldi; SVG yoki PNG fayl berilsa almashtiriladi |
+| 119 | Gradient tugmalarda oq matn kontrasti | qaror — gradient o'rtasida ~4.3:1 (to'q sariq ~3.5:1); matn qalin + yengil soya bilan. Namuna dizayn talabi. WCAG AA qat'iy kerak bo'lsa — gradientlar to'qroq qilinadi |
+| 120 | Buyurtma kartasidagi mahsulot rasmlari | qaror — API `thumbs` maydoni: buyurtmadagi birinchi 3 ta mahsulotning 200px rasmi (buyurtma paytidagi nusxadan). Qolganlari "+N" bilan |

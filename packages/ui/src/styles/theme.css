@@ -44,12 +44,10 @@
   --color-juice-multifrukt: var(--juice-multifrukt);
   --color-juice-qulupnay: var(--juice-qulupnay);
 
-  --color-sidebar: var(--sidebar-bg);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-fg: var(--sidebar-fg);
   --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar-hover: var(--sidebar-hover);
-  --color-sidebar-active: var(--sidebar-active-bg);
   --color-sidebar-active-fg: var(--sidebar-active-fg);
   --shadow-sidebar-active: var(--sidebar-active-shadow);
 
@@ -118,6 +116,13 @@
   --shadow-lg: var(--shadow-lg);
   --shadow-xl: var(--shadow-xl);
   --shadow-primary: var(--shadow-primary);
+  --shadow-glow-green: var(--glow-green);
+  --shadow-glow-blue: var(--glow-blue);
+  --shadow-glow-purple: var(--glow-purple);
+  --shadow-glow-orange: var(--glow-orange);
+  --shadow-glow-red: var(--glow-red);
+  --shadow-glow-teal: var(--glow-teal);
+  --shadow-tabbar: var(--shadow-tabbar);
   --shadow-inset: var(--shadow-inset);
   --shadow-ring: var(--ring);
 
@@ -276,6 +281,39 @@
 @utility bg-grad-brand {
   background-image: var(--grad-brand);
 }
+@utility bg-grad-primary {
+  background-image: var(--grad-primary);
+}
+@utility bg-grad-green {
+  background-image: var(--sheen), var(--grad-green);
+}
+@utility bg-grad-blue {
+  background-image: var(--sheen), var(--grad-blue);
+}
+@utility bg-grad-purple {
+  background-image: var(--sheen), var(--grad-purple);
+}
+@utility bg-grad-orange {
+  background-image: var(--sheen), var(--grad-orange);
+}
+@utility bg-grad-red {
+  background-image: var(--sheen), var(--grad-red);
+}
+@utility bg-grad-teal {
+  background-image: var(--sheen), var(--grad-teal);
+}
+/* Admin yon paneli (gradient) va uning faol bandi. */
+@utility bg-sidebar {
+  background-image: var(--sidebar-bg);
+}
+@utility bg-sidebar-active {
+  background-image: var(--sidebar-active-bg);
+}
+/* Rangli plitka ustidagi matn — kontrastni oshiruvchi yengil soya. */
+@utility text-on-tile {
+  color: var(--text-inverse);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+}
 @utility bg-grad-fresh {
   background-image: var(--grad-fresh);
 }
@@ -316,4 +354,22 @@
 @utility px-safe {
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* Shisha karta foni (yuqori chetida oq yaltiroq). */
+@utility card-glass {
+  background-image: var(--card-glass);
+}
+/* Ikki tonli ikonka: kontur + ichi yarim shaffof to'ldirilgan (namuna dizayn). */
+@utility icon-duo {
+  & svg {
+    fill: currentColor;
+    fill-opacity: 0.22;
+  }
+}
+/* Faol ikonka "nuri" (pastki menyu, tanlangan bandlar). */
+@utility icon-glow {
+  & svg {
+    filter: drop-shadow(0 0 6px var(--primary-ring)) drop-shadow(0 2px 3px var(--primary-ring));
+  }
 }

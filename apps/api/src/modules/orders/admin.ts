@@ -32,6 +32,7 @@ import {
   canEditOrder,
   findOrder,
   getOrder,
+  orderThumbs,
   pendingCredit,
   readSettings,
   requireAdminConfirmation,
@@ -177,13 +178,12 @@ export async function adminOrders(db: Db, q: AdminOrdersQuery): Promise<AdminOrd
       .orderBy(asc(s.users.fullName)),
   ]);
 
-  const last = await lastEventsOf(
-    db,
-    rows.map((r) => r.order.id),
-  );
+  const ids = rows.map((r) => r.order.id);
+  const [last, thumbs] = await Promise.all([lastEventsOf(db, ids), orderThumbs(db, ids)]);
 
   return {
     items: rows.map((r) => ({
+      thumbs: thumbs.get(r.order.id) ?? [],
       id: r.order.publicId,
       number: r.order.number,
       status: r.order.status,

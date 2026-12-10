@@ -1,6 +1,8 @@
 import type { NotificationItem } from '@barff/shared';
 import {
+  accentTile,
   accentToneClass,
+  tileToneClass,
   Button,
   cn,
   EmptyState,
@@ -87,7 +89,7 @@ function Row({ n, onOpen }: { n: NotificationItem; onOpen: (n: NotificationItem)
           onOpen(n);
         }}
         className={cn(
-          'flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left',
+          'flex w-full cursor-pointer items-start gap-3.5 px-4 py-3.5 text-left',
           'transition-colors duration-(--dur-fast) hover:bg-surface-2 active:bg-surface-3',
           'focus-visible:bg-surface-2 focus-visible:outline-none',
           unread && 'bg-primary-soft/40',
@@ -96,15 +98,22 @@ function Row({ n, onOpen }: { n: NotificationItem; onOpen: (n: NotificationItem)
         <span
           aria-hidden
           className={cn(
-            'mt-0.5 grid size-9 shrink-0 place-items-center rounded-full [&>svg]:size-4.5',
-            accentToneClass[kind.tone],
+            'mt-0.5 grid size-11 shrink-0 place-items-center rounded-full [&>svg]:size-5.5 [&>svg]:stroke-[2.2]',
+            accentTile[kind.tone]
+              ? tileToneClass[accentTile[kind.tone] ?? 'green']
+              : accentToneClass[kind.tone],
           )}
         >
           {kind.icon}
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
-            <span className={cn('min-w-0 flex-1 text-[15px] text-1', unread && 'font-semibold')}>
+            <span
+              className={cn(
+                'min-w-0 flex-1 text-[15px] text-1',
+                unread ? 'font-bold' : 'font-medium',
+              )}
+            >
               {n.title}
             </span>
             <time dateTime={n.createdAt} className="shrink-0 text-xs text-3 tabular-nums">
@@ -183,7 +192,7 @@ export function NotificationsPage() {
       <div className="grid gap-3">
         <ul
           aria-label={t('notify.title')}
-          className="divide-y divide-border/70 overflow-hidden rounded-lg border border-border/70 bg-surface shadow-xs"
+          className="divide-y divide-border/70 overflow-hidden rounded-lg border border-border/60 bg-surface shadow-md"
         >
           {items.map((n) => (
             <Row key={n.id} n={n} onOpen={open} />

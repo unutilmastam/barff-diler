@@ -39,7 +39,7 @@ describe('Button', () => {
     );
     const btn = screen.getByRole('button');
     expect(btn.className).toContain('bg-danger-soft');
-    expect(btn.className).toContain('h-13');
+    expect(btn.className).toContain('h-14');
   });
 });
 

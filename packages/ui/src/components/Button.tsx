@@ -1,25 +1,27 @@
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import { cn } from '../lib/cn';
 import { Spinner } from './Spinner';
-import { statusSolidClass } from './tones';
+import { accentTile, statusSolidClass, tileToneClass } from './tones';
 import type { StatusTone } from '@barff/shared';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success';
+export type ButtonVariant = 'primary' | 'secondary' | 'soft' | 'ghost' | 'danger' | 'success';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export const buttonVariantClass: Record<ButtonVariant, string> = {
   primary:
-    'border-transparent bg-primary text-on-primary shadow-primary hover:bg-primary-hover active:bg-primary-press',
+    'border-transparent bg-primary bg-grad-primary text-on-primary shadow-primary hover:brightness-[1.06] active:brightness-95',
   secondary: 'border-border bg-surface text-1 shadow-xs hover:bg-surface-2',
+  soft: 'border-primary/45 bg-primary-soft text-primary hover:border-primary/70',
   ghost: 'border-transparent bg-transparent text-2 hover:bg-surface-2 hover:text-1',
   danger: 'border-transparent bg-danger-soft text-danger hover:brightness-95',
-  success: 'border-transparent bg-success text-fg-inverse shadow-xs hover:opacity-90',
+  success:
+    'border-transparent bg-success bg-grad-green text-fg-inverse shadow-glow-green hover:brightness-[1.06]',
 };
 
 const sizeClass: Record<ButtonSize, string> = {
-  sm: 'h-9 min-w-9 px-3 gap-1.5 text-sm rounded-sm',
-  md: 'h-11 min-w-11 px-4 gap-2 text-[15px] rounded-md',
-  lg: 'h-13 min-w-13 px-5 gap-2 text-md rounded-md',
+  sm: 'h-9 min-w-9 px-3.5 gap-1.5 text-sm rounded-sm',
+  md: 'h-11 min-w-11 px-4.5 gap-2 text-[15px] rounded-md',
+  lg: 'h-14 min-w-14 px-6 gap-2.5 text-[17px] font-bold rounded-lg [&_svg]:size-5.5',
 };
 
 const iconSize: Record<ButtonSize, number> = { sm: 16, md: 18, lg: 20 };
@@ -55,11 +57,20 @@ export function buttonClass(
 ): string {
   return cn(
     buttonBaseClass,
-    tone
-      ? cn('border-transparent shadow-xs hover:brightness-110', statusSolidClass[tone])
-      : buttonVariantClass[variant],
+    tone ? toneButtonClass(tone) : buttonVariantClass[variant],
     sizeClass[size],
     fullWidth && 'w-full',
+  );
+}
+
+/** Holat rangidagi tugma: yaltiroq gradient + rangli nur (namuna dizayn: "Yig'ishni boshlash"). */
+function toneButtonClass(tone: StatusTone): string {
+  const tile = accentTile[tone];
+  return cn(
+    'border-transparent font-bold hover:brightness-[1.06] active:brightness-95',
+    tile
+      ? cn(statusSolidClass[tone].split(' ')[0], tileToneClass[tile])
+      : cn('bg-[image:var(--sheen)] shadow-sm', statusSolidClass[tone]),
   );
 }
 

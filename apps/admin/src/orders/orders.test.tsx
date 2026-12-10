@@ -12,6 +12,7 @@ const ID = '01ORD00000000000000000000A';
 function card(over: Partial<AdminOrderCard> = {}): AdminOrderCard {
   return {
     id: ID,
+    thumbs: [],
     number: 'B-000101',
     status: 'NEW',
     shopId: '01SHOP0000000000000000000A',

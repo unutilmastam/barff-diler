@@ -43,7 +43,7 @@ import type { InvoiceData } from '../../lib/invoice-pdf';
 import type { AuthContext } from '../../plugins/auth';
 import { lastEventsOf } from '../orders/admin';
 import { packedPhotoKey } from '../orders/pick';
-import { readSettings, requireAdminConfirmation } from '../orders/service';
+import { orderThumbs, readSettings, requireAdminConfirmation } from '../orders/service';
 
 /**
  * Ombor (B12; docs/02 §4.3, docs/06 Ombor): navbat, kunlik yig'ish ro'yxati, yig'ish varag'i,
@@ -109,6 +109,7 @@ function cardOf(
     allowedTransitions: allowedTransitions(o.status, auth.role, {
       requireAdminConfirmation: adminGate,
     }),
+    thumbs: [],
   };
 }
 
@@ -152,12 +153,13 @@ export async function warehouseQueue(
     .where(and(...conds))
     .orderBy(...urgentOrder)
     .limit(500);
-  const last = await lastEventsOf(
-    db,
-    rows.map((r) => r.order.id),
-  );
+  const ids = rows.map((r) => r.order.id);
+  const [last, thumbs] = await Promise.all([lastEventsOf(db, ids), orderThumbs(db, ids)]);
   return {
-    items: rows.map((r) => cardOf(r, auth, adminGate, last.get(r.order.id) ?? null, now)),
+    items: rows.map((r) => ({
+      ...cardOf(r, auth, adminGate, last.get(r.order.id) ?? null, now),
+      thumbs: thumbs.get(r.order.id) ?? [],
+    })),
     requireAdminConfirmation: adminGate,
     serverTime: now.toISOString(),
   };

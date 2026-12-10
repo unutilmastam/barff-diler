@@ -37,7 +37,7 @@ export function Sidebar({
     <aside
       data-collapsed={collapsed || undefined}
       className={cn(
-        'flex h-full shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-sidebar-border bg-sidebar px-3 py-4.5 text-sidebar-fg pt-[max(var(--safe-top),18px)]',
+        'flex h-full shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-sidebar-border bg-sidebar px-3 py-4.5 text-sidebar-fg pt-[max(var(--safe-top),18px)] [scrollbar-width:thin]',
         'transition-[width] duration-(--dur-slow) ease-out',
         collapsed ? 'w-(--sidebar-w-collapsed) items-center' : 'w-(--sidebar-w)',
         className,
@@ -48,7 +48,7 @@ export function Sidebar({
         {groups.map((g, gi) => (
           <div key={g.title ?? gi} className="flex flex-col gap-0.5">
             {g.title && !collapsed ? (
-              <div className="px-3 pt-4 pb-1 text-[11.5px] font-medium text-sidebar-muted">
+              <div className="px-3 pt-4 pb-1.5 text-[11px] font-semibold tracking-[0.08em] text-sidebar-muted uppercase">
                 {g.title}
               </div>
             ) : g.title ? (
@@ -57,12 +57,12 @@ export function Sidebar({
             {g.items.map((it) => {
               const active = it.key === activeKey;
               const cls = cn(
-                'relative flex h-11 cursor-pointer items-center gap-3 rounded-sm text-[14px] font-medium',
+                'relative flex h-11 cursor-pointer items-center gap-3 rounded-md text-[14px] font-medium',
                 'transition-colors duration-(--dur-fast) [&_svg]:size-[18px] [&_svg]:shrink-0',
                 collapsed ? 'w-11 justify-center' : 'px-3',
                 active
-                  ? 'bg-sidebar-active text-sidebar-active-fg shadow-sidebar-active [&_svg]:text-primary'
-                  : 'text-sidebar-fg hover:bg-sidebar-hover [&_svg]:text-sidebar-muted',
+                  ? 'bg-sidebar-active font-semibold text-sidebar-active-fg shadow-sidebar-active [&_svg]:text-sidebar-active-fg'
+                  : 'text-sidebar-fg hover:bg-sidebar-hover hover:text-sidebar-active-fg [&_svg]:text-sidebar-muted',
               );
               const content = (
                 <>
@@ -75,7 +75,7 @@ export function Sidebar({
                   {it.badge ? (
                     <span
                       className={cn(
-                        'rounded-full bg-primary px-1.75 py-0.5 text-[11px] font-semibold text-on-primary tabular-nums',
+                        'rounded-full bg-danger px-1.75 py-0.5 text-[11px] font-bold text-fg-inverse tabular-nums',
                         collapsed ? 'absolute -top-1 -right-1' : 'ml-auto',
                       )}
                     >

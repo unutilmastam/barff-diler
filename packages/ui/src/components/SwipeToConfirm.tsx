@@ -7,7 +7,7 @@ import { SPRING } from '../lib/motion';
 import { MotionScope } from '../lib/MotionScope';
 import { Spinner } from './Spinner';
 import type { StatusTone } from '@barff/shared';
-import { statusSolidClass } from './tones';
+import { accentTile, statusSolidClass, tileToneClass } from './tones';
 
 export interface SwipeToConfirmProps {
   label: string;
@@ -82,9 +82,11 @@ export function SwipeToConfirm({
         ref={trackRef}
         className={cn(
           'relative flex h-15 items-center rounded-xl p-1.5 select-none',
-          tone
-            ? cn(statusSolidClass[tone], 'shadow-sm')
-            : 'bg-primary text-on-primary shadow-primary',
+          tone && accentTile[tone]
+            ? cn(statusSolidClass[tone].split(' ')[0], tileToneClass[accentTile[tone]])
+            : tone
+              ? cn(statusSolidClass[tone], 'shadow-sm')
+              : 'bg-primary bg-grad-primary text-on-primary shadow-primary',
           disabled && 'opacity-50',
           className,
         )}

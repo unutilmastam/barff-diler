@@ -9,6 +9,7 @@ import {
   PageHeader,
   SegmentedControl,
   StatCard,
+  actionTileClass,
   buttonClass,
   cn,
   type MapMarkerData,
@@ -68,24 +69,29 @@ export function DashboardPage() {
             q.data ? (
               <div className="flex flex-col gap-4">
                 <Kpis d={q.data} />
-                <Card padding="lg" className="flex flex-col gap-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="font-heading text-lg font-bold">{t('board.dashboard.chart')}</h2>
-                    <SegmentedControl
-                      aria-label={t('board.dashboard.chart')}
-                      size="sm"
-                      value={String(days)}
-                      onValueChange={(v) => {
-                        setDays(v === '30' ? 30 : 7);
-                      }}
-                      items={[
-                        { value: '7', label: t('board.dashboard.days', { count: 7 }) },
-                        { value: '30', label: t('board.dashboard.days', { count: 30 }) },
-                      ]}
-                    />
-                  </div>
-                  <SalesChart series={q.data.series} />
-                </Card>
+                <div className="grid gap-4 lg:grid-cols-3">
+                  <Card padding="lg" className="flex flex-col gap-3 lg:col-span-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="font-heading text-lg font-bold">
+                        {t('board.dashboard.chart')}
+                      </h2>
+                      <SegmentedControl
+                        aria-label={t('board.dashboard.chart')}
+                        size="sm"
+                        value={String(days)}
+                        onValueChange={(v) => {
+                          setDays(v === '30' ? 30 : 7);
+                        }}
+                        items={[
+                          { value: '7', label: t('board.dashboard.days', { count: 7 }) },
+                          { value: '30', label: t('board.dashboard.days', { count: 30 }) },
+                        ]}
+                      />
+                    </div>
+                    <SalesChart series={q.data.series} />
+                  </Card>
+                  <StatusDonut kpi={q.data.kpi} />
+                </div>
                 <div className="grid gap-4 lg:grid-cols-3">
                   <AttentionCard items={q.data.attention} />
                   <TopShops items={q.data.topShops} />
@@ -141,7 +147,10 @@ function Kpis({ d }: { d: Dashboard }) {
       />
       <Link
         to="/activity"
-        className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-dashed border-border p-3 text-sm font-semibold text-primary hover:bg-surface-2 focus-visible:shadow-ring focus-visible:outline-none"
+        className={cn(
+          actionTileClass('purple'),
+          'min-h-0 flex-row gap-2.5 text-[15px] [&_svg]:size-5.5',
+        )}
       >
         <Activity aria-hidden className="size-4.5" />
         {t('board.dashboard.toActivity')}
@@ -168,7 +177,7 @@ function SalesChart({ series }: { series: Dashboard['series'] }) {
   const n = series.length;
   const max = Math.max(1, ...series.map((d) => Math.max(d.sales, d.delivered)));
   const slot = (W - pad * 2) / n;
-  const bw = Math.max(1, Math.min(18, slot / 2.6));
+  const bw = Math.max(1, Math.min(26, slot / 2.5));
   const y = (v: number) => H - pad - (Math.max(v, 0) / max) * (H - pad * 2);
   const first = series[0];
   const last = series[n - 1];
@@ -176,11 +185,11 @@ function SalesChart({ series }: { series: Dashboard['series'] }) {
     <figure className="flex flex-col gap-1">
       <div className="flex flex-wrap gap-3 text-xs text-2">
         <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden className="size-2.5 rounded-sm bg-primary" />
+          <span aria-hidden className="size-2.5 rounded-full bg-primary" />
           {t('board.dashboard.sales')}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden className="size-2.5 rounded-sm bg-info" />
+          <span aria-hidden className="size-2.5 rounded-full bg-info" />
           {t('board.dashboard.delivered')}
         </span>
       </div>
@@ -191,6 +200,28 @@ function SalesChart({ series }: { series: Dashboard['series'] }) {
         role="img"
         aria-label={t('board.dashboard.chart')}
       >
+        <defs>
+          <linearGradient id="bar-sales" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" style={{ stopColor: 'var(--brf-400)' }} />
+            <stop offset="100%" style={{ stopColor: 'var(--brf-600)' }} />
+          </linearGradient>
+          <linearGradient id="bar-delivered" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" style={{ stopColor: 'var(--info)', stopOpacity: 0.55 }} />
+            <stop offset="100%" style={{ stopColor: 'var(--info)' }} />
+          </linearGradient>
+        </defs>
+        {[0.25, 0.5, 0.75].map((f) => (
+          <line
+            key={f}
+            x1={0}
+            x2={W}
+            y1={pad + (H - pad * 2) * f}
+            y2={pad + (H - pad * 2) * f}
+            className="stroke-border"
+            strokeDasharray="4 6"
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
         {series.map((d, i) => {
           const x = pad + slot * i + slot / 2;
           return (
@@ -199,32 +230,118 @@ function SalesChart({ series }: { series: Dashboard['series'] }) {
                 {`${fmtDate(d.date)}: ${t('board.dashboard.sales')} ${formatMoney(d.sales)}, ${t('board.dashboard.delivered')} ${formatMoney(d.delivered)}`}
               </title>
               <rect
-                x={x - bw - 1}
+                x={x - bw - 1.5}
                 y={y(d.sales)}
                 width={bw}
                 height={H - pad - y(d.sales)}
-                rx={2}
-                className="fill-current text-primary"
+                rx={Math.min(6, bw / 2)}
+                fill="url(#bar-sales)"
               />
               <rect
-                x={x + 1}
+                x={x + 1.5}
                 y={y(d.delivered)}
                 width={bw}
                 height={H - pad - y(d.delivered)}
-                rx={2}
-                className="fill-current text-info"
+                rx={Math.min(6, bw / 2)}
+                fill="url(#bar-delivered)"
               />
             </g>
           );
         })}
       </svg>
-      {first && last ? (
+      {n <= 14 ? (
+        <figcaption className="flex text-xs text-3 tabular-nums">
+          {series.map((d) => (
+            <span key={d.date} className="flex-1 text-center">
+              {`${d.date.slice(8, 10)}.${d.date.slice(5, 7)}`}
+            </span>
+          ))}
+        </figcaption>
+      ) : first && last ? (
         <figcaption className="flex justify-between text-xs text-3 tabular-nums">
           <span>{fmtDate(first.date)}</span>
           <span>{fmtDate(last.date)}</span>
         </figcaption>
       ) : null}
     </figure>
+  );
+}
+
+/** Faol buyurtmalar holati — halqa diagramma (namuna dizayn). */
+function StatusDonut({ kpi }: { kpi: Dashboard['kpi'] }) {
+  const { t } = useTranslation();
+  const parts = [
+    { key: 'newOrders', value: kpi.newOrders, color: 'var(--st-new)', dot: 'bg-st-new' },
+    {
+      key: 'inWarehouse',
+      value: kpi.inWarehouse,
+      color: 'var(--st-picking)',
+      dot: 'bg-st-picking',
+    },
+    { key: 'onTheWay', value: kpi.onTheWay, color: 'var(--st-way)', dot: 'bg-st-way' },
+  ] as const;
+  const total = parts.reduce((a, p) => a + p.value, 0);
+  const R = 42;
+  const C = 2 * Math.PI * R;
+  let acc = 0;
+  return (
+    <Card padding="lg" className="flex flex-col gap-4">
+      <h2 className="font-heading text-lg font-bold">{t('board.dashboard.byStatus')}</h2>
+      <div className="flex flex-1 flex-wrap items-center justify-center gap-6">
+        <div className="relative size-40 shrink-0">
+          <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden>
+            <circle
+              cx={50}
+              cy={50}
+              r={R}
+              fill="none"
+              strokeWidth={12}
+              className="stroke-surface-2"
+            />
+            {total > 0
+              ? parts.map((p) => {
+                  const len = (p.value / total) * C;
+                  const el = (
+                    <circle
+                      key={p.key}
+                      cx={50}
+                      cy={50}
+                      r={R}
+                      fill="none"
+                      strokeWidth={12}
+                      strokeDasharray={`${String(Math.max(0, len - 1.5))} ${String(C)}`}
+                      strokeDashoffset={-acc}
+                      strokeLinecap="round"
+                      style={{ stroke: p.color }}
+                    />
+                  );
+                  acc += len;
+                  return el;
+                })
+              : null}
+          </svg>
+          <div className="absolute inset-0 grid place-items-center text-center">
+            <div>
+              <div className="font-heading text-[28px] leading-8 font-extrabold tabular-nums">
+                {total}
+              </div>
+              <div className="text-xs font-medium text-3">{t('board.dashboard.total')}</div>
+            </div>
+          </div>
+        </div>
+        <ul className="flex min-w-36 flex-col gap-2.5 text-sm">
+          {parts.map((p) => (
+            <li key={p.key} className="flex items-center gap-2">
+              <span aria-hidden className={cn('size-2.5 shrink-0 rounded-full', p.dot)} />
+              <span className="flex-1 text-2">{t(`board.kpi.${p.key}`)}</span>
+              <span className="font-bold tabular-nums">
+                {total > 0 ? Math.round((p.value / total) * 100) : 0}%
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Card>
   );
 }
 

@@ -19,6 +19,7 @@ const P2 = '01PROD0000000000000000000B';
 function task(over: Partial<CourierTask> = {}): CourierTask {
   return {
     id: ID,
+    thumbs: [],
     number: 'B-000101',
     status: 'ASSIGNED',
     shopName: 'MOCK Baraka market',

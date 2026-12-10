@@ -668,7 +668,32 @@ function summaryOf(order: OrderRow, shopId: string, shopName: string, packs: num
     createdAt: order.createdAt.toISOString(),
     updatedAt: order.updatedAt.toISOString(),
     clientId: order.clientId,
+    thumbs: [],
   };
+}
+
+/** Buyurtmalar mahsulot rasmlari (200px variant, ko'pi bilan 3 ta, takrorlanmasdan). */
+export async function orderThumbs(
+  db: DbExecutor,
+  orderIds: readonly number[],
+): Promise<Map<number, string[]>> {
+  const map = new Map<number, string[]>();
+  if (orderIds.length === 0) return map;
+  const rows = await db
+    .select({ orderId: s.orderItems.orderId, snap: s.orderItems.productSnapshot })
+    .from(s.orderItems)
+    .where(inArray(s.orderItems.orderId, [...orderIds]))
+    .orderBy(asc(s.orderItems.id));
+  for (const r of rows) {
+    const list = map.get(r.orderId) ?? [];
+    const key = r.snap.imageUrl;
+    if (key) {
+      const url = imageUrl(key.replace(/\.webp$/, '-200.webp'));
+      if (list.length < 3 && !list.includes(url)) list.push(url);
+    }
+    map.set(r.orderId, list);
+  }
+  return map;
 }
 
 /** Ro'yxat qatorlari: buyurtma + magazin + yashik soni. */
@@ -692,7 +717,14 @@ export async function orderSummaries(
     )
     .limit(opts.limit)
     .offset(opts.offset ?? 0);
-  return rows.map((r) => summaryOf(r.order, r.shopId, r.shopName, r.packs));
+  const thumbs = await orderThumbs(
+    db,
+    rows.map((r) => r.order.id),
+  );
+  return rows.map((r) => ({
+    ...summaryOf(r.order, r.shopId, r.shopName, r.packs),
+    thumbs: thumbs.get(r.order.id) ?? [],
+  }));
 }
 
 /* ------------------------------------------------------------------ tahrir (NEW) */

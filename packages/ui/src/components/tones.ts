@@ -74,3 +74,36 @@ export const accentToneClass: Record<AccentTone, string> = {
   info: 'bg-info-soft text-info',
   neutral: 'bg-surface-2 text-2',
 };
+
+/** Rangli gradient plitka (KPI ikonkasi, bosh sahifa tugmalari) — oq ikonka/matn bilan. */
+export type TileTone = 'green' | 'blue' | 'purple' | 'orange' | 'red' | 'teal';
+
+export const tileToneClass: Record<TileTone, string> = {
+  green: 'bg-grad-green shadow-glow-green text-on-tile',
+  blue: 'bg-grad-blue shadow-glow-blue text-on-tile',
+  purple: 'bg-grad-purple shadow-glow-purple text-on-tile',
+  orange: 'bg-grad-orange shadow-glow-orange text-on-tile',
+  red: 'bg-grad-red shadow-glow-red text-on-tile',
+  teal: 'bg-grad-teal shadow-glow-teal text-on-tile',
+};
+
+/** Ma'no tonini plitka rangiga o'girish (KPI kartalari uchun). */
+export const accentTile: Record<AccentTone, TileTone | null> = {
+  primary: 'green',
+  done: 'green',
+  way: 'green',
+  new: 'blue',
+  info: 'blue',
+  accepted: 'blue',
+  confirmed: 'teal',
+  ready: 'purple',
+  assigned: 'blue',
+  picking: 'orange',
+  warning: 'orange',
+  issue: 'orange',
+  danger: 'red',
+  failed: 'red',
+  rejected: 'red',
+  cancelled: null,
+  neutral: 'teal',
+};
