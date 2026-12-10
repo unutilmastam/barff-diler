@@ -46,9 +46,27 @@ export function lazyPage<K extends string, M extends Record<K, ComponentType>>(
  */
 export function preloadPagesWhenIdle(): void {
   if (typeof window === 'undefined') return;
-  const run = () => {
-    for (const p of preloaders) void p().catch(() => undefined);
+  const idle = (fn: () => void) => {
+    if ('requestIdleCallback' in window) window.requestIdleCallback(fn, { timeout: 5000 });
+    else setTimeout(fn, 50);
   };
-  if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 4000 });
-  else setTimeout(run, 2000);
+  // Bittadan, navbat bilan: har bir chunk alohida qisqa vazifa — asosiy oqim band bo'lmaydi (TBT).
+  let i = 0;
+  const next = () => {
+    const p = preloaders[i++];
+    if (!p) return;
+    void p()
+      .catch(() => undefined)
+      .then(() => {
+        idle(next);
+      });
+  };
+  // `load` dan keyin + 2 s: birinchi chizish (LCP) va interaktivlik bilan raqobatlashmaydi.
+  const schedule = () => {
+    setTimeout(() => {
+      idle(next);
+    }, 2000);
+  };
+  if (document.readyState === 'complete') schedule();
+  else window.addEventListener('load', schedule, { once: true });
 }

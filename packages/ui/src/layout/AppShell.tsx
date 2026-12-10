@@ -13,6 +13,7 @@ import type { NavItem } from '../components/nav';
 import { Sidebar, type SidebarGroup } from '../components/Sidebar';
 import { cn } from '../lib/cn';
 import { MQ_DESKTOP, useMediaQuery } from '../lib/useMediaQuery';
+import { useUiStrings } from '../lib/ui-strings';
 
 // "Ko'proq" paneli (Sheet + motion + radix Dialog) — birinchi ochilishda yuklanadi (docs/15 §C).
 const Sheet = lazy(() => import('../components/Sheet').then((m) => ({ default: m.Sheet })));
@@ -62,12 +63,14 @@ export function AppShell({
   railHeader,
   sidebarFooter,
   railFooter,
-  moreLabel = "Ko'proq",
+  moreLabel,
   skipLinkLabel = "Asosiy qismga o'tish",
   children,
   className,
   smyVariant = 'mark',
 }: AppShellProps) {
+  const ui = useUiStrings();
+  moreLabel ??= ui.more;
   const desktop = useMediaQuery(MQ_DESKTOP);
   const [moreOpen, setMoreOpen] = useState(false);
   const [moreMounted, setMoreMounted] = useState(false);

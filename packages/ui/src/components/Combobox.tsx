@@ -4,6 +4,7 @@ import { useId, useMemo, useState, type KeyboardEvent, type ReactNode } from 're
 import { cn } from '../lib/cn';
 import { Field, controlBoxClass, controlStateClass } from './Field';
 import { popoverPanelClass } from './Select';
+import { useUiStrings } from '../lib/ui-strings';
 
 export interface ComboboxOption {
   value: string;
@@ -41,11 +42,15 @@ export function Combobox({
   error,
   required,
   disabled,
-  placeholder = 'Tanlang',
-  searchPlaceholder = 'Qidirish…',
-  emptyText = 'Hech narsa topilmadi',
+  placeholder,
+  searchPlaceholder,
+  emptyText,
   className,
 }: ComboboxProps) {
+  const ui = useUiStrings();
+  placeholder ??= ui.choose;
+  searchPlaceholder ??= ui.search;
+  emptyText ??= ui.nothingFound;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);

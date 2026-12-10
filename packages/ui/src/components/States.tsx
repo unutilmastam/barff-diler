@@ -2,6 +2,7 @@ import { RotateCw, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '../lib/cn';
 import { Button } from './Button';
+import { useUiStrings } from '../lib/ui-strings';
 
 export interface EmptyStateProps {
   icon: ReactNode;
@@ -41,13 +42,17 @@ export interface ErrorStateProps {
 
 /** Xato holati — har doim "Qayta urinish" tugmasi bilan (CLAUDE.md §10). */
 export function ErrorState({
-  title = 'Xatolik yuz berdi',
-  description = "Ma'lumotni yuklab bo'lmadi. Internet aloqasini tekshirib, qayta urinib ko'ring.",
+  title,
+  description,
   onRetry,
   retrying = false,
-  retryLabel = 'Qayta urinish',
+  retryLabel,
   className,
 }: ErrorStateProps) {
+  const ui = useUiStrings();
+  title ??= ui.errorTitle;
+  description ??= ui.errorText;
+  retryLabel ??= ui.retry;
   return (
     <div
       role="alert"
@@ -99,13 +104,15 @@ export function Skeleton({ className, circle = false }: SkeletonProps) {
 /** Ekran o'quvchiga "Yuklanmoqda" deb e'lon qiluvchi skeleton guruhi. */
 export function SkeletonGroup({
   children,
-  label = 'Yuklanmoqda',
+  label,
   className,
 }: {
   children: ReactNode;
   label?: string;
   className?: string;
 }) {
+  const ui = useUiStrings();
+  label ??= ui.loading;
   return (
     <div role="status" aria-busy="true" aria-label={label} className={className}>
       {children}

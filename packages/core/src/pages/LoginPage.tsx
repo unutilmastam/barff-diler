@@ -1,12 +1,23 @@
 import { canUseApp, parseLoginIdentifier, toE164UzPhone } from '@barff/shared';
 import { AuthLayout, Button, Input, PasswordInput, PhoneInput, SegmentedControl } from '@barff/ui';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { Download } from 'lucide-react';
 import { useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../api/messages';
 import { useAppInfo, useSession } from '../auth/context';
 import { safeRedirect } from '../router/guards';
 import { useAppDefinition, smyVariantFor } from '../router/definition';
+import { isStandalone } from '../pwa/env';
+
+/**
+ * Avtomatik fokus faqat sichqoncha/trackpad'da: telefonda klaviatura darhol ochilib sahifani
+ * yopadi va birinchi chizishda majburiy layout beradi (docs/15 §C).
+ */
+const FINE_POINTER =
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(pointer: fine)').matches;
 
 type Mode = 'phone' | 'login';
 const MODE_KEY = 'barff.loginMode';
@@ -69,7 +80,20 @@ export function LoginPage() {
       tagline={def.tagline}
       title={t('auth.title')}
       subtitle={t('auth.subtitle')}
-      footer={<p className="text-center text-3">{t('auth.forgot')}</p>}
+      footer={
+        <div className="flex flex-col items-center gap-2 text-center text-3">
+          <p>{t('auth.forgot')}</p>
+          {isStandalone() ? null : (
+            <Link
+              to="/install"
+              className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary underline-offset-2 hover:underline"
+            >
+              <Download aria-hidden className="size-4" />
+              {t('pwa.link')}
+            </Link>
+          )}
+        </div>
+      }
     >
       <form noValidate onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-4">
         <SegmentedControl
@@ -102,7 +126,7 @@ export function LoginPage() {
             }}
             error={errors.ident}
             autoComplete="username"
-            autoFocus
+            autoFocus={FINE_POINTER}
             required
           />
         ) : (
@@ -120,7 +144,7 @@ export function LoginPage() {
             autoCorrect="off"
             spellCheck={false}
             maxLength={32}
-            autoFocus
+            autoFocus={FINE_POINTER}
             required
           />
         )}

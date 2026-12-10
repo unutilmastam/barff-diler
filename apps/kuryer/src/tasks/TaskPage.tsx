@@ -288,7 +288,7 @@ function TaskView({ task, back }: { task: CourierTaskDetail; back: React.ReactNo
         {task.status === 'ASSIGNED' ||
         task.status === 'ACCEPTED' ||
         task.status === 'ON_THE_WAY' ? (
-          <div className="sticky bottom-[calc(var(--tabbar-h)+var(--safe-bottom))] z-20 -mx-4 mt-4 border-t border-border bg-bg-elevated/95 px-4 py-3 backdrop-blur-md md:bottom-0 md:mx-0 md:rounded-t-xl md:border-x">
+          <div className="sticky bottom-[calc(var(--tabbar-h)+var(--safe-bottom))] [html[data-keyboard]_&]:bottom-0 z-20 -mx-4 mt-4 border-t border-border bg-bg-elevated/95 px-4 py-3 backdrop-blur-md md:bottom-0 md:mx-0 md:rounded-t-xl md:border-x">
             <div className="mx-auto flex w-full max-w-2xl flex-col gap-2">
               {task.status === 'ASSIGNED' && offDuty ? (
                 <OnDutyPrompt consent={list.data?.trackingConsent ?? false} />

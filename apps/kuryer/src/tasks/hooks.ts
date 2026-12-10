@@ -3,17 +3,23 @@ import { toast } from '@barff/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { KURYER_KEY, currentGeo, transition, type CourierTransitionBody } from './api';
+import { KURYER_KEY, currentGeo, type CourierTransitionBody } from './api';
+import { enqueue, isOfflineError, sendTransition, type QueuedFiles } from './queue';
 
 export interface TransitionVars {
-  order: { id: string; version: number };
+  order: { id: string; version: number; number: string };
   body: CourierTransitionBody;
+  /** Dalil rasmi va imzo — onlayn bo'lsa shu yerda yuklanadi, oflayn bo'lsa navbatga. */
+  files?: QueuedFiles;
   /** true — joylashuv qo'shilmaydi (masalan, allaqachon olingan). */
   skipGeo?: boolean;
 }
 
+/** `queued` — internet yo'q, harakat navbatga yozildi (internet qaytganda yuboriladi). */
+export type TransitionResult = 'sent' | 'queued';
+
 /**
- * Kuryer o'tishi (If-Match). Joylashuv ruxsat bo'lsa qo'shiladi (ixtiyoriy, ≤ 4 s kutadi).
+ * Kuryer o'tishi (If-Match). Internet yo'q bo'lsa — navbatga (docs/08 §5, ./queue.ts). Joylashuv ruxsat bo'lsa qo'shiladi (ixtiyoriy, ≤ 4 s kutadi).
  * Boshqa xodim o'zgartirgan bo'lsa — xabar va yangilash.
  */
 export function useCourierTransition(opts: { onSuccess?: (vars: TransitionVars) => void } = {}) {
@@ -21,17 +27,34 @@ export function useCourierTransition(opts: { onSuccess?: (vars: TransitionVars) 
   const session = useSession();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (vars: TransitionVars) => {
+    mutationFn: async (vars: TransitionVars): Promise<TransitionResult> => {
       const geo = vars.skipGeo || vars.body.geo ? undefined : await currentGeo();
-      return transition(
-        session,
-        vars.order.id,
-        geo ? { ...vars.body, geo } : vars.body,
-        vars.order.version,
-      );
+      const body = geo ? { ...vars.body, geo } : vars.body;
+      const queue = async (): Promise<TransitionResult> => {
+        const userId = session.user?.id;
+        if (!userId) throw new Error('no session');
+        await enqueue({
+          userId,
+          orderId: vars.order.id,
+          number: vars.order.number,
+          version: vars.order.version,
+          body,
+          ...(vars.files ? { files: vars.files } : {}),
+        });
+        return 'queued';
+      };
+      if (typeof navigator !== 'undefined' && !navigator.onLine) return queue();
+      try {
+        await sendTransition(session, vars.order.id, vars.order.version, body, vars.files);
+        return 'sent';
+      } catch (e) {
+        if (isOfflineError(e)) return queue();
+        throw e;
+      }
     },
-    onSuccess: (_res, vars) => {
-      void qc.invalidateQueries({ queryKey: KURYER_KEY });
+    onSuccess: (res, vars) => {
+      if (res === 'queued') toast.info(t('courier.queue.saved'));
+      else void qc.invalidateQueries({ queryKey: KURYER_KEY });
       opts.onSuccess?.(vars);
     },
     onError: (e) => {

@@ -3,6 +3,29 @@
  * emas (docs/15 §C): `lazyPage` sahifani shu matnlar yuklangach ko'rsatadi.
  */
 export const uzPages = {
+  // PWA: o'rnatish sahifasi, iOS banner, yangilanish toast'i (docs/08).
+  pwa: {
+    updateReady: 'Yangi versiya tayyor',
+    update: 'Yangilash',
+    bannerTitle: "Ilovani bosh ekranga qo'shing",
+    bannerText: "To'liq ekranda, ilova kabi ochiladi",
+    how: 'Qanday?',
+    later: 'Keyinroq',
+    install: "O'rnatish",
+    installed: "Ilova o'rnatilgan — bosh ekrandan oching",
+    pageTitle: "Ilovani o'rnatish",
+    pageSubtitle: "{{name}} — telefoningizda alohida ilova bo'lib ishlaydi",
+    android: 'Android (Chrome)',
+    androidText: 'Tugmani bosing. Tugma bo\'lmasa: Chrome menyusi → "Ilovani o\'rnatish".',
+    iphone: 'iPhone / iPad (Safari)',
+    step1: 'Safari pastidagi "Ulashish" tugmasini bosing',
+    step2: '"Bosh ekranga qo\'shish" ni tanlang',
+    addToHome: "Bosh ekranga qo'shish",
+    step3: '"Qo\'shish" ni bosing — ikonka bosh ekranda paydo bo\'ladi',
+    relogin: "O'rnatgandan keyin ilovaga bir marta qayta kiring (login va parol).",
+    safariOnly: "iPhone'da faqat Safari brauzeri orqali o'rnatiladi.",
+    link: "Ilovani telefonga o'rnatish",
+  },
   // Obuna (docs/09) — LicenseViews/LicenseCards lazy chunk bilan birga.
   license: {
     title: 'Obuna',
@@ -1196,6 +1219,13 @@ export const uzPages = {
     destination: 'Manzil',
   },
   courier: {
+    queue: {
+      saved: "Internet yo'q — harakat saqlandi, internet qaytganda o'zi yuboriladi",
+      pending: '{{count}} ta harakat yuborilishini kutmoqda',
+      sent: '{{count}} ta harakat yuborildi',
+      rejected: '{{number}}: server qabul qilmadi — {{message}}',
+      sendNow: 'Hozir yuborish',
+    },
     title: 'Topshiriqlar',
     subtitle: 'Faol: {{count}} ta',
     loadError: "Topshiriqlarni yuklab bo'lmadi",

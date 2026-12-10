@@ -397,7 +397,7 @@ export function DispatchPage() {
         <div
           role="region"
           aria-label={t('dispatch.selectionLabel')}
-          className="sticky bottom-[calc(var(--tabbar-h)+var(--safe-bottom))] z-20 mx-auto flex w-full max-w-3xl flex-wrap items-center gap-2 border-t border-border bg-bg-elevated/95 px-4 py-3 shadow-lg backdrop-blur-md md:bottom-0 md:rounded-t-xl md:border-x"
+          className="sticky bottom-[calc(var(--tabbar-h)+var(--safe-bottom))] [html[data-keyboard]_&]:bottom-0 z-20 mx-auto flex w-full max-w-3xl flex-wrap items-center gap-2 border-t border-border bg-bg-elevated/95 px-4 py-3 shadow-lg backdrop-blur-md md:bottom-0 md:rounded-t-xl md:border-x"
         >
           <p className="min-w-0 basis-full text-sm sm:basis-0 sm:flex-1">
             <span className="font-semibold">

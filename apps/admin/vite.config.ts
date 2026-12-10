@@ -3,7 +3,8 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { PUSH_SW_FILE, pushServiceWorker } from '../../packages/core/vite/push-sw.ts';
+import { pushServiceWorker } from '../../packages/core/vite/push-sw.ts';
+import { barffPwaOptions, bootShell, iosSplashLinks } from '../../packages/core/vite/pwa.ts';
 
 // Ilova o'z papkasida ishlaydi: diler.barff.uz/admin/ — service worker faqat shu scope'ni boshqaradi.
 const BASE = '/admin/';
@@ -20,43 +21,21 @@ export default defineConfig({
     react(),
     tailwindcss(),
     pushServiceWorker(),
-    VitePWA({
-      registerType: 'autoUpdate',
-      injectRegister: 'auto',
-      scope: BASE,
-      base: BASE,
-      // Ilovaning o'z ikonkasi (docs/08 §2): `node scripts/gen-app-icons.mjs` → public/icons.
-      includeManifestIcons: true,
-      includeAssets: ['icons/favicon.svg', 'icons/apple-touch-icon-180.png'],
-      manifest: {
-        id: BASE,
+    VitePWA(
+      barffPwaOptions({
+        base: BASE,
+        id: 'admin',
         name: 'BARFF Admin',
-        short_name: 'BARFF Admin',
-        start_url: `${BASE}?source=pwa`,
-        scope: BASE,
-        display: 'standalone',
         orientation: 'any',
-        background_color: '#F4F4F6',
-        theme_color: '#2F7656',
-        lang: 'uz',
-        icons: [
-          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-          {
-            src: 'icons/maskable-512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'maskable',
-          },
+        shortcuts: [
+          { name: 'Buyurtmalar', url: '/orders' },
+          { name: 'Yetkazish', url: '/dispatch' },
+          { name: 'Ombor', url: '/warehouse' },
         ],
-      },
-      workbox: {
-        // B16: push → bildirishnoma, bosilsa buyurtma ochiladi.
-        importScripts: [PUSH_SW_FILE],
-        navigateFallback: `${BASE}index.html`,
-        navigateFallbackDenylist: [/^\/api\//],
-      },
-    }),
+      }),
+    ),
+    iosSplashLinks({ base: BASE, id: 'admin' }),
+    bootShell({ base: BASE, name: 'BARFF Admin' }),
   ],
   build: {
     // Barcha chunklar service worker'da oldindan keshlangan (workbox precache) — modulepreload

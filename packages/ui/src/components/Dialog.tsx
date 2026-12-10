@@ -3,6 +3,7 @@ import { Dialog as RDialog } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { cn } from '../lib/cn';
 import { IconButton } from './IconButton';
+import { useUiStrings } from '../lib/ui-strings';
 
 export const overlayClass =
   'fixed inset-0 z-50 bg-overlay data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out';
@@ -36,6 +37,7 @@ export function Dialog({
   size = 'md',
   className,
 }: DialogProps) {
+  const ui = useUiStrings();
   return (
     <RDialog.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       {trigger ? <RDialog.Trigger asChild>{trigger}</RDialog.Trigger> : null}
@@ -60,7 +62,7 @@ export function Dialog({
             </div>
             <RDialog.Close asChild>
               <IconButton
-                label="Yopish"
+                label={ui.close}
                 variant="ghost"
                 icon={<X size={20} aria-hidden />}
                 className="-mt-1 -mr-2"

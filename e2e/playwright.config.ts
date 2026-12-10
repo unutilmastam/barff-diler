@@ -24,6 +24,16 @@ export default defineConfig({
       ? { executablePath: process.env.PW_CHROMIUM_PATH }
       : {},
   },
+  projects: [
+    { name: 'default', testIgnore: /-perf\.spec\.ts$/ },
+    // Tezlik o'lchovlari (CPU ×4) — boshqa testlar tugagach, yolg'iz: parallel yuk natijani buzadi.
+    {
+      name: 'perf',
+      testMatch: /-perf\.spec\.ts$/,
+      dependencies: ['default'],
+      fullyParallel: false,
+    },
+  ],
   webServer: {
     command: 'node --experimental-strip-types serve.ts',
     url: `http://localhost:${PORT}/`,

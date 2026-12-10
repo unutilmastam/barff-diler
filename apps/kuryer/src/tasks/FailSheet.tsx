@@ -11,7 +11,7 @@ export function FailSheet({
   onClose,
   onDone,
 }: {
-  order: { id: string; version: number };
+  order: { id: string; version: number; number: string };
   open: boolean;
   onClose: () => void;
   onDone: () => void;

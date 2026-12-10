@@ -7,6 +7,7 @@ import { MotionScope } from '../lib/MotionScope';
 import { useIsPhone } from '../lib/useMediaQuery';
 import { overlayClass } from './Dialog';
 import { IconButton } from './IconButton';
+import { useUiStrings } from '../lib/ui-strings';
 
 export interface SheetProps {
   open?: boolean;
@@ -38,6 +39,7 @@ export function Sheet({
   side = 'auto',
   className,
 }: SheetProps) {
+  const ui = useUiStrings();
   const isPhone = useIsPhone();
   const bottom = side === 'bottom' || (side === 'auto' && isPhone);
   const drag = useDragControls();
@@ -64,7 +66,7 @@ export function Sheet({
               className={cn(
                 'fixed z-50 flex flex-col border-border bg-bg-elevated shadow-xl outline-none',
                 bottom
-                  ? 'inset-x-0 bottom-0 max-h-[92dvh] rounded-t-xl border-t pb-safe data-[state=open]:animate-slide-up data-[state=closed]:animate-slide-down-out'
+                  ? 'inset-x-0 bottom-(--kb-height) max-h-[calc(92dvh-var(--kb-height))] rounded-t-xl border-t pb-safe [html[data-keyboard]_&]:pb-0 data-[state=open]:animate-slide-up data-[state=closed]:animate-slide-down-out'
                   : 'inset-y-0 right-0 w-full max-w-md border-l data-[state=open]:animate-slide-left data-[state=closed]:animate-slide-right-out',
                 className,
               )}
@@ -102,7 +104,7 @@ export function Sheet({
                 </div>
                 <RDialog.Close asChild>
                   <IconButton
-                    label="Yopish"
+                    label={ui.close}
                     variant="ghost"
                     icon={<X size={20} aria-hidden />}
                     className="-mt-1 -mr-2"

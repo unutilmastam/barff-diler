@@ -98,7 +98,7 @@ export function HomePage() {
         {d.nearby.length > 0 ? (
           <section className="flex flex-col gap-2">
             <h2 className="font-heading text-[17px] font-extrabold">{t('home.nearby')}</h2>
-            <ul className="flex flex-col gap-2">
+            <ul className="stagger flex flex-col gap-2">
               {d.nearby.map((shop) => (
                 <li key={shop.id}>
                   <button
@@ -153,7 +153,7 @@ export function HomePage() {
               description={t('home.noActiveText')}
             />
           ) : (
-            <ul className="flex flex-col gap-2">
+            <ul className="stagger flex flex-col gap-2">
               {d.active.map((o) => (
                 <li key={o.id}>
                   <OrderCard order={o} />
@@ -213,6 +213,9 @@ export function HomePage() {
           newShops={home.data.today.newShops}
           week={home.data.week}
         />
+      ) : home.isPending ? (
+        // Joy oldindan band — karta kelganda tugmalar pastga sakramaydi (CLS ≤ 0,05, docs/15 §C).
+        <Skeleton className="h-34 rounded-xl" />
       ) : null}
 
       <nav aria-label={t('nav.home')} className="grid grid-cols-2 gap-3 md:grid-cols-4">

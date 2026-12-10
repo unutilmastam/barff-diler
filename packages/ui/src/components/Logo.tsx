@@ -1,5 +1,5 @@
-import logoOnDark from '../../../../assets/brand/barff-logo-white.png';
-import logoOnLight from '../../../../assets/brand/barff-logo-dark.png';
+import logoOnDark from '../../../../assets/brand/barff-logo-white.webp';
+import logoOnLight from '../../../../assets/brand/barff-logo-dark.webp';
 import { cn } from '../lib/cn';
 import { useTheme } from '../theme/ThemeProvider';
 

@@ -207,15 +207,9 @@ export function CatalogPage() {
               product={p}
               eager={i < 4}
               qty={cart.lines[p.id] ?? 0}
-              onQtyChange={(qty) => {
-                cart.setQty(p.id, qty);
-              }}
-              onOpen={() => {
-                setOpenId(p.id);
-              }}
-              onEdit={() => {
-                setEditId(p.id);
-              }}
+              onQtyChange={cart.setQty}
+              onOpen={setOpenId}
+              onEdit={setEditId}
             />
           )}
         />

@@ -146,3 +146,4 @@ export {
 } from './layout/AppShell';
 export { AuthLayout, type AuthLayoutProps } from './layout/AuthLayout';
 export { PRODUCT_IMAGES } from './layout/products';
+export { UI_STRINGS_UZ, UiStringsProvider, useUiStrings, type UiStrings } from './lib/ui-strings';

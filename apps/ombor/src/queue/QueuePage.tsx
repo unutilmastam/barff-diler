@@ -122,7 +122,7 @@ export function QueuePage() {
                   description={t('ombor.emptyText')}
                 />
               ) : (
-                <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                <ul className="stagger grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                   {list.map((o) => (
                     <li key={o.id} className="min-w-0">
                       <QueueCard order={o} onCourier={setCourierFor} />

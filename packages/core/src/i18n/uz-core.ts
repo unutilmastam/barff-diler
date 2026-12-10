@@ -1,3 +1,5 @@
+import { UI_STRINGS_UZ } from '@barff/ui';
+
 /** Boshlang'ich bundle'dagi bo'limlar (qobiq, kirish, obuna, menyu ...). */
 export const uzCore = {
   common: {
@@ -17,6 +19,8 @@ export const uzCore = {
     toHome: 'Bosh sahifaga',
     greeting: 'Assalomu alaykum, {{name}}!',
   },
+  // packages/ui komponentlari matnlari — manba packages/ui (takrorlanmaydi).
+  ui: UI_STRINGS_UZ,
   roles: {
     ADMIN: 'Admin',
     MANAGER: 'Menejer',

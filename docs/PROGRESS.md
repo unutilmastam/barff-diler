@@ -671,3 +671,29 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - B19 (PWA sayqal + tezlik) — to'xtatilgan, foydalanuvchi aytganda davom etadi.
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #118–120.
+
+## B19 — PWA sayqal + tezlik
+
+**Qilindi**
+- **Har ilovaning o'z manifesti** (`packages/core/vite/pwa.ts` → `barffPwaOptions`): nom, `id`/`scope` = ilova papkasi, standalone, ikonkalar (192/512/maskable), tezkor havolalar (shortcuts), `lang: uz`. Ikonkalar yangilandi (`scripts/gen-app-icons.mjs`).
+- **iOS splash ekranlari** (`scripts/gen-splash.mjs`, `packages/core/vite/splash.ts`): 12 iPhone + 6 iPad, yorug'/qorong'i; Admin va Ombor — gorizontal ham. PNG 64 rangga siqilgan (`upng-js`, sof JS) — ~25 KB/fayl. Service worker ularni oldindan keshlamaydi.
+- **Boshlang'ich ekran** (`bootShell`): JS yuklanguncha `index.html` ichida ilova ikonkasi + aylana; tema skripti CSS'dan oldin — qorong'i rejimda oq chaqnash yo'q.
+- **Service worker:** `registerType: 'prompt'` — yangi versiya "Yangilash" toast'i (avtomatik qayta yuklash yo'q), har soatda tekshiruv; offline qobiq (`navigateFallback`); rasmlar `CacheFirst` (30 kun), katalog `NetworkFirst` (3 s). Ro'yxatdan o'tish `load` dan keyin alohida chunk'da.
+- **O'rnatish:** har ilovada `/install` sahifasi (kirishsiz): iPhone uchun 3 qadam rasmli (telefon maketi), Android — "O'rnatish" tugmasi (`beforeinstallprompt`). iPhone Safari'da pastki banner ("Keyinroq" — 7 kunga yashirinadi). Kirish va Sozlamalarda havola.
+- **iPhone qulayliklari:** klaviatura ochilganda pastki menyu yashirinadi, Sheet va pastki tugmalar klaviatura ustiga chiqadi (`--kb-height`); `overscroll-behavior: none`; uzoq bosishda menyu chiqmaydi; ikonkada o'qilmagan bildirishnomalar soni (badge); bosh ekrandan ochilganda xotira "doimiy" so'raladi.
+- **Kuryer offline navbati** (`apps/kuryer/src/tasks/queue.ts`): internet yo'q bo'lsa holat o'zgarishi (rasm va imzo bilan) IndexedDB'ga yoziladi, aloqa tiklanganda ketma-ket yuboriladi (versiya avtomatik), server rad etsa — xabar. Ekranda "N ta amal yuborilmagan" paneli + "Hozir yuborish".
+- **Tarjima:** `packages/ui` komponentlarining ichki matnlari (yopish, tanlang, qayta urinish, rasm, imzo, menyu ...) endi joriy tilda (ru, uz-Cyrl) — `UiStringsProvider`.
+- **Animatsiya:** sahifa almashganda yumshoq paydo bo'lish, ro'yxatlar ketma-ket chiqishi (`stagger`); `prefers-reduced-motion` da o'chadi.
+- **Tezlik (Lighthouse, telefon rejimi):** logo PNG 300 KB → WebP 12 KB; kirish kollaji 200 px rasmlar; boshlang'ich ekran; birinchi chizish `startTransition` bilan bo'laklarga bo'lingan; sahifalarni oldindan yuklash `load` dan keyin, bittadan; telefonda avtomatik fokus yo'q. Natija: Performance 91–97, Accessibility 100, Best Practices 96 (5 ilova). Bosh sahifada "Bugungi savdo" kartasi uchun joy oldindan band (CLS 0,10 → 0,01). Katalog kartalari `memo`.
+- **CI:** Lighthouse CI (`lighthouserc.json`, 5 ilova × 3 marta, ≥ 90 bo'lmasa qizil); Playwright: manifest/splash/ikonka, `/install` (5 ilova, ru), iOS banner, 5 kenglik (360/390/768/1024/1280) skrinshotlar, Diler CPU ×4 stsenariylari (tugma javobi, CLS). Test serveri endi production kabi gzip + kesh sarlavhalari bilan.
+- Tekshiruv: lint, typecheck, test (API 201, shared 2584, core 51, ui 70, diler 33, kuryer 20, admin 42 ...), build, size (diler 179.8, admin 179.7, ombor 176.9, kuryer 179.0, smy 177.4 KB), prettier, e2e 95, Lighthouse CI — yashil.
+
+**docs/08 §6 tekshiruv ro'yxati**
+- Avtomatik tekshirildi: to'g'ri nom/ikonka/manifest, splash havolalari, `viewport-fit=cover` + safe-area, 16px input (zoom yo'q), tema tizimga ergashadi, offline "Internet yo'q" banneri, 5 ilova alohida `scope`/`id` (bir-biriga xalaqit bermaydi), iPad gorizontal splash (Admin, Ombor).
+- **Haqiqiy iPhone'da tekshirish kerak** (emulyatorda bo'lmaydi): splash va Safari panelsiz ochilish, Dynamic Island, klaviatura ustidagi tugma, push → buyurtma ochilishi, ikonkadagi badge, Yandex Navigator, kamera, yopib-ochganda login saqlanishi.
+
+**Qoldi**
+- Tugma javobi (INP): CPU ×4 emulyatsiyada katalog bosishlari ~50–140 ms, sahifa almashish ~130–260 ms — Diler maqsadi ≤ 100 ms ga hali yetmagan (#121). Haqiqiy o'rta Android'da o'lchash kerak.
+- Bundle chegarasiga yaqin (diler 179.8 / 180 KB) — keyingi qo'shimchalar uchun zod'ni boshlang'ich chunk'dan chiqarish kerak bo'ladi (#122).
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #121–125.

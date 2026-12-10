@@ -153,6 +153,8 @@
   --sidebar-w-collapsed: 76px;
   --topbar-h: 64px;
   --tabbar-h: 62px;
+  /* iPhone klaviaturasi balandligi (packages/core pwa/runtime.ts yangilaydi). */
+  --kb-height: 0px;
   --content-max: 1440px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);

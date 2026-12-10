@@ -1,6 +1,7 @@
 import { Eye, EyeOff, LockKeyhole } from 'lucide-react';
 import { useState } from 'react';
 import { Input, type InputProps } from './Input';
+import { useUiStrings } from '../lib/ui-strings';
 
 export interface PasswordInputProps extends Omit<InputProps, 'type' | 'iconRight'> {
   showLabel?: string;
@@ -9,11 +10,14 @@ export interface PasswordInputProps extends Omit<InputProps, 'type' | 'iconRight
 
 /** Parol maydoni: ko'rsatish/yashirish tugmasi (44×44) bilan. */
 export function PasswordInput({
-  showLabel = "Parolni ko'rsatish",
-  hideLabel = 'Parolni yashirish',
+  showLabel,
+  hideLabel,
   iconLeft = <LockKeyhole aria-hidden />,
   ...props
 }: PasswordInputProps) {
+  const ui = useUiStrings();
+  showLabel ??= ui.showPassword;
+  hideLabel ??= ui.hidePassword;
   const [visible, setVisible] = useState(false);
   return (
     <Input

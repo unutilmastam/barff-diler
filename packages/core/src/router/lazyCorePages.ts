@@ -13,3 +13,4 @@ export const NotificationsPage = lazyPage(
   () => import('../notifications/NotificationsPage'),
   'NotificationsPage',
 );
+export const InstallPage = lazyPage(() => import('../pwa/InstallPage'), 'InstallPage');

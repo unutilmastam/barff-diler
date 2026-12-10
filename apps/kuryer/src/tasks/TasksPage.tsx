@@ -126,7 +126,7 @@ export function TasksPage() {
                   description={t('courier.empty.text')}
                 />
               ) : (
-                <div className="grid gap-3 md:grid-cols-2">
+                <div className="stagger grid gap-3 md:grid-cols-2">
                   {q.data.items.map((task) => (
                     <TaskCard
                       key={task.id}

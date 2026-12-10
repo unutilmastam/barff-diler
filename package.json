@@ -30,6 +30,7 @@
     "turbo": "^2.11.14",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0",
+    "upng-js": "2.1.0",
     "vitest": "^5.1.2"
   }
 }

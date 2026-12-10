@@ -88,7 +88,7 @@ function StepperHarness({ max }: { max: number }) {
 describe('Stepper', () => {
   it('+/− va chegaralar', async () => {
     render(<StepperHarness max={2} />);
-    const plus = screen.getByRole('button', { name: 'Ko‘paytirish' });
+    const plus = screen.getByRole('button', { name: "Ko'paytirish" });
     const minus = screen.getByRole('button', { name: 'Kamaytirish' });
     await userEvent.click(plus);
     expect(screen.getByRole('status')).toHaveTextContent('2');
@@ -101,7 +101,7 @@ describe('Stepper', () => {
 
   it('klaviatura bilan', async () => {
     render(<StepperHarness max={5} />);
-    screen.getByRole('button', { name: 'Ko‘paytirish' }).focus();
+    screen.getByRole('button', { name: "Ko'paytirish" }).focus();
     await userEvent.keyboard('{Enter}');
     expect(screen.getByRole('status')).toHaveTextContent('2');
   });

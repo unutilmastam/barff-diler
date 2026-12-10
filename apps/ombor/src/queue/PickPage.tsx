@@ -399,7 +399,7 @@ function PickView({ order, back }: { order: WarehouseOrderDetail; back: ReactNod
         </div>
         {/* Telefon va tik planshetda asosiy tugma pastda yopishib turadi, keng ekranda — panel ichida. */}
         {!wide && actionBlock ? (
-          <div className="sticky bottom-[calc(var(--tabbar-h)+var(--safe-bottom))] z-20 -mx-4 mt-3 border-t border-border bg-surface p-3 md:bottom-0 md:-mx-8 md:px-8 md:pb-safe">
+          <div className="sticky bottom-[calc(var(--tabbar-h)+var(--safe-bottom))] [html[data-keyboard]_&]:bottom-0 z-20 -mx-4 mt-3 border-t border-border bg-surface p-3 md:bottom-0 md:-mx-8 md:px-8 md:pb-safe">
             {actionBlock}
           </div>
         ) : null}

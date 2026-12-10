@@ -26,7 +26,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { ArrowLeft, Eraser } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { dataUrlToBlob, taskQuery, tasksQuery, uploadProofPhoto, uploadSignature } from './api';
+import { dataUrlToBlob, taskQuery, tasksQuery } from './api';
 import { DeliveryReceiptButton } from './DeliveryReceiptButton';
 import { useCourierTransition, useParamId } from './hooks';
 
@@ -99,7 +99,6 @@ function DeliverForm({
   back: React.ReactNode;
 }) {
   const { t } = useTranslation();
-  const session = useSession();
   const navigate = useNavigate();
   const isCash = task.paymentMethod === 'CASH';
   const alreadyPaid = isCash ? task.total - task.cashToCollect : 0;
@@ -113,7 +112,6 @@ function DeliverForm({
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [receivedBy, setReceivedBy] = useState('');
   const [signed, setSigned] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Done | null>(null);
   const sig = useRef<SignaturePadHandle>(null);
 
@@ -158,19 +156,11 @@ function DeliverForm({
       toast.error(problem);
       return;
     }
-    setBusy(true);
-    let proofPhotoKey: string | undefined;
-    let signatureKey: string | undefined;
-    try {
-      if (photo) proofPhotoKey = (await uploadProofPhoto(session, photo)).key;
-      const png = signed && config.signatureMode !== 'off' ? sig.current?.toPNG() : undefined;
-      if (png) signatureKey = (await uploadSignature(session, dataUrlToBlob(png))).key;
-    } catch (e) {
-      toast.error(errorMessage(t, e));
-      return;
-    } finally {
-      setBusy(false);
-    }
+    const png = signed && config.signatureMode !== 'off' ? sig.current?.toPNG() : undefined;
+    const files = {
+      ...(photo ? { photo } : {}),
+      ...(png ? { signature: dataUrlToBlob(png) } : {}),
+    };
     const delivered = task.items
       .filter((i) => (qty[i.productId] ?? i.qtyPacks) < i.qtyPacks)
       .map((i) => ({ productId: i.productId, qty: qty[i.productId] ?? i.qtyPacks }));
@@ -182,11 +172,10 @@ function DeliverForm({
           to: 'DELIVERED',
           ...(isCash && cashValue !== null ? { cashCollected: cashValue } : {}),
           ...(note.trim() ? { note: note.trim() } : {}),
-          ...(proofPhotoKey ? { proofPhotoKey } : {}),
-          ...(signatureKey ? { signatureKey } : {}),
           ...(receivedBy.trim() ? { receivedBy: receivedBy.trim() } : {}),
           ...(delivered.length > 0 ? { delivered } : {}),
         },
+        files,
       })
       .catch(() => undefined);
   };
@@ -354,11 +343,11 @@ function DeliverForm({
             }}
           />
 
-          <div className="sticky bottom-[calc(var(--tabbar-h)+var(--safe-bottom))] z-20 -mx-4 border-t border-border bg-bg-elevated/95 px-4 py-3 backdrop-blur-md md:bottom-0 md:mx-0 md:rounded-t-xl md:border-x">
+          <div className="sticky bottom-[calc(var(--tabbar-h)+var(--safe-bottom))] [html[data-keyboard]_&]:bottom-0 z-20 -mx-4 border-t border-border bg-bg-elevated/95 px-4 py-3 backdrop-blur-md md:bottom-0 md:mx-0 md:rounded-t-xl md:border-x">
             <SwipeToConfirm
               label={t('courier.deliverPage.confirm')}
               {...(isCash && cashValue !== null ? { hint: formatMoney(cashValue) } : {})}
-              loading={busy || deliver.isPending}
+              loading={deliver.isPending}
               onConfirm={submit}
             />
           </div>

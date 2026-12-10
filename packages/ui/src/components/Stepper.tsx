@@ -1,6 +1,7 @@
 import { Minus, Plus } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 import { cn } from '../lib/cn';
+import { useUiStrings } from '../lib/ui-strings';
 
 export interface StepperProps {
   value: number;
@@ -83,11 +84,15 @@ export function Stepper({
   tone = 'default',
   disabled = false,
   className,
-  decreaseLabel = 'Kamaytirish',
-  increaseLabel = 'Ko‘paytirish',
+  decreaseLabel,
+  increaseLabel,
   onValueClick,
-  valueClickLabel = 'Miqdorni kiritish',
+  valueClickLabel,
 }: StepperProps) {
+  const ui = useUiStrings();
+  decreaseLabel ??= ui.decrease;
+  increaseLabel ??= ui.increase;
+  valueClickLabel ??= ui.enterQty;
   const { start, stop, bump } = useHoldRepeat(value, onChange, min, max, step);
 
   const solid = tone === 'solid';

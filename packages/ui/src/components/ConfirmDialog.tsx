@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { cn } from '../lib/cn';
 import { Button } from './Button';
 import { overlayClass } from './Dialog';
+import { useUiStrings } from '../lib/ui-strings';
 
 export interface ConfirmDialogProps {
   open?: boolean;
@@ -26,12 +27,15 @@ export function ConfirmDialog({
   trigger,
   title,
   description,
-  confirmLabel = 'Tasdiqlash',
-  cancelLabel = 'Bekor qilish',
+  confirmLabel,
+  cancelLabel,
   tone = 'primary',
   onConfirm,
   children,
 }: ConfirmDialogProps) {
+  const ui = useUiStrings();
+  confirmLabel ??= ui.confirm;
+  cancelLabel ??= ui.cancel;
   const [inner, setInner] = useState(false);
   const [busy, setBusy] = useState(false);
   const open = openProp ?? inner;

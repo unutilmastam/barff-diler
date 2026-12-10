@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { cn } from '../lib/cn';
 import { Button } from './Button';
+import { useUiStrings } from '../lib/ui-strings';
 
 type Point = readonly [number, number];
 
@@ -29,12 +30,9 @@ export interface SignaturePadProps {
 }
 
 /** Qo'lda imzo (canvas). Ref orqali PNG/SVG eksport. */
-export function SignaturePad({
-  ref,
-  onChange,
-  label = 'Imzo maydoni',
-  className,
-}: SignaturePadProps) {
+export function SignaturePad({ ref, onChange, label, className }: SignaturePadProps) {
+  const ui = useUiStrings();
+  label ??= ui.signature;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const strokes = useRef<Point[][]>([]);
   const drawing = useRef(false);

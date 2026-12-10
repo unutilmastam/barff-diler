@@ -3,6 +3,7 @@ import { Select as RSelect } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { cn } from '../lib/cn';
 import { Field, controlBoxClass, controlStateClass } from './Field';
+import { useUiStrings } from '../lib/ui-strings';
 
 export interface SelectOption {
   value: string;
@@ -34,7 +35,7 @@ export function Select({
   value,
   defaultValue,
   onValueChange,
-  placeholder = 'Tanlang',
+  placeholder,
   label,
   hint,
   error,
@@ -43,6 +44,8 @@ export function Select({
   name,
   className,
 }: SelectProps) {
+  const ui = useUiStrings();
+  placeholder ??= ui.choose;
   return (
     <Field label={label} hint={hint} error={error} required={required} className={className}>
       {({ id, describedBy, invalid }) => (

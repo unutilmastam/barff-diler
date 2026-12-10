@@ -67,7 +67,7 @@ export function OrdersPage() {
     );
   } else {
     body = (
-      <ul className="flex flex-col gap-2" aria-label={t('nav.orders')}>
+      <ul className="stagger flex flex-col gap-2" aria-label={t('nav.orders')}>
         {orders.data.items.map((o) => (
           <li key={o.id}>
             <OrderCard order={o} />

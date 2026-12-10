@@ -11,12 +11,21 @@ import {
   toast,
 } from '@barff/ui';
 import { useNavigate } from '@tanstack/react-router';
-import { ChevronRight, ChevronsUpDown, KeyRound, Languages, LogOut, SunMoon } from 'lucide-react';
+import {
+  ChevronRight,
+  ChevronsUpDown,
+  Download,
+  KeyRound,
+  Languages,
+  LogOut,
+  SunMoon,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/context';
 import { isLocale, LOCALE_LABELS, setLocale } from '../i18n';
 import { APP_VERSION } from '../version';
+import { isStandalone } from '../pwa/env';
 import { NotificationSettings } from '../notifications/NotificationSettings';
 import { ChangePasswordForm } from './ChangePasswordForm';
 
@@ -124,6 +133,20 @@ export function SettingsPage() {
         </ListGroup>
 
         <NotificationSettings />
+
+        {isStandalone() ? null : (
+          <ListGroup>
+            <ListButtonRow
+              icon={<Download />}
+              iconTone="primary"
+              title={t('pwa.link')}
+              trailing={<ChevronRight aria-hidden className="size-4.5" />}
+              onClick={() => {
+                void navigate({ to: '/install' });
+              }}
+            />
+          </ListGroup>
+        )}
 
         <ListGroup title={t('settings.security')}>
           <ListButtonRow

@@ -37,9 +37,10 @@ function Collage({ className }: { className?: string }) {
         {tiles.map((p, i) => (
           <img
             key={`${p.flavor}-${String(i)}`}
-            src={p.src}
+            src={p.small}
             alt=""
             loading={i < 6 ? 'eager' : 'lazy'}
+            fetchPriority="low"
             decoding="async"
             draggable={false}
             className={cn(

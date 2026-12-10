@@ -2,7 +2,9 @@ import { cn } from '@barff/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Bell } from 'lucide-react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { setAppBadge } from '../pwa/env';
 import { useAuth } from '../auth/context';
 import { notificationBadgeQuery } from './api';
 
@@ -12,6 +14,10 @@ export function NotificationBell() {
   const { session } = useAuth();
   const q = useQuery(notificationBadgeQuery(session));
   const unread = q.data?.unread ?? 0;
+  // Bosh ekran ikonkasidagi raqam (docs/08 §5) — o'qilmagan bildirishnomalar.
+  useEffect(() => {
+    if (q.data) setAppBadge(unread);
+  }, [q.data, unread]);
   const label = unread > 0 ? t('notify.bellUnread', { count: unread }) : t('notify.title');
   return (
     <Link

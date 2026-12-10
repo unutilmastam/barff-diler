@@ -102,6 +102,18 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Lighthouse CI (mobil — Performance, Accessibility, Best Practices ≥ 90, docs/15 §C)
+        run: npx --yes @lhci/cli@0.17.0 autorun
+
+      - name: Lighthouse hisoboti
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-report
+          path: lighthouse-report
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Build natijalari (artefakt)
         uses: actions/upload-artifact@v4
         with:

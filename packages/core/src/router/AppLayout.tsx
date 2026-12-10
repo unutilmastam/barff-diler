@@ -1,12 +1,13 @@
 import { AppShell, Logo, PageHeaderAccessory, type ShellNavItem } from '@barff/ui';
 import { Link, Outlet, useLocation, useNavigate, useRouter } from '@tanstack/react-router';
 import { Settings } from 'lucide-react';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppInfo, useAuth } from '../auth/context';
 import { pageMessagesReady } from '../i18n';
 import { useLicense } from '../license/useLicense';
 import { initials } from '../pages/initials';
+import { installBannerSnoozed, isIOS, isStandalone } from '../pwa/env';
 // Obuna ko'rinishlari kamdan-kam kerak — alohida chunk (docs/15 §C).
 // Matnlari uz-pages da — chunk bilan birga kutiladi.
 const licenseViews = () =>
@@ -19,6 +20,12 @@ const LicenseSuspendedView = lazy(() =>
 const NotificationBell = lazy(() =>
   Promise.all([import('../notifications/NotificationBell'), pageMessagesReady()]).then(([m]) => ({
     default: m.NotificationBell,
+  })),
+);
+// iPhone o'rnatish banneri (docs/08 §5) — faqat Safari'da, alohida chunk.
+const InstallBanner = lazy(() =>
+  Promise.all([import('../pwa/InstallBanner'), pageMessagesReady()]).then(([m]) => ({
+    default: m.InstallBanner,
   })),
 );
 const bell = (
@@ -52,6 +59,7 @@ export function AppLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const license = useLicense();
+  const [showInstallBanner] = useState(() => isIOS() && !isStandalone() && !installBannerSnoozed());
 
   // Sessiya tugasa (refresh rad etildi) — login sahifasiga.
   useEffect(() => {
@@ -171,8 +179,16 @@ export function AppLayout() {
         </Suspense>
       ) : null}
       {def.layoutExtra ? <def.layoutExtra /> : null}
+      {showInstallBanner ? (
+        <Suspense fallback={null}>
+          <InstallBanner />
+        </Suspense>
+      ) : null}
       <PageHeaderAccessory value={bell}>
-        <Outlet />
+        {/* Sahifa o'tishi animatsiyasi (prefers-reduced-motion — o'chadi). */}
+        <div key={pathname} className="motion-safe:animate-page">
+          <Outlet />
+        </div>
       </PageHeaderAccessory>
     </AppShell>
   );

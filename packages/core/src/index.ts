@@ -103,6 +103,10 @@ export { ProfilePage } from './router/lazyCorePages';
 export { SettingsPage } from './router/lazyCorePages';
 export { WrongAppPage } from './router/lazyCorePages';
 export { APP_VERSION } from './version';
+// PWA (docs/08)
+export { isIOS, isStandalone, setAppBadge } from './pwa/env';
+export { checkForUpdatesHourly, showUpdateReady } from './pwa/update';
+export { InstallPage } from './router/lazyCorePages';
 
 // Katalog formatlash
 export { pickName, pickUzRuName, useCatalogFormat, volumeParts } from './catalog';

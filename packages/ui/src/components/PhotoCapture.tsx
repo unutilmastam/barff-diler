@@ -4,6 +4,7 @@ import { compressImage, type CompressOptions } from '../lib/image';
 import { cn } from '../lib/cn';
 import { Button } from './Button';
 import { IconButton } from './IconButton';
+import { useUiStrings } from '../lib/ui-strings';
 
 export interface PhotoCaptureProps {
   value: Blob | null;
@@ -14,13 +15,9 @@ export interface PhotoCaptureProps {
 }
 
 /** Kamera orqali rasm (yetkazish dalili): brauzerda siqiladi, oldindan ko'rinadi. */
-export function PhotoCapture({
-  value,
-  onChange,
-  label = 'Rasm olish',
-  compress,
-  className,
-}: PhotoCaptureProps) {
+export function PhotoCapture({ value, onChange, label, compress, className }: PhotoCaptureProps) {
+  const ui = useUiStrings();
+  label ??= ui.takePhoto;
   const inputRef = useRef<HTMLInputElement>(null);
   const id = useId();
   const [busy, setBusy] = useState(false);
@@ -66,7 +63,7 @@ export function PhotoCapture({
           compressImage(file, compress)
             .then(onChange)
             .catch(() => {
-              setError("Rasmni o'qib bo'lmadi. Qayta urinib ko'ring.");
+              setError(ui.photoError);
             })
             .finally(() => {
               setBusy(false);
@@ -78,12 +75,12 @@ export function PhotoCapture({
           <img src={preview} alt="Olingan rasm" className="block max-h-72 w-full object-cover" />
           <div className="absolute top-2 right-2 flex gap-2">
             <IconButton
-              label="Qayta olish"
+              label={ui.retakePhoto}
               icon={<RefreshCw size={18} aria-hidden />}
               onClick={pick}
             />
             <IconButton
-              label="O‘chirish"
+              label={ui.removePhoto}
               variant="danger"
               icon={<Trash2 size={18} aria-hidden />}
               onClick={() => {

@@ -2,6 +2,7 @@ import type { MouseEvent } from 'react';
 import { SmyMark } from '../brand/SmyMark';
 import { cn } from '../lib/cn';
 import type { NavItem } from './nav';
+import { useUiStrings } from '../lib/ui-strings';
 
 export interface BottomTabBarProps {
   items: readonly NavItem[];
@@ -20,14 +21,15 @@ export function BottomTabBar({
   activeKey,
   onSelect,
   className,
-  'aria-label': ariaLabel = 'Asosiy menyu',
+  'aria-label': ariaLabel,
   smyVariant = 'mark',
 }: BottomTabBarProps) {
+  const ui = useUiStrings();
   return (
     <nav
-      aria-label={ariaLabel}
+      aria-label={ariaLabel ?? ui.mainMenu}
       className={cn(
-        'glass fixed inset-x-0 bottom-0 z-40 flex justify-around rounded-t-lg px-1.5 pt-1 pb-[max(var(--safe-bottom),var(--smy-strip))] shadow-tabbar',
+        'glass fixed inset-x-0 bottom-0 z-40 flex [html[data-keyboard]_&]:hidden justify-around rounded-t-lg px-1.5 pt-1 pb-[max(var(--safe-bottom),var(--smy-strip))] shadow-tabbar',
         className,
       )}
     >
@@ -57,7 +59,7 @@ export function BottomTabBar({
               {it.badge ? (
                 <span className="absolute -top-1.5 -right-2.5 grid h-4.5 min-w-4.5 place-items-center rounded-full border-2 border-surface bg-grad-red px-1 text-[10px] leading-none font-bold text-fg-inverse tabular-nums shadow-glow-red">
                   {it.badge > 99 ? '99+' : it.badge}
-                  <span className="sr-only"> ta yangi</span>
+                  <span className="sr-only"> {ui.newItems}</span>
                 </span>
               ) : null}
             </span>

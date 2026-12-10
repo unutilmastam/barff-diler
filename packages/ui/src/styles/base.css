@@ -3,6 +3,8 @@
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
+    /* iPhone: sahifa "rezina" kabi tortilmaydi (docs/08 §4). */
+    overscroll-behavior: none;
   }
 
   body {
@@ -16,6 +18,7 @@
     line-height: var(--lh-md);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior: none;
     transition:
       background-color var(--dur-slow) var(--ease-out),
       color var(--dur) var(--ease-out);
@@ -32,6 +35,19 @@
   /* Ingichka, nafis chiziqli ikonkalar (lucide standarti 2 — og'ir ko'rinadi). */
   svg.lucide {
     stroke-width: 1.75;
+  }
+
+  /* Uzoq bosishda matn belgilanmaydi va iOS menyusi chiqmaydi — faqat UI elementlarda (docs/08 §4). */
+  button,
+  a,
+  [role='tab'],
+  [role='button'],
+  nav,
+  img,
+  svg {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   /* iOS Safari input'ga fokus bo'lganda zoom qilmasligi uchun ≥ 16px (docs/08). */

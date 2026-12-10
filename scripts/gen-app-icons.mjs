@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* global Image, document -- page.evaluate ichida (brauzerda) */
 /**
  * Har bir ilovaning o'z bosh ekran ikonkasi (docs/08 §2): rangli fon + ilova belgisi + "BARFF".
  * iOS uchun shaffof emas, burchaklar yumaloqlanmaydi (iOS o'zi qiladi).
@@ -6,7 +7,8 @@
  *   node scripts/gen-app-icons.mjs
  *
  * Natija (har ilova uchun `apps/<id>/public/icons/`): icon-192.png, icon-512.png,
- * maskable-512.png (Android — belgi xavfsiz zonada), apple-touch-icon-180.png, favicon.svg.
+ * maskable-512.png (Android — belgi xavfsiz zonada), apple-touch-icon-180.png, favicon.svg,
+ * boot.webp (index.html dagi boshlang'ich ekran — JS yuklanguncha ko'rinadi, ~10 KB).
  * PNG faqat bosh ekran ikonkasi uchun (iOS SVG qabul qilmaydi); interfeys ikonkalari — SVG.
  * Rasmlar repoga qo'shiladi — CI'da qayta yaratilmaydi.
  */
@@ -32,11 +34,11 @@ const SHIELD_CHECK =
 
 /** Ranglar — design/tokens.css palitrasidan (brf, st-picking, info, st-confirmed). */
 const APPS = [
-  { id: 'diler', glyph: svgInner('dealer-shop.svg'), from: '#3CC878', to: '#175E3B' },
+  { id: 'diler', glyph: svgInner('dealer-shop.svg'), from: '#3CC35E', to: '#0B5224' },
   { id: 'ombor', glyph: svgInner('warehouse.svg'), from: '#F5B301', to: '#B86E00' },
-  { id: 'kuryer', glyph: svgInner('delivery-truck.svg'), from: '#4F8BFF', to: '#1D47B8' },
+  { id: 'kuryer', glyph: svgInner('delivery-truck.svg'), from: '#4D9BFF', to: '#1F4FC8' },
   { id: 'admin', glyph: LAYOUT_DASHBOARD, from: '#23402F', to: '#070F0A', accent: '#34C474' },
-  { id: 'smy', glyph: SHIELD_CHECK, from: '#7C4DFF', to: '#3D1FA8' },
+  { id: 'smy', glyph: SHIELD_CHECK, from: '#A271FF', to: '#4A22B8' },
 ];
 
 const font = readFileSync(
@@ -69,13 +71,29 @@ ${word}
 const browser = await chromium.launch();
 const page = await browser.newPage({ deviceScaleFactor: 1 });
 
+/** PNG → WebP (Chromium canvas orqali; sof JS, native modulsiz). */
+async function toWebp(png, out) {
+  const url = `data:image/png;base64,${png.toString('base64')}`;
+  const data = await page.evaluate(async (src) => {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.width;
+    c.height = img.height;
+    c.getContext('2d').drawImage(img, 0, 0);
+    return c.toDataURL('image/webp', 0.85);
+  }, url);
+  writeFileSync(out, Buffer.from(data.split(',')[1], 'base64'));
+}
+
 async function render(svg, size, out) {
   await page.setViewportSize({ width: size, height: size });
   await page.setContent(
     `<!doctype html><style>@font-face{font-family:M;font-weight:800;src:url(data:font/woff2;base64,${font}) format('woff2')}html,body{margin:0;background:#000}svg{display:block;width:${String(size)}px;height:${String(size)}px}</style>${svg}`,
   );
   await page.evaluate('document.fonts.ready');
-  await page.screenshot({
+  return page.screenshot({
     path: out,
     omitBackground: false,
     clip: { x: 0, y: 0, width: size, height: size },
@@ -89,6 +107,7 @@ for (const app of APPS) {
   await render(full, 512, join(dir, 'icon-512.png'));
   await render(full, 192, join(dir, 'icon-192.png'));
   await render(full, 180, join(dir, 'apple-touch-icon-180.png'));
+  await toWebp(await render(full, 384), join(dir, 'boot.webp'));
   // Android maskable: doira/tomchi shaklida kesiladi — mazmun markaziy 80% da.
   await render(iconSvg(app, { safe: 0.78 }), 512, join(dir, 'maskable-512.png'));
   // Brauzer yorlig'i: faqat belgi (kichik o'lchamda yozuv o'qilmaydi), shriftsiz SVG.

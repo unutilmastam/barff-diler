@@ -1,16 +1,17 @@
 import { APPS } from '@barff/shared';
-import { UIProvider } from '@barff/ui';
+import { UIProvider, UiStringsProvider, type UiStrings } from '@barff/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import type { i18n } from 'i18next';
-import { useEffect } from 'react';
-import { I18nextProvider } from 'react-i18next';
+import { useEffect, useMemo, type ReactNode } from 'react';
+import { I18nextProvider, useTranslation } from 'react-i18next';
 import { CoreProvider } from './auth/context';
 import { AuthSession } from './auth/session';
 import { initI18n } from './i18n';
 import { createAppRouter, type AppRouter } from './router/createAppRouter';
 import { preloadPagesWhenIdle } from './router/lazyPage';
 import { DefinitionProvider, type AppDefinition } from './router/definition';
+import { startPwaRuntime } from './pwa/runtime';
 
 export interface BarffAppContext {
   def: AppDefinition;
@@ -22,6 +23,7 @@ export interface BarffAppContext {
 
 /** Ilova uchun barcha xizmatlarni yaratadi (main.tsx da bir marta). */
 export function createBarffApp(def: AppDefinition, basepath: string): BarffAppContext {
+  startPwaRuntime();
   const session = new AuthSession();
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -55,14 +57,25 @@ export function BarffApp({ ctx }: { ctx: BarffAppContext }) {
   return (
     <I18nextProvider i18n={ctx.i18n}>
       <UIProvider>
-        <QueryClientProvider client={ctx.queryClient}>
-          <CoreProvider session={ctx.session} app={APPS[ctx.def.id]}>
-            <DefinitionProvider value={ctx.def}>
-              <RouterProvider router={ctx.router} />
-            </DefinitionProvider>
-          </CoreProvider>
-        </QueryClientProvider>
+        <UiStringsBridge>
+          <QueryClientProvider client={ctx.queryClient}>
+            <CoreProvider session={ctx.session} app={APPS[ctx.def.id]}>
+              <DefinitionProvider value={ctx.def}>
+                <RouterProvider router={ctx.router} />
+              </DefinitionProvider>
+            </CoreProvider>
+          </QueryClientProvider>
+        </UiStringsBridge>
       </UIProvider>
     </I18nextProvider>
   );
+}
+
+/** packages/ui komponentlarining ichki matnlari — joriy tilda (yopish, tanlang, qayta urinish ...). */
+function UiStringsBridge({ children }: { children: ReactNode }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  // `lng` — til almashganda qayta hisoblanadi.
+  const strings = useMemo<UiStrings>(() => t('ui', { returnObjects: true, lng: lang }), [t, lang]);
+  return <UiStringsProvider value={strings}>{children}</UiStringsProvider>;
 }

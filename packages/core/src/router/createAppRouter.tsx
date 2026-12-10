@@ -17,6 +17,7 @@ import { redirectIfAuthenticated, requireAppUser } from './guards';
 import { lazy, Suspense } from 'react';
 import {
   ChangePasswordPage,
+  InstallPage,
   LoginPage,
   NotificationsPage,
   SettingsPage,
@@ -92,6 +93,13 @@ export function buildRouteTree(def: AppDefinition) {
     component: ChangePasswordPage,
   });
 
+  // Ochiq sahifa: o'rnatish yo'riqnomasi (docs/08 §5) — login'dan oldin ham kerak.
+  const installRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/install',
+    component: InstallPage,
+  });
+
   const appRoute = createRoute({
     getParentRoute: () => rootRoute,
     id: '_app',
@@ -143,6 +151,7 @@ export function buildRouteTree(def: AppDefinition) {
     loginRoute,
     wrongAppRoute,
     changePasswordRoute,
+    installRoute,
     appRoute.addChildren([settingsRoute, notificationsRoute, ...navRoutes, ...extraRoutes]),
   ]);
 }
