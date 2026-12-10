@@ -25,3 +25,4 @@ export * from './staff';
 export * from './receipts';
 export * from './notifications';
 export * from './translit';
+export * from './finance';

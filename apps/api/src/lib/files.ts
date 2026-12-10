@@ -240,3 +240,10 @@ export class AvatarStore extends WebpPhotoStore {
     super(uploadDir, 'avatars');
   }
 }
+
+/** Xarajat cheki (B17): `UPLOAD_DIR/expenses/<ULID>.<ext>`. */
+export class ExpenseReceiptStore extends WebpPhotoStore {
+  constructor(uploadDir: string) {
+    super(uploadDir, 'expenses');
+  }
+}

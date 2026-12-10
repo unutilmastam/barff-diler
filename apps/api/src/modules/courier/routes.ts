@@ -8,6 +8,7 @@ import {
   courierTaskDetailSchema,
   courierTasksSchema,
   PACKED_PHOTO_MAX_BYTES,
+  handoverInputSchema,
   phoneLocationSchema,
   tripHandoverResultSchema,
   ulidSchema,
@@ -15,6 +16,7 @@ import {
 import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginCallbackZod, ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { handoverTrip } from '../finance/cash';
 import { AppError } from '../../lib/errors';
 import {
   imageUrl,
@@ -146,15 +148,17 @@ export const courierRoutes: FastifyPluginCallbackZod<CourierRoutesOptions> = (ap
   app.post(
     '/admin/trips/:id/handover',
     {
-      preHandler: requireRole('ADMIN', 'MANAGER'),
+      preHandler: requireRole('ADMIN', 'MANAGER', 'ACCOUNTANT'),
       schema: {
         tags: ['dispatch'],
-        summary: 'Reys naqdini kuryerdan qabul qilish',
+        summary:
+          'Reys naqdini kuryerdan qabul qilish → kassaga (B17). Sanalgan ≠ kutilgan bo‘lsa izoh shart',
         params: idParams,
+        body: handoverInputSchema.nullish(),
         response: { 200: tripHandoverResultSchema },
       },
     },
-    async (req) => svc.handoverTrip(db(req), authOf(req), req.params.id),
+    async (req) => handoverTrip(db(req), authOf(req), req.params.id, req.body ?? {}),
   );
 
   const serve = (path: string, store: WebpPhotoStore, summary: string) => {

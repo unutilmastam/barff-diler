@@ -8,7 +8,6 @@ import {
   Icon,
   IconButton,
   MapView,
-  Money,
   NavigateButton,
   PageBody,
   PageHeader,
@@ -22,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import { useCart } from '../cart/store';
 import { MAPS_KEY, shopQuery } from './api';
 import { useMapLabels } from './mapLabels';
+import { ShopFinanceCard } from './ShopFinance';
 import { ShopFormSheet } from './ShopFormSheet';
 import { ShopAvatar } from './ShopRow';
 
@@ -65,7 +65,6 @@ function ShopDetails({ shop }: { shop: Shop }) {
   const cart = useCart();
   const [editing, setEditing] = useState(false);
   const point = shop.lat !== null && shop.lng !== null ? { lat: shop.lat, lng: shop.lng } : null;
-  const available = Math.max(0, shop.creditLimit - shop.debt);
 
   const startOrder = () => {
     cart.setShop(shop.id);
@@ -122,11 +121,10 @@ function ShopDetails({ shop }: { shop: Shop }) {
           </div>
         </Card>
 
+        <ShopFinanceCard shopId={shop.id} shopName={shop.name} />
+
         <Card padding="md">
           <dl>
-            <Detail label={t('shops.page.debt')} value={<Money value={shop.debt} />} />
-            <Detail label={t('shops.page.limit')} value={<Money value={shop.creditLimit} />} />
-            <Detail label={t('shops.page.available')} value={<Money value={available} />} />
             <Detail
               label={t('shops.page.lastOrder')}
               value={shop.lastOrderAt ? formatTashkentDate(shop.lastOrderAt) : t('shops.noOrders')}

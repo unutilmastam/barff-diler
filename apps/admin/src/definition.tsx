@@ -28,6 +28,8 @@ const DispatchPage = lazyPage(() => import('./dispatch/DispatchPage'), 'Dispatch
 const TrackingPage = lazyPage(() => import('./tracking/TrackingPage'), 'TrackingPage');
 const WarehousePage = lazyPage(() => import('./warehouse/WarehousePage'), 'WarehousePage');
 
+const FinancePage = lazyPage(() => import('./finance/FinancePage'), 'FinancePage');
+
 const StaffPage = lazyPage(() => import('./users/StaffPage'), 'StaffPage');
 const TelegramPage = lazyPage(() => import('./settings/TelegramPage'), 'TelegramPage');
 const SystemSettingsPage = lazyPage(
@@ -35,7 +37,7 @@ const SystemSettingsPage = lazyPage(
   'SystemSettingsPage',
 );
 
-const { ADMIN, MANAGER, OWNER } = Role;
+const { ACCOUNTANT, ADMIN, MANAGER, OWNER } = Role;
 /** Boshqaruv: admin va menejer. Direktor (OWNER) — faqat ko'rish (docs/02 §5). */
 const STAFF = [ADMIN, MANAGER] as const;
 
@@ -143,11 +145,13 @@ export const definition: AppDefinition = {
       title: 'nav.groupFinance',
       items: [
         {
-          key: 'payments',
-          to: '/payments',
-          label: 'nav.payments',
+          // B17 (docs/10 §A): menejer — faqat To'lovlar va Qarzdorlar; direktor — ko'rish.
+          key: 'finance',
+          to: '/finance',
+          label: 'nav.finance',
           icon: <Icon.CreditDebt aria-hidden />,
-          roles: STAFF,
+          roles: [ADMIN, ACCOUNTANT, MANAGER, OWNER],
+          component: FinancePage,
         },
         { key: 'reports', to: '/reports', label: 'nav.reports', icon: <ChartColumn aria-hidden /> },
       ],

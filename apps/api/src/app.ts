@@ -13,6 +13,7 @@ import {
   PackedPhotoStore,
   ProductImageStore,
   AvatarStore,
+  ExpenseReceiptStore,
   ProofPhotoStore,
   ShopPhotoStore,
   SignatureStore,
@@ -23,6 +24,7 @@ import type { Throttle } from './lib/throttle';
 import { authRoutes } from './modules/auth/routes';
 import { catalogRoutes } from './modules/catalog/routes';
 import { GeoService } from './modules/geo/service';
+import { financeRoutes } from './modules/finance/routes';
 import { licenseRoutes } from './modules/license/routes';
 import { warehouseRoutes } from './modules/warehouse/routes';
 import { courierRoutes } from './modules/courier/routes';
@@ -259,6 +261,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       await api.register(staffRoutes, { avatars: new AvatarStore(uploads.dir) });
       await api.register(courierRoutes, { proofPhotos, signatures });
       await api.register(trackingRoutes);
+      await api.register(financeRoutes, { receipts: new ExpenseReceiptStore(uploads.dir) });
       await api.register(notifyRoutes, {
         bot: notify?.bot ?? null,
         dispatcher: notify?.dispatcher ?? null,

@@ -613,3 +613,22 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - iPhone o'rnatish sahifasi (`/install`) — docs/08 bosqichida.
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #100–104.
+
+
+## B17 — To'liq Moliya bo'limi
+
+**Qilindi**
+- **Baza** (migratsiya `0013_b17_finance`): `cash_accounts`, `cash_movements`, `expense_categories`, `expenses`, `payment_allocations`, `cash_closings`; `products.cost_price` (bir yashik tannarxi), `ledger_entries.cash_account_id`, `reversal_of_id`; `REVERSAL` jurnal turi; `ACCOUNTANT` (Buxgalter) roli ishlatiladi. Seed: standart kassalar (naqd, bank, onlayn) va xarajat turlari.
+- **Qoidalar:** topshirishda `ORDER_DEBIT` + `PAYMENT_CASH` va magazin balansi bitta tranzaksiyada; "Qarzga" buyurtma limitdan oshsa yoki admin bloklagan/qarz N kundan eski bo'lsa (`creditBlockDays` sozlamasi) — 422 `CREDIT_BLOCKED`/`CREDIT_LIMIT_EXCEEDED`. Kassadan mablag'dan ortiq chiqim — 422 `CASH_INSUFFICIENT`.
+- **API** (`modules/finance`): to'lov qabul qilish (FIFO yoki qo'lda taqsimlash, ortiqchasi — avans), storno (teskari yozuv, sabab majburiy), kvitansiya PDF; qarzdorlar (filtrlar, limit/blok, agentga eslatma); kassalar, o'tkazma, kuryerdan naqd qabul qilish, kunni yopish va Z-hisobot PDF; xarajatlar (chek rasmi, bekor qilish); foyda (tannarx yo'q bo'lsa taxmin qilinmaydi — "Tannarx kiritilmagan"); umumiy ko'rsatkichlar, qarz yoshi; akt-sverka (JSON/PDF/Excel); 7 ta hisobot (PDF/Excel). Excel — o'zimizning kichik XLSX yozuvchi (`lib/xlsx.ts`, bog'liqliksiz).
+- **Ruxsatlar (docs/10):** ADMIN/ACCOUNTANT — hammasi; MANAGER — To'lovlar va Qarzdorlar, to'lov qabul qiladi; OWNER — faqat ko'radi. Storno, xarajat, kassa yopish/o'tkazma, limit — faqat ADMIN/ACCOUNTANT (serverda tekshiriladi).
+- **Admin `/finance`** (lazy): 8 ta bo'lim — Umumiy, To'lovlar, Qarzdorlar, Kassa, Xarajatlar, Foyda, Akt-sverka, Hisobotlar. Telefonda jadvallar kartaga aylanadi. Mahsulot formasida "Tannarx" maydoni.
+- **Diler magazin sahifasi:** "Qarz va hisob-kitob" kartasi — qarz/avans, qarzga mumkin, limit chizig'i, oxirgi harakatlar, akt-sverka PDF (telefonda "Ulashish").
+- **Testlar:** API 8 ta moliya testi (balans = SUM(jurnal), kassa = SUM(harakatlar), FIFO, storno, limit chegarasi, rollar), admin moliya UI testi (ADMIN 8 bo'lim, MANAGER 2 bo'lim, storno yo'q, OWNER to'lov qabul qilmaydi), diler magazin kartasi.
+- Tekshiruv: lint, typecheck, test (API 192, shared 2584, admin 36, diler 33, ui 70, core 51...), build, size (admin 179.7 KB, diler 178.0 KB), e2e 76 — yashil.
+
+**Qoldi**
+- SMS eslatma yo'q — eslatma agentga (ilova + Telegram) boradi.
+- Bank ko'chirmasini avtomatik import qilish — yo'q (qo'lda kiritiladi).
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #105–110.

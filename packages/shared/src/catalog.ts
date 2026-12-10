@@ -135,6 +135,8 @@ export const productInputSchema = z.object({
   volumeMl: z.number().int().min(50).max(20_000),
   packSize: z.number().int().min(1).max(200),
   packWeightG: z.number().int().min(1).max(100_000).nullable(),
+  /** Tannarx — 1 yashik (B17, Foyda hisobi). Yo'q bo'lsa foyda taxmin qilinmaydi. */
+  costPrice: z.number().int().min(0).max(1_000_000_000).nullable().default(null),
   shelfLifeDays: z.number().int().min(1).max(3650).nullable(),
   sku: optionalText(40),
   barcode: optionalText(32),
@@ -157,6 +159,7 @@ export const adminProductSchema = z.object({
   volumeMl: z.number().int(),
   packSize: z.number().int(),
   packWeightG: z.number().int().nullable(),
+  costPrice: z.number().int().nullable(),
   shelfLifeDays: z.number().int().nullable(),
   sku: z.string().nullable(),
   barcode: z.string().nullable(),

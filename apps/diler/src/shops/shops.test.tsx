@@ -109,10 +109,28 @@ describe('Diler → Magazinlar (B09)', () => {
       'GET /products?shopId=01SHOPMEHROB00000000000000': () =>
         json({ items: [], total: 0, page: 1, minOrderAmount: 0 }),
       'GET /categories': () => json([]),
+      [`GET /shops/${MEHROB.id}/finance`]: () =>
+        json({
+          debt: 400_000,
+          advance: 0,
+          creditLimit: 1_000_000,
+          available: 600_000,
+          creditBlocked: false,
+          rows: [
+            {
+              date: '2026-12-01T06:00:00.000Z',
+              kind: 'ORDER',
+              ref: '261201-0001',
+              amount: 400_000,
+            },
+          ],
+        }),
     });
     start(`/shops/${MEHROB.id}`);
     expect(await screen.findByRole('heading', { name: 'Mehrob market', level: 2 })).toBeTruthy();
-    expect(screen.getByText('Qoldiq')).toBeTruthy();
+    // B17: moliya kartasi — qarz, limitdan foydalanish, harakatlar.
+    expect(await screen.findByRole('progressbar')).toBeTruthy();
+    expect(screen.getByText('261201-0001', { exact: false })).toBeTruthy();
     // Kalit yo'q — xarita o'rnida tushunarli holat, sahifa ishlayveradi.
     expect(screen.getByText('Xarita yuklanmadi')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Buyurtma olish' }));

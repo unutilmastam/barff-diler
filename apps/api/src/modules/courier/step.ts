@@ -313,7 +313,7 @@ export async function courierStep(
       createdBy: auth.userId,
     });
     if (cash > 0) {
-      await tx.insert(s.ledgerEntries).values({
+      const [pay] = await tx.insert(s.ledgerEntries).values({
         shopId: order.shopId,
         orderId: order.id,
         type: 'PAYMENT_CASH',
@@ -321,6 +321,13 @@ export async function courierStep(
         note: `${order.number}: kuryerga naqd`,
         createdBy: auth.userId,
       });
+      // B17: to'lov taqsimoti — shu buyurtmaga (ortig'i magazin avansi).
+      const applied = Math.min(cash, Math.max(totalAfter - order.paidAmount, 0));
+      if (applied > 0) {
+        await tx
+          .insert(s.paymentAllocations)
+          .values({ ledgerEntryId: pay.insertId, orderId: order.id, amount: applied });
+      }
     }
     await tx
       .update(s.shops)

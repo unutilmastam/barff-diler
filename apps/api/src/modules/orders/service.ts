@@ -30,6 +30,7 @@ import {
   type orderUpdateSchema,
 } from '@barff/shared';
 import { and, asc, desc, eq, inArray, isNull, notInArray, sql, sum, type SQL } from 'drizzle-orm';
+import { creditBlockReason } from '../finance/common';
 import { alias } from 'drizzle-orm/mysql-core';
 import type { z } from 'zod';
 import type { Db, DbExecutor } from '../../db/client';
@@ -295,6 +296,8 @@ async function checkBusinessRules(
     );
   }
   if (paymentMethod === 'CREDIT') {
+    const blocked = await creditBlockReason(db, shop);
+    if (blocked) throw unprocessable(ErrorCode.CREDIT_BLOCKED, blocked, {});
     const debt = shop.balance < 0 ? -shop.balance : 0;
     const pending = await pendingCredit(db, shop.id, exceptOrderId);
     const available = Math.max(0, shop.creditLimit - debt - pending);

@@ -1,0 +1,203 @@
+import { errorMessage, openPdf, useSession } from '@barff/core';
+import { formatMoney, shopFinanceSchema, type ShopFinance } from '@barff/shared';
+import { Button, Card, ErrorState, Money, Skeleton, cn, toast } from '@barff/ui';
+import { queryOptions, useQuery } from '@tanstack/react-query';
+import { FileText, Lock, ReceiptText } from 'lucide-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+const shopFinanceQuery = (session: ReturnType<typeof useSession>, shopId: string) =>
+  queryOptions({
+    queryKey: ['agent', 'shop-finance', shopId],
+    queryFn: ({ signal }) =>
+      session.request(`/shops/${shopId}/finance`, shopFinanceSchema, { signal }),
+  });
+
+const tashkentToday = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(new Date());
+
+const dtf = new Intl.DateTimeFormat('ru-RU', {
+  timeZone: 'Asia/Tashkent',
+  day: '2-digit',
+  month: '2-digit',
+  year: '2-digit',
+});
+
+/**
+ * Magazin moliyasi (B17, docs/10 §A, docs/13 §6): qarz, limit, mavjud kredit, oxirgi
+ * harakatlar va akt-sverka PDF — magazin egasiga ulashish uchun.
+ */
+export function ShopFinanceCard({ shopId, shopName }: { shopId: string; shopName: string }) {
+  const { t } = useTranslation();
+  const session = useSession();
+  const q = useQuery(shopFinanceQuery(session, shopId));
+  const [all, setAll] = useState(false);
+  const [sharing, setSharing] = useState(false);
+
+  const sharePdf = async () => {
+    const to = tashkentToday();
+    const path = `/shops/${shopId}/reconciliation.pdf?from=${to.slice(0, 4)}-01-01&to=${to}`;
+    setSharing(true);
+    try {
+      const blob = await session.download(path);
+      const file = new File([blob], `akt-sverka-${shopName}.pdf`, { type: 'application/pdf' });
+      if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: t('shopFinance.actTitle') });
+      } else {
+        await openPdf(session, path);
+      }
+    } catch (e) {
+      // Ulashish oynasini yopish — xato emas.
+      if (!(e instanceof DOMException && e.name === 'AbortError')) {
+        toast.error(errorMessage(t, e));
+      }
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  if (q.isPending) {
+    return (
+      <Card padding="md" className="flex flex-col gap-3" aria-busy="true">
+        <Skeleton className="h-6 w-1/2" />
+        <Skeleton className="h-16" />
+        <Skeleton className="h-24" />
+      </Card>
+    );
+  }
+  if (q.isError) {
+    return (
+      <Card padding="md">
+        <ErrorState
+          title={t('shopFinance.loadError')}
+          description={errorMessage(t, q.error)}
+          onRetry={() => void q.refetch()}
+          retrying={q.isFetching}
+        />
+      </Card>
+    );
+  }
+  const f: ShopFinance = q.data;
+  const used = f.creditLimit > 0 ? Math.min(100, Math.round((f.debt / f.creditLimit) * 100)) : 0;
+  const rows = all ? f.rows : f.rows.slice(0, 5);
+
+  return (
+    <Card padding="md" className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-heading text-base font-bold">{t('shopFinance.title')}</h2>
+        <Button
+          variant="secondary"
+          size="sm"
+          loading={sharing}
+          iconLeft={<FileText aria-hidden />}
+          onClick={() => void sharePdf()}
+        >
+          {t('shopFinance.act')}
+        </Button>
+      </div>
+      {f.creditBlocked ? (
+        <p
+          role="status"
+          className="flex items-center gap-2 rounded-md bg-danger-soft px-3 py-2 text-sm font-semibold text-danger"
+        >
+          <Lock aria-hidden className="size-4 shrink-0" />
+          {t('shopFinance.blocked')}
+        </p>
+      ) : null}
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <p className="text-xs text-3">
+            {f.advance > 0 ? t('shopFinance.advance') : t('shopFinance.debt')}
+          </p>
+          <Money
+            value={f.advance > 0 ? f.advance : f.debt}
+            suffix
+            className={cn(
+              'font-display text-xl font-bold',
+              f.advance > 0 ? 'text-success' : f.debt > 0 ? 'text-danger' : 'text-1',
+            )}
+          />
+        </div>
+        <div className="text-right">
+          <p className="text-xs text-3">{t('shopFinance.available')}</p>
+          <Money
+            value={f.creditBlocked ? 0 : f.available}
+            suffix
+            className="font-display text-xl font-bold"
+          />
+        </div>
+      </div>
+      {f.creditLimit > 0 ? (
+        <div className="flex flex-col gap-1">
+          <div
+            className="h-2 overflow-hidden rounded-full bg-surface-2"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={used}
+            aria-label={t('shopFinance.limitUsed')}
+          >
+            <div
+              className={cn(
+                'h-full rounded-full',
+                used >= 90 ? 'bg-danger' : used >= 60 ? 'bg-warning' : 'bg-success',
+              )}
+              style={{ width: `${String(used)}%` }}
+            />
+          </div>
+          <p className="text-xs text-3">
+            {t('shopFinance.limit', { sum: formatMoney(f.creditLimit) })}
+          </p>
+        </div>
+      ) : (
+        <p className="text-xs text-3">{t('shopFinance.noLimit')}</p>
+      )}
+      <div className="flex flex-col">
+        <h3 className="text-sm font-semibold text-2">{t('shopFinance.movements')}</h3>
+        {f.rows.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 py-6 text-center text-sm text-3">
+            <ReceiptText aria-hidden className="size-6" />
+            {t('shopFinance.empty')}
+          </div>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border">
+            {rows.map((r, i) => (
+              <li
+                key={`${r.date}-${String(i)}`}
+                className="flex items-center justify-between gap-3 py-2"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">
+                    {t(`shopFinance.kind.${r.kind}`)} · {r.ref}
+                  </p>
+                  <p className="text-xs text-3 tabular-nums">{dtf.format(new Date(r.date))}</p>
+                </div>
+                <span
+                  className={cn(
+                    'shrink-0 text-sm font-semibold tabular-nums',
+                    r.amount < 0 ? 'text-success' : 'text-1',
+                  )}
+                >
+                  {r.amount > 0 ? '+' : '−'}
+                  {formatMoney(Math.abs(r.amount))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {f.rows.length > 5 ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="self-start"
+            onClick={() => {
+              setAll((v) => !v);
+            }}
+          >
+            {all ? t('shopFinance.less') : t('shopFinance.more', { count: f.rows.length })}
+          </Button>
+        ) : null}
+      </div>
+    </Card>
+  );
+}

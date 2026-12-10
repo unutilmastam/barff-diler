@@ -232,6 +232,7 @@ export async function listAdminProducts(db: Db, f: AdminProductFilter): Promise<
       volumeMl: p.volumeMl,
       packSize: p.packSize,
       packWeightG: p.packWeightG,
+      costPrice: p.costPrice,
       shelfLifeDays: p.shelfLifeDays,
       sku: p.sku,
       barcode: p.barcode,
@@ -302,6 +303,7 @@ export interface ProductData {
   volumeMl: number;
   packSize: number;
   packWeightG: number | null;
+  costPrice: number | null;
   shelfLifeDays: number | null;
   sku: string | null;
   barcode: string | null;
@@ -322,6 +324,7 @@ function productColumns(d: Partial<ProductData>) {
     ...(d.volumeMl !== undefined && { volumeMl: d.volumeMl }),
     ...(d.packSize !== undefined && { packSize: d.packSize }),
     ...(d.packWeightG !== undefined && { packWeightG: d.packWeightG }),
+    ...(d.costPrice !== undefined && { costPrice: d.costPrice }),
     ...(d.shelfLifeDays !== undefined && { shelfLifeDays: d.shelfLifeDays }),
     ...(d.sku !== undefined && { sku: d.sku }),
     ...(d.barcode !== undefined && { barcode: d.barcode }),
@@ -374,6 +377,7 @@ export async function createProduct(
       volumeMl: d.volumeMl,
       packSize: d.packSize,
       packWeightG: d.packWeightG,
+      costPrice: d.costPrice,
       shelfLifeDays: d.shelfLifeDays,
       sku: d.sku,
       barcode: d.barcode,

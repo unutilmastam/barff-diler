@@ -179,7 +179,7 @@ export async function listShops(
   };
 }
 
-async function findVisible(
+export async function findVisible(
   db: DbExecutor,
   auth: AuthContext,
   publicId: string,

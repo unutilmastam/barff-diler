@@ -81,7 +81,7 @@ export const uzCore = {
     shops: 'Magazinlar',
     agents: 'Agentlar',
     couriers: 'Kuryerlar',
-    payments: "To'lovlar va qarz",
+    finance: 'Moliya',
     reports: 'Hisobotlar',
     users: 'Xodimlar',
     settings: 'Sozlamalar',

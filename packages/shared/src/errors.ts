@@ -26,6 +26,10 @@ export const ErrorCode = {
   ORDER_BELOW_MINIMUM: 'ORDER_BELOW_MINIMUM',
   /** Qarzga buyurtma limitdan oshadi — `details.available`. */
   CREDIT_LIMIT_EXCEEDED: 'CREDIT_LIMIT_EXCEEDED',
+  /** "Qarzga" yopilgan: admin bloklagan yoki qarz muddati o'tgan (docs/10 §A3, B17). */
+  CREDIT_BLOCKED: 'CREDIT_BLOCKED',
+  /** Kassada chiqim uchun yetarli mablag' yo'q (B17). */
+  CASH_INSUFFICIENT: 'CASH_INSUFFICIENT',
   /** Yetkazish sanasi/vaqti mavjud emas (qabul vaqti o'tgan, dam olish kuni). */
   DELIVERY_DATE_UNAVAILABLE: 'DELIVERY_DATE_UNAVAILABLE',
   /** Mahsulot narxi shu magazin narx turida yo'q yoki mahsulot faol emas — `details.productIds`. */

@@ -21,7 +21,6 @@ import * as s from '../../db/schema';
 import { AppError } from '../../lib/errors';
 import { imageUrl } from '../../lib/files';
 import type { AuthContext } from '../../plugins/auth';
-import { logActivity } from '../activity/log';
 import { requireAdminConfirmation } from '../orders/service';
 import { courierConfig } from './step';
 
@@ -340,39 +339,4 @@ export async function setCourierStatus(
   }
   await db.update(s.users).set(set).where(eq(s.users.id, auth.userId));
   return { status };
-}
-
-/** Admin: reys naqdi kuryerdan qabul qilindi. */
-export async function handoverTrip(
-  db: Db,
-  auth: AuthContext,
-  tripPublicId: string,
-  now = new Date(),
-): Promise<{ id: string; cashTotal: number; handedOverAt: string }> {
-  return db.transaction(async (tx) => {
-    const [trip] = await tx
-      .select()
-      .from(s.deliveryTrips)
-      .where(eq(s.deliveryTrips.publicId, tripPublicId))
-      .for('update');
-    if (!trip) throw AppError.notFound('Reys topilmadi');
-    if (trip.cashHandedOver) throw AppError.conflict('Naqd allaqachon qabul qilingan');
-    const [sum] = await tx
-      .select({ n: sql<string>`COALESCE(SUM(${s.orders.cashCollected}), 0)` })
-      .from(s.orders)
-      .where(and(eq(s.orders.tripId, trip.id), eq(s.orders.status, 'DELIVERED')));
-    const cashTotal = Number(sum?.n ?? 0);
-    await tx
-      .update(s.deliveryTrips)
-      .set({ cashHandedOver: true, handedOverAt: now, cashTotal })
-      .where(eq(s.deliveryTrips.id, trip.id));
-    await logActivity(tx, auth, {
-      action: 'PAYMENT_RECEIVED',
-      entity: 'trip',
-      entityId: trip.publicId,
-      summary: 'Reys naqdi kuryerdan qabul qilindi',
-      amount: cashTotal,
-    });
-    return { id: trip.publicId, cashTotal, handedOverAt: now.toISOString() };
-  });
 }

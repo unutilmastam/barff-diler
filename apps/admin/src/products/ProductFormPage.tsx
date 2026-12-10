@@ -55,6 +55,7 @@ function toDraft(p: AdminProduct | null): Draft {
     volumeMl: n(p?.volumeMl),
     packSize: n(p?.packSize),
     packWeightG: n(p?.packWeightG),
+    costPrice: n(p?.costPrice),
     shelfLifeDays: n(p?.shelfLifeDays),
     sku: p?.sku ?? '',
     barcode: p?.barcode ?? '',
@@ -67,7 +68,7 @@ function toDraft(p: AdminProduct | null): Draft {
 }
 
 const NUMERIC = ['volumeMl', 'packSize', 'sort', 'minLevel'] as const;
-const NULLABLE_NUMERIC = ['packWeightG', 'shelfLifeDays'] as const;
+const NULLABLE_NUMERIC = ['packWeightG', 'shelfLifeDays', 'costPrice'] as const;
 
 /** Qoralama → API tanasi (Zod bilan tekshiriladi). Xato bo'lsa — maydon → xabar. */
 function parseDraft(d: Draft) {
@@ -265,6 +266,13 @@ function ProductForm({ product }: { product: AdminProduct | null }) {
               inputMode="numeric"
               label={t('adminProducts.shelfLifeDays') + optional}
               {...text('shelfLifeDays')}
+            />
+            <Input
+              type="number"
+              inputMode="numeric"
+              label={t('adminProducts.costPrice') + optional}
+              hint={t('adminProducts.costPriceHint')}
+              {...text('costPrice')}
             />
             <Input label={t('adminProducts.sku') + optional} maxLength={40} {...text('sku')} />
             <Input

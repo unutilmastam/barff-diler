@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { eq, sql } from 'drizzle-orm';
+import { DEFAULT_CASH_ACCOUNTS, DEFAULT_EXPENSE_CATEGORIES } from '@barff/shared';
 import { DEV_LICENSE_SECRET } from '../config';
 import { ulid } from '../lib/ulid';
 import { initSubscription } from '../modules/license/service';
@@ -39,6 +40,12 @@ export interface SeedResult {
 
 /** Barcha jadvallar (FK tartibiga bog'liq emas — FOREIGN_KEY_CHECKS o'chiriladi). */
 const ALL_TABLES = [
+  'payment_allocations',
+  'cash_movements',
+  'cash_closings',
+  'expenses',
+  'expense_categories',
+  'cash_accounts',
   'telegram_outbox',
   'telegram_actions',
   'telegram_link_codes',
@@ -86,6 +93,13 @@ export async function resetDatabase(database: Database): Promise<void> {
   try {
     await conn.query('SET FOREIGN_KEY_CHECKS = 0');
     for (const t of ALL_TABLES) await conn.query(`TRUNCATE TABLE \`${t}\``);
+    // Migratsiya yaratgan standart kassalar va xarajat kategoriyalari (B17) — qayta.
+    await conn.query('INSERT INTO cash_accounts (name, type, sort_order) VALUES ?', [
+      DEFAULT_CASH_ACCOUNTS.map((a, i) => [a.name, a.type, i + 1]),
+    ]);
+    await conn.query('INSERT INTO expense_categories (name, icon, sort_order) VALUES ?', [
+      DEFAULT_EXPENSE_CATEGORIES.map((c, i) => [c.name, c.icon, i + 1]),
+    ]);
   } finally {
     await conn.query('SET FOREIGN_KEY_CHECKS = 1');
     conn.release();

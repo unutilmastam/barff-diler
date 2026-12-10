@@ -93,6 +93,8 @@ export const LEDGER_ENTRY_TYPES = [
   'PAYMENT_ONLINE',
   'ADJUSTMENT',
   'REFUND',
+  /** Storno (B17): asl to'lovning teskarisi, `reversal_of_id` bilan. */
+  'REVERSAL',
 ] as const;
 export type LedgerEntryType = (typeof LEDGER_ENTRY_TYPES)[number];
 

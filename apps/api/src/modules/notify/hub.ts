@@ -441,3 +441,27 @@ export async function notifyRoles(
   );
   notifyQueued();
 }
+
+/** Aniq foydalanuvchilarga oddiy bildirishnoma (B17: to'lov qabul qilindi, qarz eslatmasi). */
+export async function notifyUsers(
+  db: DbExecutor,
+  userIds: readonly number[],
+  type: string,
+  msg: { title: string; body: string | null; orderId?: number | null },
+  telegram: boolean,
+): Promise<number> {
+  const ids = [...new Set(userIds)];
+  if (ids.length === 0) return 0;
+  await db.insert(s.notifications).values(
+    ids.map((userId) => ({
+      userId,
+      type,
+      title: msg.title.slice(0, 160),
+      body: msg.body?.slice(0, 500) ?? null,
+      orderId: msg.orderId ?? null,
+      tgState: telegram ? ('PENDING' as const) : ('SKIPPED' as const),
+    })),
+  );
+  notifyQueued();
+  return ids.length;
+}

@@ -55,14 +55,14 @@ function logoPaths(): string[] {
 }
 
 let logoCache: Uint8Array | null | undefined;
-async function logoBytes(): Promise<Uint8Array | null> {
+export async function logoBytes(): Promise<Uint8Array | null> {
   if (logoCache !== undefined) return logoCache;
   const path = logoPaths().find((p) => existsSync(p));
   logoCache = path ? new Uint8Array(await readFile(path)) : null;
   return logoCache;
 }
 
-function tashkentDateTime(d: Date): string {
+export function tashkentDateTime(d: Date): string {
   const t = new Date(d.getTime() + 5 * 60 * 60 * 1000);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${pad(t.getUTCDate())}.${pad(t.getUTCMonth() + 1)}.${String(t.getUTCFullYear())} ${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}`;

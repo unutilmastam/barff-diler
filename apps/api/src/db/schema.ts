@@ -24,6 +24,9 @@ import {
   SUBSCRIPTION_PAYMENT_METHODS,
   TRIP_STATUSES,
   CHAT_PURPOSES,
+  CASH_ACCOUNT_TYPES,
+  CASH_MOVEMENT_TYPES,
+  EXPENSE_ICONS,
   TELEGRAM_BOT_STATUSES,
   TELEGRAM_CHAT_PURPOSES,
   type ReceiptSnapshot,
@@ -174,6 +177,8 @@ export const shops = mysqlTable(
       .notNull()
       .references(() => priceLists.id),
     creditLimit: money('credit_limit').notNull().default(0),
+    /** Admin "Qarzga" usulini yopgan (B17, docs/10 §A3). */
+    creditBlocked: boolean('credit_blocked').notNull().default(false),
     balance: money('balance').notNull().default(0),
     minOrderAmount: money('min_order_amount'),
     status: mysqlEnum('status', SHOP_STATUSES).notNull().default('ACTIVE'),
@@ -302,6 +307,8 @@ export const products = mysqlTable(
     flavor: varchar('flavor', { length: 40 }).notNull(),
     volumeMl: int('volume_ml').notNull(),
     packSize: int('pack_size').notNull(),
+    /** Yashik tannarxi (B17, ixtiyoriy) — kiritilmasa foyda taxmin qilinmaydi. */
+    costPrice: money('cost_price'),
     packWeightG: int('pack_weight_g'),
     sku: varchar('sku', { length: 40 }).unique(),
     barcode: varchar('barcode', { length: 32 }),
@@ -370,6 +377,10 @@ export const deliveryTrips = mysqlTable(
     cashTotal: money('cash_total').notNull().default(0),
     cashHandedOver: boolean('cash_handed_over').notNull().default(false),
     handedOverAt: utc('handed_over_at'),
+    /** Haqiqatda qabul qilingan naqd (B17); farq bo'lsa izoh majburiy. */
+    cashCounted: money('cash_counted'),
+    handoverNote: varchar('handover_note', { length: 255 }),
+    handedOverBy: fk('handed_over_by').references(() => users.id),
     ...timestamps,
   },
   (t) => [index('delivery_trips_courier_date_idx').on(t.courierId, t.date)],
@@ -620,13 +631,137 @@ export const ledgerEntries = mysqlTable(
     /** + to'lov / − qarz. */
     amount: money('amount').notNull(),
     note: varchar('note', { length: 255 }),
+    /** To'lov qaysi kassaga tushdi (B17); kuryer naqdi — null (reys topshirilganda kassaga). */
+    cashAccountId: fk('cash_account_id').references(() => cashAccounts.id),
+    /** Storno yozuvi uchun — asl yozuv (B17). */
+    reversalOfId: fk('reversal_of_id'),
+    /** Asl yozuv storno qilingan vaqt (ikki marta storno bo'lmasin). */
+    reversedAt: utc('reversed_at'),
     createdBy: fk('created_by').references(() => users.id),
     ...timestamps,
   },
   (t) => [
     index('ledger_entries_shop_created_idx').on(t.shopId, t.createdAt),
     index('ledger_entries_order_idx').on(t.orderId),
+    index('ledger_entries_type_created_idx').on(t.type, t.createdAt),
   ],
+);
+
+/* ------------------------------------------------------------------ moliya: kassalar (B17, docs/10 §A4) */
+
+export const cashAccounts = mysqlTable('cash_accounts', {
+  id: id(),
+  name: varchar('name', { length: 80 }).notNull(),
+  type: mysqlEnum('type', CASH_ACCOUNT_TYPES).notNull(),
+  isActive: boolean('is_active').notNull().default(true),
+  /** Kesh: SUM(cash_movements.amount) — o'sha tranzaksiyada yangilanadi. */
+  balance: money('balance').notNull().default(0),
+  sortOrder: int('sort_order').notNull().default(0),
+  ...timestamps,
+});
+
+export const expenseCategories = mysqlTable('expense_categories', {
+  id: id(),
+  name: varchar('name', { length: 60 }).notNull(),
+  icon: mysqlEnum('icon', EXPENSE_ICONS).notNull().default('circle'),
+  isActive: boolean('is_active').notNull().default(true),
+  sortOrder: int('sort_order').notNull().default(0),
+  ...timestamps,
+});
+
+export const expenses = mysqlTable(
+  'expenses',
+  {
+    id: id(),
+    categoryId: fk('category_id')
+      .notNull()
+      .references(() => expenseCategories.id),
+    cashAccountId: fk('cash_account_id')
+      .notNull()
+      .references(() => cashAccounts.id),
+    amount: money('amount').notNull(),
+    spentAt: date('spent_at', { mode: 'string' }).notNull(),
+    note: varchar('note', { length: 255 }),
+    /** Chek rasmi kaliti (`expenses/<ULID>.<ext>`). */
+    receiptKey: varchar('receipt_key', { length: 100 }),
+    createdBy: fk('created_by').references(() => users.id),
+    /** Bekor qilingan (o'chirish yo'q — teskari kassa harakati bilan). */
+    cancelledAt: utc('cancelled_at'),
+    cancelReason: varchar('cancel_reason', { length: 255 }),
+    ...timestamps,
+  },
+  (t) => [
+    index('expenses_spent_idx').on(t.spentAt),
+    index('expenses_category_idx').on(t.categoryId, t.spentAt),
+  ],
+);
+
+export const cashMovements = mysqlTable(
+  'cash_movements',
+  {
+    id: id(),
+    cashAccountId: fk('cash_account_id')
+      .notNull()
+      .references(() => cashAccounts.id),
+    type: mysqlEnum('type', CASH_MOVEMENT_TYPES).notNull(),
+    /** + kirim / − chiqim. */
+    amount: money('amount').notNull(),
+    ledgerEntryId: fk('ledger_entry_id').references(() => ledgerEntries.id),
+    expenseId: fk('expense_id').references(() => expenses.id),
+    tripId: fk('trip_id').references(() => deliveryTrips.id),
+    /** O'tkazmaning ikki tomoni bir-biriga bog'lanadi. */
+    transferPeerId: fk('transfer_peer_id'),
+    note: varchar('note', { length: 255 }),
+    createdBy: fk('created_by').references(() => users.id),
+    ...timestamps,
+  },
+  (t) => [
+    index('cash_movements_account_created_idx').on(t.cashAccountId, t.createdAt),
+    index('cash_movements_ledger_idx').on(t.ledgerEntryId),
+    index('cash_movements_trip_idx').on(t.tripId),
+  ],
+);
+
+/** To'lovni buyurtmalarga taqsimlash (FIFO yoki qo'lda). Storno — manfiy satr. */
+export const paymentAllocations = mysqlTable(
+  'payment_allocations',
+  {
+    id: id(),
+    ledgerEntryId: fk('ledger_entry_id')
+      .notNull()
+      .references(() => ledgerEntries.id),
+    orderId: fk('order_id')
+      .notNull()
+      .references(() => orders.id),
+    amount: money('amount').notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    index('payment_allocations_ledger_idx').on(t.ledgerEntryId),
+    index('payment_allocations_order_idx').on(t.orderId),
+  ],
+);
+
+/** Kunlik kassa yopilishi (Z-hisobot). Kassa+sana bo'yicha bitta. */
+export const cashClosings = mysqlTable(
+  'cash_closings',
+  {
+    id: id(),
+    cashAccountId: fk('cash_account_id')
+      .notNull()
+      .references(() => cashAccounts.id),
+    date: date('date', { mode: 'string' }).notNull(),
+    opening: money('opening').notNull(),
+    totalIn: money('total_in').notNull(),
+    totalOut: money('total_out').notNull(),
+    closing: money('closing').notNull(),
+    counted: money('counted').notNull(),
+    diff: money('diff').notNull(),
+    note: varchar('note', { length: 255 }),
+    closedBy: fk('closed_by').references(() => users.id),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex('cash_closings_account_date_uq').on(t.cashAccountId, t.date)],
 );
 
 /* ------------------------------------------------------------------ bildirishnomalar */
