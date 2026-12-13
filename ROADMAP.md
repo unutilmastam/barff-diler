@@ -293,3 +293,91 @@ Faqat B20. Commit: "B20: ishga tushirishga tayyor".
 - Bitta reysda marshrut optimallashtirish
 - Bo'sh tara (yashik) qaytarish hisobi
 - 1C / Didox eksport
+
+## Mijoz qo'shimcha talablari (2026-12-13) — `docs/16-QOSHIMCHA-TALABLAR.md`
+
+**Bajarish tartibi:** B25 → B27 → B22 → B23 → B24 → B26 → B28. Har bir bosqich alohida. Oldingi bosqich tugamaguncha keyingisi boshlanmaydi.
+**Qoida:** `docs/16` dagi "0a. Mavjud holat" bo'limidagi ishlar **qayta qilinmaydi**. Faqat to'ldiriladi. Savollar `docs/SAVOLLAR.md` 134–142 da; ko'rsatilgan `[Qaror]` default'lari bilan ishlanadi.
+
+## B25 — Hodim xavfsizligi: maxfiy kod, blok, murojaat, profil
+```
+B25: docs/16 §5, §6 (R15–R19) va docs/07 ni o'qi.
+- Hodim (agent, kuryer, ombor) ilovasiga birinchi kirishda login/parol oldidan 5 xonali maxfiy kod (R17). Kod serverda faqat bcryptjs hash. Admin faqat yaratadi/yangilaydi (R19).
+- 3 marta noto'g'ri → hodim bloki, "murojaat" yozuvi; faqat admin ochadi, keyin kod oynasi qayta (R18). Default: qurilmada bir marta (SAVOLLAR 140).
+- Login uchun rate-limit saqlanadi. Admin Xodimlar sahifasida: Kod yaratish, Blokni ochish, Murojaatlar (badge).
+- Admin o'z profilini tahrirlaydi: ism, telefon, rasm, parol (joriy parol bilan) (R16).
+- Hodim rasmi: yuklash → admin ro'yxatida va hodim profilida bir xil Avatar (R15). Mijoz tomonida kesish/siqish ≤300 KB, serverda magic-bytes tekshiruvi.
+- Testlar: noto'g'ri kod 3 marta → blok; hash bazada ochiq ko'rinmaydi; blok faqat admin tomonidan ochiladi; boshqa rol kodni yarata olmaydi (RBAC serverda).
+Faqat B25. Commit: "B25: hodim maxfiy kodi va profil".
+```
+
+## B27 — Telegram rol kalitlari va telefon moslik
+```
+B27: docs/16 §8 (R23–R27) va docs/12 ni o'qi. B16 dagi guruh ulash tushunchasi shu bilan almashtiriladi.
+- Bitta umumiy bot (token admin ilovasidan, docs/12 saqlanadi).
+- Har bir hodim turi uchun alohida maxfiy kalit: KURYER, AGENT, OMBOR. Admin yaratadi/yangilaydi (kalit yangilanganda mavjud bog'lanishlar saqlanadi).
+- Hodim botga /start va kalit yuboradi. Bot: kalit turini aniqlaydi; request_contact orqali telefonni oladi; ilovadagi hodim telefoni bilan solishtiradi (+998 normalizatsiya). Mos bo'lmasa rad. Mos bo'lsa chat_id saqlanadi.
+- Admin uchun alohida kalit: botni to'liq boshqaradi (sozlash, xabarlarni o'chirish — faqat bot yuborgan xabarlar, Telegram cheklovi bilan).
+- Sozlamalar: har bir xabar turi qaysi hodim turiga yuborilishi (matritsa) (R27).
+- Bog'lanishni uzish tugmasi. Telefon o'zgarganda bog'lanish qayta tasdiqlanadi (SAVOLLAR 140 bilan bog'liq emas — default: ogohlantirish).
+- Testlar: noto'g'ri telefon → rad; kalit bazada shifrlangan/hash; Telegram webhook secret tekshiruvi; kalit yangilangach eski kalit ishlamaydi.
+Faqat B27. Commit: "B27: Telegram rol kalitlari va telefon moslik".
+```
+
+## B22 — Dizayn v5
+```
+B22: docs/16 §1 (R1–R5, R7) va docs/16 §0a ni o'qi. Namunalar: docs/design-refs/ (yo'nalish, nusxa emas).
+- Palitra design/tokens.css da yangilanadi (v4 yashil/shisha o'rniga). Ko'k asos, neytral sirt, bitta aksent. Qiymatlar SAVOLLAR 134 default'i bilan; kuryer sariq fonining tokeni --kuryer-accent.
+- Shisha (backdrop-blur), yaltiroq tugma va gradient yo'q. Tekis, yumshoq soyali sirt. Sticky header to'liq rangli, safe-area bilan (R7).
+- Barcha ikonkalar yangi SVG to'plam (lucide + design/icons). PNG ikonka yo'q. Namunadagi raster 3D illyustratsiyalar ishlatilmaydi.
+- Valyuta: so'm (namunadagi $ emas). Namunadagi MOCK ism va ma'lumotlar seed'da MOCK belgisi bilan.
+- Motion: mikro-animatsiya, prefers-reduced-motion.
+- Namunadagi "Ishlab chiqarish", "Xomashyo", "Filiallar" bo'limlari — qo'shilmaydi (SAVOLLAR 142 default).
+- Testlar: 360/390/768/1024/1280 skrinshot; kontrast WCAG AA (sariq fonda matn qora); rang faqat tokenlardan (CLAUDE.md 9).
+Faqat B22. Commit: "B22: dizayn v5".
+```
+
+## B23 — Tezlik: birinchi kirish va menyu o'tishi
+```
+B23: docs/16 §2 (R6) va docs/15 §C ni o'qi.
+- Sabab o'lchanadi: sovuq start (Passenger), chunk yuklanishi, ma'lumot qayta olinishi.
+- App shell service worker precache (ilova qobig'i keshda).
+- TanStack Query ma'lumotlari IndexedDB ga persist (ikkinchi kirish darhol, fonda yangilanadi).
+- Menyu chunklari idle'da prefetch.
+- API sovuq start: health ping (cron yoki tashqi, docs/DEPLOY.md ga qo'shiladi).
+- Qabul: keshdan kirish ≤ 300 ms; Lighthouse Performance ≥ 90; bundle ≤ 180 KB gzip (size-limit).
+Faqat B23. Commit: "B23: tezlik va kesh".
+```
+
+## B24 — Xarita sayqali
+```
+B24: docs/16 §4 (R8, R11–R14) va docs/10 ni o'qi. 0a bo'limidagi Sxema/Gibrid/Sputnik va yozuv yashirish allaqachon bor — ularni qayta qilmang, faqat tekshiring.
+- Xarita temasi ilova temasidan mustaqil: har doim yorug' (R13).
+- Sputnik/gibrid rejimida uy va ko'cha nomlari chiqadi (R14). Denov'da qamrov tekshiriladi; yetmasa mijozga aytiladi.
+- Yandex logotipi va huquq yozuvi saqlanadi, eng kichik ko'rinishda; boshqa yozuvlar yo'q (R11, R12; SAVOLLAR 135).
+- Pinch-zoom faqat xarita konteynerida; ilova qobig'ida o'chiriladi (touch-action + gesture hodisalari) (R8; SAVOLLAR 136).
+- Yandex JS API v3 qatlam nomlari hujjatdan tekshiriladi, taxmin qilinmaydi.
+Faqat B24. Commit: "B24: xarita sayqali".
+```
+
+## B26 — Yandex Navigator va kuryer ilovasi
+```
+B26: docs/16 §4 (R20) va §7 (R21–R22) ni o'qi.
+- "Yo'l" tugmasi (agent, kuryer): yandexnavi://build_route_on_map?lat_to&lon_to. Brauzer xaritasi (docs/08 fallback) o'chiriladi.
+- Navigator o'rnatilmagan bo'lsa (sahifa fokusi 1.5 s da yo'qolmasa) o'rnatish modali; o'rnatilguncha yo'l tugmasi modalni qayta ochadi; boshqa funksiyalar blok qilinmaydi (SAVOLLAR 139).
+- Kuryer ilovasi faqat telefon ko'rinishi (maks ~430 px, markaz); planshet/kompyuterda "telefon uchun" eslatma (SAVOLLAR 141).
+- Tepa karta: chapda aylana avatar (ingichka oq halqa), o'ngda ism va kichik "Kuryer"; sariq karta (--kuryer-accent), matn to'q rangda (WCAG AA).
+- O'ngda uzunchoq tugma "Ish" (yashil) / "Dam" (qizil), matn bilan birga. Ishdaman qoidasi (SAVOLLAR 97): "Ish" ga birinchi o'tishda bir martalik rozilik.
+- Ishdaman rangi allaqachon bor (0a); faqat yangi dizayn va matn qo'shiladi.
+Faqat B26. Commit: "B26: Navigator va kuryer kartasi".
+```
+
+## B28 — Bildirishnoma UX
+```
+B28: docs/16 §3 (R9–R10) va docs/08 (ovoz, iOS) ni o'qi.
+- Ilova ichidagi bildirishnoma tepadan tushadi (pastga surish bilan yopilmaydi).
+- 3 soniyadan keyin o'zi yo'qoladi yoki gorizontal (chapga) surib yopiladi (SAVOLLAR 137 default'i: ikkala yo'nalish).
+- Yangi bildirishnoma ovozli signal bilan (AudioContext, bir marta yoqish — docs/08). Ovoz fayli standart; mijoz fayl bersa almashtiriladi (SAVOLLAR 138).
+- Testlar: tepadan animatsiya, 3 s avtoyopilish, surib yopish, reduced-motion.
+Faqat B28. Commit: "B28: bildirishnoma UX".
+```

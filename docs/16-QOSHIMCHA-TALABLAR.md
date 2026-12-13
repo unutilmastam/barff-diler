@@ -210,7 +210,7 @@ Quyidagilar allaqachon bajarilgan yoki qisman bajarilgan. Qayta qilinmaydi, faqa
 
 ---
 
-## 10. Taklif etilgan bosqichlar (ROADMAP ga hali qo'shilmagan — tasdiq kerak)
+## 10. Bosqichlar (ROADMAP da B22–B28; mijoz tasdiqlagan)
 
 Mijoz bosqich tasdiqlagach, ROADMAP ga qo'shiladi va har biri alohida bajariladi.
 
