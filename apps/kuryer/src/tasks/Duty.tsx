@@ -107,10 +107,12 @@ export function DutySwitch({
                 'transition-[background-color,color,box-shadow] duration-(--dur) ease-out',
                 'after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[""]',
                 'focus-visible:shadow-ring focus-visible:outline-none disabled:opacity-60',
-                !on && 'text-3 hover:text-1',
-                on && v === 'FREE' && !busy && 'bg-st-way text-on-status shadow-xs',
+                // Ishdaman — yashil, Dam — qizil (tanlanmaganda ham rang ishorasi qoladi).
+                !on && v === 'FREE' && 'text-success hover:bg-success-soft',
+                !on && v === 'OFF' && 'text-danger hover:bg-danger-soft',
+                on && v === 'FREE' && !busy && 'bg-success text-on-status shadow-xs',
                 on && busy && 'bg-st-picking text-on-status shadow-xs',
-                on && v === 'OFF' && 'bg-surface text-1 shadow-xs dark:bg-surface-3',
+                on && v === 'OFF' && 'bg-danger text-on-status shadow-xs',
               )}
             >
               {v === 'FREE' ? (
@@ -118,7 +120,7 @@ export function DutySwitch({
                   aria-hidden
                   className={cn(
                     'size-2 rounded-full',
-                    on ? 'animate-pulse-dot bg-current' : 'bg-st-way',
+                    on ? 'animate-pulse-dot bg-current' : 'bg-success',
                   )}
                 />
               ) : (

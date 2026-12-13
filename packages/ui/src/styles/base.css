@@ -127,3 +127,19 @@
     backdrop-filter: var(--glass-blur-strong);
   }
 }
+
+/*
+ * Yandex xarita mualliflik bloki — ixcham: kichik "Я" logotipi va "Shartlar" havolasi
+ * chap pastki burchakda (Yandex shartlari bo'yicha qolishi shart). "Yandex Kartalarda ochish" va uzun
+ * matn yashiriladi — xarita ustidagi joyni egallamasin.
+ */
+.barff-map [class*='map-copyrights']:not([class*='__']) {
+  transform: scale(0.7);
+  transform-origin: bottom left;
+  opacity: 0.8;
+}
+.barff-map [class*='copyrights__text'],
+.barff-map [class*='copyrights'] [class*='open'],
+.barff-map [class*='open-maps'] {
+  display: none !important;
+}

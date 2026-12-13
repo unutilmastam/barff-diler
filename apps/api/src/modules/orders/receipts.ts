@@ -1,6 +1,7 @@
 import {
   ErrorCode,
   V2_SETTING_DEFAULTS,
+  type OrderFlowSettings,
   orderTotals,
   receiptPath,
   type PublicReceipt,
@@ -20,6 +21,7 @@ import { scopedOrders } from '../../lib/scope';
 import { ulid } from '../../lib/ulid';
 import type { AuthContext } from '../../plugins/auth';
 import { logActivity } from '../activity/log';
+import { requireAdminConfirmation } from './service';
 
 /** Cheklar (docs/14): snapshot bir marta yoziladi, ommaviy havola — `/c/<code>`. */
 
@@ -332,4 +334,36 @@ export async function updateReceiptSettings(
       .onDuplicateKeyUpdate({ set: { value: sql`VALUES(${s.settings.value})` } });
   }
   return getReceiptSettings(db);
+}
+
+/** Admin → Buyurtma jarayoni (B20): `require_admin_confirmation`, o'zgarish auditga yoziladi. */
+export async function getOrderFlowSettings(db: Db): Promise<OrderFlowSettings> {
+  return { requireAdminConfirmation: await requireAdminConfirmation(db) };
+}
+
+export async function updateOrderFlowSettings(
+  db: Db,
+  auth: AuthContext,
+  ip: string,
+  next: OrderFlowSettings,
+): Promise<OrderFlowSettings> {
+  const before = await getOrderFlowSettings(db);
+  if (before.requireAdminConfirmation !== next.requireAdminConfirmation) {
+    await db.transaction(async (tx) => {
+      await tx
+        .insert(s.settings)
+        .values({ key: 'require_admin_confirmation', value: next.requireAdminConfirmation })
+        .onDuplicateKeyUpdate({ set: { value: next.requireAdminConfirmation } });
+      await tx.insert(s.auditLogs).values({
+        userId: auth.userId,
+        action: 'settings.order_flow',
+        entity: 'settings',
+        entityId: 'require_admin_confirmation',
+        before,
+        after: next,
+        ip: ip.slice(0, 45),
+      });
+    });
+  }
+  return getOrderFlowSettings(db);
 }

@@ -8,6 +8,7 @@ dev-dist/
 coverage/
 test-results/
 playwright-report/
+playwright-report-full/
 lighthouse-report/
 .lighthouseci/
 .turbo/

@@ -1,6 +1,7 @@
 import { errorMessage, useSession } from '@barff/core';
 import { formatUzPhone, type LiveCourier, type TrackingLive } from '@barff/shared';
 import {
+  DutyDot,
   Button,
   Card,
   EmptyState,
@@ -302,7 +303,8 @@ function CourierRow({
       />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-semibold">{c.name}</span>
-        <span className="truncate text-xs text-2">
+        <span className="flex min-w-0 items-center gap-1.5 truncate text-xs text-2">
+          <DutyDot status={c.status} />
           {t(`tracking.status.${c.status}`)}
           {c.tone ? ` · ${t(`tracking.tone.${c.tone}`)}` : ''}
           {c.position ? ` · ${f.ago(c.position.recordedAt, now)}` : ''}
@@ -348,9 +350,10 @@ function CourierDetail({
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate font-display text-lg font-bold">{c.name}</p>
-          <p className="text-sm text-2">
+          <p className="flex items-center gap-1.5 text-sm text-2">
             {c.vehicle ?? ''}
             {c.vehicle ? ' · ' : ''}
+            <DutyDot status={c.status} />
             {t(`tracking.status.${c.status}`)}
           </p>
         </div>

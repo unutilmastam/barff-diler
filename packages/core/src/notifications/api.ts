@@ -99,6 +99,12 @@ function bytesToB64url(buf: ArrayBuffer | null): string {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+function sameKey(a: ArrayBuffer | null, b: Uint8Array): boolean {
+  if (!a) return true; // brauzer kalitni ko'rsatmasa — tekshirmaymiz
+  const x = new Uint8Array(a);
+  return x.length === b.length && x.every((v, i) => v === b[i]);
+}
+
 export async function currentPushSubscription(): Promise<PushSubscription | null> {
   if (pushSupport() !== 'ok') return null;
   const reg = await navigator.serviceWorker.getRegistration();
@@ -114,17 +120,22 @@ export class PushError extends Error {
 /** Ruxsat so'raydi, obuna bo'ladi va serverga yuboradi. */
 export async function enablePush(session: AuthSession): Promise<void> {
   if (pushSupport() !== 'ok') throw new PushError('unsupported');
+  // iPhone (Safari) ruxsat oynasini faqat bosishning o'zida ko'rsatadi — tarmoq
+  // so'rovidan OLDIN so'raladi, aks holda oyna chiqmay "rad etildi" bo'ladi.
+  const perm =
+    Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+  if (perm !== 'granted') throw new PushError('denied');
   const { publicKey } = await session.request('/push/config', pushConfigSchema);
   if (!publicKey) throw new PushError('not-configured');
-  const perm = await Notification.requestPermission();
-  if (perm !== 'granted') throw new PushError('denied');
   const reg = await navigator.serviceWorker.ready;
-  const sub =
-    (await reg.pushManager.getSubscription()) ??
-    (await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: b64urlToBytes(publicKey),
-    }));
+  const key = b64urlToBytes(publicKey);
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && !sameKey(sub.options.applicationServerKey, key)) {
+    // Server kaliti almashgan — eski obuna endi ishlamaydi.
+    await sub.unsubscribe();
+    sub = null;
+  }
+  sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
   const body: PushSubscribeInput = {
     endpoint: sub.endpoint,
     keys: { p256dh: bytesToB64url(sub.getKey('p256dh')), auth: bytesToB64url(sub.getKey('auth')) },

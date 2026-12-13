@@ -1,0 +1,316 @@
+import {
+  authTokenResponseSchema,
+  importReportSchema,
+  IMPORT_COLUMNS,
+  mockPurgeResultSchema,
+  mockSummarySchema,
+  type ImportKind,
+} from '@barff/shared';
+import { and, eq, isNull } from 'drizzle-orm';
+import type { FastifyInstance } from 'fastify';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { RowDataPacket } from 'mysql2';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildApp } from '../../app';
+import { loadEnv } from '../../config';
+import { listBackups } from '../../db/backup';
+import { createDatabase, type Database } from '../../db/client';
+import { runMigrations } from '../../db/migrate';
+import * as s from '../../db/schema';
+import { DEFAULT_SEED_PASSWORD, seed } from '../../db/seed';
+import { SEED_STAFF } from '../../db/seed-data';
+import { renderXlsx } from '../../lib/xlsx';
+import { readXlsx } from '../../lib/xlsx-read';
+
+const url = process.env.TEST_DATABASE_URL;
+const phone = (key: string) => SEED_STAFF.find((u) => u.key === key)?.phone ?? '';
+const ADMIN = phone('admin');
+const MANAGER = phone('manager');
+const AGENT1 = phone('agent1');
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+/** Foydalanuvchi to'ldirgan fayl: izoh satrlari + sarlavha + qatorlar (ustunlar tartibi boshqacha ham bo'lishi mumkin). */
+function sheet(kind: ImportKind, rows: Record<string, string | number>[], order?: string[]) {
+  const cols = IMPORT_COLUMNS[kind];
+  const keys = order ?? cols.map((c) => c.key);
+  return renderXlsx({
+    name: 'x',
+    preface: ['Izoh'],
+    header: keys.map((k) => cols.find((c) => c.key === k)?.header ?? k),
+    rows: rows.map((r) => keys.map((k) => r[k] ?? null)),
+  });
+}
+
+const PRODUCT = {
+  sku: 'BRF-OLMA-1L',
+  nameUz: 'Olma sharbati 1 L',
+  nameRu: 'Яблочный сок 1 л',
+  category: 'Klassik',
+  flavor: 'olma',
+  volumeMl: 1000,
+  packSize: 12,
+  price: '156 000',
+  costPrice: 98000,
+  active: 'ha',
+};
+
+describe.skipIf(!url)('Ishga tushirish: Excel import va MOCK tozalash (B20, MySQL)', () => {
+  let database: Database;
+  let app: FastifyInstance;
+  const backups = mkdtempSync(join(tmpdir(), 'barff-setup-'));
+  const tokens = new Map<string, string>();
+
+  const token = async (p: string) => {
+    const cached = tokens.get(p);
+    if (cached) return cached;
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      payload: { phone: p, password: DEFAULT_SEED_PASSWORD },
+    });
+    const t = authTokenResponseSchema.parse(res.json()).accessToken;
+    tokens.set(p, t);
+    return t;
+  };
+  const as = async (p: string, method: 'GET' | 'POST', path: string, payload?: unknown) =>
+    app.inject({
+      method,
+      url: `/api/v1${path}`,
+      headers: { authorization: `Bearer ${await token(p)}` },
+      ...(payload === undefined ? {} : { payload: payload as Record<string, unknown> }),
+    });
+  const upload = async (kind: ImportKind, file: Buffer, dryRun: boolean) => {
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/v1/admin/import/${kind}?dryRun=${dryRun ? '1' : '0'}`,
+      headers: { authorization: `Bearer ${await token(ADMIN)}`, 'content-type': XLSX },
+      payload: file,
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    return importReportSchema.parse(res.json());
+  };
+
+  beforeAll(async () => {
+    database = createDatabase(url ?? '');
+    await runMigrations(database, () => undefined);
+    await seed(database, { reset: true, log: () => undefined });
+    app = await buildApp({
+      env: loadEnv({ NODE_ENV: 'test', DATABASE_URL: url, BACKUP_DIR: backups }),
+      database,
+      logger: false,
+    });
+    await app.ready();
+  });
+
+  afterAll(async () => {
+    await seed(database, { reset: true, log: () => undefined });
+    await app.close();
+  });
+
+  it('namuna fayl: izohlar va sarlavha; faqat ADMIN', async () => {
+    const res = await as(ADMIN, 'GET', '/admin/import/products/template.xlsx');
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toBe(XLSX);
+    const rows = readXlsx(res.rawPayload);
+    const header = rows.find((r) => r[0] === 'Kod (SKU)');
+    expect(header).toEqual(IMPORT_COLUMNS.products.map((c) => c.header));
+    expect((await as(MANAGER, 'GET', '/admin/import/shops/template.xlsx')).statusCode).toBe(403);
+    expect((await as(AGENT1, 'GET', '/admin/mock-data')).statusCode).toBe(403);
+  });
+
+  it('mahsulotlar: xatoli fayl — qator raqami bilan, bazaga hech narsa yozilmaydi', async () => {
+    const bad = sheet('products', [
+      PRODUCT,
+      { ...PRODUCT, sku: 'X-2', flavor: 'banan', packSize: 0 },
+      { ...PRODUCT, sku: 'X-3', nameRu: '' },
+      PRODUCT,
+    ]);
+    const r = await upload('products', bad, false);
+    expect(r.dryRun).toBe(true);
+    expect(r.created).toBe(0);
+    // Izoh (1), bo'sh (2), sarlavha (3) → ma'lumot 4-qatordan.
+    expect(r.errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ row: 5, column: 'Ta’m' }),
+        expect.objectContaining({ row: 5, column: 'Blokdagi dona' }),
+        expect.objectContaining({
+          row: 7,
+          column: 'Kod (SKU)',
+          message: expect.stringMatching(/takror/) as unknown,
+        }),
+        expect.objectContaining({ row: 6, column: 'Nomi (rus)', message: 'to‘ldirilmagan' }),
+      ]),
+    );
+    const found = await database.db
+      .select()
+      .from(s.products)
+      .where(eq(s.products.sku, 'BRF-OLMA-1L'));
+    expect(found).toHaveLength(0);
+
+    const noHeader = renderXlsx({ name: 'x', header: ['A', 'B'], rows: [['1', '2']] });
+    const r2 = await upload('products', noHeader, true);
+    expect(r2.errors[0]?.message).toMatch(/Sarlavha qatori topilmadi/);
+  });
+
+  it('mahsulotlar: tekshirish → yozish → qayta yuklash yangilaydi (SKU bo‘yicha)', async () => {
+    const file = sheet(
+      'products',
+      [
+        PRODUCT,
+        {
+          ...PRODUCT,
+          sku: 'BRF-ANOR-1L',
+          nameUz: 'Anor sharbati 1 L',
+          flavor: 'granat',
+          category: 'Yangi tur',
+        },
+      ],
+      // Ustunlar tartibi boshqacha, ixtiyoriylari yo'q.
+      ['nameUz', 'sku', 'nameRu', 'category', 'flavor', 'volumeMl', 'packSize', 'price'],
+    );
+    const dry = await upload('products', file, true);
+    expect(dry).toMatchObject({ dryRun: true, total: 2, created: 2, updated: 0, errors: [] });
+    expect(
+      await database.db.select().from(s.products).where(eq(s.products.sku, 'BRF-OLMA-1L')),
+    ).toHaveLength(0);
+
+    const real = await upload('products', file, false);
+    expect(real).toMatchObject({ dryRun: false, created: 2, updated: 0, errors: [] });
+    const [olma] = await database.db
+      .select()
+      .from(s.products)
+      .where(eq(s.products.sku, 'BRF-OLMA-1L'));
+    expect(olma).toMatchObject({
+      nameUzCyrl: 'Олма шарбати 1 Л',
+      packSize: 12,
+      isMock: false,
+      imageUrl: 'products/olma.webp',
+    });
+    const [price] = await database.db
+      .select()
+      .from(s.priceListItems)
+      .where(eq(s.priceListItems.productId, olma?.id ?? 0));
+    expect(price?.packPrice).toBe(156_000);
+    const [cat] = await database.db
+      .select()
+      .from(s.categories)
+      .where(eq(s.categories.nameUz, 'Yangi tur'));
+    expect(cat).toBeTruthy();
+
+    const again = await upload(
+      'products',
+      sheet('products', [{ ...PRODUCT, price: 160000 }]),
+      false,
+    );
+    expect(again).toMatchObject({ created: 0, updated: 1 });
+    const [p2] = await database.db
+      .select()
+      .from(s.priceListItems)
+      .where(eq(s.priceListItems.productId, olma?.id ?? 0));
+    expect(p2?.packPrice).toBe(160_000);
+  });
+
+  it('magazinlar: viloyat, telefon, agent tekshiriladi; yoziladi va yangilanadi', async () => {
+    const shop = {
+      name: 'Baraka savdo',
+      ownerFullName: 'Aliyev Vali',
+      ownerPhone: '90 777 11 22',
+      region: 'surxondaryo',
+      district: 'Denov',
+      addressText: 'Amir Temur ko‘chasi, 11-uy',
+      lat: '38.2672',
+      lng: '67.8981',
+      creditLimit: '2 000 000',
+      agentPhone: AGENT1,
+    };
+    const bad = await upload(
+      'shops',
+      sheet('shops', [
+        { ...shop, region: 'Mars' },
+        { ...shop, name: 'B2', lng: '' },
+        { ...shop, name: 'B3', agentPhone: '+998911111111' },
+      ]),
+      true,
+    );
+    expect(bad.errors.map((e) => `${String(e.row)}:${e.column ?? ''}`)).toEqual([
+      '4:Viloyat',
+      '5:Kenglik (lat)',
+      '6:Agent telefoni',
+    ]);
+
+    const ok = await upload('shops', sheet('shops', [shop]), false);
+    expect(ok).toMatchObject({ created: 1, updated: 0, errors: [] });
+    const [row] = await database.db.select().from(s.shops).where(eq(s.shops.name, 'Baraka savdo'));
+    expect(row).toMatchObject({
+      ownerPhone: '+998907771122',
+      region: 'Surxondaryo',
+      creditLimit: 2_000_000,
+    });
+    expect(row?.assignedAgentId).not.toBeNull();
+    const upd = await upload('shops', sheet('shops', [{ ...shop, district: 'Sho‘rchi' }]), false);
+    expect(upd).toMatchObject({ created: 0, updated: 1 });
+  });
+
+  it('MOCK tozalash: tasdiqsiz yo‘q; zaxira olinadi; haqiqiylar qoladi; FK yetim qator yo‘q', async () => {
+    const before = mockSummarySchema.parse((await as(ADMIN, 'GET', '/admin/mock-data')).json());
+    expect(before.mockShops).toBeGreaterThan(0);
+    expect(before.mockUsers).toBeGreaterThan(0);
+    expect(before.realProducts).toBe(2);
+    expect(before.realShops).toBe(1);
+
+    expect((await as(ADMIN, 'POST', '/admin/mock-data/purge', { confirm: 'ha' })).statusCode).toBe(
+      400,
+    );
+    expect(
+      (await as(MANAGER, 'POST', '/admin/mock-data/purge', { confirm: 'TOZALASH' })).statusCode,
+    ).toBe(403);
+
+    const res = await as(ADMIN, 'POST', '/admin/mock-data/purge', { confirm: 'TOZALASH' });
+    expect(res.statusCode, res.body).toBe(200);
+    const out = mockPurgeResultSchema.parse(res.json());
+    expect(out.deleted.mockShops).toBe(before.mockShops);
+    expect(listBackups(backups)).toHaveLength(1);
+
+    const after = mockSummarySchema.parse((await as(ADMIN, 'GET', '/admin/mock-data')).json());
+    expect(after).toMatchObject({
+      orders: 0,
+      payments: 0,
+      mockShops: 0,
+      mockProducts: 0,
+      mockUsers: 0,
+      realShops: 1,
+      realProducts: 2,
+    });
+    // Admin o'zi qoladi va ishlay oladi.
+    expect((await as(ADMIN, 'GET', '/admin/products')).statusCode).toBe(200);
+    const live = await database.db
+      .select({ id: s.users.id })
+      .from(s.users)
+      .where(and(isNull(s.users.deletedAt), eq(s.users.isActive, true)));
+    expect(live).toHaveLength(1);
+    const [shop] = await database.db.select().from(s.shops).where(eq(s.shops.name, 'Baraka savdo'));
+    expect(shop?.assignedAgentId).toBeNull();
+
+    // Har bir FK uchun yetim qator yo'q.
+    const conn = await database.pool.getConnection();
+    try {
+      const [fks] = await conn.query<RowDataPacket[]>(
+        `SELECT TABLE_NAME t, COLUMN_NAME c, REFERENCED_TABLE_NAME rt, REFERENCED_COLUMN_NAME rc
+           FROM information_schema.KEY_COLUMN_USAGE
+          WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL`,
+      );
+      expect(fks.length).toBeGreaterThan(20);
+      for (const fk of fks) {
+        const [[r]] = await conn.query<RowDataPacket[]>(
+          'SELECT COUNT(*) n FROM ?? x LEFT JOIN ?? y ON x.?? = y.?? WHERE x.?? IS NOT NULL AND y.?? IS NULL',
+          [fk.t, fk.rt, fk.c, fk.rc, fk.c, fk.rc],
+        );
+        expect(Number(r?.n), `${String(fk.t)}.${String(fk.c)}`).toBe(0);
+      }
+    } finally {
+      conn.release();
+    }
+  });
+});

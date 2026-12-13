@@ -6,6 +6,7 @@ import {
   type DispatchOrder,
 } from '@barff/shared';
 import {
+  DutyDot,
   Button,
   ConfirmDialog,
   EmptyState,
@@ -448,7 +449,8 @@ export function DispatchPage() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{c.name}</span>
-                  <span className="block text-xs text-3">
+                  <span className="flex items-center gap-1.5 text-xs text-3">
+                    <DutyDot status={c.status ?? 'FREE'} />
                     {t(`ombor.courier.status.${c.status ?? 'FREE'}`)} ·{' '}
                     {c.activeOrders > 0
                       ? t('dispatch.load', { orders: c.activeOrders, packs: c.activePacks })

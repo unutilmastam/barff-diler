@@ -1,3 +1,4 @@
+import { setupRoutes } from './modules/setup/routes';
 import cookie from '@fastify/cookie';
 import { API_PREFIX } from '@barff/shared';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
@@ -7,7 +8,15 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { randomUUID } from 'node:crypto';
-import { authSecrets, licenseSecret, loadEnv, settingsKey, uploadDir, type Env } from './config';
+import {
+  authSecrets,
+  backupDir,
+  licenseSecret,
+  loadEnv,
+  settingsKey,
+  uploadDir,
+  type Env,
+} from './config';
 import type { Database } from './db/client';
 import {
   PackedPhotoStore,
@@ -48,6 +57,8 @@ import { WebPushSender, type PushFetch } from './lib/web-push';
 import { TelegramBotService } from './modules/notify/bot';
 import { NotifyDispatcher } from './modules/notify/dispatcher';
 import { onNotifyQueued, setNotifyAppUrl } from './modules/notify/hub';
+import { loadOrCreateVapid } from './modules/notify/vapid-store';
+import { DEFAULT_NOMINATIM_URL } from './modules/geo/nominatim';
 import { runNotifyReminders } from './modules/notify/reports';
 import { notifyRoutes } from './modules/notify/routes';
 import { trackingTick } from './modules/tracking/service';
@@ -71,6 +82,8 @@ export interface BuildAppOptions {
   autoDispatch?: boolean;
   /** Testlar: chat cheklovi (1/s) kutishini almashtirish. */
   dispatchSleep?: (ms: number) => Promise<void>;
+  /** Testlar (B20 xavfsizlik): har bir marshrut ro'yxatga olinganda chaqiriladi. */
+  onRoute?: (route: { method: string | string[]; url: string }) => void;
 }
 
 declare module 'fastify' {
@@ -107,6 +120,12 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     rewriteUrl: (req) => normalizeApiUrl(req.url ?? '/'),
   }).withTypeProvider<ZodTypeProvider>();
 
+  const onRoute = options.onRoute;
+  if (onRoute) {
+    app.addHook('onRoute', (r) => {
+      onRoute({ method: r.method, url: r.url });
+    });
+  }
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
@@ -153,17 +172,21 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   const secretKey = settingsKey(env);
   const box = secretKey ? new SecretBox(secretKey) : null;
   const call = options.telegramCall ?? httpTelegram(env.TELEGRAM_API_URL);
-  const push =
+  let vapid =
     env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY
-      ? new WebPushSender(
-          {
-            publicKey: env.VAPID_PUBLIC_KEY,
-            privateKey: env.VAPID_PRIVATE_KEY,
-            subject: env.VAPID_SUBJECT,
-          },
-          options.pushFetch,
-        )
+      ? { publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY }
       : null;
+  if (!vapid && database && box && env.NODE_ENV !== 'test') {
+    // `.env` da kalit yo'q — bazadan olinadi yoki bir marta yaratiladi (#131).
+    try {
+      vapid = await loadOrCreateVapid(database.db, box);
+    } catch (err) {
+      app.log.error({ err }, 'VAPID kalitlarini bazadan olib bo‘lmadi — push o‘chiq');
+    }
+  }
+  const push = vapid
+    ? new WebPushSender({ ...vapid, subject: env.VAPID_SUBJECT }, options.pushFetch)
+    : null;
   const notify = database
     ? {
         dispatcher: new NotifyDispatcher(database.db, {
@@ -249,6 +272,13 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
                   apiKey: env.YANDEX_GEOCODER_KEY,
                   dailyLimit: env.YANDEX_DAILY_LIMIT,
                   ...(env.YANDEX_GEOCODER_URL ? { baseUrl: env.YANDEX_GEOCODER_URL } : {}),
+                  fallback:
+                    env.NODE_ENV === 'test' || env.GEO_FALLBACK_URL === 'off'
+                      ? null
+                      : {
+                          baseUrl: env.GEO_FALLBACK_URL ?? DEFAULT_NOMINATIM_URL,
+                          userAgent: `BARFF-Diler/1.0 (+${env.APP_URL})`,
+                        },
                 })
               : null,
         photos: new ShopPhotoStore(uploads.dir),
@@ -270,6 +300,10 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         push,
         cronKey: env.CRON_KEY ?? null,
         cronTick,
+      });
+      await api.register(setupRoutes, {
+        databaseUrl: env.DATABASE_URL ?? null,
+        backupDir: backupDir(env),
       });
     },
     { prefix: API_PREFIX },

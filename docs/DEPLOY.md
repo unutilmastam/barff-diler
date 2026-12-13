@@ -203,7 +203,7 @@ GitHub tomonida (Settings → Secrets and variables → Actions):
 
 ## 6a. Bildirishnomalar va Telegram bot (B16, bir marta)
 
-**1) Kalitlar** — API papkasidagi `.env` (cPanel → Setup Node.js App → Environment variables ham bo'ladi). Qiymatlarni repoga qo'ymang:
+**1) Kalitlar (ixtiyoriy, #131)** — qo'yilmasa server o'zi yaratadi/hosil qiladi; qo'lda berish uchun API papkasidagi `.env` (cPanel → Setup Node.js App → Environment variables ham bo'ladi). Qiymatlarni repoga qo'ymang:
 
 ```bash
 # Telegram token shifrlash kaliti (32 bayt, base64). Yaratish: openssl rand -base64 32
@@ -230,6 +230,12 @@ curl -fsS -X POST -H "X-Cron-Key: CRON_KALITI" https://diler.barff.uz/api/v1/cro
 
 ☐ Telegram bot sahifasida holat "Ishlayapti".
 ☐ Cron Jobs ro'yxatida `* * * * *` qatori bor.
+
+---
+
+**4) Zaxira nusxa** — har kecha baza zaxirasi (cron) va tiklash: [ZAXIRA.md](ZAXIRA.md).
+
+☐ Cron Jobs ro'yxatida `node server.js backup` qatori bor.
 
 ---
 

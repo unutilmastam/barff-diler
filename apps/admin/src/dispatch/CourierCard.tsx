@@ -1,5 +1,5 @@
 import type { DispatchCourier, DispatchOrder, DispatchTrip } from '@barff/shared';
-import { Button, Icon, IconButton, Money, StatusBadge, cn } from '@barff/ui';
+import { Button, DutyDot, Icon, IconButton, Money, StatusBadge, cn } from '@barff/ui';
 import { useDroppable } from '@dnd-kit/core';
 import { GripVertical, Phone, Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +8,7 @@ import { COURIER_DROP_PREFIX, useOrderDrag } from './drag';
 const statusTone = {
   FREE: 'bg-success-soft text-success',
   BUSY: 'bg-warning-soft text-warning',
-  OFF: 'bg-surface-3 text-3',
+  OFF: 'bg-danger-soft text-danger',
 } as const;
 
 /** Kuryer kartasi — buyurtmalarni shu yerga tashlash mumkin (drop zona). Reyslari ichida. */
@@ -54,8 +54,12 @@ export function CourierCard({
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="truncate font-semibold">{courier.name}</h3>
             <span
-              className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', statusTone[status])}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold',
+                statusTone[status],
+              )}
             >
+              <DutyDot status={status} />
               {t(`ombor.courier.status.${status}`)}
             </span>
           </div>

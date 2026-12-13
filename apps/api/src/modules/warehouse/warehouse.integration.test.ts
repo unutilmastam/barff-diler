@@ -398,6 +398,37 @@ describe.skipIf(!url)('Ombor (B12, MySQL)', () => {
     }
   });
 
+  it('admin panel: admin tasdig‘ini yoqadi — faqat ADMIN, auditga yoziladi (B20)', async () => {
+    const order = await create([{ productId: pid(0), qtyPacks: enough(0) }]);
+    expect(
+      (await as(MANAGER, 'PUT', '/admin/settings/orders', { requireAdminConfirmation: true }))
+        .statusCode,
+    ).toBe(403);
+    expect((await as(MANAGER, 'GET', '/admin/settings/orders')).json()).toEqual({
+      requireAdminConfirmation: false,
+    });
+    const on = await as(ADMIN, 'PUT', '/admin/settings/orders', {
+      requireAdminConfirmation: true,
+    });
+    expect(on.statusCode, on.body).toBe(200);
+    expect(on.json()).toEqual({ requireAdminConfirmation: true });
+    try {
+      const q = warehouseQueueSchema.parse((await as(WAREHOUSE, 'GET', '/warehouse/queue')).json());
+      expect(q.requireAdminConfirmation).toBe(true);
+      expect(q.items.some((i) => i.id === order.id)).toBe(false);
+      const logs = await database.db
+        .select()
+        .from(s.auditLogs)
+        .where(eq(s.auditLogs.action, 'settings.order_flow'));
+      expect(logs.at(-1)?.after).toEqual({ requireAdminConfirmation: true });
+    } finally {
+      const off = await as(ADMIN, 'PUT', '/admin/settings/orders', {
+        requireAdminConfirmation: false,
+      });
+      expect(off.json()).toEqual({ requireAdminConfirmation: false });
+    }
+  });
+
   it('nakladnoy PDF va rekvizitlar', async () => {
     const order = await create([{ productId: pid(0), qtyPacks: enough(0) }]);
     const pdf = await as(WAREHOUSE, 'GET', `/orders/${order.id}/invoice.pdf`);

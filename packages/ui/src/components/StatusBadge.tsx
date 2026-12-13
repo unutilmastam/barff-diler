@@ -30,3 +30,30 @@ export function StatusBadge({ status, size = 'md', className }: StatusBadgeProps
     </span>
   );
 }
+
+export type DutyStatus = 'FREE' | 'BUSY' | 'OFF';
+
+const DUTY_DOT: Record<DutyStatus, string> = {
+  FREE: 'bg-success/75 ring-success/25',
+  BUSY: 'bg-warning/80 ring-warning/25',
+  OFF: 'bg-danger/65 ring-danger/20',
+};
+
+/**
+ * Kuryer holati nuqtasi: Ishdaman — xira yashil, Yetkazishda — sariq, Dam — xira qizil.
+ * Matn oldidan qo'yiladi (rang yagona belgi emas — yonida doim yozuv bor).
+ */
+export function DutyDot({ status, className }: { status: DutyStatus; className?: string }) {
+  return (
+    <i
+      aria-hidden
+      data-duty={status}
+      className={cn(
+        'inline-block size-2 shrink-0 rounded-full ring-2',
+        DUTY_DOT[status],
+        status !== 'OFF' && 'animate-pulse-dot',
+        className,
+      )}
+    />
+  );
+}

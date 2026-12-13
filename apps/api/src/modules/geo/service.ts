@@ -14,6 +14,7 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Db } from '../../db/client';
 import * as s from '../../db/schema';
+import { nominatimRequest, toYandexShape } from './nominatim';
 
 /**
  * Yandex Geocoder proksi (docs/13 §7, §7.1): kalit faqat serverda, `lang=ru_RU` javobi
@@ -34,6 +35,11 @@ export interface GeoServiceOptions {
   fetch?: typeof fetch;
   now?: () => Date;
   timeoutMs?: number;
+  /**
+   * Zaxira geokoder (OSM Nominatim) — Yandex kaliti yo'q / limit / xato bo'lsa (#132).
+   * `null` — o'chiq (testlar).
+   */
+  fallback?: { baseUrl: string; userAgent: string } | null;
 }
 
 /* ------------------------------------------------------------------ Yandex javobi */
@@ -250,6 +256,58 @@ export class GeoService {
   }
 
   private async request(
+    geocode: string,
+    cacheKey: string,
+    reverse: boolean,
+    near?: { lat: number; lng: number },
+  ): Promise<ParsedGeoObject[] | Unavailable> {
+    const primary = await this.requestYandex(geocode, cacheKey, reverse, near);
+    if (typeof primary !== 'string' || !this.opts.fallback) return primary;
+    const backup = await this.requestFallback(geocode, cacheKey, reverse, near);
+    return backup ?? primary;
+  }
+
+  /** OSM Nominatim: natija Yandex ko'rinishida keshlanadi. Xato bo'lsa — null. */
+  private async requestFallback(
+    geocode: string,
+    cacheKey: string,
+    reverse: boolean,
+    near?: { lat: number; lng: number },
+  ): Promise<ParsedGeoObject[] | null> {
+    const fb = this.opts.fallback;
+    if (!fb) return null;
+    const opts = {
+      ...fb,
+      fetch: this.fetchImpl,
+      timeoutMs: this.opts.timeoutMs ?? 5000,
+    };
+    try {
+      let raw: unknown;
+      if (reverse) {
+        const [lngS, latS] = geocode.split(',');
+        raw = await nominatimRequest(opts, {
+          reverse: true,
+          lat: Number(latS),
+          lng: Number(lngS),
+        });
+      } else {
+        raw = await nominatimRequest(opts, {
+          reverse: false,
+          q: geocode,
+          ...(near ? { near } : {}),
+        });
+      }
+      const json = toYandexShape(raw);
+      const parsed = parseYandex(json);
+      if (!parsed) return null;
+      await this.cacheSet(cacheKey, json);
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
+  private async requestYandex(
     geocode: string,
     cacheKey: string,
     reverse: boolean,

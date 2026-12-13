@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Settings,
   ShieldCheck,
+  Send,
   SlidersHorizontal,
   Tags,
   UsersRound,
@@ -45,6 +46,7 @@ const AuditPage = lazyPage(board, 'AuditPage');
 
 const StaffPage = lazyPage(() => import('./users/StaffPage'), 'StaffPage');
 const TelegramPage = lazyPage(() => import('./settings/TelegramPage'), 'TelegramPage');
+const DataSetupPage = lazyPage(() => import('./settings/DataSetupPage'), 'DataSetupPage');
 const SystemSettingsPage = lazyPage(
   () => import('./settings/SystemSettingsPage'),
   'SystemSettingsPage',
@@ -221,6 +223,14 @@ export const definition: AppDefinition = {
           component: SystemSettingsPage,
         },
         {
+          key: 'telegram',
+          to: '/system-settings/telegram',
+          label: 'nav.telegram',
+          icon: <Send aria-hidden />,
+          roles: [ADMIN],
+          component: TelegramPage,
+        },
+        {
           key: 'audit',
           to: '/audit',
           label: 'nav.audit',
@@ -244,8 +254,8 @@ export const definition: AppDefinition = {
   routes: [
     { path: '/orders/$id', component: OrderDetailPage, navKey: 'orders' },
     {
-      path: '/system-settings/telegram',
-      component: TelegramPage,
+      path: '/system-settings/data',
+      component: DataSetupPage,
       navKey: 'systemSettings',
       roles: [ADMIN],
     },

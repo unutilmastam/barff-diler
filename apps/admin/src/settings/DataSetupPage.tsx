@@ -1,0 +1,315 @@
+import { errorMessage, useSession, type AuthSession } from '@barff/core';
+import {
+  MOCK_PURGE_CONFIRM,
+  importReportSchema,
+  mockPurgeResultSchema,
+  mockSummarySchema,
+  type ImportKind,
+  type ImportReport,
+} from '@barff/shared';
+import {
+  Button,
+  Card,
+  ConfirmDialog,
+  ErrorState,
+  Input,
+  PageBody,
+  PageHeader,
+  Skeleton,
+  toast,
+} from '@barff/ui';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { ArrowLeft, CircleAlert, CircleCheck, Download, FileUp, Trash2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const SUMMARY_KEY = ['admin', 'mock-data'];
+
+async function download(session: AuthSession, kind: ImportKind) {
+  const blob = await session.download(`/admin/import/${kind}/template.xlsx`);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `barff-${kind}-namuna.xlsx`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 30_000);
+}
+
+/**
+ * Tizim sozlamalari → Ma'lumotlarni yuklash (B20): Excel'dan mahsulot/magazin va sinov
+ * ma'lumotlarini tozalash. Faqat ADMIN (server tekshiradi).
+ */
+export function DataSetupPage() {
+  const { t } = useTranslation();
+  return (
+    <>
+      <PageHeader
+        title={t('setup.title')}
+        subtitle={t('setup.subtitle')}
+        leading={
+          <Link
+            to="/system-settings"
+            aria-label={t('common.back')}
+            className="grid size-11 place-items-center rounded-full text-2 hover:bg-surface-2 focus-visible:shadow-ring focus-visible:outline-none"
+          >
+            <ArrowLeft aria-hidden className="size-5.5" />
+          </Link>
+        }
+      />
+      <PageBody className="flex max-w-2xl flex-col gap-4 pb-6">
+        <ImportCard kind="products" />
+        <ImportCard kind="shops" />
+        <PurgeCard />
+      </PageBody>
+    </>
+  );
+}
+
+function ImportCard({ kind }: { kind: ImportKind }) {
+  const { t } = useTranslation();
+  const session = useSession();
+  const qc = useQueryClient();
+  const input = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [report, setReport] = useState<ImportReport | null>(null);
+  const [busy, setBusy] = useState<'template' | 'check' | 'save' | null>(null);
+
+  const send = async (dryRun: boolean) => {
+    if (!file) return;
+    setBusy(dryRun ? 'check' : 'save');
+    try {
+      const r = await session.request(
+        `/admin/import/${kind}?dryRun=${dryRun ? '1' : '0'}`,
+        importReportSchema,
+        // iOS fayl turini bermasligi mumkin — aniq ko'rsatamiz.
+        { method: 'POST', rawBody: new Blob([file], { type: XLSX }) },
+      );
+      setReport(r);
+      if (!r.dryRun) {
+        toast.success(t('setup.saved', { created: r.created, updated: r.updated }));
+        setFile(null);
+        if (input.current) input.current.value = '';
+        await qc.invalidateQueries();
+      }
+    } catch (e) {
+      toast.error(errorMessage(t, e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const ok = report !== null && report.errors.length === 0;
+  return (
+    <Card className="flex flex-col gap-3">
+      <div>
+        <h2 className="font-heading text-md font-bold">{t(`setup.${kind}.title`)}</h2>
+        <p className="text-sm text-2">{t(`setup.${kind}.hint`)}</p>
+      </div>
+      <Button
+        variant="secondary"
+        className="self-start"
+        loading={busy === 'template'}
+        iconLeft={<Download aria-hidden className="size-4.5" />}
+        onClick={() => {
+          setBusy('template');
+          download(session, kind)
+            .catch((e: unknown) => {
+              toast.error(errorMessage(t, e));
+            })
+            .finally(() => {
+              setBusy(null);
+            });
+        }}
+      >
+        {t('setup.template')}
+      </Button>
+      <label className="flex min-h-13 cursor-pointer items-center gap-3 rounded-md border border-dashed border-border px-4 py-3 hover:bg-surface-2 focus-within:shadow-ring">
+        <FileUp aria-hidden className="size-5 shrink-0 text-2" />
+        <span className="min-w-0 flex-1 truncate text-[15px]">
+          {file ? file.name : t('setup.choose')}
+        </span>
+        <input
+          ref={input}
+          type="file"
+          accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          className="sr-only"
+          aria-label={t(`setup.${kind}.file`)}
+          onChange={(e) => {
+            setFile(e.target.files?.[0] ?? null);
+            setReport(null);
+          }}
+        />
+      </label>
+      {report ? <ReportView report={report} /> : null}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="secondary"
+          disabled={!file || busy !== null}
+          loading={busy === 'check'}
+          onClick={() => void send(true)}
+        >
+          {t('setup.check')}
+        </Button>
+        <Button
+          disabled={!file || !ok || !report.dryRun || busy !== null}
+          loading={busy === 'save'}
+          onClick={() => void send(false)}
+        >
+          {t('setup.save')}
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+function ReportView({ report }: { report: ImportReport }) {
+  const { t } = useTranslation();
+  if (report.errors.length === 0) {
+    return (
+      <p
+        role="status"
+        className="flex items-start gap-2 rounded-lg bg-success-soft p-3 text-sm text-success"
+      >
+        <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
+        {report.dryRun
+          ? t('setup.ready', { created: report.created, updated: report.updated })
+          : t('setup.saved', { created: report.created, updated: report.updated })}
+      </p>
+    );
+  }
+  return (
+    <div
+      role="alert"
+      className="flex flex-col gap-2 rounded-lg bg-danger-soft p-3 text-sm text-danger"
+    >
+      <p className="flex items-start gap-2 font-semibold">
+        <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+        {t('setup.errors', { count: report.errors.length })}
+      </p>
+      <ul className="flex max-h-64 flex-col gap-1 overflow-y-auto pl-6">
+        {report.errors.map((e, i) => (
+          <li key={`${String(e.row)}-${String(i)}`}>
+            {t('setup.row', { row: e.row })}
+            {e.column ? ` · ${e.column}` : ''}: {e.message}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function PurgeCard() {
+  const { t } = useTranslation();
+  const session = useSession();
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState('');
+  const summary = useQuery({
+    queryKey: SUMMARY_KEY,
+    queryFn: ({ signal }) => session.request('/admin/mock-data', mockSummarySchema, { signal }),
+  });
+
+  if (summary.isPending) return <Skeleton className="h-40" />;
+  if (summary.isError) {
+    return (
+      <ErrorState
+        title={t('setup.purge.loadError')}
+        description={errorMessage(t, summary.error)}
+        retryLabel={t('common.retry')}
+        retrying={summary.isFetching}
+        onRetry={() => void summary.refetch()}
+      />
+    );
+  }
+  const s = summary.data;
+  const nothing = s.orders + s.payments + s.mockShops + s.mockProducts + s.mockUsers === 0;
+
+  const purge = async () => {
+    try {
+      const r = await session.request('/admin/mock-data/purge', mockPurgeResultSchema, {
+        method: 'POST',
+        body: { confirm },
+      });
+      toast.success(t('setup.purge.done', { file: r.backupFile.split('/').pop() ?? '' }));
+      setOpen(false);
+      setConfirm('');
+      await qc.invalidateQueries();
+    } catch (e) {
+      toast.error(errorMessage(t, e));
+      throw e;
+    }
+  };
+
+  const rows: [string, number][] = [
+    [t('setup.purge.orders'), s.orders],
+    [t('setup.purge.payments'), s.payments],
+    [t('setup.purge.shops'), s.mockShops],
+    [t('setup.purge.products'), s.mockProducts],
+    [t('setup.purge.users'), s.mockUsers],
+  ];
+  return (
+    <Card className="flex flex-col gap-3 border-danger/40">
+      <div>
+        <h2 className="font-heading text-md font-bold">{t('setup.purge.title')}</h2>
+        <p className="text-sm text-2">{t('setup.purge.hint')}</p>
+      </div>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
+        {rows.map(([label, n]) => (
+          <div key={label} className="flex justify-between gap-2">
+            <dt className="text-2">{label}</dt>
+            <dd className="font-semibold tabular-nums">{n}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-sm text-2">
+        {t('setup.purge.keeps', { shops: s.realShops, products: s.realProducts })}
+      </p>
+      <Button
+        variant="danger"
+        className="self-start"
+        disabled={nothing}
+        iconLeft={<Trash2 aria-hidden className="size-4.5" />}
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        {nothing ? t('setup.purge.nothing') : t('setup.purge.button')}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={(o) => {
+          setOpen(o);
+          if (!o) setConfirm('');
+        }}
+        tone="danger"
+        title={t('setup.purge.confirmTitle')}
+        description={t('setup.purge.confirmText', { word: MOCK_PURGE_CONFIRM })}
+        confirmLabel={t('setup.purge.button')}
+        cancelLabel={t('common.cancel')}
+        onConfirm={() => {
+          if (confirm.trim() !== MOCK_PURGE_CONFIRM) {
+            toast.error(t('setup.purge.typeWord', { word: MOCK_PURGE_CONFIRM }));
+            return Promise.reject(new Error('confirm'));
+          }
+          return purge();
+        }}
+      >
+        <Input
+          label={t('setup.purge.typeWord', { word: MOCK_PURGE_CONFIRM })}
+          value={confirm}
+          autoComplete="off"
+          autoCapitalize="characters"
+          onChange={(e) => {
+            setConfirm(e.target.value);
+          }}
+        />
+      </ConfirmDialog>
+    </Card>
+  );
+}

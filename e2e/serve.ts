@@ -2,14 +2,16 @@
  * E2E uchun statik server: `deploy/web` (scripts/assemble-web.sh natijasi) ni production
  * .htaccess kabi beradi — har bir ilova o'z index.html'iga (SPA fallback), /api — 404
  * (testlar API'ni `page.route` bilan soxtalashtiradi). Faqat test; productionda Apache.
+ * B20: `E2E_API_URL` berilsa — /api haqiqiy API'ga uzatiladi (to'liq oqim testlari, tests-full/).
  */
 import { createReadStream, existsSync, statSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, request } from 'node:http';
 import { createGzip } from 'node:zlib';
 import { extname, join, normalize, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..', 'deploy', 'web');
 const PORT = Number(process.env.E2E_PORT ?? 4310);
+const API = process.env.E2E_API_URL ? new URL(process.env.E2E_API_URL) : null;
 // packages/shared APPS bilan bir xil (tests/apps.spec tekshiradi). Node bu faylni to'g'ridan-to'g'ri ishga tushiradi.
 export const APP_DIRS = ['diler', 'admin', 'ombor', 'kuryer', 'smy'];
 
@@ -39,6 +41,27 @@ function isFile(p: string) {
 createServer((req, res) => {
   const url = new URL(req.url ?? '/', 'http://localhost');
   const path = decodeURIComponent(url.pathname);
+  if (path.startsWith('/api/') && API) {
+    const upstream = request(
+      {
+        host: API.hostname,
+        port: API.port,
+        method: req.method,
+        path: req.url,
+        headers: { ...req.headers, host: API.host },
+      },
+      (r) => {
+        res.writeHead(r.statusCode ?? 502, r.headers);
+        r.pipe(res);
+      },
+    );
+    upstream.on('error', () => {
+      if (!res.headersSent) res.writeHead(502);
+      res.end();
+    });
+    req.pipe(upstream);
+    return;
+  }
   if (path.startsWith('/api/')) {
     res.writeHead(404, { 'content-type': 'application/json' });
     res.end('{"error":{"code":"NOT_FOUND","message":"e2e"}}');

@@ -41,8 +41,8 @@ Belgilar: **[T]** — mijoz aytgan talab · **[Tahlil]** — mening tahlilim · 
 **[Tahlil]** Namunalarni **nusxa** emas, **yo'nalish** deb olish kerak. Ularda quyidagilar bor, ular ishlab chiqarishga kirmaydi:
 - `$` belgisi, "Azizbek Karimov", "Olma sharbati" va hokazo — **MOCK**. Ilovada so'm ishlatiladi (`1 250 000 so'm`, CLAUDE.md qoida 6), ism va ma'lumot haqiqiy/seed.
 - Namunadagi 3D bino fotosi va 3D kuryer illyustratsiyasi raster (PNG). Ikonka sifatida ruxsat yo'q; brend aktivi sifatida faqat `assets/brand/` dagi logo ishlatiladi.
-- "Ishlab chiqarish", "Xomashyo nazorati", "Filiallar" bo'limlari hujjatlarda yo'q — v2 doirasiga kiradimi, tekshirilsin (SAVOLLAR 137).
-- Namunalar ko'k palitrada. Mijoz esa "boshqa ranglar" dedi. **[Qaror]** Ko'k asosli, neytral oq/qorong'i sirt, bitta aksent rang; yakuniy palitra mijoz tasdig'idan keyin (SAVOLLAR 129).
+- "Ishlab chiqarish", "Xomashyo nazorati", "Filiallar" bo'limlari hujjatlarda yo'q — v2 doirasiga kiradimi, tekshirilsin (SAVOLLAR 142).
+- Namunalar ko'k palitrada. Mijoz esa "boshqa ranglar" dedi. **[Qaror]** Ko'k asosli, neytral oq/qorong'i sirt, bitta aksent rang; yakuniy palitra mijoz tasdig'idan keyin (SAVOLLAR 134).
 
 ---
 
@@ -68,7 +68,7 @@ Belgilar: **[T]** — mijoz aytgan talab · **[Tahlil]** — mening tahlilim · 
 - ilova qobig'ida `touch-action: manipulation`; xarita konteynerida `touch-action: none` (yoki xarita o'z gesture'ini boshqaradi);
 - qobiq darajasida `gesturestart`/`gesturechange` ni `preventDefault` qilish, lekin xarita ichidagi hodisalarni o'tkazish.
 
-**Ogohlantirish:** matnni kattalashtirishni o'chirish WCAG 1.4.4 ga zid (kontrast/kattalashtirish talabi). Mijoz aniq so'radi — amalga oshiriladi, lekin matn o'lchami tizim sozlamasi bilan o'zgarishi saqlanadi (SAVOLLAR 131).
+**Ogohlantirish:** matnni kattalashtirishni o'chirish WCAG 1.4.4 ga zid (kontrast/kattalashtirish talabi). Mijoz aniq so'radi — amalga oshiriladi, lekin matn o'lchami tizim sozlamasi bilan o'zgarishi saqlanadi (SAVOLLAR 136).
 
 ---
 
@@ -76,11 +76,11 @@ Belgilar: **[T]** — mijoz aytgan talab · **[Tahlil]** — mening tahlilim · 
 
 **R9. [T]** Bildirishnoma ilova ichida **tepadan** tushib chiqadi. Pastga surilganda yo'qolmaydi. 3 soniyadan keyin o'zi yo'qoladi yoki barmoq bilan yon tomonga (chapga) surib yopiladi.
 
-**[Tahlil]** Pastga surish ekranni scroll qiladi, shuning uchun u yopish imo-ishorasi sifatida ishlatilmaydi. Chapga surish (gorizontal swipe) mijoz so'zlariga mos. "Chapdan" yoki "o'ngga" aniq emas (SAVOLLAR 132).
+**[Tahlil]** Pastga surish ekranni scroll qiladi, shuning uchun u yopish imo-ishorasi sifatida ishlatilmaydi. Chapga surish (gorizontal swipe) mijoz so'zlariga mos. "Chapdan" yoki "o'ngga" aniq emas (SAVOLLAR 137).
 
 **R10. [T]** Yangi bildirishnoma ovozli signal bilan kelsin.
 
-**[Tahlil]** iOS da ilova ichidagi ovoz faqat foydalanuvchi bir marta bosgandan keyin ishlaydi (`AudioContext`, docs/08 §ovoz — allaqachon yozilgan). Ilova yopiq bo'lsa, ovozni iOS tizimi push bildirishnoma bilan chaladi (iOS 16.4+, o'rnatilgan PWA). Ovoz fayli mijoz tomonidan tanlanadi (SAVOLLAR 133).
+**[Tahlil]** iOS da ilova ichidagi ovoz faqat foydalanuvchi bir marta bosgandan keyin ishlaydi (`AudioContext`, docs/08 §ovoz — allaqachon yozilgan). Ilova yopiq bo'lsa, ovozni iOS tizimi push bildirishnoma bilan chaladi (iOS 16.4+, o'rnatilgan PWA). Ovoz fayli mijoz tomonidan tanlanadi (SAVOLLAR 138).
 
 ---
 
@@ -90,7 +90,7 @@ Belgilar: **[T]** — mijoz aytgan talab · **[Tahlil]** — mening tahlilim · 
 
 **R12. [T]** Pastdagi "Yandex ilovasi" ga oid yozuvlar ham olib tashlansin.
 
-**[Tahlil — muhim]** R12 Yandex xizmat shartlariga zid. Yandex Maps API xaritada **Yandex logotipi va huquq egasi yozuvini** majburiy ko'rsatishni talab qiladi. Bu yozuvni yashirish ilova Yandex kalitini bloklashi mumkin. **[Qaror]** Logotip va yozuv saqlanadi, lekin eng kichik, xiralashtirilgan ko'rinishda; boshqa hamma yozuv (shahar nomi, POI, transport) yo'qoladi. Mijozga shu cheklov tushuntiriladi (SAVOLLAR 130).
+**[Tahlil — muhim]** R12 Yandex xizmat shartlariga zid. Yandex Maps API xaritada **Yandex logotipi va huquq egasi yozuvini** majburiy ko'rsatishni talab qiladi. Bu yozuvni yashirish ilova Yandex kalitini bloklashi mumkin. **[Qaror]** Logotip va yozuv saqlanadi, lekin eng kichik, xiralashtirilgan ko'rinishda; boshqa hamma yozuv (shahar nomi, POI, transport) yo'qoladi. Mijozga shu cheklov tushuntiriladi (SAVOLLAR 135).
 
 **R13. [T]** Ilova qorong'u rejimda bo'lsa ham xarita **oq (yorug')** rejimda qolsin.
 
@@ -104,7 +104,7 @@ Belgilar: **[T]** — mijoz aytgan talab · **[Tahlil]** — mening tahlilim · 
 
 **[Tahlil]** docs/08 da hozir "1.5 s dan keyin yandex.uz (Safari) ga o'tish" yozilgan — **R20 shuni almashtiradi** (brauzer xaritasi yo'q).
 - Chuqur havola: `yandexnavi://build_route_on_map?lat_to=…&lon_to=…` (docs/01 da bor). Foydalanuvchi bosishi (user gesture) bilan ishlaydi.
-- Ilova o'rnatilmagan bo'lsa, iOS da buni **ishonchli aniqlash qiyin** (fallback taymeri taxminiy). **[Qaror]** Bosilganda avval navigator havolasi ochiladi; sahifa fokusini yo'qotmasa (1.5 s), o'rnatish modal oynasi chiqadi (App Store / Google Play havolasi). Modal ochiq qolguncha yo'l tugmasi yana shu modalni ochadi. Blok qilmaslik (boshqa funksiyalar ishlaydi) — SAVOLLAR 134.
+- Ilova o'rnatilmagan bo'lsa, iOS da buni **ishonchli aniqlash qiyin** (fallback taymeri taxminiy). **[Qaror]** Bosilganda avval navigator havolasi ochiladi; sahifa fokusini yo'qotmasa (1.5 s), o'rnatish modal oynasi chiqadi (App Store / Google Play havolasi). Modal ochiq qolguncha yo'l tugmasi yana shu modalni ochadi. Blok qilmaslik (boshqa funksiyalar ishlaydi) — SAVOLLAR 139.
 
 **R11–R14 qabul mezoni:** sputnik + gibrid + sxema rejimlari, xarita oq tema, Yandex logotipi ko'rinadi, pinch-zoom faqat xarita ustida.
 
@@ -137,7 +137,7 @@ Belgilar: **[T]** — mijoz aytgan talab · **[Tahlil]** — mening tahlilim · 
 - Login endpoint i uchun rate-limit (docs/07) saqlanadi — kod va parol ikkalasi ham cheklanadi.
 - Admin ekranida: "Kod yaratish", "Blokni ochish", "Murojaatlar" (badge bilan) — `Xodimlar` sahifasiga (d0d6cc5) qo'shiladi.
 
-**[Qaror]** Kod **qurilmada bir marta** so'raladi (qurilma tokeni saqlanadi). Qurilma tokeni yo'qolsa (ma'lumotlar tozalansa) yana so'raladi. "Har kirishda kod" — SAVOLLAR 135.
+**[Qaror]** Kod **qurilmada bir marta** so'raladi (qurilma tokeni saqlanadi). Qurilma tokeni yo'qolsa (ma'lumotlar tozalansa) yana so'raladi. "Har kirishda kod" — SAVOLLAR 140.
 
 ---
 
@@ -145,7 +145,7 @@ Belgilar: **[T]** — mijoz aytgan talab · **[Tahlil]** — mening tahlilim · 
 
 **R21. [T]** Kuryer ilovasi faqat telefon uchun. Kompyuter versiyasi kerak emas.
 
-**[Tahlil]** Bu CLAUDE.md qoida 12 (360/390/768/1024/1280) dan istisno. **[Qaror]** Kuryer ilovasi telefon ko'rinishida (maksimal kenglik ~430 px, markazda) qoladi; planshet va kompyuterda "Kuryer ilovasi telefon uchun" eslatmasi chiqadi (SAVOLLAR 136).
+**[Tahlil]** Bu CLAUDE.md qoida 12 (360/390/768/1024/1280) dan istisno. **[Qaror]** Kuryer ilovasi telefon ko'rinishida (maksimal kenglik ~430 px, markazda) qoladi; planshet va kompyuterda "Kuryer ilovasi telefon uchun" eslatmasi chiqadi (SAVOLLAR 141).
 
 **R22. [T]** Tepa qism:
 - chapda — aylana rasm, atrofida ingichka oq chiziq;
@@ -157,7 +157,7 @@ Belgilar: **[T]** — mijoz aytgan talab · **[Tahlil]** — mening tahlilim · 
 - **Kontrast:** sariq fonda oq matn WCAG AA ni bajarmaydi. Matn qora/to'q (`--ink`) bo'lishi kerak.
 - **Holat faqat rang bilan emas:** yashil/qizil bilan birga "ISH"/"DAM" matni va ikonka bo'ladi (rang ko'rmaydigan foydalanuvchilar uchun).
 - **Ish/Dam qoidasi:** SAVOLLAR 97 bo'yicha — "Dam" da ham buyurtma biriktiriladi; "Ish" ga birinchi o'tishda bir martalik rozilik oynasi. Tugma shu qoidani buzmaydi.
-- **Sariq rang:** `design/tokens.css` da sariq yo'q. Aniq hex BARFF dan so'raladi (SAVOLLAR 129). Tokenga `--kuryer-accent` sifatida qo'shiladi.
+- **Sariq rang:** `design/tokens.css` da sariq yo'q. Aniq hex BARFF dan so'raladi (SAVOLLAR 134). Tokenga `--kuryer-accent` sifatida qo'shiladi.
 
 ---
 
@@ -205,7 +205,7 @@ Mijoz bosqich tasdiqlagach, ROADMAP ga qo'shiladi va har biri alohida bajariladi
 
 | Taklif | Mazmun | Talablar | Bog'liqlik |
 |---|---|---|---|
-| **B22** — Dizayn v5 | Ranglar, SVG ikonkalar, shisha yo'q, header, Motion | R1–R5, R7 | Palitra tasdig'i (SAVOLLAR 129) |
+| **B22** — Dizayn v5 | Ranglar, SVG ikonkalar, shisha yo'q, header, Motion | R1–R5, R7 | Palitra tasdig'i (SAVOLLAR 134) |
 | **B23** — Tezlik | App shell cache, query persist, prefetch, sovuq start | R6 | — |
 | **B24** — Xarita sayqali | Oq tema, yozuvlar, gibrid qatlam, pinch faqat xaritada, Yandex yozuvi | R8, R11–R14 | Yandex hujjati tekshiruvi |
 | **B25** — Hodim xavfsizligi | 5 xonali kod, blok, murojaat, admin profil, hodim rasmi | R15–R19 | B04 auth |
@@ -219,17 +219,17 @@ Mijoz bosqich tasdiqlagach, ROADMAP ga qo'shiladi va har biri alohida bajariladi
 
 ## 11. Ochiq savollar
 
-Bu savollar `docs/SAVOLLAR.md` ga 129–137 raqamlari bilan ham yozilgan.
+Bu savollar `docs/SAVOLLAR.md` ga 134–142 raqamlari bilan ham yozilgan.
 
-- **129.** Palitra: namuna ko'k; mijoz "boshqa ranglar" dedi. Yakuniy ranglar va kuryer "sariq" fonining aniq hex qiymati qanday?
-- **130.** Yandex logotipi va huquq yozuvi — xizmat shartiga ko'ra olib tashlab bo'lmaydi; faqat kichiklashtirish mumkin. Mijoz roziligi bormi?
-- **131.** Pinch-zoom: matn kattalashtirish cheklansinmi (WCAG 1.4.4 xavfi), yoki faqat xarita ustida cheklash bilan cheklanamizmi?
-- **132.** Bildirishnoma: "chapga" surib yopish aniq shu yo'nalishmi?
-- **133.** Bildirishnoma ovozi: qaysi ovoz fayli? Standart tizim ovozi ishlatilsinmi?
-- **134.** Yandex Navigator o'rnatilmagan bo'lsa: modal har safar chiqadi, lekin ilovaning boshqa qismi ishlashda davom etsinmi (blok qilmaslik)?
-- **135.** Maxfiy kod: har qurilmada bir marta kiritiladimi, yoki har kirishda?
-- **136.** Kuryer ilovasi planshetda ham telefon ko'rinishida qolsinmi, yoki kengaytirilsinmi?
-- **137.** Namunadagi "Ishlab chiqarish", "Xomashyo nazorati", "Filiallar" bo'limlari v2 doirasiga kiradimi?
+- **134.** Palitra: namuna ko'k; mijoz "boshqa ranglar" dedi. Yakuniy ranglar va kuryer "sariq" fonining aniq hex qiymati qanday?
+- **135.** Yandex logotipi va huquq yozuvi — xizmat shartiga ko'ra olib tashlab bo'lmaydi; faqat kichiklashtirish mumkin. Mijoz roziligi bormi?
+- **136.** Pinch-zoom: matn kattalashtirish cheklansinmi (WCAG 1.4.4 xavfi), yoki faqat xarita ustida cheklash bilan cheklanamizmi?
+- **137.** Bildirishnoma: "chapga" surib yopish aniq shu yo'nalishmi?
+- **138.** Bildirishnoma ovozi: qaysi ovoz fayli? Standart tizim ovozi ishlatilsinmi?
+- **139.** Yandex Navigator o'rnatilmagan bo'lsa: modal har safar chiqadi, lekin ilovaning boshqa qismi ishlashda davom etsinmi (blok qilmaslik)?
+- **140.** Maxfiy kod: har qurilmada bir marta kiritiladimi, yoki har kirishda?
+- **141.** Kuryer ilovasi planshetda ham telefon ko'rinishida qolsinmi, yoki kengaytirilsinmi?
+- **142.** Namunadagi "Ishlab chiqarish", "Xomashyo nazorati", "Filiallar" bo'limlari v2 doirasiga kiradimi?
 
 ---
 

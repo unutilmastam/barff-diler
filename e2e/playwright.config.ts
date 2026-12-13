@@ -26,6 +26,18 @@ export default defineConfig({
   },
   projects: [
     { name: 'default', testIgnore: /-perf\.spec\.ts$/ },
+    // B20: to'liq oqim — haqiqiy API + MySQL (E2E_API_URL). Bitta baza: ketma-ket.
+    ...(process.env.E2E_API_URL
+      ? [
+          {
+            name: 'fullstack',
+            testDir: 'tests-full',
+            fullyParallel: false,
+            retries: 0,
+            timeout: 120_000,
+          },
+        ]
+      : []),
     // Tezlik o'lchovlari (CPU ×4) — boshqa testlar tugagach, yolg'iz: parallel yuk natijani buzadi.
     {
       name: 'perf',

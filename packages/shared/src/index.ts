@@ -28,3 +28,4 @@ export * from './notifications';
 export * from './translit';
 export * from './finance';
 export * from './board';
+export * from './setup';
