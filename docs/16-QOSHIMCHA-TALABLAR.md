@@ -23,6 +23,17 @@ Belgilar: **[T]** — mijoz aytgan talab · **[Tahlil]** — mening tahlilim · 
 
 ---
 
+### 0a. Mavjud holat (origin/main, `bfdbe6a` — "Mijoz izohlari")
+
+Quyidagilar allaqachon bajarilgan yoki qisman bajarilgan. Qayta qilinmaydi, faqat to'ldiriladi:
+- **R12 (Yandex yozuvi):** matn yashirilgan, logotip va "Shartlar" kichraytirilgan (SAVOLLAR 133). R12 qarori shu bilan mos.
+- **R14 (sputnik):** Sxema / Gibrid / Sputnik almashtirgich qo'shilgan. Yorliqlar sputnikda chiqishi hali tekshirilmagan.
+- **R22 (Ish/Dam):** "Ishdaman yashil / Dam qizil" bor. Sariq karta, avatar va telefon-only tuzilish qolgan.
+- **Telegram:** bot alohida menyu bandi sifatida qo'shilgan. Rol kalitlari (R23–R27) hali yo'q.
+- **Push:** VAPID kalitlari avtomatik (bazada, shifrlangan).
+- **Geokoder:** OSM Nominatim zaxira qilingan. "Pin turgan joy manzilini olish" bor.
+- **Admin chap menyu** fixed; iPhone status bar ostida yashil chiziq.
+
 ## 1. Dizayn (R1–R5)
 
 **R1. [T]** Ilova "musir" ko'rinmasin. Yashil va o'tkir (ko'zni og'ritadigan) ranglar olib tashlanadi. Ranglar **faqat** `design/tokens.css` da; kodda qattiq rang yo'q (CLAUDE.md, qoida 9).
