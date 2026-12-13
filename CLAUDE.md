@@ -3,6 +3,7 @@
 Bu fayl har bir sessiyada birinchi o'qiladi. Kod yozishdan oldin quyidagilarni o'qi:
 
 0. **`docs/00-V2-OZGARISHLAR.md` — v2 (mijoz talabi). Boshqa hujjatlar bilan zid kelsa, SHU USTUN.**
+0a. **`docs/16-QOSHIMCHA-TALABLAR.md` — 2026-12-13 mijoz qo'shimcha talablari (dizayn, xavfsizlik, Telegram, xarita). `docs/design-refs/` namunalari bilan birga o'qi. 16 — 00 dan keyingi eng yangi qaror. Bosqich ROADMAP ga tasdiqlangunga qadar kod yozilmaydi.**
 1. `docs/01-ARXITEKTURA.md` — tizim tuzilishi, stek, hosting
 2. `docs/02-JARAYON-VA-ROLLAR.md` — buyurtma holatlari, ruxsatlar
 3. `docs/03-MALUMOTLAR-BAZASI.md` — jadvallar
