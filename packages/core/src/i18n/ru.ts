@@ -250,6 +250,14 @@ export const ru: Messages = {
     receiptError: 'Не удалось открыть квитанцию',
   },
   smy: {
+    aboutTitle: 'Текст «О приложении»',
+    aboutHint:
+      'Показывается во всех приложениях: Настройки → «О приложении». Изменять можете только вы. Если пусто — стандартный текст.',
+    aboutFieldTitle: 'Заголовок',
+    aboutFieldText: 'Текст',
+    aboutFieldTelegram: 'Telegram (имя пользователя)',
+    aboutTelegramInvalid: 'Имя Telegram: 5–32 латинских букв, цифр или _',
+    aboutPreview: 'Предпросмотр',
     homeTitle: 'Состояние подписки',
     client: 'Клиент',
     extend: 'Продлить',

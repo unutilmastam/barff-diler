@@ -1,5 +1,6 @@
 import {
   apiErrorSchema,
+  appAboutSchema,
   authTokenResponseSchema,
   licenseStatusSchema,
   subscriptionPaymentListSchema,
@@ -67,7 +68,7 @@ describe.skipIf(!url)('Obuna (litsenziya) API (MySQL)', () => {
 
   const as = async (
     phone: string,
-    method: 'GET' | 'POST' | 'PATCH',
+    method: 'GET' | 'POST' | 'PATCH' | 'PUT',
     path: string,
     payload?: unknown,
   ) =>
@@ -484,5 +485,28 @@ describe.skipIf(!url)('Obuna (litsenziya) API (MySQL)', () => {
     await setSub({ manualLock: true });
     expect((await cached.snapshot()).status.state).toBe('ACTIVE');
     expect((await cached.snapshot(true)).status.state).toBe('SUSPENDED');
+  });
+
+  it('B50: "Ilova haqida" — hamma o‘qiydi, faqat VENDOR o‘zgartiradi', async () => {
+    await database.db.delete(s.settings).where(eq(s.settings.key, 'app_about'));
+    const empty = appAboutSchema.parse((await as(AGENT, 'GET', '/about')).json());
+    expect(empty).toEqual({ title: null, text: null, telegram: null, updatedAt: null });
+    const body = { title: 'MOCK sarlavha', text: 'MOCK matn', telegram: '@MOCK_bot1' };
+    for (const who of [ADMIN, OWNER, AGENT, WAREHOUSE]) {
+      expect((await as(who, 'PUT', '/vendor/about', body)).statusCode).toBe(403);
+    }
+    expect(
+      (await as(VENDOR, 'PUT', '/vendor/about', { ...body, telegram: 'a b' })).statusCode,
+    ).toBe(400);
+    const saved = await as(VENDOR, 'PUT', '/vendor/about', body);
+    expect(saved.statusCode, saved.body).toBe(200);
+    const got = appAboutSchema.parse((await as(WAREHOUSE, 'GET', '/about')).json());
+    expect(got).toMatchObject({ title: 'MOCK sarlavha', text: 'MOCK matn', telegram: 'MOCK_bot1' });
+    expect(got.updatedAt).not.toBeNull();
+    const [log] = await database.db
+      .select()
+      .from(s.auditLogs)
+      .where(eq(s.auditLogs.action, 'about.update'));
+    expect(log?.entityId).toBe('app_about');
   });
 });

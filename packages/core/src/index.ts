@@ -95,6 +95,7 @@ export {
 export { redirectIfAuthenticated, requireAppUser, safeRedirect } from './router/guards';
 
 // Sahifalar
+export { AboutCard, AboutSection, appAboutQuery, type AboutContent } from './pages/AboutSection';
 export { ChangePasswordForm } from './pages/ChangePasswordForm';
 export { ComingSoonPage } from './pages/ComingSoonPage';
 export { LoginPage } from './router/lazyCorePages';

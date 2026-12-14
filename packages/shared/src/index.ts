@@ -10,6 +10,7 @@ export * from './order-status';
 export * from './phone';
 export * from './roles';
 export * from './settings';
+export * from './about';
 export * from './status-meta';
 export * from './subscription';
 export * from './regions';

@@ -44,6 +44,7 @@ function vendorRoutes(extra: Parameters<typeof mockApi>[0] = {}) {
   return {
     ...signedInRoutes(fakeUser('VENDOR')),
     'GET /vendor/subscription': () => json(sub()),
+    'GET /about': () => json({ title: null, text: null, telegram: null, updatedAt: null }),
     'GET /vendor/payments': () => json({ items: [] }),
     'GET /vendor/usage': () =>
       json({
@@ -154,6 +155,41 @@ describe('SMY Control', () => {
     expect(await screen.findByRole('button', { name: 'Blokdan chiqarish' })).toBeTruthy();
     expect(calls.find((c) => c.path === '/vendor/subscription/lock')?.body).toEqual({
       reason: "To'lov yo'q",
+    });
+  });
+
+  it('B50: Boshqaruv → "Ilova haqida" matni o‘zgartiriladi (PUT /vendor/about)', async () => {
+    const user = userEvent.setup();
+    const { calls } = mockApi(
+      vendorRoutes({
+        'PUT /vendor/about': () =>
+          json({
+            title: 'MOCK sarlavha',
+            text: null,
+            telegram: 'MOCK_yordam',
+            updatedAt: '2026-12-14T10:00:00.000Z',
+          }),
+      }),
+    );
+    start('/control');
+    const heading = await screen.findByRole('heading', { name: 'Ilova haqida matni' });
+    const form = within(heading.closest('form') ?? document.body);
+    const title = form.getByLabelText('Sarlavha');
+    await user.type(title, 'MOCK sarlavha');
+    const tg = form.getByLabelText(/Telegram/);
+    await user.type(tg, 'a b');
+    expect(await screen.findByText(/Telegram nomi: 5–32/)).toBeTruthy();
+    expect(form.getByRole<HTMLButtonElement>('button', { name: 'Saqlash' }).disabled).toBe(true);
+    await user.clear(tg);
+    await user.type(tg, '@MOCK_yordam');
+    expect(screen.getAllByText('MOCK sarlavha').length).toBeGreaterThan(0);
+    await user.click(form.getByRole('button', { name: 'Saqlash' }));
+    await waitFor(() => {
+      expect(calls.find((c) => c.path === '/vendor/about')?.body).toEqual({
+        title: 'MOCK sarlavha',
+        text: null,
+        telegram: '@MOCK_yordam',
+      });
     });
   });
 });

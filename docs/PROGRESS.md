@@ -1098,3 +1098,10 @@ Test: `core/src/orders/proof.test.tsx`.
 - Yangi tokenlar: `--plate-*`, `--flag-uz-*`.
 - Rasm: `docs/screens/b49-avto-raqam.png`.
 - Tekshiruv: lint, typecheck, test, build yashil; size 178.32/177.41/175/177.25/175.34 KB; e2e 56 passed.
+
+## B50 — "Ilova haqida" matni faqat SMY dan
+
+- Matn serverda (`settings.app_about`): `GET /about` — hamma o'qiydi, `PUT /vendor/about` — faqat VENDOR (SMY ilovasi). Boshqa rollar — 403 (xavfsizlik matritsasi va integratsiya testi). Har o'zgarish auditga yoziladi.
+- SMY → Boshqaruv: "Ilova haqida matni" kartasi — sarlavha, matn, Telegram nomi (`@` bilan ham bo'ladi), jonli ko'rinishi. Bo'sh maydon — standart matn.
+- Barcha ilovalar Sozlamalar → "Ilova haqida": serverdagi matn; javob kelmaguncha yoki xato bo'lsa — standart matn va yaratuvchi Telegrami (bo'lim bo'sh qolmaydi).
+- Tekshiruv: lint, typecheck, test (API ham), build yashil; size ≤ 178.33 KB; e2e 56 passed.

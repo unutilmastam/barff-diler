@@ -1,11 +1,13 @@
 import type { AuthSession } from '@barff/core';
 import {
+  appAboutSchema,
   subscriptionPaymentListSchema,
   vendorHealthSchema,
   vendorSubscriptionSchema,
   vendorUsageSchema,
   type ExtendSubscriptionInput,
   type UpdateSubscriptionInput,
+  type UpdateAppAbout,
 } from '@barff/shared';
 import { queryOptions } from '@tanstack/react-query';
 
@@ -65,4 +67,12 @@ export function unlockSubscription(session: AuthSession, reason: string) {
     method: 'POST',
     body: { reason },
   });
+}
+
+/** B50: "Ilova haqida" matni (faqat VENDOR). */
+export function saveAppAbout(
+  session: AuthSession,
+  body: { title: UpdateAppAbout['title']; text: UpdateAppAbout['text']; telegram: string | null },
+) {
+  return session.request('/vendor/about', appAboutSchema, { method: 'PUT', body });
 }

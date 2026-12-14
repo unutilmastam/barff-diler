@@ -251,6 +251,14 @@ export const uzCyrl: Messages = {
     receiptError: 'Квитанцияни очиб бўлмади',
   },
   smy: {
+    aboutTitle: 'Илова ҳақида матни',
+    aboutHint:
+      'Барча иловаларда Созламалар → «Илова ҳақида» бўлимида кўринади. Фақат сиз ўзгартира оласиз. Бўш қолдирилса — стандарт матн.',
+    aboutFieldTitle: 'Сарлавҳа',
+    aboutFieldText: 'Матн',
+    aboutFieldTelegram: 'Telegram (фойдаланувчи номи)',
+    aboutTelegramInvalid: 'Telegram номи: 5–32 та лотин ҳарф, рақам ёки _',
+    aboutPreview: 'Кўриниши',
     homeTitle: 'Обуна ҳолати',
     client: 'Мижоз',
     extend: 'Узайтириш',

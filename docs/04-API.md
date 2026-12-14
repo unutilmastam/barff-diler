@@ -214,6 +214,8 @@ Obuna `SUSPENDED` bo'lsa, quyidagilardan boshqa **barcha** `/api/v1/*` so'rovlar
 |---|---|---|---|
 | GET | `/license/status` | hamma | `{state, reason, paidUntil, daysLeft, graceEndsAt, graceDaysLeft, fee, recentPayments}`. `fee` va oxirgi 5 to'lov faqat ADMIN/OWNER/VENDOR ga, boshqalarga `null` |
 | GET | `/license/payments` | ADMIN, OWNER | to'lovlar tarixi (faqat ko'rish) |
+| GET | `/about` | hamma (kirgan) | B50: "Ilova haqida" `{title, text, telegram, updatedAt}`; null — standart matn |
+| PUT | `/vendor/about` | VENDOR | B50: `{title, text, telegram}` — faqat obuna nazoratchisi o'zgartiradi (audit `about.update`) |
 | GET | `/vendor/subscription` | VENDOR | holat + mijoz, tarif, summa, imtiyozli kunlar, blok, oxirgi hodisalar |
 | PATCH | `/vendor/subscription` | VENDOR | `{monthlyFee?, graceDays? (0–30), plan?}` |
 | POST | `/vendor/subscription/extend` | VENDOR | `{months 1–24, amount, method, paidAt YYYY-MM-DD, note?}`. Muddat o'tmagan bo'lsa `paid_until` dan, o'tgan bo'lsa (yoki imzo buzilgan bo'lsa) bugundan |

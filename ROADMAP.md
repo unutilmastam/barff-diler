@@ -565,6 +565,12 @@ Faqat B49.
 ```
 
 ## B50 — "Ilova haqida" matni faqat SMY (obuna nazoratchisi) dan
+```
+B50: talab (2026-12-14): barcha ilovalardagi "Ilova haqida" matnini faqat obunani yoqib beradigan control o'zgartiradi.
+- settings `app_about`; GET /about (hamma), PUT /vendor/about (faqat VENDOR, audit).
+- SMY → Boshqaruv: sarlavha, matn, Telegram + ko'rinishi; boshqa ilovalarda faqat o'qish.
+Faqat B50.
+```
 ## B51 — Ombor: yuborilgan buyurtmalar tarixi, kuryer holati va dalillar
 ## B52 — Ombor: kamomad xabari adminga
 ## B53 — Xodimlar surati barcha ilovalarda

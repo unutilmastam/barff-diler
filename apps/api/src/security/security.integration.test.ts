@@ -58,6 +58,8 @@ const EXPECTED: Record<string, string> = {
   'PATCH /auth/me': 'VAMWCXOG',
   'GET /license/status': 'VAMWCXOG',
   'GET /license/payments': 'AO',
+  'GET /about': 'AMWCXOGV',
+  'PUT /vendor/about': 'V',
   'GET /vendor/subscription': 'V',
   'POST /vendor/subscription/extend': 'V',
   'PATCH /vendor/subscription': 'V',
@@ -360,7 +362,7 @@ describe.skipIf(!url)('Xavfsizlik: endpoint × rol (B20, MySQL)', () => {
 
   it('VENDOR (SMY) zavod ma’lumotlarini ko‘rmaydi', () => {
     const own =
-      /^(GET|POST|PATCH|PUT|DELETE) \/(auth|license\/status|vendor|notifications|push|me\/telegram|health)/;
+      /^(GET|POST|PATCH|PUT|DELETE) \/(auth|license\/status|about|vendor|notifications|push|me\/telegram|health)/;
     const leaks = Object.entries(EXPECTED)
       .filter(([k, v]) => v !== PUBLIC && v.includes('V') && !own.test(k))
       .map(([k]) => k);

@@ -1,5 +1,10 @@
-import { useSession } from '@barff/core';
-import { MAX_GRACE_DAYS, type VendorSubscription } from '@barff/shared';
+import { AboutCard, appAboutQuery, useSession } from '@barff/core';
+import {
+  MAX_GRACE_DAYS,
+  updateAppAboutSchema,
+  type AppAbout,
+  type VendorSubscription,
+} from '@barff/shared';
 import {
   Button,
   Card,
@@ -21,6 +26,7 @@ import { useTranslation } from 'react-i18next';
 import {
   VENDOR_KEY,
   lockSubscription,
+  saveAppAbout,
   unlockSubscription,
   updateSubscription,
   vendorSubscriptionQuery,
@@ -179,6 +185,123 @@ function DangerZone({ sub }: { sub: VendorSubscription }) {
   );
 }
 
+/**
+ * B50: "Ilova haqida" matni — barcha ilovalarda Sozlamalarda ko'rinadi, faqat shu yerda
+ * (VENDOR) o'zgartiriladi. Bo'sh maydon — standart matn.
+ */
+function AboutForm({ about }: { about: AppAbout }) {
+  const { t } = useTranslation();
+  const session = useSession();
+  const qc = useQueryClient();
+  const [title, setTitle] = useState(about.title ?? '');
+  const [text, setText] = useState(about.text ?? '');
+  const [telegram, setTelegram] = useState(about.telegram ? `@${about.telegram}` : '');
+
+  const body = {
+    title: title.trim() || null,
+    text: text.trim() || null,
+    telegram: telegram.trim() || null,
+  };
+  const parsed = updateAppAboutSchema.safeParse(body);
+  const telegramOk = !body.telegram || parsed.success || !telegramErr(parsed.error.issues);
+
+  const mutation = useMutation({
+    mutationFn: () => saveAppAbout(session, body),
+    onSuccess: (next) => {
+      qc.setQueryData(appAboutQuery(session).queryKey, next);
+      toast.success(t('smy.saved'));
+    },
+    onError: (e) => {
+      toast.error(e.message);
+    },
+  });
+
+  const submit = (e: SyntheticEvent) => {
+    e.preventDefault();
+    if (parsed.success) mutation.mutate();
+  };
+
+  return (
+    <Card padding="lg" className="flex flex-col gap-4">
+      <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
+        <div>
+          <h2 className="text-lg font-semibold text-1">{t('smy.aboutTitle')}</h2>
+          <p className="mt-1 text-sm text-2">{t('smy.aboutHint')}</p>
+        </div>
+        <Input
+          label={t('smy.aboutFieldTitle')}
+          placeholder={t('settings.aboutTitle')}
+          value={title}
+          maxLength={120}
+          onChange={(e) => {
+            setTitle(e.target.value);
+          }}
+        />
+        <Textarea
+          label={t('smy.aboutFieldText')}
+          placeholder={t('settings.aboutText')}
+          value={text}
+          maxLength={1000}
+          rows={5}
+          onChange={(e) => {
+            setText(e.target.value);
+          }}
+        />
+        <Input
+          label={t('smy.aboutFieldTelegram')}
+          placeholder="@ITcoDe_Uz"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          value={telegram}
+          maxLength={33}
+          onChange={(e) => {
+            setTelegram(e.target.value);
+          }}
+          error={telegramOk ? null : t('smy.aboutTelegramInvalid')}
+        />
+        <Button
+          type="submit"
+          className="self-start"
+          loading={mutation.isPending}
+          disabled={!parsed.success}
+        >
+          {t('smy.save')}
+        </Button>
+      </form>
+      <div>
+        <p className="mb-2 text-sm font-medium text-2">{t('smy.aboutPreview')}</p>
+        <AboutCard
+          title={body.title}
+          text={body.text}
+          {...(parsed.success && parsed.data.telegram ? { telegram: parsed.data.telegram } : {})}
+        />
+      </div>
+    </Card>
+  );
+}
+
+function telegramErr(issues: readonly { path: readonly PropertyKey[] }[]): boolean {
+  return issues.some((i) => i.path[0] === 'telegram');
+}
+
+function AboutBlock() {
+  const { t } = useTranslation();
+  const session = useSession();
+  const about = useQuery(appAboutQuery(session));
+  if (about.isPending) return <SkeletonCard className="h-96" />;
+  if (about.isError) {
+    return (
+      <ErrorState
+        title={t('license.loadError')}
+        onRetry={() => void about.refetch()}
+        retrying={about.isFetching}
+      />
+    );
+  }
+  return <AboutForm key={about.data.updatedAt ?? 'new'} about={about.data} />;
+}
+
 /** SMY Control → Boshqaruv: summa, imtiyozli kunlar, tarif; bloklash (docs/09 §7). */
 export function ControlPage() {
   const { t } = useTranslation();
@@ -203,6 +326,7 @@ export function ControlPage() {
         ) : (
           <>
             <SettingsForm key={sub.data.updatedAt} sub={sub.data} />
+            <AboutBlock />
             <DangerZone sub={sub.data} />
           </>
         )}

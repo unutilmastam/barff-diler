@@ -1,8 +1,10 @@
 import {
+  appAboutSchema,
   extendSubscriptionSchema,
   licenseStatusSchema,
   lockSubscriptionSchema,
   subscriptionPaymentListSchema,
+  updateAppAboutSchema,
   updateSubscriptionSchema,
   vendorHealthSchema,
   vendorSubscriptionSchema,
@@ -15,6 +17,7 @@ import { AppError } from '../../lib/errors';
 import { renderReceiptPdf } from '../../lib/receipt-pdf';
 import { clientIp } from '../../lib/runtime';
 import { requireAuth, requireRole } from '../../plugins/auth';
+import { readAbout, saveAbout } from './about';
 import * as usage from './usage';
 
 function license(req: FastifyRequest) {
@@ -68,7 +71,36 @@ export const licenseRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
     async (req) => ({ items: await license(req).payments() }),
   );
 
+  // B50: "Ilova haqida" — hamma o'qiydi (Sozlamalar), faqat VENDOR yozadi (PUT /vendor/about).
+  app.get(
+    '/about',
+    {
+      preHandler: requireAuth({ allowPasswordChange: true }),
+      schema: {
+        tags: ['license'],
+        summary: '"Ilova haqida" matni (hamma)',
+        response: { 200: appAboutSchema },
+      },
+    },
+    async (req) => readAbout(db(req).db),
+  );
+
   /* ---------------------------------------------------------------- VENDOR (SMY ilovasi) */
+
+  app.put(
+    '/vendor/about',
+    {
+      preHandler: requireRole('VENDOR'),
+      schema: {
+        tags: ['vendor'],
+        summary: '"Ilova haqida" matnini o‘zgartirish (faqat obuna nazoratchisi)',
+        body: updateAppAboutSchema,
+        response: { 200: appAboutSchema },
+      },
+    },
+    async (req) =>
+      saveAbout(db(req).db, req.body, { userId: authOf(req).userId, ip: clientIp(req) }),
+  );
 
   app.get(
     '/vendor/subscription',

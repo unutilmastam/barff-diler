@@ -139,6 +139,14 @@ export const uzPages = {
     tooMany: "Juda ko'p ariza yuborildi. Birozdan keyin qayta urinib ko'ring.",
   },
   smy: {
+    aboutTitle: 'Ilova haqida matni',
+    aboutHint:
+      "Barcha ilovalarda Sozlamalar → «Ilova haqida» bo'limida ko'rinadi. Faqat siz o'zgartira olasiz. Bo'sh qoldirilsa — standart matn.",
+    aboutFieldTitle: 'Sarlavha',
+    aboutFieldText: 'Matn',
+    aboutFieldTelegram: 'Telegram (foydalanuvchi nomi)',
+    aboutTelegramInvalid: 'Telegram nomi: 5–32 ta lotin harf, raqam yoki _',
+    aboutPreview: "Ko'rinishi",
     homeTitle: 'Obuna holati',
     client: 'Mijoz',
     extend: 'Uzaytirish',
