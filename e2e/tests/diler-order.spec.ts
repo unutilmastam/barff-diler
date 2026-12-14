@@ -58,6 +58,24 @@ test.describe('Diler buyurtma', () => {
     await expect(page.getByText(String(api.orders[0]?.number))).toBeVisible();
   });
 
+  test('B40: yarmi hozir naqd, qolgani qarzga', async ({ page }) => {
+    const api = await mockDiler(page);
+    await fillOrder(page);
+    const now = page.getByRole('radiogroup', { name: 'Hozir olindi' });
+    await now.getByRole('radio', { name: 'Naqd' }).click();
+    await page.getByRole('button', { name: 'Yarmi' }).click();
+    await page
+      .getByRole('radiogroup', { name: 'Qolgani' })
+      .getByRole('radio', { name: 'Qarzga' })
+      .click();
+    await confirm(page);
+    await expect(page.getByRole('heading', { name: 'Buyurtma yuborildi' })).toBeVisible();
+    const body = api.posts[0]?.body;
+    expect(body?.paymentMethod).toBe('CREDIT');
+    expect(body?.prepaid?.method).toBe('CASH');
+    expect(body?.prepaid?.amount).toBeGreaterThan(0);
+  });
+
   test('internetsiz: navbatga tushadi, aloqa tiklanganda bir marta ketadi', async ({ page }) => {
     const api = await mockDiler(page);
     await fillOrder(page);

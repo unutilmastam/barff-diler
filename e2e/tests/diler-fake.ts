@@ -96,13 +96,14 @@ interface OrderBody {
   deliverySlot: string;
   paymentMethod: string;
   comment?: string | null;
+  prepaid?: { method: string; amount: number };
 }
 
 export interface FakeApi {
   /** Server saqlagan buyurtmalar (clientId bo'yicha bitta). */
   orders: Record<string, unknown>[];
   /** POST /orders chaqiruvlari: idempotency-key va body.clientId. */
-  posts: { key: string | null; clientId: string }[];
+  posts: { key: string | null; clientId: string; body: OrderBody }[];
   /** true — /api so'rovlari tarmoq xatosi bilan tushadi (internet yo'q). */
   offline: boolean;
   /** Keyingi N ta POST /orders: server saqlaydi, lekin javob yo'qoladi. */
@@ -265,7 +266,11 @@ export async function mockDiler(page: Page): Promise<FakeApi> {
     }
     if (key === 'POST /orders') {
       const body = req.postDataJSON() as OrderBody;
-      state.posts.push({ key: req.headers()['idempotency-key'] ?? null, clientId: body.clientId });
+      state.posts.push({
+        key: req.headers()['idempotency-key'] ?? null,
+        clientId: body.clientId,
+        body,
+      });
       let order = state.orders.find((o) => o.clientId === body.clientId);
       const created = !order;
       if (!order) {

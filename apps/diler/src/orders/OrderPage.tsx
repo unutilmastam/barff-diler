@@ -8,6 +8,7 @@ import {
 import {
   ORDER_STATUS_META,
   formatMoney,
+  restToPay,
   totalUnits,
   formatUzPhone,
   type OrderDetail,
@@ -213,6 +214,14 @@ function OrderDetails({ order }: { order: OrderDetail }) {
           {t(`orders.pay.${order.paymentMethod === 'ONLINE' ? 'TRANSFER' : order.paymentMethod}`)} ·{' '}
           {formatShortDay(order.deliveryDate)}, {order.deliverySlot.replace('-', '–')}
         </p>
+        {(order.paidAmount ?? 0) > 0 ? (
+          <p className="text-sm font-semibold text-success">
+            {t('orders.paidLine', {
+              paid: formatMoney(order.paidAmount ?? 0),
+              rest: formatMoney(restToPay(order.total, order.paidAmount ?? 0)),
+            })}
+          </p>
+        ) : null}
         {order.rejectReason ? (
           <p className="text-sm text-danger">
             {t('orders.reason')}: {order.rejectReason}

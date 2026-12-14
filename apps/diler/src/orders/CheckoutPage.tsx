@@ -5,11 +5,13 @@ import {
   deliveryDays,
   formatMoney,
   formatUzPhone,
+  restToPay,
   splitUnits,
   type AgentConfig,
   type AgentPaymentMethod,
   type CatalogProduct,
   type OrderCreate,
+  type PrepayMethod,
   type Shop,
 } from '@barff/shared';
 import {
@@ -21,6 +23,7 @@ import {
   Icon,
   MapView,
   Money,
+  MoneyInput,
   PageBody,
   PageHeader,
   SegmentedControl,
@@ -202,19 +205,29 @@ function CheckoutForm({
   const [date, setDate] = useState(available[0]?.date ?? '');
   const [slot, setSlot] = useState(config.deliverySlots[0] ?? '');
   const [payment, setPayment] = useState<AgentPaymentMethod>('CASH');
+  // B40: hozir olingan pul (naqd / karta), qolgani — `payment` bo'yicha.
+  const [prepayMethod, setPrepayMethod] = useState<PrepayMethod | 'NONE'>('NONE');
+  const [prepayInput, setPrepayInput] = useState<number | null>(null);
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
 
   const totals = cartTotals(cart.lines, products);
   const missing = missingToMinimum(totals.sum, minOrderAmount);
   const creditLeft = shop ? creditAvailable(shop.creditLimit, shop.debt) : 0;
-  const creditBlocked = payment === 'CREDIT' && totals.sum > creditLeft;
+  const editing = Boolean(cart.editing);
+  const prepayOn = !editing && prepayMethod !== 'NONE';
+  // Kiritilmagan bo'lsa — to'liq summa.
+  const prepaid = prepayOn ? Math.min(prepayInput ?? totals.sum, totals.sum) : 0;
+  const prepayInvalid = prepayOn && (prepayInput === 0 || (prepayInput ?? 0) > totals.sum);
+  const rest = restToPay(totals.sum, prepaid);
+  const creditBlocked = payment === 'CREDIT' && rest > creditLeft;
 
   const blockers: string[] = [];
   if (!shop) blockers.push(t('orders.checkout.needShop'));
   if (!date) blockers.push(t('orders.checkout.noDays'));
   if (missing > 0) blockers.push(t('cart.minLeft', { amount: formatMoney(missing) }));
   if (creditBlocked) blockers.push(t('orders.checkout.creditExceeded'));
+  if (prepayInvalid) blockers.push(t('orders.checkout.prepayInvalid'));
 
   const dayLabel = (offset: number, iso: string) =>
     offset === 0
@@ -248,7 +261,8 @@ function CheckoutForm({
         items,
         deliveryDate: date,
         deliverySlot: slot,
-        paymentMethod: payment,
+        // B40: to'liq olingan bo'lsa kuryer hech narsa olmaydi (naqd, 0).
+        paymentMethod: prepayOn && rest === 0 ? 'CASH' : payment,
         comment: comment.trim() || null,
       };
       if (cart.editing) {
@@ -269,6 +283,7 @@ function CheckoutForm({
         clientId: cart.orderKey,
         ...(local ? { shopClientId: shop.id.slice(LOCAL_PREFIX.length) } : { shopId: shop.id }),
         ...(here.status === 'ok' ? { createdLat: here.here.lat, createdLng: here.here.lng } : {}),
+        ...(prepayOn && prepaid > 0 ? { prepaid: { method: prepayMethod, amount: prepaid } } : {}),
       };
       const res = await submitOrder(session, user.id, body, {
         label: shop.name,
@@ -439,17 +454,84 @@ function CheckoutForm({
         </Block>
 
         {/* 3. To'lov */}
-        <Block n={3} title={t('orders.checkout.payment')} done={!creditBlocked}>
-          <SegmentedControl
-            aria-label={t('orders.checkout.payment')}
-            fullWidth
-            value={payment}
-            onValueChange={(v) => {
-              const m = AGENT_PAYMENT_METHODS.find((x) => x === v);
-              if (m) setPayment(m);
-            }}
-            items={AGENT_PAYMENT_METHODS.map((m) => ({ value: m, label: t(`orders.pay.${m}`) }))}
-          />
+        <Block n={3} title={t('orders.checkout.payment')} done={!creditBlocked && !prepayInvalid}>
+          {editing ? null : (
+            <>
+              <p className="text-sm font-semibold text-2">{t('orders.checkout.prepayNow')}</p>
+              <SegmentedControl
+                aria-label={t('orders.checkout.prepayNow')}
+                fullWidth
+                value={prepayMethod}
+                onValueChange={(v) => {
+                  if (v === 'NONE' || v === 'CASH' || v === 'CARD') setPrepayMethod(v);
+                }}
+                items={[
+                  { value: 'NONE', label: t('orders.prepay.NONE') },
+                  { value: 'CASH', label: t('orders.prepay.CASH') },
+                  { value: 'CARD', label: t('orders.prepay.CARD') },
+                ]}
+              />
+              {prepayOn ? (
+                <div className="flex flex-col gap-2">
+                  <MoneyInput
+                    label={t('orders.checkout.prepayAmount')}
+                    value={prepayInput ?? totals.sum}
+                    onValueChange={setPrepayInput}
+                    {...(prepayInvalid ? { error: t('orders.checkout.prepayInvalid') } : {})}
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    <Chip
+                      selected={prepaid === totals.sum}
+                      onClick={() => {
+                        setPrepayInput(totals.sum);
+                      }}
+                    >
+                      {t('orders.checkout.prepayFull')}
+                    </Chip>
+                    <Chip
+                      selected={prepaid === Math.round(totals.sum / 2) && prepaid !== totals.sum}
+                      onClick={() => {
+                        setPrepayInput(Math.round(totals.sum / 2));
+                      }}
+                    >
+                      {t('orders.checkout.prepayHalf')}
+                    </Chip>
+                  </div>
+                </div>
+              ) : null}
+            </>
+          )}
+          {prepayOn && rest === 0 ? (
+            <p className="rounded-md bg-success-soft px-3 py-2 text-sm font-semibold text-success">
+              {t('orders.checkout.prepayAll')}
+            </p>
+          ) : (
+            <>
+              {prepayOn ? (
+                <p className="text-sm font-semibold text-2">
+                  {t('orders.checkout.restTo', { amount: formatMoney(rest) })}
+                </p>
+              ) : null}
+              <SegmentedControl
+                aria-label={
+                  prepayOn ? t('orders.checkout.restLabel') : t('orders.checkout.payment')
+                }
+                fullWidth
+                value={payment}
+                onValueChange={(v) => {
+                  const m = AGENT_PAYMENT_METHODS.find((x) => x === v);
+                  if (m) setPayment(m);
+                }}
+                items={AGENT_PAYMENT_METHODS.map((m) => ({
+                  value: m,
+                  label:
+                    prepayOn && m === 'CASH'
+                      ? t('orders.checkout.restCourier')
+                      : t(`orders.pay.${m}`),
+                }))}
+              />
+            </>
+          )}
           {payment === 'CREDIT' && shop ? (
             <p className={cn('text-sm', creditBlocked ? 'text-danger' : 'text-2')}>
               {t('orders.checkout.creditInfo', {
@@ -509,7 +591,12 @@ function CheckoutForm({
                 qty: f.qty(totals.packs, totals.loose),
                 units: totals.units,
               })}{' '}
-              · {t(`orders.pay.${payment}`)}
+              ·{' '}
+              {prepayOn
+                ? rest === 0
+                  ? t(`orders.prepay.${prepayMethod}`)
+                  : `${t(`orders.prepay.${prepayMethod}`)} ${formatMoney(prepaid)} + ${t(`orders.pay.${payment}`)}`
+                : t(`orders.pay.${payment}`)}
             </span>
             <span className="text-right">
               <span className="block text-xs text-3">{t('cart.total')}</span>

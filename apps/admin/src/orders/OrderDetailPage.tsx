@@ -10,6 +10,7 @@ import {
 import {
   ORDER_STATUS_META,
   formatMoney,
+  restToPay,
   totalUnits,
   formatUzPhone,
   type AdminOrderDetail,
@@ -410,6 +411,14 @@ function Detail({ detail }: { detail: AdminOrderDetail }) {
               {t(`adminOrders.pay.${o.paymentMethod}`)}
             </span>
           </div>
+          {(o.paidAmount ?? 0) > 0 ? (
+            <p className="text-sm font-semibold text-success">
+              {t('orders.paidLine', {
+                paid: formatMoney(o.paidAmount ?? 0),
+                rest: formatMoney(restToPay(o.total, o.paidAmount ?? 0)),
+              })}
+            </p>
+          ) : null}
           <div className="-mx-4 overflow-x-auto px-4">
             <table className="w-full min-w-[520px] text-sm">
               <thead>

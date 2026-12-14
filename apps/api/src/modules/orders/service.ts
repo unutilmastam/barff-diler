@@ -24,6 +24,8 @@ import {
   transitionSteps,
   type AgentConfig,
   type DeliveryProof,
+  type PrepaidInput,
+  restToPay,
   type OrderDetail,
   type OrderEvent,
   type OrderStatus,
@@ -34,7 +36,7 @@ import {
   type orderUpdateSchema,
 } from '@barff/shared';
 import { and, asc, desc, eq, inArray, isNull, notInArray, sql, sum, type SQL } from 'drizzle-orm';
-import { creditBlockReason } from '../finance/common';
+import { applyToOrder, creditBlockReason } from '../finance/common';
 import { alias } from 'drizzle-orm/mysql-core';
 import type { z } from 'zod';
 import type { Db, DbExecutor } from '../../db/client';
@@ -278,7 +280,8 @@ export async function pendingCredit(
   exceptOrderId?: number,
 ): Promise<number> {
   const [row] = await db
-    .select({ total: sum(s.orders.total) })
+    // B40: oldindan to'langan qismi qarz emas.
+    .select({ total: sum(sql`GREATEST(${s.orders.total} - ${s.orders.paidAmount}, 0)`) })
     .from(s.orders)
     .where(
       and(
@@ -298,6 +301,8 @@ async function checkBusinessRules(
   total: number,
   paymentMethod: string,
   exceptOrderId?: number,
+  /** B40: oldindan to'langan — qarz limitiga faqat qolgani tushadi. */
+  paid = 0,
 ): Promise<void> {
   const min = await minOrderAmount(db, shop);
   if (min !== null && total < min) {
@@ -313,7 +318,7 @@ async function checkBusinessRules(
     const debt = shop.balance < 0 ? -shop.balance : 0;
     const pending = await pendingCredit(db, shop.id, exceptOrderId);
     const available = Math.max(0, shop.creditLimit - debt - pending);
-    if (total > available) {
+    if (restToPay(total, paid) > available) {
       throw unprocessable(ErrorCode.CREDIT_LIMIT_EXCEEDED, 'Qarz limiti yetmaydi', {
         creditLimit: shop.creditLimit,
         debt,
@@ -420,7 +425,20 @@ export async function createOrder(
       unitPrice: l.unitPrice,
     })),
   );
-  await checkBusinessRules(db, shop, totals.total, input.paymentMethod);
+  const prepaid = input.prepaid ?? null;
+  if (prepaid && prepaid.amount > totals.total) {
+    throw AppError.badRequest(`Olingan summa buyurtmadan ko'p (${formatMoney(totals.total)})`, {
+      total: totals.total,
+    });
+  }
+  await checkBusinessRules(
+    db,
+    shop,
+    totals.total,
+    input.paymentMethod,
+    undefined,
+    prepaid?.amount ?? 0,
+  );
 
   const gps =
     input.createdLat !== undefined && input.createdLng !== undefined
@@ -502,9 +520,11 @@ export async function createOrder(
           ...(takenAt ? { offline: true, offlineCreatedAt: takenAt.toISOString() } : {}),
           // "Magazindan uzoqda" — faqat admin ko'radi (docs/13 §5.5).
           ...(distance !== null ? { distanceM: distance, farFromShop: distance > farLimit } : {}),
+          ...(prepaid ? { prepaid: { method: prepaid.method, amount: prepaid.amount } } : {}),
         },
       });
       await tx.update(s.shops).set({ lastOrderAt: now }).where(eq(s.shops.id, shop.id));
+      if (prepaid) await recordPrepaid(tx, auth, { orderId, shopId: shop.id, number }, prepaid);
       await logActivity(tx, auth, {
         action: 'ORDER_CREATED',
         entity: 'order',
@@ -557,6 +577,34 @@ export function canEditOrder(order: OrderRow, auth: AuthContext): boolean {
     return ACTIVE_ORDER_STATUSES.includes(order.status);
   }
   return order.status === 'NEW' && auth.role === 'AGENT' && order.agentId === auth.userId;
+}
+
+/**
+ * B40: agent buyurtma olayotganda olgan pul — jurnal (naqd / karta), buyurtmaga taqsimot,
+ * magazin balansi. Kassaga hali tushmagan (agent topshiradi) — `cashAccountId` yo'q.
+ */
+async function recordPrepaid(
+  tx: DbExecutor,
+  auth: AuthContext,
+  order: { orderId: number; shopId: number; number: string },
+  prepaid: PrepaidInput,
+): Promise<void> {
+  const [pay] = await tx.insert(s.ledgerEntries).values({
+    shopId: order.shopId,
+    orderId: order.orderId,
+    type: prepaid.method === 'CASH' ? 'PAYMENT_CASH' : 'PAYMENT_TRANSFER',
+    amount: prepaid.amount,
+    note: `${order.number}: ${prepaid.method === 'CASH' ? 'agentga naqd' : 'karta'} (buyurtmada)`,
+    createdBy: auth.userId,
+  });
+  await tx
+    .insert(s.paymentAllocations)
+    .values({ ledgerEntryId: pay.insertId, orderId: order.orderId, amount: prepaid.amount });
+  await applyToOrder(tx, order.orderId, prepaid.amount);
+  await tx
+    .update(s.shops)
+    .set({ balance: sql`${s.shops.balance} + ${prepaid.amount}` })
+    .where(eq(s.shops.id, order.shopId));
 }
 
 /** B39: oxirgi DELIVERED hodisasidagi yuk rasmi / imzo kalitlari → URL. */
@@ -670,6 +718,7 @@ export async function getOrder(db: Db, auth: AuthContext, publicId: string): Pro
     subtotal: order.subtotal,
     discount: order.discount,
     paymentStatus: order.paymentStatus,
+    paidAmount: order.paidAmount,
     comment: order.comment,
     rejectReason: order.rejectReason,
     agentName: people?.agentName ?? null,
@@ -822,7 +871,14 @@ export async function updateOrder(
   );
   // Minimal summa va kredit limiti — diler uchun qat'iy; admin ogohlantirishni ekranda ko'radi.
   if (!isManager) {
-    await checkBusinessRules(db, shop, totals.total, input.paymentMethod, found.id);
+    await checkBusinessRules(
+      db,
+      shop,
+      totals.total,
+      input.paymentMethod,
+      found.id,
+      found.paidAmount,
+    );
   }
 
   await db.transaction(async (tx) => {

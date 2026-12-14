@@ -1012,3 +1012,15 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - `GET /files/proofs/:name`, `GET /files/signatures/:name` — endi AGENT ham (fayl nomi ULID, taxmin qilib bo'lmaydi). Xavfsizlik matritsasi yangilandi.
 - `packages/core/src/orders/DeliveryProofCard.tsx`: "Yetkazish dalili" kartasi — yuk rasmi, imzo (oq fonda, qorong'i rejimda ham o'qiladi), "Qabul qildi". Bosilsa — to'liq o'lchamda ochiladi. Admin buyurtma sahifasida va agent buyurtma sahifasida (Bosqichlar ustida).
 - Testlar: `courier.integration.test.ts` (admin + agent ko'radi, fayl 200), `core/src/orders/proof.test.tsx`.
+
+## B40 — Agent buyurtmasida qisman to'lov
+
+**Qilindi**
+- `packages/shared/src/orders.ts`: `PREPAY_METHODS` (CASH, CARD), `prepaidInputSchema`, `restToPay`; `orderCreateSchema.prepaid`; `OrderDetail.paidAmount`.
+- `apps/api/src/modules/orders/service.ts`: yaratishda `prepaid` → jurnal yozuvi (naqd — PAYMENT_CASH, karta — PAYMENT_TRANSFER), buyurtmaga taqsimot (`payment_allocations`), `paid_amount` / `payment_status`, magazin balansi. Olingan summa buyurtmadan ko'p bo'lsa — 400. Qarz limiti va "kutilayotgan nasiya" endi faqat to'lanmagan qismni hisoblaydi.
+- Kuryer: o'zgarish shart emas — u `jami − to'langan` ni oladi (mavjud `cashToCollect`). To'liq to'langan bo'lsa kuryer pul olmaydi.
+- Diler "Rasmiylashtirish" → To'lov: "Hozir olindi" (Yo'q / Naqd / Karta), summa (To'liq / Yarmi tugmalari), "Qolgani: …" (Kuryerga / Qarzga / O'tkazma). Tahrirda (NEW) oldindan to'lov o'zgarmaydi.
+- Admin va agent buyurtma sahifasida "To'langan: X · qolgani: Y".
+- Testlar: `orders.integration.test.ts` (yarmi naqd + qarz, karta to'liq, ortiqcha 400), e2e `diler-order.spec.ts` (Naqd → Yarmi → Qarzga). Skrinshot: `docs/screens/b40-qisman-tolov.png`.
+
+**Ochiq savol**: agent olgan naqd pul kassaga qanday topshiriladi (SAVOLLAR #175).

@@ -484,3 +484,13 @@ B39: talab (2026-12-14): kuryer topshirganda olgan yuk rasmi va imzo admin va ag
 - core `DeliveryProofCard` → admin `OrderDetailPage` va diler `OrderPage`.
 Faqat B39. Commit: "B39: yetkazish rasmi va imzosi admin va agentda".
 ```
+
+## B40 — Agent buyurtmasida qisman to'lov
+```
+B40: talab (2026-12-14): agent buyurtma olganda — naqd / karta / qarz / kuryerga; masalan yarmi hozir, qolgani qarz yoki kuryerga.
+- `orderCreateSchema.prepaid {method: CASH|CARD, amount}`; qolgani — `paymentMethod` (CASH=kuryer, CREDIT=qarz, TRANSFER).
+- Server: jurnal (PAYMENT_CASH / PAYMENT_TRANSFER), buyurtmaga taqsimot, paidAmount, magazin balansi; qarz limiti faqat qolganiga.
+- Diler Rasmiylashtirish: "Hozir olindi: Yo'q / Naqd / Karta" + summa (To'liq / Yarmi) + "Qolgani".
+- Admin va agent buyurtma sahifasida "To'langan: X · qolgani: Y".
+Faqat B40. Commit: "B40: agent buyurtmasida qisman to'lov".
+```

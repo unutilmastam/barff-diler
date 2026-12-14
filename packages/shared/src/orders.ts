@@ -17,6 +17,23 @@ import { addDays, tashkentDate, type CalendarDate } from './subscription';
 export const AGENT_PAYMENT_METHODS = ['CASH', 'CREDIT', 'TRANSFER'] as const;
 export type AgentPaymentMethod = (typeof AGENT_PAYMENT_METHODS)[number];
 
+/**
+ * B40: agent buyurtma olayotganda magazindan hozir olgan pul (naqd yoki karta).
+ * Qolgani — `paymentMethod` bo'yicha: CASH — kuryer oladi, CREDIT — qarz, TRANSFER — o'tkazma.
+ */
+export const PREPAY_METHODS = ['CASH', 'CARD'] as const;
+export type PrepayMethod = (typeof PREPAY_METHODS)[number];
+export const prepaidInputSchema = z.object({
+  method: z.enum(PREPAY_METHODS),
+  amount: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+});
+export type PrepaidInput = z.infer<typeof prepaidInputSchema>;
+
+/** Qolgan summa (≥ 0). */
+export function restToPay(total: number, paid: number): number {
+  return Math.max(total - paid, 0);
+}
+
 /** Bir buyurtmadagi eng ko'p qator va bir qatordagi eng ko'p blok. */
 export const ORDER_MAX_LINES = 100;
 export const ORDER_MAX_PACKS = 9_999;
@@ -190,6 +207,8 @@ export const orderCreateSchema = orderBodyBase
     createdLng: lngSchema.optional(),
     /** Qurilmada olingan haqiqiy vaqt (offline). */
     offlineCreatedAt: z.iso.datetime({ offset: true }).optional(),
+    /** B40: hozir olingan pul (qisman yoki to'liq). Faqat yaratishda. */
+    prepaid: prepaidInputSchema.optional(),
   })
   .refine((v) => Boolean(v.shopId) !== Boolean(v.shopClientId), {
     error: 'shopId yoki shopClientId (bittasi)',
@@ -332,6 +351,8 @@ export const orderDetailSchema = orderSummarySchema.extend({
   subtotal: moneySchema,
   discount: moneySchema,
   paymentStatus: z.enum(PAYMENT_STATUSES),
+  /** B40: to'langan summa (oldindan + kuryer + kassaga). */
+  paidAmount: moneySchema.optional(),
   comment: z.string().nullable(),
   rejectReason: z.string().nullable(),
   agentName: z.string().nullable(),

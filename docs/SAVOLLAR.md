@@ -176,3 +176,5 @@
 | 172 | "Ilova haqida": yaratuvchining Telegram manzili | **hal qilindi (B35)** — @ITcoDe_Uz (`packages/core/src/about.ts` → `CREATOR_TELEGRAM`) |
 | 173 | SMY belgisi | qaror (B35, ilova yaratuvchisi) — barcha ilovalardan olib tashlandi (`SmyMark`, portal, kirish va obuna sahifalari). CLAUDE.md §17 va docs/15 §B yangilandi |
 | 174 | Mahsulot qo'shishda "Kategoriya yo'q" | qaror (B35) — serverda kategoriya bo'lmasa "Umumiy" o'zi yaratiladi; admin formasida "Yangi kategoriya" (faqat nomi, `POST /admin/categories`) |
+| 175 | Agent buyurtmada olgan naqd pul (B40) kassaga qanday topshiriladi? | ochiq — hozircha jurnalda "agentga naqd" (kassa hisobisiz, kuryer naqdi kabi). Admin Moliya → To'lovlarda ko'rinadi. Agentdan kassaga qabul qilish oqimi kerakmi — BARFF aytadi |
+| 176 | Oldindan to'langan buyurtma bekor qilinsa | xavfsiz default (B40) — pul magazin avansi bo'lib qoladi (balans +), keyingi buyurtmaga taqsimlanadi; qaytarish — admin "Tuzatish/Qaytarish" orqali |

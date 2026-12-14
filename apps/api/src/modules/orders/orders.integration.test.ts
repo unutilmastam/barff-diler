@@ -285,6 +285,50 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
     expect(cash.statusCode, cash.body).toBe(201);
   });
 
+  it('B40: qisman to‘lov — yarmi hozir (naqd), qolgani qarz; karta to‘liq; ortiqcha — 400', async () => {
+    const shopRow = async () =>
+      (
+        await database.db
+          .select({ id: s.shops.id, balance: s.shops.balance })
+          .from(s.shops)
+          .where(eq(s.shops.publicId, shopId))
+      )[0];
+    await database.db
+      .update(s.shops)
+      .set({ creditLimit: 100_000_000, creditBlocked: false })
+      .where(eq(s.shops.publicId, shopId));
+    const before = (await shopRow())?.balance ?? 0;
+
+    const probe = await create();
+    const half = Math.floor(probe.total / 2);
+    const o = await create({ paymentMethod: 'CREDIT', prepaid: { method: 'CASH', amount: half } });
+    expect(o.paidAmount).toBe(half);
+    expect(o.paymentStatus).toBe('PARTIAL');
+    expect(o.events[0]?.meta?.prepaid).toEqual({ method: 'CASH', amount: half });
+    expect((await shopRow())?.balance).toBe(before + half);
+    const [row] = await database.db
+      .select({ id: s.orders.id })
+      .from(s.orders)
+      .where(eq(s.orders.publicId, o.id));
+    const ledger = await database.db
+      .select({ type: s.ledgerEntries.type, amount: s.ledgerEntries.amount })
+      .from(s.ledgerEntries)
+      .where(eq(s.ledgerEntries.orderId, row?.id ?? 0));
+    expect(ledger).toEqual([{ type: 'PAYMENT_CASH', amount: half }]);
+
+    const card = await create({ prepaid: { method: 'CARD', amount: probe.total } });
+    expect(card.paymentStatus).toBe('PAID');
+    expect(card.paidAmount).toBe(probe.total);
+
+    const over = await as(
+      AGENT1,
+      'POST',
+      '/orders',
+      body({ prepaid: { method: 'CASH', amount: probe.total + 1 } }),
+    );
+    expect(over.statusCode).toBe(400);
+  });
+
   it('offline: shopClientId, offlineCreatedAt, narx farqi qayd etiladi', async () => {
     const clientId = ulid();
     const shopRes = await as(AGENT1, 'POST', '/shops', {
