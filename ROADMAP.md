@@ -467,3 +467,11 @@ B37: talab (2026-12-14): magazin qo'shishda xaritani kattalashtirish, tepa-chapd
   ko'k (grad-primary) X — kichraytiradi; pastda "Shu yerni tanlash". Esc ham yopadi (Sheet yopilmaydi).
 Faqat B37. Commit: "B37: xaritani kattalashtirish va X tugmasi".
 ```
+
+## B38 — Ombor: "Tayyor" dan keyin kuryerga yuborish
+```
+B38: talab (2026-12-14): ombor yig'ib "Tayyor" bosganda avtomatik "kuryerga yuborish" chiqsin.
+- PickPage: READY muvaffaqiyatli → navbatga qaytmaydi; yangilangan buyurtma READY bo'lgach CourierSheet o'zi ochiladi.
+- Kuryer biriktirilsa → navbatga qaytadi; oyna yopilsa — sahifada "Kuryerga berish" tugmasi qoladi.
+Faqat B38. Commit: "B38: Tayyor dan keyin kuryer tanlash".
+```

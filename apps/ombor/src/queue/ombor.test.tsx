@@ -230,9 +230,41 @@ describe("Ombor — yig'ish", () => {
         { productId: P2, pickedUnits: 36 },
       ],
     });
-    // Muvaffaqiyatdan keyin navbatga qaytadi, belgilar tozalanadi.
-    expect(await screen.findByRole('heading', { name: 'Navbat' })).toBeTruthy();
+    // Belgilar tozalanadi.
     expect(localStorage.getItem(`ombor:pick2:${ID}`)).toBeNull();
+  });
+
+  it('B38: "Tayyor" → kuryer tanlash o\'zi ochiladi → ASSIGNED → navbat', async () => {
+    let ready = false;
+    const api = mockApi({
+      ...signedInRoutes(fakeUser('WAREHOUSE')),
+      [`GET /warehouse/orders/${ID}`]: () =>
+        json(
+          ready
+            ? detail({ status: 'READY', version: 4, allowedTransitions: ['ASSIGNED'] })
+            : detail(),
+        ),
+      [`POST /orders/${ID}/transition`]: () => {
+        ready = true;
+        return json({});
+      },
+      'GET /warehouse/couriers': () => json({ items: [courier] }),
+      'GET /warehouse/queue': () => json(queue([])),
+    });
+    start(`/pick/${ID}`);
+    fireEvent.click(await screen.findByRole('button', { name: 'MOCK Anor — olindi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'MOCK Olma — olindi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tayyor' }));
+    const option = await screen.findByRole('button', { name: /MOCK Sardor/ });
+    fireEvent.click(option);
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Kuryerga berish' }));
+    await waitFor(() => {
+      expect(transitions(api)).toHaveLength(2);
+    });
+    expect(transitions(api)[1]?.body).toEqual({ to: 'ASSIGNED', courierId: COURIER });
+    expect(transitions(api)[1]?.headers.get('if-match')).toContain('4');
+    expect(await screen.findByRole('heading', { name: 'Navbat' })).toBeTruthy();
   });
 
   it('kamomad: haqiqiy miqdor + izoh → "Kamomadni yuborish" (PICK_ISSUE)', async () => {

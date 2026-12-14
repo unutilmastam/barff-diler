@@ -17,9 +17,12 @@ export interface CourierTarget extends TransitionTarget {
 export function CourierSheet({
   order,
   onClose,
+  onAssigned,
 }: {
   order: CourierTarget | null;
   onClose: () => void;
+  /** Kuryer biriktirilgandan keyin (onClose dan oldin). */
+  onAssigned?: () => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -35,7 +38,15 @@ export function CourierSheet({
       }
       description={order?.courier ? t('ombor.courier.current', { name: order.courier.name }) : null}
     >
-      {order && <CourierPicker order={order} onDone={onClose} />}
+      {order && (
+        <CourierPicker
+          order={order}
+          onDone={() => {
+            onAssigned?.();
+            onClose();
+          }}
+        />
+      )}
     </Sheet>
   );
 }

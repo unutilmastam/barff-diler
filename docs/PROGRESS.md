@@ -996,3 +996,10 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - i18n: uz / ru / uz-Cyrl. Test: `AddressPicker.test.tsx` (kattalashtirish → X → Esc).
 
 **Qoldi**: haqiqiy Yandex xaritasi bilan skrinshot lokal muhitda olinmadi (kalit yo'q) — serverda tekshiriladi.
+
+## B38 — Ombor: "Tayyor" dan keyin kuryerga yuborish
+
+**Qilindi**
+- `apps/ombor/src/queue/PickPage.tsx`: "Tayyor" bosilgach sahifa navbatga qaytmaydi — buyurtma yangilanib READY bo'lishi bilan kuryer tanlash oynasi (`CourierSheet`) o'zi ochiladi (yangi versiya bilan, If-Match to'qnashuvi yo'q). Kuryer tanlansa → navbatga qaytadi. Oyna yopilsa — sahifada "Kuryerga berish" tugmasi turadi.
+- Omborchida READY → ASSIGNED ruxsati bo'lmasa oyna ochilmaydi (ruxsat serverdan, `allowedTransitions`).
+- Test: `ombor.test.tsx` (Tayyor → kuryer → ASSIGNED, If-Match 4 → navbat).

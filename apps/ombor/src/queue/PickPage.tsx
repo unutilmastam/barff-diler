@@ -133,6 +133,8 @@ function PickView({ order, back }: { order: WarehouseOrderDetail; back: ReactNod
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [uploading, setUploading] = useState(false);
   const [courierFor, setCourierFor] = useState<CourierTarget | null>(null);
+  // B38: "Tayyor" dan keyin kuryer tanlash avtomatik ochiladi (yangilangan buyurtma bilan).
+  const [offerCourier, setOfferCourier] = useState(false);
 
   const wide = useMediaQuery(MQ_WIDE);
   const editable = order.status === 'PICKING';
@@ -166,7 +168,7 @@ function PickView({ order, back }: { order: WarehouseOrderDetail; back: ReactNod
       setMarks({});
       if (body.to === 'READY') {
         toast.success(t('ombor.pick.readyDone', { number: order.number }));
-        void navigate({ to: '/' });
+        setOfferCourier(true);
       } else if (body.to === 'PICK_ISSUE') {
         toast.success(t('ombor.pick.issueSent'));
       } else {
@@ -293,6 +295,9 @@ function PickView({ order, back }: { order: WarehouseOrderDetail; back: ReactNod
       </Button>
     );
   }
+
+  const canAssign = order.status === 'READY' && order.allowedTransitions.includes('ASSIGNED');
+  const autoCourier = offerCourier && canAssign;
 
   let hint: string | null = null;
   if (editable && issues.length > 0 && done < lines.length) hint = t('ombor.pick.markAll');
@@ -432,9 +437,13 @@ function PickView({ order, back }: { order: WarehouseOrderDetail; back: ReactNod
         />
       ) : null}
       <CourierSheet
-        order={courierFor}
+        order={courierFor ?? (autoCourier ? order : null)}
         onClose={() => {
           setCourierFor(null);
+          setOfferCourier(false);
+        }}
+        onAssigned={() => {
+          void navigate({ to: '/' });
         }}
       />
     </>
