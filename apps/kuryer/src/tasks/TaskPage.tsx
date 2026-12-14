@@ -24,7 +24,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { ArrowLeft, Clock, MapPin, MessageSquareText, Phone } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { navProvider, taskQuery, tasksQuery } from './api';
+import { taskQuery, tasksQuery } from './api';
 import { DeliveryReceiptButton } from './DeliveryReceiptButton';
 import { FailSheet } from './FailSheet';
 import { dateTimeText, slotText, telHref, useDayLabel } from './format';
@@ -114,12 +114,7 @@ function TaskView({ task, back }: { task: CourierTaskDetail; back: React.ReactNo
   };
 
   const navigateBtn = point ? (
-    <NavigateButton
-      to={{ lat: point.lat, lon: point.lng }}
-      provider={navProvider()}
-      size="lg"
-      fullWidth
-    >
+    <NavigateButton to={{ lat: point.lat, lon: point.lng }} requireNavigator size="lg" fullWidth>
       {t('courier.navigate')}
     </NavigateButton>
   ) : null;
@@ -289,7 +284,7 @@ function TaskView({ task, back }: { task: CourierTaskDetail; back: React.ReactNo
         {task.status === 'ASSIGNED' ||
         task.status === 'ACCEPTED' ||
         task.status === 'ON_THE_WAY' ? (
-          <div className="sticky bottom-[calc(var(--tabbar-h)+var(--safe-bottom))] [html[data-keyboard]_&]:bottom-0 z-20 -mx-4 mt-4 border-t border-border bg-bg-elevated px-4 py-3 md:bottom-0 md:mx-0 md:rounded-t-xl md:border-x">
+          <div className="sticky bottom-[calc(var(--tabbar-h)+var(--safe-bottom))] [html[data-keyboard]_&]:bottom-0 z-20 -mx-4 mt-4 border-t border-border bg-bg-elevated px-4 py-3">
             <div className="mx-auto flex w-full max-w-2xl flex-col gap-2">
               {task.status === 'ASSIGNED' && offDuty ? (
                 <OnDutyPrompt consent={list.data?.trackingConsent ?? false} />

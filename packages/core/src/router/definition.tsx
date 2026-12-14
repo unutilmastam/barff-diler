@@ -55,6 +55,8 @@ export interface AppDefinition {
   profileLinks?: readonly AppProfileLink[];
   /** Har sahifa ustida (banner, fon sinxronlash) — ilovaga xos, masalan Diler offline banneri. */
   layoutExtra?: ComponentType;
+  /** B26 (R21): faqat telefon ko'rinishi (Kuryer). */
+  phoneOnly?: boolean;
 }
 
 export interface AppProfileLink {

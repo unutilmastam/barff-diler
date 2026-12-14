@@ -11,6 +11,7 @@ export const uzCore = {
     cancel: 'Bekor qilish',
     save: 'Saqlash',
     more: "Ko'proq",
+    phoneOnly: 'Bu ilova telefon uchun mo‘ljallangan — telefoningizda oching.',
     close: 'Yopish',
     comingSoonTitle: 'Tez orada',
     comingSoonText: "Bu bo'lim keyingi bosqichda qo'shiladi.",

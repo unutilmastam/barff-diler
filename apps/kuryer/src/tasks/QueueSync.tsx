@@ -70,7 +70,7 @@ export function QueueSync() {
   return (
     <div
       role="status"
-      className="mx-4 mt-3 flex items-center gap-3 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-warning md:mx-8"
+      className="mx-4 mt-3 flex items-center gap-3 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-warning"
     >
       <CloudUpload aria-hidden className="size-5 shrink-0" />
       <span className="min-w-0 flex-1 font-semibold">{t('courier.queue.pending', { count })}</span>

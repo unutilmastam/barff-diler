@@ -142,6 +142,7 @@ export function AppLayout() {
         if (target) void navigate({ to: target.to });
       }}
       moreLabel={t('common.more')}
+      {...(def.phoneOnly ? { phoneOnly: true, phoneOnlyNote: t('common.phoneOnly') } : {})}
       sidebarHeader={
         <div className="flex items-center gap-3">
           <Logo className="h-11" />

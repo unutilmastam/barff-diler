@@ -18,7 +18,7 @@ import { Settings2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { currentGeo, soundEnabled, tasksQuery } from './api';
-import { DutySwitch, GpsIndicator } from './Duty';
+import { CourierCard, GpsIndicator } from './Duty';
 import { SettingsSheet } from './SettingsSheet';
 import { playNewTask, unlockSound } from './sound';
 import { TaskCard } from './TaskCard';
@@ -87,7 +87,7 @@ export function TasksPage() {
         {/* Birinchi bosishda ovoz ochiladi (brauzer talabi). */}
         <div className="flex flex-col gap-4" onPointerDown={unlockSound}>
           {q.isPending ? (
-            <div className="grid gap-3 md:grid-cols-2" aria-busy="true">
+            <div className="grid gap-3" aria-busy="true">
               {Array.from({ length: 3 }, (_, i) => (
                 <SkeletonCard key={i} className="h-52" />
               ))}
@@ -101,8 +101,8 @@ export function TasksPage() {
             />
           ) : (
             <>
-              <div className="flex flex-wrap items-center gap-3">
-                <DutySwitch status={q.data.courierStatus} consent={q.data.trackingConsent} />
+              <CourierCard status={q.data.courierStatus} consent={q.data.trackingConsent} />
+              <div className="flex flex-wrap items-center gap-3 empty:hidden">
                 <GpsIndicator />
                 {q.data.cashOnHand > 0 ? (
                   <Link
@@ -126,7 +126,7 @@ export function TasksPage() {
                   description={t('courier.empty.text')}
                 />
               ) : (
-                <div className="stagger grid gap-3 md:grid-cols-2">
+                <div className="stagger grid gap-3">
                   {q.data.items.map((task) => (
                     <TaskCard
                       key={task.id}

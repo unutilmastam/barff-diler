@@ -168,7 +168,12 @@ function ShopDetails({ shop }: { shop: Shop }) {
               labels={labels.map}
               className="h-56"
             />
-            <NavigateButton to={{ lat: point.lat, lon: point.lng }} variant="secondary" fullWidth>
+            <NavigateButton
+              to={{ lat: point.lat, lon: point.lng }}
+              requireNavigator
+              variant="secondary"
+              fullWidth
+            >
               {t('shops.page.route')}
             </NavigateButton>
           </>

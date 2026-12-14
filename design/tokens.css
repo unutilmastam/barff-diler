@@ -99,6 +99,8 @@
   --map-hybrid-halo:  #1B2333;
   --courier-card:    #F5A623;
   --courier-card-fg: #172033;
+  /* Kuryer kartasidagi avatar halqasi (R22: ingichka oq chiziq) — ikkala temada oq. */
+  --avatar-ring:     #FFFFFF;
 
   /* ---------- Buyurtma holatlari (fon / matn / nuqta) ---------- */
   --st-new:        #1166D5;  --st-new-bg:        #E8F1FF;
@@ -187,6 +189,8 @@
   /* iPhone klaviaturasi balandligi (packages/core pwa/runtime.ts yangilaydi). */
   --kb-height: 0px;
   --content-max: 1440px;
+  /* Faqat telefon uchun ilova (Kuryer, R21): planshet/kompyuterda markazdagi ustun kengligi. */
+  --phone-max: 430px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 

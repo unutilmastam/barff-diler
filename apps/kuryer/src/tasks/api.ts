@@ -9,7 +9,6 @@ import {
   type FailReason,
   type OrderStatus,
 } from '@barff/shared';
-import type { NavProvider } from '@barff/ui';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import { z } from 'zod';
 
@@ -134,9 +133,7 @@ export function dataUrlToBlob(dataUrl: string): Blob {
 
 /* ------------------------------------------------------------------ qurilma sozlamalari */
 
-const NAV_KEY = 'barff-kuryer-nav';
 const SOUND_KEY = 'barff-kuryer-sound';
-export const NAV_PROVIDERS: readonly NavProvider[] = ['navigator', 'yandex-maps', 'google'];
 
 function read(key: string): string | null {
   try {
@@ -152,15 +149,6 @@ function write(key: string, value: string): void {
   } catch {
     // saqlanmaydi — joriy sessiyada ishlaydi
   }
-}
-
-export function navProvider(): NavProvider {
-  const v = read(NAV_KEY);
-  return NAV_PROVIDERS.find((p) => p === v) ?? 'navigator';
-}
-
-export function setNavProvider(p: NavProvider): void {
-  write(NAV_KEY, p);
 }
 
 export function soundEnabled(): boolean {

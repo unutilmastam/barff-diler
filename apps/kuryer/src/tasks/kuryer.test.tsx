@@ -144,7 +144,12 @@ describe('Kuryer — topshiriqlar', () => {
       'PATCH /courier/status': () => json({ status: 'OFF' }),
     });
     start();
-    fireEvent.click(await screen.findByRole('radio', { name: 'Dam' }));
+    // B26: sariq karta — ism, «Kuryer», «Ish / Dam» tugmasi.
+    const card = await screen.findByTestId('courier-card');
+    expect(card.textContent).toContain('Kuryer');
+    const sw = await screen.findByRole('switch', { name: 'Holatim' });
+    expect(sw.textContent).toContain('Ish');
+    fireEvent.click(sw);
     await waitFor(() => {
       expect(api.calls.some((c) => c.path === '/courier/status')).toBe(true);
     });
@@ -159,8 +164,10 @@ describe('Kuryer — topshiriqlar', () => {
       'PATCH /courier/status': () => json({ status: 'FREE' }),
     });
     start();
-    expect(await screen.findByText(/Qabul qilish uchun «Ishdaman» ni yoqing/)).toBeTruthy();
-    fireEvent.click(await screen.findByRole('radio', { name: 'Ishdaman' }));
+    expect(await screen.findByText(/Qabul qilish uchun «Ish» ni yoqing/)).toBeTruthy();
+    const sw = await screen.findByRole('switch', { name: 'Holatim' });
+    expect(sw.textContent).toContain('Dam');
+    fireEvent.click(sw);
     expect(await screen.findByText('Joylashuvni kuzatishga rozilik')).toBeTruthy();
     // Rozilik bermaguncha so'rov ketmaydi.
     expect(api.calls.some((c) => c.path === '/courier/status')).toBe(false);
@@ -185,10 +192,10 @@ describe('Kuryer — tafsilot va topshirish', () => {
     start(`/task/${ID}`);
     expect(await screen.findByText('Darvoza orqa tomonda')).toBeTruthy();
     expect(
-      await screen.findByText('Buyurtmani qabul qilish uchun avval «Ishdaman» ni yoqing'),
+      await screen.findByText('Buyurtmani qabul qilish uchun avval «Ish» ni yoqing'),
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Surib qabul qiling/ })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Ishdaman' }));
+    fireEvent.click(screen.getByRole('button', { name: '«Ish» ni yoqish' }));
     await waitFor(() => {
       expect(api.calls.find((c) => c.path === '/courier/status')?.body).toEqual({
         status: 'FREE',

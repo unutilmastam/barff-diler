@@ -41,7 +41,17 @@ export interface AppShellProps {
   className?: string;
   /** SMY belgisi turi (docs/15 §B): `full` — faqat SMY ilovasida. */
   smyVariant?: 'mark' | 'full';
+  /**
+   * B26 (R21, Kuryer): faqat telefon ko'rinishi — menyu doim pastda, kenglik `--phone-max`,
+   * planshet/kompyuterda markazda va "telefon uchun" eslatmasi bilan.
+   */
+  phoneOnly?: boolean;
+  /** `phoneOnly` da planshet/kompyuterda ko'rinadigan eslatma. */
+  phoneOnlyNote?: ReactNode;
 }
+
+/** Sahifa sarlavhasi/tanasi keng ekran uslubini olmasin (telefon ustuni ichida). */
+const PhoneOnlyContext = createContext(false);
 
 const TAB_LIMIT = 4;
 
@@ -69,6 +79,8 @@ export function AppShell({
   children,
   className,
   smyVariant = 'mark',
+  phoneOnly = false,
+  phoneOnlyNote,
 }: AppShellProps) {
   const ui = useUiStrings();
   moreLabel ??= ui.more;
@@ -96,6 +108,52 @@ export function AppShell({
   const phoneTabs: NavItem[] = needsMore
     ? [...tabItems, { key: MORE_KEY, label: moreLabel, icon: <Ellipsis aria-hidden /> }]
     : [...tabItems];
+
+  if (phoneOnly) {
+    return (
+      <PhoneOnlyContext value>
+        <div className="min-h-dvh bg-surface-3">
+          <div
+            className={cn(
+              'relative mx-auto flex min-h-dvh w-full max-w-(--phone-max) flex-col bg-bg',
+              'md:border-x md:border-border md:shadow-md',
+              className,
+            )}
+          >
+            <StatusBarScrim />
+            <a
+              href="#main"
+              className="sr-only z-50 rounded-md bg-surface px-4 py-2 shadow-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+            >
+              {skipLinkLabel}
+            </a>
+            {phoneOnlyNote ? (
+              <p
+                role="note"
+                className="hidden items-center justify-center gap-2 bg-info-soft px-4 py-2 text-center text-xs font-medium text-info md:flex"
+              >
+                {phoneOnlyNote}
+              </p>
+            ) : null}
+            <main
+              id="main"
+              tabIndex={-1}
+              className="min-w-0 flex-1 pb-[calc(var(--tabbar-h)+var(--safe-bottom))] outline-none"
+            >
+              {children}
+            </main>
+            <BottomTabBar
+              className="mx-auto max-w-(--phone-max) md:border-x md:border-border"
+              items={tabItems}
+              smyVariant={smyVariant}
+              activeKey={activeKey}
+              onSelect={select}
+            />
+          </div>
+        </div>
+      </PhoneOnlyContext>
+    );
+  }
 
   return (
     <div className={cn('flex min-h-dvh', className)}>
@@ -202,20 +260,21 @@ export const PageHeaderAccessory = createContext<ReactNode>(null);
 
 export function PageHeader({ title, subtitle, actions, leading, className }: PageHeaderProps) {
   const accessory = useContext(PageHeaderAccessory);
+  const phone = useContext(PhoneOnlyContext);
   const extra = leading ? null : accessory;
   return (
     <header
       className={cn(
         // v5 (R7): telefonda to'liq rangli (shaffof emas) yopishqoq sarlavha, safe-area bilan.
         'sticky top-0 z-30 border-b border-border bg-surface px-4 pt-[max(var(--safe-top),12px)] pb-3',
-        'md:static md:border-0 md:bg-transparent md:px-6 md:pt-6 md:pb-2',
+        !phone && 'md:static md:border-0 md:bg-transparent md:px-6 md:pt-6 md:pb-2',
         className,
       )}
     >
       <div className="mx-auto flex max-w-(--content-max) items-center gap-3">
         {leading}
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-heading text-xl md:text-2xl">{title}</h1>
+          <h1 className={cn('truncate font-heading text-xl', !phone && 'md:text-2xl')}>{title}</h1>
           {subtitle ? <p className="truncate text-sm text-3">{subtitle}</p> : null}
         </div>
         {actions || extra ? (
@@ -231,9 +290,14 @@ export function PageHeader({ title, subtitle, actions, leading, className }: Pag
 
 /** Sahifa tanasi — bir xil chekinishlar. */
 export function PageBody({ children, className }: { children: ReactNode; className?: string }) {
+  const phone = useContext(PhoneOnlyContext);
   return (
     <div
-      className={cn('mx-auto w-full max-w-(--content-max) px-4 py-4 md:px-6 md:py-6', className)}
+      className={cn(
+        'mx-auto w-full max-w-(--content-max) px-4 py-4',
+        !phone && 'md:px-6 md:py-6',
+        className,
+      )}
     >
       {children}
     </div>

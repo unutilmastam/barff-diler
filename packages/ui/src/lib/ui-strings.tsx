@@ -29,6 +29,11 @@ export const UI_STRINGS_UZ = {
   mainMenu: 'Asosiy menyu',
   more: "Ko'proq",
   newItems: 'ta yangi',
+  navInstallTitle: 'Yandex Navigator kerak',
+  navInstallText:
+    "Yo'lni ko'rsatish uchun telefoningizga Yandex Navigator ilovasini o'rnating. O'rnatgach, tugmani qayta bosing.",
+  navAppStore: "App Store'dan o'rnatish",
+  navGooglePlay: "Google Play'dan o'rnatish",
 };
 
 export type UiStrings = { readonly [K in keyof typeof UI_STRINGS_UZ]: string };

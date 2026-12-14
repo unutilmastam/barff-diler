@@ -55,4 +55,6 @@ export const definition: AppDefinition = {
   ],
   // «Ishdaman» da GPS har sahifada ishlaydi (B15, docs/11 §3).
   layoutExtra: DutyLayer,
+  // R21: kuryer ilovasi faqat telefon uchun (SAVOLLAR 141).
+  phoneOnly: true,
 };

@@ -170,7 +170,8 @@ Kuryer navigatsiyasi (`packages/ui/src/map/NavigateButton.tsx`):
 ```ts
 // 1-urinish: Yandex Navigator ilovasi
 yandexnavi://build_route_on_map?lat_to=${lat}&lon_to=${lon}
-// 2-urinish (1.5 s ichida ilova ochilmasa): Yandex Maps ilova/veb
+// 2-urinish (1.5 s ichida ilova ochilmasa): Agent/Kuryer — o'rnatish oynasi (B26, R20);
+// faqat admin ilovasida — Yandex Maps veb
 https://yandex.uz/maps/?rtext=~${lat},${lon}&rtt=auto
 ```
 

@@ -86,7 +86,7 @@ iOS manifestdan splash yasamaydi — `apple-touch-startup-image` kerak, aks hold
 | **Tebranish** | iOS'da `navigator.vibrate` yo'q → shunchaki o'tkazib yuboriladi (xato bermasin) |
 | **Kamera (dalil rasmi)** | `<input type="file" accept="image/*" capture="environment">` — iOS'da ishonchli; rasm brauzerda siqiladi |
 | **Geolokatsiya** | faqat foydalanuvchi harakatida so'raladi; fonda (ilova yopiq) kuzatuv iOS PWA'da mumkin emas — kuryer joylashuvi faqat ilova ochiqligida yuboriladi |
-| **Yandex Navigator** | standalone rejimda `window.location.href = 'yandexnavi://...'` ishlaydi; ilova o'rnatilmagan bo'lsa 1.5 s dan keyin `https://yandex.uz/maps/?rtext=...` (Safari'da ochiladi) |
+| **Yandex Navigator** | standalone rejimda `window.location.href = 'yandexnavi://...'` ishlaydi; ilova o'rnatilmagan bo'lsa (1.5 s da sahifa ko'rinib tursa) — **o'rnatish oynasi** (App Store / Google Play). B26 (docs/16 R20): agent va kuryer uchun brauzer xaritasi ochilmaydi; admin ilovasida eski xatti-harakat (Yandex Maps veb) |
 | **Qo'ng'iroq** | `<a href="tel:+998...">` |
 | **Saqlash** | iOS uzoq ishlatilmagan PWA ma'lumotini o'chirishi mumkin → muhim narsa faqat serverda; savat va sozlamalar localStorage'da (yo'qolsa ham zarar yo'q); `navigator.storage.persist()` so'raladi |
 | **Login saqlanishi** | refresh token httpOnly cookie — standalone ilova Safari'dan alohida cookie saqlaydi, shuning uchun o'rnatgandan keyin **bir marta qayta login** kerak bo'ladi — buni o'rnatish yo'riqnomasida aytib qo'yish |

@@ -15,13 +15,31 @@ export function navigationUrls({ lat, lon }: LatLon) {
   } as const;
 }
 
-const FALLBACK_MS = 1500;
+/** Yandex Navigator do'konlarda (o'rnatish oynasi, docs/16 R20). */
+export const NAVIGATOR_STORE_URLS = {
+  appStore: 'https://apps.apple.com/app/id474500851',
+  googlePlay: 'https://play.google.com/store/apps/details?id=ru.yandex.yandexnavi',
+} as const;
+
+export const NAV_FALLBACK_MS = 1500;
+
+export interface OpenNavigationOptions {
+  /**
+   * B26 (R20): Navigator ochilmadi (sahifa 1.5 s ko'rinib turdi) — brauzer xaritasi O'RNIGA
+   * chaqiriladi (o'rnatish oynasi). Berilmasa — eski xatti-harakat: Yandex Maps veb.
+   */
+  onMissing?: () => void;
+}
 
 /**
  * Navigatsiyani ochadi. Foydalanuvchi bosishi ichida chaqirilishi shart (brauzer bloklamasligi uchun).
- * Navigator ilovasi 1.5 s ichida ochilmasa — Yandex Maps (veb/ilova).
+ * Navigator ilovasi 1.5 s ichida ochilmasa — `onMissing` yoki Yandex Maps (veb/ilova).
  */
-export function openNavigation(to: LatLon, provider: NavProvider = 'navigator'): void {
+export function openNavigation(
+  to: LatLon,
+  provider: NavProvider = 'navigator',
+  { onMissing }: OpenNavigationOptions = {},
+): void {
   const urls = navigationUrls(to);
   if (provider === 'google') {
     window.location.href = urls.google;
@@ -32,8 +50,10 @@ export function openNavigation(to: LatLon, provider: NavProvider = 'navigator'):
     return;
   }
   const timer = window.setTimeout(() => {
-    if (document.visibilityState === 'visible') window.location.href = urls.yandexMaps;
-  }, FALLBACK_MS);
+    if (document.visibilityState !== 'visible') return;
+    if (onMissing) onMissing();
+    else window.location.href = urls.yandexMaps;
+  }, NAV_FALLBACK_MS);
   const cancel = () => {
     if (document.visibilityState === 'hidden') window.clearTimeout(timer);
   };

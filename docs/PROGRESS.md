@@ -863,3 +863,17 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Haqiqiy telefonda (iPhone + Android) tekshirish: matnni kattalashtirib bo'lmasligi, xaritada ikki barmoq ishlashi, Denov'da gibrid yozuvlari.
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #136 (qaror), #158.
+
+## B26 — Yandex Navigator va kuryer kartasi (docs/16 R20–R22)
+
+**Qilindi**
+- **"Yo'l" — faqat Yandex Navigator (R20):** agent (magazin sahifasi) va kuryer (topshiriq) tugmasi `yandexnavi://build_route_on_map` ni ochadi; 1,5 s da sahifa ko'rinib tursa — brauzer xaritasi EMAS, "Yandex Navigator kerak" oynasi (App Store / Google Play, platformaga qarab). O'rnatilguncha har bosishda shu oyna; boshqa funksiyalar bloklanmaydi (#139). Kuryer sozlamalaridagi navigator tanlovi olib tashlandi. Admin ilovasi — eski xatti-harakat (kompyuterda Yandex Maps veb).
+- **Kuryer — faqat telefon (R21):** `AppShell phoneOnly` — menyu doim pastda, kenglik 430 px; planshet/kompyuterda markazda + "telefon uchun" eslatmasi (#159). Sahifa sarlavhasi/tanasi keng ekran uslubini olmaydi.
+- **Sariq karta (R22):** chapda aylana rasm (oq halqa), ism va kichik "Kuryer", o'ngda uzunchoq "Ish" (yashil) / "Dam" (qizil) tugmasi — matn + ikonka, bosilganda almashadi; "Ish" ga birinchi o'tishda rozilik saqlandi (#97). Matnlar «Ishdaman» → «Ish» (uz, kirill, ru «Работа»).
+- Testlar: NavigateButton (o'rnatish oynasi, brauzerga o'tmaslik), kuryer (karta, Ish/Dam almashtirgich, rozilik).
+- Tekshiruv: lint, typecheck, test, build, size, e2e — yashil; 390 / 1280 px, yorug'/qorong'u skrinshot.
+
+**Qoldi / diqqat**
+- Haqiqiy iPhone/Android'da: Navigator o'rnatilgan/o'rnatilmagan holat (iOS'da aniqlash taxminiy — 1,5 s).
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #159.

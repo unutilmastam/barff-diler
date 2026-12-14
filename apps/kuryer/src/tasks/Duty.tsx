@@ -1,5 +1,5 @@
-import { useSession } from '@barff/core';
-import { Button, ConfirmDialog, cn } from '@barff/ui';
+import { useAuth, useSession } from '@barff/core';
+import { Button, ConfirmDialog, UserAvatar, cn } from '@barff/ui';
 import { useQuery } from '@tanstack/react-query';
 import { MapPin, MapPinOff, Moon, Power } from 'lucide-react';
 import { useState } from 'react';
@@ -70,7 +70,11 @@ function useGoOnDuty(consentGiven: boolean) {
   return { duty, goOnDuty, dialog };
 }
 
-/** Topshiriqlar tepasidagi «Ishdaman / Dam» almashtirgich + GPS holati. */
+/**
+ * B26 (R22): «Ish / Dam» — bitta uzunchoq tugma, bosilganda holat almashadi.
+ * Ish — yashil, Dam — qizil; rang bilan birga matn va ikonka (faqat rangga tayanmaydi).
+ * «Ish» ga birinchi o'tishda bir martalik rozilik (SAVOLLAR 97) saqlanadi.
+ */
 export function DutySwitch({
   status,
   consent,
@@ -80,63 +84,70 @@ export function DutySwitch({
 }) {
   const { t } = useTranslation();
   const { duty, goOnDuty, dialog } = useGoOnDuty(consent);
+  const onDuty = status !== 'OFF';
   return (
     <>
-      <div
-        role="radiogroup"
+      <button
+        type="button"
+        role="switch"
+        aria-checked={onDuty}
         aria-label={t('courier.status.label')}
-        className="inline-flex items-center gap-0.5 rounded-full bg-surface-2 p-0.5 ring-1 ring-border/60 ring-inset"
+        disabled={duty.isPending}
+        onClick={() => {
+          if (onDuty) duty.mutate({ status: 'OFF' });
+          else goOnDuty();
+        }}
+        className={cn(
+          'relative inline-flex h-9 min-w-20 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-bold text-on-status shadow-sm',
+          'transition-[background-color,box-shadow] duration-(--dur) ease-out',
+          'after:absolute after:inset-x-0 after:-inset-y-1 after:content-[""]',
+          'focus-visible:shadow-ring focus-visible:outline-none disabled:opacity-60',
+          onDuty ? 'bg-success' : 'bg-danger',
+        )}
       >
-        {(['FREE', 'OFF'] as const).map((v) => {
-          const on = v === 'OFF' ? status === 'OFF' : status !== 'OFF';
-          const busy = v === 'FREE' && status === 'BUSY';
-          return (
-            <button
-              key={v}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              disabled={duty.isPending}
-              onClick={() => {
-                if (on) return;
-                if (v === 'FREE') goOnDuty();
-                else duty.mutate({ status: 'OFF' });
-              }}
-              className={cn(
-                'relative inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold',
-                'transition-[background-color,color,box-shadow] duration-(--dur) ease-out',
-                'after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[""]',
-                'focus-visible:shadow-ring focus-visible:outline-none disabled:opacity-60',
-                // Ishdaman — yashil, Dam — qizil (tanlanmaganda ham rang ishorasi qoladi).
-                !on && v === 'FREE' && 'text-success hover:bg-success-soft',
-                !on && v === 'OFF' && 'text-danger hover:bg-danger-soft',
-                on && v === 'FREE' && !busy && 'bg-success text-on-status shadow-xs',
-                on && busy && 'bg-st-picking text-on-status shadow-xs',
-                on && v === 'OFF' && 'bg-danger text-on-status shadow-xs',
-              )}
-            >
-              {v === 'FREE' ? (
-                <span
-                  aria-hidden
-                  className={cn(
-                    'size-2 rounded-full',
-                    on ? 'animate-pulse-dot bg-current' : 'bg-success',
-                  )}
-                />
-              ) : (
-                <Moon aria-hidden className="size-3.5" />
-              )}
-              {v === 'OFF'
-                ? t('courier.status.off')
-                : busy
-                  ? t('courier.status.busy')
-                  : t('courier.status.on')}
-            </button>
-          );
-        })}
-      </div>
+        {onDuty ? (
+          <span aria-hidden className="size-2 animate-pulse-dot rounded-full bg-current" />
+        ) : (
+          <Moon aria-hidden className="size-4" />
+        )}
+        {onDuty ? t('courier.status.work') : t('courier.status.off')}
+      </button>
       {dialog}
     </>
+  );
+}
+
+/**
+ * B26 (R22): kuryer ilovasi tepasidagi sariq karta — chapda aylana rasm (ingichka oq halqa),
+ * yonida ism va kichik «Kuryer», o'ngda «Ish / Dam». Matn to'q (sariq fonda AA).
+ */
+export function CourierCard({
+  status,
+  consent,
+}: {
+  status: 'FREE' | 'BUSY' | 'OFF';
+  consent: boolean;
+}) {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  if (!user) return null;
+  return (
+    <section
+      aria-label={user.fullName}
+      data-testid="courier-card"
+      className="flex items-start gap-3 rounded-xl bg-courier-card p-4 text-courier-card-fg shadow-sm"
+    >
+      <UserAvatar
+        name={user.fullName}
+        src={user.avatarUrl}
+        className="size-14 text-lg ring-2 ring-avatar-ring"
+      />
+      <div className="flex min-w-0 flex-1 flex-col justify-center self-center">
+        <p className="truncate font-heading text-lg leading-tight font-bold">{user.fullName}</p>
+        <p className="text-xs font-medium opacity-80">{t('roles.COURIER')}</p>
+      </div>
+      <DutySwitch status={status} consent={consent} />
+    </section>
   );
 }
 

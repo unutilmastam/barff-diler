@@ -66,6 +66,7 @@ export const THEME_COLORS: readonly string[] = [
   'cyan-fill',
   'courier-card',
   'courier-card-fg',
+  'avatar-ring',
   'overlay',
   'primary',
   'primary-hover',
