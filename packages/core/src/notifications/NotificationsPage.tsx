@@ -26,6 +26,7 @@ import {
   MapPin,
   Package,
   PackageCheck,
+  PackageX,
   Truck,
   TriangleAlert,
   UserCheck,
@@ -57,6 +58,7 @@ const KIND: Record<string, { icon: ReactNode; tone: AccentTone }> = {
   ORDER_STALE: { icon: <AlarmClock />, tone: 'warning' },
   ACCEPT_LATE: { icon: <AlarmClock />, tone: 'warning' },
   LOW_STOCK: { icon: <TriangleAlert />, tone: 'danger' },
+  SHORTAGE_REPORT: { icon: <PackageX />, tone: 'warning' },
 };
 const DEFAULT_KIND = { icon: <Bell />, tone: 'primary' as AccentTone };
 

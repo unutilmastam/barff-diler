@@ -134,6 +134,13 @@
       "when": 1797277518770,
       "tag": "0018_b43_receipts_on",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "5",
+      "when": 1797289602035,
+      "tag": "0019_b52_shortage_reports",
+      "breakpoints": true
     }
   ]
 }

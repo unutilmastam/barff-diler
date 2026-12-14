@@ -14,6 +14,8 @@ import {
   warehouseOrderDetailSchema,
   warehouseQueueSchema,
   warehouseSentListSchema,
+  shortageReportListSchema,
+  shortageReportSchema,
   type AgentConfig,
   type CatalogProduct,
   type OrderCreate,
@@ -536,5 +538,53 @@ describe.skipIf(!url)('Ombor (B12, MySQL)', () => {
     expect((await as(AGENT1, 'GET', '/warehouse/sent')).statusCode).toBe(403);
 
     await database.db.delete(s.orderEvents).where(inArray(s.orderEvents.orderId, [ra ?? 0]));
+  });
+
+  it('B52: kamomad xabari — omborchi yuboradi, admin bildirishnoma oladi va "ko‘rildi" qiladi', async () => {
+    expect((await as(WAREHOUSE, 'POST', '/warehouse/shortage-reports', {})).statusCode).toBe(400);
+    expect(
+      (
+        await as(WAREHOUSE, 'POST', '/warehouse/shortage-reports', {
+          items: [
+            { productId: pid(0), qtyPacks: 2 },
+            { productId: pid(0), qtyPacks: 3 },
+          ],
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (await as(AGENT1, 'POST', '/warehouse/shortage-reports', { note: 'MOCK' })).statusCode,
+    ).toBe(403);
+
+    const res = await as(WAREHOUSE, 'POST', '/warehouse/shortage-reports', {
+      items: [{ productId: pid(0), qtyPacks: 5 }],
+      note: 'MOCK 2 ta yashik shikastlangan',
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    const rep = shortageReportSchema.parse(res.json());
+    expect(rep).toMatchObject({ status: 'NEW', note: 'MOCK 2 ta yashik shikastlangan' });
+    expect(rep.items[0]).toMatchObject({ productId: pid(0), qtyPacks: 5 });
+    expect(rep.items[0]?.name.length).toBeGreaterThan(0);
+
+    const notes = await database.db
+      .select({ userId: s.notifications.userId, body: s.notifications.body })
+      .from(s.notifications)
+      .where(eq(s.notifications.type, 'SHORTAGE_REPORT'));
+    expect(notes.length).toBeGreaterThanOrEqual(1);
+    expect(notes[0]?.body).toContain('5 blok');
+
+    const list = shortageReportListSchema.parse(
+      (await as(ADMIN, 'GET', '/warehouse/shortage-reports')).json(),
+    );
+    expect(list.items[0]?.id).toBe(rep.id);
+    expect(list.unseen).toBeGreaterThanOrEqual(1);
+
+    expect(
+      (await as(WAREHOUSE, 'POST', `/warehouse/shortage-reports/${rep.id}/seen`)).statusCode,
+    ).toBe(403);
+    const seen = await as(ADMIN, 'POST', `/warehouse/shortage-reports/${rep.id}/seen`);
+    expect(seen.statusCode, seen.body).toBe(200);
+    expect(shortageReportSchema.parse(seen.json())).toMatchObject({ status: 'SEEN' });
+    expect(shortageReportSchema.parse(seen.json()).seenByName).toBeTruthy();
   });
 });

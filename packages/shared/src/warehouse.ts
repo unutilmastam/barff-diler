@@ -365,3 +365,57 @@ export const DEFAULT_COMPANY_REQUISITES: CompanyRequisites = {
   account: '00000000000000000000',
   mfo: '00000',
 };
+
+/* ------------------------------------------------------------------ B52: kamomad xabari */
+
+/** Ombor kamomadi haqida adminga xabar: mahsulot(lar) + izoh. */
+export const SHORTAGE_REPORT_MAX_ITEMS = 30;
+
+export const shortageReportInputSchema = z
+  .object({
+    items: z
+      .array(
+        z.object({
+          productId: z.string().min(1).max(26),
+          /** Yetishmayotgan blok. */
+          qtyPacks: z.number().int().min(1).max(100_000),
+        }),
+      )
+      .max(SHORTAGE_REPORT_MAX_ITEMS)
+      .default([]),
+    note: z.string().trim().max(1000).nullable().default(null),
+  })
+  .refine((v) => v.items.length > 0 || (v.note !== null && v.note.length > 0), {
+    error: 'Mahsulot yoki izoh kiriting',
+    path: ['note'],
+  })
+  .refine((v) => new Set(v.items.map((i) => i.productId)).size === v.items.length, {
+    error: 'Mahsulot takrorlangan',
+    path: ['items'],
+  });
+export type ShortageReportInput = z.input<typeof shortageReportInputSchema>;
+
+export const SHORTAGE_REPORT_STATUSES = ['NEW', 'SEEN'] as const;
+
+export const shortageReportSchema = z.object({
+  id: z.string(),
+  items: z.array(z.object({ productId: z.string(), name: z.string(), qtyPacks: z.number().int() })),
+  note: z.string().nullable(),
+  status: z.enum(SHORTAGE_REPORT_STATUSES),
+  createdByName: z.string(),
+  createdAt: z.string(),
+  seenByName: z.string().nullable(),
+  seenAt: z.string().nullable(),
+});
+export type ShortageReport = z.infer<typeof shortageReportSchema>;
+
+export const shortageReportListSchema = listResponseSchema(shortageReportSchema).extend({
+  /** Admin hali ko'rmaganlar soni. */
+  unseen: z.number().int(),
+});
+export type ShortageReportList = z.infer<typeof shortageReportListSchema>;
+
+export const shortageReportsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+});

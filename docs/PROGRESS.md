@@ -1116,3 +1116,11 @@ Test: `core/src/orders/proof.test.tsx`.
 - `LiveTracking` diler ilovasidan `packages/core` ga ko'chirildi (`LazyLiveTracking`, lazy chunk).
 - Rasm: `docs/screens/b51-ombor-yuborilganlar.png`.
 - Tekshiruv: lint, typecheck, test (API ham), build yashil; size ≤ 178.35 KB; e2e 56 passed.
+
+## B52 — Ombor kamomad xabari adminga
+
+- Yangi jadval `shortage_reports` (migratsiya 0019): mahsulotlar (nomi bilan snapshot, blok), izoh, holat NEW/SEEN, kim ko'rdi.
+- API: `POST /warehouse/shortage-reports` (omborchi, admin, menejer) — mahsulot yoki izoh majburiy, takror mahsulot — 400; `GET /warehouse/shortage-reports` (+ `unseen`); `POST /warehouse/shortage-reports/:id/seen` (admin, menejer).
+- Yuborilganda admin va menejerga bildirishnoma (`SHORTAGE_REPORT`, Telegram ulangan bo'lsa u yerga ham).
+- Qoldiq ekrani (ombor ilovasi va Admin → Ombor): "Kamomad" tugmasi → varaq: xabarlar ro'yxati; omborchi — mahsulot qidirib, blok sonini va izohni yozib yuboradi; admin — tugmada yangi xabarlar soni, "Ko'rildi deb belgilash".
+- Tekshiruv: lint, typecheck, test (API ham), build yashil; size ≤ 178.36 KB; e2e 56 + fullstack 2 passed.

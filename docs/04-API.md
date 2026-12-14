@@ -102,6 +102,10 @@ Kuryerga berish — `transition` (`to: ASSIGNED, courierId`, B12) yoki dispetche
 | GET | `/warehouse/orders/:id` | WAREHOUSE, ADMIN, MANAGER, OWNER | yig'ish ekrani: qatorlar (javon joyi, omborda bor, `pickedQty`, `pickNote`), magazin, izoh, tayyor yuk rasmi, tarix. WAREHOUSE faqat navbatdagi holatlarni ko'radi |
 | GET | `/warehouse/pick-list?date=` | WAREHOUSE, ADMIN, MANAGER, OWNER | kunlik jami: hali yig'ilmagan buyurtmalardagi mahsulot bo'yicha yashik, javon joyi tartibida |
 | GET | `/warehouse/couriers` | WAREHOUSE, ADMIN, MANAGER | faol kuryerlar: holat, hozirgi yuk (buyurtma/yashik), bugun yetkazgani; bo'shlari oldin |
+| POST | `/warehouse/shortage-reports` | WAREHOUSE, ADMIN, MANAGER | B52: `{items: [{productId, qtyPacks}], note}` — kamomad xabari; admin/menejerga bildirishnoma |
+| GET | `/warehouse/shortage-reports` | WAREHOUSE, ADMIN, MANAGER, OWNER | B52: `{items, total, page, unseen}` |
+| POST | `/warehouse/shortage-reports/:id/seen` | ADMIN, MANAGER | B52: ko'rildi |
+| GET | `/warehouse/sent?tab=` | WAREHOUSE, ADMIN, MANAGER, OWNER | B51: `active` (kuryerda) / `delivered` / `problem` — kuryer (raqam, rasm, telefon), berilgan/yo'lga chiqqan/yetkazilgan vaqt, `hasProof`. Omborchi bu buyurtmalarning `GET /orders/:id`, cheklar, nakladnoy, kuzatuvini ham ochadi |
 | POST | `/warehouse/packed-photos` | WAREHOUSE | tana — `image/webp` (≤ 2 MB) → 201 `{key, url}` |
 | GET | `/files/packed/:name` | ochiq | tayyor yuk rasmi (taxmin qilib bo'lmaydigan ULID nom) |
 | GET | `/orders/:id/invoice.pdf` | WAREHOUSE, ADMIN, MANAGER, ACCOUNTANT, OWNER | nakladnoy (A4, BARFF logo, rekvizitlar sozlamadan) |

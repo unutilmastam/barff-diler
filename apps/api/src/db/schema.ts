@@ -671,6 +671,28 @@ export const stockMovements = mysqlTable(
   ],
 );
 
+/**
+ * B52: ombor kamomadi haqida xabar (adminga ma'lumot). Mahsulotlar — yuborilgan paytdagi nomi
+ * bilan JSON snapshot; `status` — admin ko'rdimi.
+ */
+export const shortageReports = mysqlTable(
+  'shortage_reports',
+  {
+    id: id(),
+    publicId: publicId(),
+    createdBy: fk('created_by')
+      .notNull()
+      .references(() => users.id),
+    items: json('items').$type<{ productId: string; name: string; qtyPacks: number }[]>().notNull(),
+    note: varchar('note', { length: 1000 }),
+    status: mysqlEnum('status', ['NEW', 'SEEN']).notNull().default('NEW'),
+    seenBy: fk('seen_by').references(() => users.id),
+    seenAt: utc('seen_at'),
+    ...timestamps,
+  },
+  (t) => [index('shortage_reports_status_created_idx').on(t.status, t.createdAt)],
+);
+
 /* ------------------------------------------------------------------ moliya */
 
 export const ledgerEntries = mysqlTable(

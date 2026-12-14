@@ -39,6 +39,7 @@ import {
   stockQuery,
   type StockFilter,
 } from './api';
+import { ShortageButton } from './ShortageSheet';
 
 /** Qo'lda kirim/tuzatish — ombor xodimi va admin (server ham tekshiradi). */
 const EDIT_ROLES: readonly string[] = [Role.WAREHOUSE, Role.ADMIN];
@@ -120,6 +121,7 @@ export function StockScreen() {
       <PageHeader
         title={t('stock.title')}
         subtitle={list.data ? t('stock.subtitle', { count: items.length, low: lowCount }) : null}
+        actions={<ShortageButton />}
       />
       <PageBody className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">

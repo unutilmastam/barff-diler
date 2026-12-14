@@ -1,4 +1,8 @@
 import {
+  shortageReportInputSchema,
+  shortageReportListSchema,
+  shortageReportSchema,
+  shortageReportsQuerySchema,
   PACKED_PHOTO_MAX_BYTES,
   companyRequisitesSchema,
   pickListQuerySchema,
@@ -26,6 +30,7 @@ import { imageUrl, PHOTO_CONTENT_TYPES, type PackedPhotoStore } from '../../lib/
 import { renderInvoicePdf } from '../../lib/invoice-pdf';
 import { requireRole } from '../../plugins/auth';
 import * as svc from './service';
+import * as shortage from './shortage';
 
 /** Ombor (B12; docs/04 "Ombor", docs/06 Ombor). */
 
@@ -97,6 +102,51 @@ export const warehouseRoutes: FastifyPluginCallbackZod<WarehouseRoutesOptions> =
       },
     },
     async (req) => svc.warehouseSent(db(req), req.query),
+  );
+
+  /* -------------------------------------------------------------- B52: kamomad xabari */
+
+  app.post(
+    '/warehouse/shortage-reports',
+    {
+      preHandler: requireRole('WAREHOUSE', 'ADMIN', 'MANAGER'),
+      schema: {
+        tags: ['warehouse'],
+        summary: 'B52: ombor kamomadi haqida adminga xabar (mahsulot + blok, izoh)',
+        body: shortageReportInputSchema,
+        response: { 201: shortageReportSchema },
+      },
+    },
+    async (req, reply) =>
+      reply.code(201).send(await shortage.createShortageReport(db(req), authOf(req), req.body)),
+  );
+
+  app.get(
+    '/warehouse/shortage-reports',
+    {
+      preHandler: requireRole(...WH_VIEW),
+      schema: {
+        tags: ['warehouse'],
+        summary: 'B52: kamomad xabarlari (eng yangisi tepada), ko‘rilmaganlar soni',
+        querystring: shortageReportsQuerySchema,
+        response: { 200: shortageReportListSchema },
+      },
+    },
+    async (req) => shortage.shortageReports(db(req), req.query),
+  );
+
+  app.post(
+    '/warehouse/shortage-reports/:id/seen',
+    {
+      preHandler: requireRole('ADMIN', 'MANAGER'),
+      schema: {
+        tags: ['warehouse'],
+        summary: 'B52: admin kamomad xabarini ko‘rdi',
+        params: idParams,
+        response: { 200: shortageReportSchema },
+      },
+    },
+    async (req) => shortage.markShortageSeen(db(req), authOf(req), req.params.id),
   );
 
   app.get(

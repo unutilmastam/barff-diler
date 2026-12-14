@@ -579,5 +579,12 @@ B51: talab (2026-12-14): ombor yuborilgan buyurtmalar tarixini, kuryer qayerda, 
 Faqat B51.
 ```
 ## B52 — Ombor: kamomad xabari adminga
+```
+B52: talab (2026-12-14): ombor kamomadni adminga ma'lumot sifatida yubora olsin.
+- shortage_reports jadvali (0019); POST/GET /warehouse/shortage-reports, POST .../:id/seen (admin/menejer).
+- Qoldiq ekranida "Kamomad" tugmasi: omborchi — mahsulot + blok + izoh bilan yuboradi; admin — ro'yxat, yangi soni, "Ko'rildi".
+- Admin/menejerga bildirishnoma (+ Telegram ulangan bo'lsa).
+Faqat B52.
+```
 ## B53 — Xodimlar surati barcha ilovalarda
 ## B54 — Ichki chat (barchaga / tanlangan xodimga), sarlavhada ikonka va qizil hisoblagich
