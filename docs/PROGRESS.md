@@ -1078,3 +1078,14 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Ko'rinish: `docs/screens/b46-ilova-ikonkalari.png` (yuqorida oddiy, pastda maskable).
 
 **Eslatma**: manba rasm ~262 px — 512 px ga kattalashtirildi (biroz yumshoqroq). Kattaroq (1024 px) asl fayllar bo'lsa, skript qayta ishga tushiriladi (SAVOLLAR #178).
+
+## B47 — Yetkazish rasmi va imzo ko'rinmasligi (401)
+
+**Xato**: admin/agent "Yetkazish dalili" kartasida rasm va imzo chiqmasdi, bosilsa `UNAUTHORIZED`. Sabab — `<img src>` va havola Bearer tokenni yubormaydi, `/files/proofs|signatures` esa himoyalangan.
+**Tuzatildi**: `packages/core/src/files/useAuthImage.ts` + `AuthImage` — fayl sessiya bilan yuklanadi (Blob URL, keshlanadi). Bosilganda rasm ilova ichida katta ko'rinishda ochiladi (iPhone PWA'da ham). Admin Moliya → xarajat cheki rasmi ham shu usulda (xuddi shu xato bor edi). Fayllar ommaviy qilinmadi.
+Test: `core/src/orders/proof.test.tsx`.
+
+## B48 — Agent bosh sahifasi: yuqori qism va rasm
+
+- Bosh sahifada standart sarlavha yo'q edi — iPhone'da logo/avatar soat (status bar) ostida qolardi. Endi `pt-[max(var(--safe-top),16px)]`.
+- "Bugungi reja" rasmi `public/hero` dan (`no-cache` emas, lekin SW keshlamagan) — har qaytishda tarmoqdan qayta tekshirilib 1–2 s kech chiqardi. Endi Vite importi (`assets/…-[hash].webp`, 1 yil `immutable` kesh), birinchi slayd `fetchPriority=high`, `decoding=sync`.
