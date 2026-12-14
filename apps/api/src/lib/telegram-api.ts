@@ -81,6 +81,15 @@ export interface TgMessage {
   chat: TgChat;
   from?: TgUser;
   text?: string;
+  /** `request_contact` tugmasi bilan ulashilgan raqam (B27). */
+  contact?: TgContact;
+}
+
+export interface TgContact {
+  phone_number: string;
+  first_name: string;
+  /** O'zining raqami bo'lsa — yuboruvchining Telegram id'si. */
+  user_id?: number;
 }
 
 export interface TgCallbackQuery {

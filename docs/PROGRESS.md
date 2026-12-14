@@ -796,3 +796,21 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Dizayn hali v4 (B22 da yangilanadi).
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #146–148 (qarorlar bilan).
+
+## B27 — Telegram rol kalitlari va telefon moslik (docs/16 §8, R23–R27)
+
+**Qilindi**
+- **Rol kalitlari (R24):** admin "Telegram bot → Hodim kalitlari" da Admin / Agentlar / Omborchilar / Kuryerlar uchun kalit (`XXXX-XXXX-XXXX`) yaratadi, ko'radi, nusxalaydi, yangilaydi. Bazada AES-256-GCM (admin qayta ko'radi) + SHA-256 (qidiruv); audit'da kalit yo'q. Yangilanganda eski kalit darhol ishlamaydi, ulanganlar qoladi, eski kalit bilan boshlangan jarayon bekor.
+- **Telefon moslik (R25):** bitta umumiy bot. Hodim `/start` → kalit (matn yoki `/start KALIT`; kichik harf/chiziqchasiz ham) → "Telefon raqamni yuborish" (`request_contact`, faqat o'z raqami). Raqam ilovadagi **shu turdagi faol** hodimniki bo'lsa — ulanadi (`users.telegram_phone`, `telegram_linked_at`), aks holda rad. Noto'g'ri kalit 5 marta → chat 1 soat blok; kalitga o'xshamagan matn hisoblanmaydi.
+- **Admin kaliti (R26):** admin botda `/holat`, `/tozalash` (tasdiq tugmasi bilan), `/sozlash`. Ilovada ham "Bot xabarlarini o'chirish": bot yuborgan bildirishnomalar oxirgi 47 soatdan o'chiriladi (Telegram cheklovi).
+- **Shaxsiy xabarlar matritsasi (R27):** hodisa × hodim turi (Admin, Agent, Ombor, Kuryer) — faqat hodisa boradigan juftliklar; standart avvalgi xatti-harakat bilan bir xil. Bildirishnoma markazi shu sozlamani qo'llaydi.
+- **Ulangan hodimlar:** ro'yxat, "ilova orqali" belgisi, ilovadagi raqam o'zgarsa "qayta ulash kerak" ogohlantirishi, "Uzish".
+- Guruhlar ixtiyoriy bo'lib qoldi (#149), ilova orqali ulash saqlandi (#150).
+- Migratsiya 0016: `telegram_role_keys`, `telegram_key_sessions`, `telegram_personal_routes`, `users.telegram_phone/_linked_at`, `telegram_outbox.deleted_at`.
+- Testlar: API integratsiya `telegram-keys.integration.test.ts` (7 ta: kalit RBAC/shifr, to'liq ulanish, begona kontakt, boshqa rol raqami, 5 xato blok, yangilash, admin /tozalash va purge, ogohlantirish va uzish, matritsa), xavfsizlik jadvali, admin UI testi.
+
+**Qoldi / diqqat**
+- Deploy'dan keyin admin kalitlarni yaratib hodimlarga berishi kerak (QOLLANMA).
+- Haqiqiy Telegram'da sinov (request_contact tugmasi Telegram Desktop'da ishlamaydi — telefondan).
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #149–153 (qarorlar bilan).

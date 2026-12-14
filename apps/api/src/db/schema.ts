@@ -29,6 +29,8 @@ import {
   EXPENSE_ICONS,
   TELEGRAM_BOT_STATUSES,
   TELEGRAM_CHAT_PURPOSES,
+  TELEGRAM_KEY_ROLES,
+  PERSONAL_TARGETS,
   ACCESS_CODE_APPS,
   DEVICE_STATUSES,
   type ReceiptSnapshot,
@@ -96,6 +98,9 @@ export const users = mysqlTable(
     locale: mysqlEnum('locale', LOCALES).notNull().default('uz'),
     telegramChatId: bigint('telegram_chat_id', { mode: 'number' }),
     telegramUsername: varchar('telegram_username', { length: 64 }),
+    /** B27: bog'langan paytdagi Telegram raqami (kalit orqali); ilova havolasi bilan — null. */
+    telegramPhone: varchar('telegram_phone', { length: 16 }),
+    telegramLinkedAt: utc('telegram_linked_at'),
     isActive: boolean('is_active').notNull().default(true),
     /** docs/07: admin parolni tiklasa — birinchi kirishda almashtirish majburiy. */
     mustChangePassword: boolean('must_change_password').notNull().default(false),
@@ -926,6 +931,8 @@ export const telegramOutbox = mysqlTable(
       .default(sql`CURRENT_TIMESTAMP(3)`),
     sentAt: utc('sent_at'),
     tgMessageId: bigint('tg_message_id', { mode: 'number' }),
+    /** B27: admin "xabarlarni o'chirish" — Telegramdan o'chirilgan vaqt. */
+    deletedAt: utc('deleted_at'),
     error: varchar('error', { length: 255 }),
     ...timestamps,
   },
@@ -960,6 +967,43 @@ export const telegramEventRoutes = mysqlTable(
     ...timestamps,
   },
   (t) => [primaryKey({ columns: [t.event, t.purpose] })],
+);
+
+/**
+ * B27: hodim turi kaliti (docs/16 §8). Kalit AES-256-GCM bilan (admin qayta ko'radi),
+ * qidirish — SHA-256 xeshi bo'yicha.
+ */
+export const telegramRoleKeys = mysqlTable('telegram_role_keys', {
+  role: mysqlEnum('role', TELEGRAM_KEY_ROLES).primaryKey(),
+  keyEnc: varchar('key_enc', { length: 255 }).notNull(),
+  keyHash: char('key_hash', { length: 64 }).notNull().unique(),
+  rotatedBy: fk('rotated_by').references(() => users.id, { onDelete: 'set null' }),
+  rotatedAt: utc('rotated_at')
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP(3)`),
+  ...timestamps,
+});
+
+/** B27: shaxsiy chatdagi kalit holati — kalit qabul qilindi, telefon kutilmoqda; xato urinishlar. */
+export const telegramKeySessions = mysqlTable('telegram_key_sessions', {
+  chatId: bigint('chat_id', { mode: 'number' }).primaryKey(),
+  role: mysqlEnum('role', TELEGRAM_KEY_ROLES),
+  expiresAt: utc('expires_at'),
+  failedAttempts: tinyint('failed_attempts', { unsigned: true }).notNull().default(0),
+  blockedUntil: utc('blocked_until'),
+  ...timestamps,
+});
+
+/** B27 (R27): hodisa → hodim turi (shaxsiy Telegram). Qator yo'q bo'lsa — defaultPersonalRoute. */
+export const telegramPersonalRoutes = mysqlTable(
+  'telegram_personal_routes',
+  {
+    event: varchar('event', { length: 30 }).notNull(),
+    target: mysqlEnum('target', PERSONAL_TARGETS).notNull(),
+    enabled: boolean('enabled').notNull(),
+    ...timestamps,
+  },
+  (t) => [primaryKey({ columns: [t.event, t.target] })],
 );
 
 /* ------------------------------------------------------------------ tizim */

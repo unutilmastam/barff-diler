@@ -7,6 +7,13 @@ import {
   pushConfigSchema,
   pushSubscribeSchema,
   pushUnsubscribeSchema,
+  TELEGRAM_KEY_ROLES,
+  telegramLinkedUserListSchema,
+  telegramPersonalRouteSchema,
+  telegramPersonalRoutesInput,
+  telegramPurgeSchema,
+  telegramRoleKeyListSchema,
+  telegramRoleKeySchema,
   telegramGroupCodeInput,
   telegramGroupCodeSchema,
   telegramRouteSchema,
@@ -325,6 +332,112 @@ export const notifyRoutes: FastifyPluginCallbackZod<NotifyRoutesOptions> = (app,
       },
     },
     (req) => botOf(opts.bot).setRoutes(req.body.routes),
+  );
+
+  /* ---------------------------------------------------------------- Telegram: rol kalitlari (B27) */
+
+  app.get(
+    '/admin/telegram/keys',
+    {
+      preHandler: admin,
+      schema: {
+        tags: ['telegram'],
+        summary: 'Hodim turi kalitlari (admin, agent, ombor, kuryer)',
+        response: { 200: telegramRoleKeyListSchema },
+      },
+    },
+    async (_req, reply) => {
+      reply.header('cache-control', 'no-store');
+      return botOf(opts.bot).roleKeys();
+    },
+  );
+
+  app.post(
+    '/admin/telegram/keys/:role',
+    {
+      preHandler: admin,
+      config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
+      schema: {
+        tags: ['telegram'],
+        summary: 'Kalitni yaratish/yangilash (eski kalit ishlamaydi, bog‘lanishlar saqlanadi)',
+        params: z.object({ role: z.enum(TELEGRAM_KEY_ROLES) }),
+        response: { 200: telegramRoleKeySchema },
+      },
+    },
+    async (req, reply) => {
+      reply.header('cache-control', 'no-store');
+      return botOf(opts.bot).rotateKey(authOf(req), req.params.role, req.ip);
+    },
+  );
+
+  app.get(
+    '/admin/telegram/users',
+    {
+      preHandler: admin,
+      schema: {
+        tags: ['telegram'],
+        summary: 'Telegramga ulangan hodimlar',
+        response: { 200: telegramLinkedUserListSchema },
+      },
+    },
+    () => botOf(opts.bot).linkedUsers(),
+  );
+
+  app.delete(
+    '/admin/telegram/users/:id',
+    {
+      preHandler: admin,
+      schema: {
+        tags: ['telegram'],
+        summary: 'Hodimning Telegram bog‘lanishini uzish',
+        params: z.object({ id: z.string().min(1).max(40) }),
+      },
+    },
+    async (req, reply) => {
+      await botOf(opts.bot).unlinkUser(authOf(req), req.params.id, req.ip);
+      return reply.code(204).send();
+    },
+  );
+
+  app.get(
+    '/admin/telegram/personal-routes',
+    {
+      preHandler: admin,
+      schema: {
+        tags: ['telegram'],
+        summary: 'Shaxsiy xabarlar: hodisa → hodim turi',
+        response: { 200: z.array(telegramPersonalRouteSchema) },
+      },
+    },
+    () => botOf(opts.bot).personalRoutes(),
+  );
+
+  app.put(
+    '/admin/telegram/personal-routes',
+    {
+      preHandler: admin,
+      schema: {
+        tags: ['telegram'],
+        summary: 'Shaxsiy xabarlar sozlamasini saqlash',
+        body: telegramPersonalRoutesInput,
+        response: { 200: z.array(telegramPersonalRouteSchema) },
+      },
+    },
+    (req) => botOf(opts.bot).setPersonalRoutes(req.body.routes),
+  );
+
+  app.post(
+    '/admin/telegram/purge',
+    {
+      preHandler: admin,
+      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+      schema: {
+        tags: ['telegram'],
+        summary: 'Bot yuborgan bildirishnomalarni o‘chirish (oxirgi 47 soat)',
+        response: { 200: telegramPurgeSchema },
+      },
+    },
+    (req) => botOf(opts.bot).purge(authOf(req), req.ip),
   );
 
   /* ---------------------------------------------------------------- Telegram: foydalanuvchi */

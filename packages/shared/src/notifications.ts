@@ -276,3 +276,84 @@ export const meTelegramLinkSchema = z.object({
   expiresAt: z.string(),
 });
 export type MeTelegramLink = z.infer<typeof meTelegramLinkSchema>;
+
+/* ------------------------------------------------------------------ B27: rol kalitlari (docs/16 §8) */
+
+/**
+ * Hodim turi kaliti: hamma kuryerlarga bitta, agentlarga bitta, omborchilarga bitta, adminga alohida.
+ * Kalit faqat hodim turini aniqlaydi — bog'lanish uchun Telegram raqami ilovadagi raqamga mos kelishi shart.
+ */
+export const TELEGRAM_KEY_ROLES = ['ADMIN', 'AGENT', 'WAREHOUSE', 'COURIER'] as const;
+export type TelegramKeyRole = (typeof TELEGRAM_KEY_ROLES)[number];
+export const TELEGRAM_KEY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+/** `XXXX-XXXX-XXXX` (12 belgi, ~60 bit). */
+export const TELEGRAM_KEY_RE = /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
+/** Kalitdan keyin telefon ulashish uchun vaqt. */
+export const TELEGRAM_KEY_TTL_MIN = 10;
+/** Bitta chatdan noto'g'ri kalit urinishlari → blok (daqiqa). */
+export const TELEGRAM_KEY_MAX_FAILS = 5;
+export const TELEGRAM_KEY_BLOCK_MIN = 60;
+/** Telegram bot faqat 48 soatdan yangi xabarlarini o'chira oladi — zaxira bilan 47. */
+export const TELEGRAM_PURGE_HOURS = 47;
+
+/** Yozilgan matndan kalit (bo'shliq, chiziqcha, kichik harf — farqi yo'q); noto'g'ri bo'lsa null. */
+export function normalizeTelegramKey(input: string): string | null {
+  const raw = input.toUpperCase().replace(/[\s-]/g, '');
+  if (raw.length !== 12) return null;
+  const key = `${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8)}`;
+  return TELEGRAM_KEY_RE.test(key) ? key : null;
+}
+
+export const telegramRoleKeySchema = z.object({
+  role: z.enum(TELEGRAM_KEY_ROLES),
+  /** null — hali yaratilmagan. */
+  key: z.string().nullable(),
+  rotatedAt: z.string().nullable(),
+});
+export type TelegramRoleKey = z.infer<typeof telegramRoleKeySchema>;
+export const telegramRoleKeyListSchema = z.array(telegramRoleKeySchema);
+
+export const telegramLinkedUserSchema = z.object({
+  id: z.string(),
+  fullName: z.string(),
+  role: z.string(),
+  username: z.string().nullable(),
+  phone: z.string().nullable(),
+  /** Bog'langan paytdagi raqam (kalit orqali); ilova havolasi bilan ulanganda null. */
+  linkedPhone: z.string().nullable(),
+  /** Ilovadagi raqam bog'langandan keyin o'zgargan — qayta tasdiqlash kerak. */
+  phoneChanged: z.boolean(),
+  linkedAt: z.string().nullable(),
+});
+export type TelegramLinkedUser = z.infer<typeof telegramLinkedUserSchema>;
+export const telegramLinkedUserListSchema = z.array(telegramLinkedUserSchema);
+
+/** Shaxsiy Telegram xabarlari: hodisa × hodim turi (R27). */
+export const PERSONAL_TARGETS = ['ADMINS', 'AGENT', 'WAREHOUSE', 'COURIER'] as const;
+export type PersonalTarget = (typeof PERSONAL_TARGETS)[number];
+
+/** Standart: hodisa shu turga umuman bormasa — null (sozlanmaydi). */
+export function defaultPersonalRoute(
+  event: NotificationEvent,
+  target: PersonalTarget,
+): boolean | null {
+  const rule = EVENT_RULES[event];
+  if (!rule.to.includes(target)) return null;
+  return target === 'ADMINS' ? rule.adminTelegram : true;
+}
+
+export const telegramPersonalRouteSchema = z.object({
+  event: z.enum(NOTIFICATION_EVENTS),
+  target: z.enum(PERSONAL_TARGETS),
+  enabled: z.boolean(),
+});
+export type TelegramPersonalRoute = z.infer<typeof telegramPersonalRouteSchema>;
+export const telegramPersonalRoutesInput = z.object({
+  routes: z.array(telegramPersonalRouteSchema).max(200),
+});
+
+export const telegramPurgeSchema = z.object({
+  deleted: z.number().int().min(0),
+  failed: z.number().int().min(0),
+});
+export type TelegramPurge = z.infer<typeof telegramPurgeSchema>;

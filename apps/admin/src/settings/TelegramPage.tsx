@@ -33,6 +33,7 @@ import { ArrowLeft, Copy, KeyRound, Link2, Send, Trash2, Users } from 'lucide-re
 import { useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { LinkedUsersCard, PersonalRoutesCard, PurgeCard, RoleKeysCard } from './TelegramStaffCards';
 
 const KEY = ['admin', 'telegram'];
 const BOTFATHER = 'https://t.me/BotFather';
@@ -93,6 +94,10 @@ export function TelegramPage() {
       ) : (
         <>
           <StatusCard status={s} />
+          <RoleKeysCard />
+          <LinkedUsersCard />
+          <PersonalRoutesCard />
+          <PurgeCard />
           <GroupsCard status={s} />
           <RoutesCard status={s} />
         </>

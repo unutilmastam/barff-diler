@@ -18,7 +18,7 @@ Har bir rol uchun qisqa yo'riqnoma. Hamma ilovalar bitta manzildan ochiladi:
 - **Telefonga o'rnatish (iPhone):** Safari'da ilovani oching → "Ulashish" → "Bosh ekranga qo'shish". Android (Chrome): menyu → "Ilovani o'rnatish". O'rnatilgan ilova to'liq ekranda, tez ochiladi.
 - **Til:** Profil / Sozlamalar → O'zbekcha (lotin), Ўзбекча, Русский.
 - **Internet yo'q bo'lsa:** yuqorida sariq "Internet yo'q" chizig'i chiqadi. Agent buyurtmalari va kuryer amallari telefonda saqlanadi, internet qaytganda o'zi yuboriladi.
-- **Bildirishnomalar:** qo'ng'iroqcha belgisi. Telegram'da xabar olish uchun: Profil → Telegram → botni ulash.
+- **Bildirishnomalar:** qo'ng'iroqcha belgisi. Telegram'da xabar olish uchun: botga `/start` yozing → admin bergan kalitni yuboring → "Telefon raqamni yuborish" (yoki ilovada Profil → Telegram → botni ulash).
 - **Parolni unutdingiz:** adminga ayting — u yangi vaqtinchalik parol beradi.
 
 ## 1. Agent (savdo agenti) — `/diler/`
@@ -76,6 +76,7 @@ Har bir rol uchun qisqa yo'riqnoma. Hamma ilovalar bitta manzildan ochiladi:
 - **Tizim sozlamalari:**
   - **Admin tasdig'i majburiy** — yoqilsa, ombor faqat admin tasdiqlagan buyurtmani oladi. O'chiq bo'lsa (standart) ombor darhol oladi.
   - Cheklar, rekvizitlar, Telegram bot.
+  - **Telegram bot → Hodim kalitlari:** har bir tur (Admin, Agentlar, Omborchilar, Kuryerlar) uchun "Yaratish" → kalitni (ko'z ikonkasi bilan ko'ring, nusxalang) shu turdagi hodimlarga bering. Hodim botga `/start` yozadi, kalitni yuboradi va "Telefon raqamni yuborish" ni bosadi — raqami ilovadagi raqamiga mos bo'lsa ulanadi. Kalit begonaga o'tib ketsa — "Yangilash" (ulanganlar ulanganicha qoladi). **Ulangan hodimlar** ro'yxatidan istalganini uzish mumkin. **Shaxsiy xabarlar** jadvalida qaysi xabar kimga borishini yoqing/o'chiring. **Bot xabarlarini o'chirish** — oxirgi 47 soatdagi bot xabarlari (Telegram eskisini o'chirishga ruxsat bermaydi).
   - **Ma'lumotlarni yuklash** (faqat admin) — pastga qarang.
 
 ### Ishga tushirish: haqiqiy ma'lumotlarni yuklash

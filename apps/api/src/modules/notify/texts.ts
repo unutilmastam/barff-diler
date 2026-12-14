@@ -268,7 +268,29 @@ export const BOT = {
   linked: (l: Locale, name: string) =>
     localize(lang(l) === 'ru' ? `Аккаунт подключён ✓ ${name}` : `Hisob ulandi ✓ ${name}`, l),
   notLinked:
-    "Hisobingiz ulanmagan. Ilovada Profil → «Telegram'ni ulash» tugmasini bosing.\n\nАккаунт не подключён. В приложении: Профиль → «Подключить Telegram».",
+    "Hisobingiz ulanmagan. Admin bergan maxfiy kalitni yuboring yoki ilovada Profil → «Telegram'ni ulash» tugmasini bosing.\n\nАккаунт не подключён. Отправьте ключ от администратора или в приложении: Профиль → «Подключить Telegram».",
+  askKey:
+    'Assalomu alaykum! BARFF hodimi sifatida ulanish uchun admin bergan maxfiy kalitni yuboring (masalan: ABCD-EFGH-JKLM).\n\nЗдравствуйте! Отправьте секретный ключ сотрудника, который выдал администратор.',
+  keyInvalid: 'Kalit noto‘g‘ri. Admin bergan kalitni tekshirib, qayta yuboring.\n\nНеверный ключ.',
+  keyBlocked:
+    'Juda ko‘p noto‘g‘ri urinish. 1 soatdan keyin qayta urinib ko‘ring.\n\nСлишком много попыток. Попробуйте через час.',
+  askContact:
+    'Kalit qabul qilindi. Endi pastdagi tugma orqali telefon raqamingizni yuboring — u ilovadagi raqamingiz bilan solishtiriladi.\n\nКлюч принят. Отправьте свой номер кнопкой ниже — он будет сверен с номером в приложении.',
+  shareContact: 'Telefon raqamni yuborish / Отправить номер',
+  keyFirst: 'Avval admin bergan maxfiy kalitni yuboring. / Сначала отправьте ключ.',
+  contactNotOwn:
+    'Faqat o‘zingizning raqamingizni tugma orqali yuboring. / Отправьте свой номер кнопкой.',
+  phoneMismatch:
+    'Bu raqam ilovada shu turdagi hodimga tegishli emas — ulanmadi. Admin bilan bog‘laning.\n\nНомер не совпадает с номером сотрудника в приложении. Обратитесь к администратору.',
+  phoneOk: 'Raqam tasdiqlandi ✓ / Номер подтверждён ✓',
+  purgeAsk: (hours: number) =>
+    `Bot oxirgi ${String(hours)} soatda yuborgan bildirishnomalarni barcha chatlardan o‘chirasizmi? (Telegram eskiroq xabarlarni o‘chirishga ruxsat bermaydi.)`,
+  purgeYes: 'Ha, o‘chirish',
+  purgeNo: 'Bekor qilish',
+  purgeCancelled: 'Bekor qilindi.',
+  purgeDone: (deleted: number, failed: number) =>
+    `O‘chirildi: ${String(deleted)}${failed > 0 ? ` · o‘chirilmadi: ${String(failed)}` : ''}`,
+  settings: 'Bot sozlamalari',
   codeExpired: 'Kod eskirgan yoki ishlatilgan. Ilovadan qayta oling. / Код устарел.',
   suspended: 'Tizim vaqtincha ishlamayapti. / Система временно не работает.',
   groupLinked: (title: string) => `Guruh ulandi ✓ ${title}`,

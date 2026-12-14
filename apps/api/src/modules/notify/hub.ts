@@ -2,10 +2,13 @@ import {
   DEFAULT_EVENT_ROUTES,
   EVENT_RULES,
   ORDER_ACTIONS,
+  PERSONAL_TARGETS,
   appForRole,
   canTransition,
+  defaultPersonalRoute,
   encodeOrderCallback,
   type ChatPurpose,
+  type PersonalTarget,
   type Locale,
   type NotificationEvent,
   type OrderStatus,
@@ -146,6 +149,33 @@ export async function routesFor(db: DbExecutor, event: NotificationEvent): Promi
     else set.delete(r.purpose);
   }
   return [...set];
+}
+
+/** Shaxsiy Telegram: hodisa → yoqilgan hodim turlari (B27, R27). */
+export async function personalTargetsFor(
+  db: DbExecutor,
+  event: NotificationEvent,
+): Promise<Set<PersonalTarget>> {
+  const rows = await db
+    .select({
+      target: s.telegramPersonalRoutes.target,
+      enabled: s.telegramPersonalRoutes.enabled,
+    })
+    .from(s.telegramPersonalRoutes)
+    .where(eq(s.telegramPersonalRoutes.event, event));
+  const saved = new Map(rows.map((r) => [r.target, r.enabled]));
+  const out = new Set<PersonalTarget>();
+  for (const t of PERSONAL_TARGETS) {
+    const d = defaultPersonalRoute(event, t);
+    if (d !== null && (saved.get(t) ?? d)) out.add(t);
+  }
+  return out;
+}
+
+export function personalTargetOf(role: Role): PersonalTarget | null {
+  if (role === 'ADMIN' || role === 'MANAGER') return 'ADMINS';
+  if (role === 'AGENT' || role === 'WAREHOUSE' || role === 'COURIER') return role;
+  return null;
 }
 
 export async function groupChats(
@@ -321,11 +351,13 @@ export async function notifyOrder(
       .values({ nonce: courierNonce, orderId, kind: 'COURIER_ASSIGNED' });
   }
 
+  const personal = tgOn ? await personalTargetsFor(db, event) : new Set<PersonalTarget>();
   let created = 0;
   for (const r of recipients.values()) {
     const text = orderText(event, brief, extra, r.locale);
     const isAdmin = r.role === 'ADMIN' || r.role === 'MANAGER';
-    const wantsTg = tgOn && r.telegramChatId !== null && (!isAdmin || rule.adminTelegram);
+    const target = personalTargetOf(r.role);
+    const wantsTg = tgOn && r.telegramChatId !== null && target !== null && personal.has(target);
     const [res] = await db.insert(s.notifications).values({
       userId: r.id,
       type: event,

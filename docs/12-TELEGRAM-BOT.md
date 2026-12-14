@@ -31,6 +31,8 @@ Ekran (`/admin/settings/telegram`) — qadam-baqadam karta ko'rinishida:
 Ruxsat: faqat `ADMIN`. Token **hech qachon qayta ko'rsatilmaydi**, faqat oxirgi 4 belgisi (`…x7Qa`).
 
 ## 2. Foydalanuvchilarni ulash (shaxsiy xabarlar)
+
+> **B27 (docs/16 §8, R23–R27) — asosiy usul: kalit + telefon.** Admin **Telegram bot → Hodim kalitlari** da har bir hodim turiga (Admin, Agentlar, Omborchilar, Kuryerlar) bitta kalit yaratadi (`XXXX-XXXX-XXXX`). Hodim botga `/start` yozadi → kalitni yuboradi → **«Telefon raqamni yuborish»** tugmasini bosadi (`request_contact` — Telegram hisobining haqiqiy raqami, qo'lda yozib bo'lmaydi). Raqam ilovadagi **shu turdagi faol hodimning** raqamiga mos kelsa — ulanadi, aks holda bot rad etadi. Kalit yangilansa eski kalit ishlamaydi, ulanganlar qoladi. Ilovadagi raqam keyin o'zgarsa — admin ro'yxatida "qayta ulash kerak" belgisi. Admin kaliti bilan ulangan admin botda `/holat`, `/tozalash` (bot xabarlarini o'chirish, Telegram cheklovi — 48 soat), `/sozlash` buyruqlarini oladi. Qaysi xabar qaysi hodim turiga shaxsiy yuborilishi — **Shaxsiy xabarlar** matritsasi. Guruhlar (§1.3) endi **ixtiyoriy**. Quyidagi ilova orqali ulash ham ishlaydi (ilovaga kirgan hodim — tasdiqlangan).
 Har bir foydalanuvchi (diler, kuryer, omborchi, admin) o'z ilovasida **Profil → "Telegram'ni ulash"** ni bosadi:
 - `https://t.me/<bot>?start=<bir martalik kod, 10 daqiqa amal qiladi>` ochiladi → botda "Start" → hisob bog'lanadi (`users.telegram_chat_id`).
 - Ilovada: "Ulandi ✓ @username", "Uzish" tugmasi.

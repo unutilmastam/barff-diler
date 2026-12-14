@@ -9,6 +9,15 @@ import {
   LOCALES,
   NOTIFICATION_EVENTS,
   ORDER_ACTIONS,
+  PERSONAL_TARGETS,
+  TELEGRAM_KEY_ALPHABET,
+  TELEGRAM_KEY_BLOCK_MIN,
+  TELEGRAM_KEY_MAX_FAILS,
+  TELEGRAM_KEY_ROLES,
+  TELEGRAM_KEY_TTL_MIN,
+  TELEGRAM_PURGE_HOURS,
+  defaultPersonalRoute,
+  normalizeTelegramKey,
   ORDER_STATUS_META,
   appForRole,
   encodeOrderCallback,
@@ -21,10 +30,15 @@ import {
   type Role,
   type TelegramChatPurpose,
   type TelegramGroupCode,
+  type TelegramKeyRole,
+  type TelegramLinkedUser,
+  type TelegramPersonalRoute,
+  type TelegramPurge,
+  type TelegramRoleKey,
   type TelegramRoute,
   type TelegramStatus,
 } from '@barff/shared';
-import { and, count, eq, gt, gte, inArray, isNotNull, isNull, ne } from 'drizzle-orm';
+import { and, asc, count, eq, gt, gte, inArray, isNotNull, isNull, ne } from 'drizzle-orm';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { Db } from '../../db/client';
 import * as s from '../../db/schema';
@@ -33,6 +47,7 @@ import { sha256Hex, type SecretBox } from '../../lib/secret-box';
 import {
   TelegramError,
   esc,
+  type TgContact,
   type InlineKeyboard,
   type TelegramCall,
   type TgCallbackQuery,
@@ -71,7 +86,12 @@ const DEFAULT_COMMANDS = [
 ];
 const ROLE_COMMANDS: Partial<Record<Role, { command: string; description: string }[]>> = {
   AGENT: [{ command: 'buyurtmalar', description: 'Faol buyurtmalar' }],
-  ADMIN: [{ command: 'bugun', description: 'Bugungi hisobot' }],
+  ADMIN: [
+    { command: 'bugun', description: 'Bugungi hisobot' },
+    { command: 'holat', description: 'Bot holati' },
+    { command: 'tozalash', description: 'Bot xabarlarini o‘chirish' },
+    { command: 'sozlash', description: 'Bot sozlamalari' },
+  ],
   MANAGER: [{ command: 'bugun', description: 'Bugungi hisobot' }],
   WAREHOUSE: [{ command: 'navbat', description: "Yig'ish navbati" }],
   COURIER: [{ command: 'kassa', description: 'Bugungi naqd pul' }],
@@ -404,6 +424,374 @@ export class TelegramBotService {
     await this.db.delete(s.telegramChats).where(eq(s.telegramChats.userId, auth.userId));
   }
 
+  /* ================================================================ B27: rol kalitlari */
+
+  private requireBox(): SecretBox {
+    if (!this.opts.box)
+      throw AppError.serviceUnavailable('Serverda SETTINGS_ENCRYPTION_KEY sozlanmagan');
+    return this.opts.box;
+  }
+
+  async roleKeys(): Promise<TelegramRoleKey[]> {
+    const rows = await this.db.select().from(s.telegramRoleKeys);
+    const byRole = new Map(rows.map((r) => [r.role, r]));
+    return TELEGRAM_KEY_ROLES.map((role) => {
+      const r = byRole.get(role);
+      return {
+        role,
+        key: r && this.opts.box ? this.opts.box.open(r.keyEnc) : null,
+        rotatedAt: r?.rotatedAt.toISOString() ?? null,
+      };
+    });
+  }
+
+  /**
+   * Kalit yaratish/yangilash. Eski kalit darhol ishlamaydi; mavjud bog'lanishlar saqlanadi,
+   * telefon kutayotgan (eski kalit bilan boshlangan) jarayonlar bekor.
+   */
+  async rotateKey(
+    auth: AuthContext,
+    role: TelegramKeyRole,
+    ip: string | null,
+  ): Promise<TelegramRoleKey> {
+    const box = this.requireBox();
+    const raw = Array.from(
+      randomBytes(12),
+      (b) => TELEGRAM_KEY_ALPHABET[b % TELEGRAM_KEY_ALPHABET.length] ?? 'A',
+    ).join('');
+    const key = `${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8)}`;
+    const now = this.now();
+    await this.db.transaction(async (tx) => {
+      const values = {
+        keyEnc: box.seal(key),
+        keyHash: sha256Hex(key),
+        rotatedBy: auth.userId,
+        rotatedAt: now,
+      };
+      await tx
+        .insert(s.telegramRoleKeys)
+        .values({ role, ...values })
+        .onDuplicateKeyUpdate({ set: values });
+      await tx
+        .update(s.telegramKeySessions)
+        .set({ role: null, expiresAt: null })
+        .where(eq(s.telegramKeySessions.role, role));
+      // Audit: kalitning o'zi yozilmaydi.
+      await tx.insert(s.auditLogs).values({
+        userId: auth.userId,
+        action: 'TELEGRAM_KEY_ROTATED',
+        entity: 'telegram_role_keys',
+        entityId: role,
+        ip,
+      });
+    });
+    return { role, key, rotatedAt: now.toISOString() };
+  }
+
+  async linkedUsers(): Promise<TelegramLinkedUser[]> {
+    const rows = await this.db
+      .select({
+        id: s.users.publicId,
+        fullName: s.users.fullName,
+        role: s.users.role,
+        username: s.users.telegramUsername,
+        phone: s.users.phone,
+        linkedPhone: s.users.telegramPhone,
+        linkedAt: s.users.telegramLinkedAt,
+      })
+      .from(s.users)
+      .where(and(isNotNull(s.users.telegramChatId), isNull(s.users.deletedAt)))
+      .orderBy(asc(s.users.role), asc(s.users.fullName));
+    return rows.map((r) => ({
+      ...r,
+      phoneChanged: r.linkedPhone !== null && r.linkedPhone !== r.phone,
+      linkedAt: r.linkedAt?.toISOString() ?? null,
+    }));
+  }
+
+  async unlinkUser(auth: AuthContext, publicId: string, ip: string | null): Promise<void> {
+    const [u] = await this.db
+      .select({ id: s.users.id, chatId: s.users.telegramChatId })
+      .from(s.users)
+      .where(and(eq(s.users.publicId, publicId), isNull(s.users.deletedAt)))
+      .limit(1);
+    if (!u) throw AppError.notFound();
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(s.users)
+        .set({
+          telegramChatId: null,
+          telegramUsername: null,
+          telegramPhone: null,
+          telegramLinkedAt: null,
+        })
+        .where(eq(s.users.id, u.id));
+      await tx.delete(s.telegramChats).where(eq(s.telegramChats.userId, u.id));
+      await tx.insert(s.auditLogs).values({
+        userId: auth.userId,
+        action: 'TELEGRAM_UNLINKED',
+        entity: 'user',
+        entityId: publicId,
+        ip,
+      });
+    });
+  }
+
+  async personalRoutes(): Promise<TelegramPersonalRoute[]> {
+    const rows = await this.db.select().from(s.telegramPersonalRoutes);
+    const saved = new Map(rows.map((r) => [`${r.event}:${r.target}`, r.enabled]));
+    const out: TelegramPersonalRoute[] = [];
+    for (const event of NOTIFICATION_EVENTS)
+      for (const target of PERSONAL_TARGETS) {
+        const d = defaultPersonalRoute(event, target);
+        if (d === null) continue;
+        out.push({ event, target, enabled: saved.get(`${event}:${target}`) ?? d });
+      }
+    return out;
+  }
+
+  async setPersonalRoutes(
+    routes: readonly TelegramPersonalRoute[],
+  ): Promise<TelegramPersonalRoute[]> {
+    for (const r of routes) {
+      if (defaultPersonalRoute(r.event, r.target) === null) continue;
+      await this.db
+        .insert(s.telegramPersonalRoutes)
+        .values({ event: r.event, target: r.target, enabled: r.enabled })
+        .onDuplicateKeyUpdate({ set: { enabled: r.enabled } });
+    }
+    return this.personalRoutes();
+  }
+
+  /**
+   * Bot yuborgan bildirishnomalarni Telegramdan o'chirish (R26). Telegram cheklovi:
+   * bot faqat 48 soatdan yangi o'z xabarlarini o'chira oladi.
+   */
+  async purge(auth: AuthContext, ip: string | null, limit = 1000): Promise<TelegramPurge> {
+    const token = await this.requireToken();
+    const since = new Date(this.now().getTime() - TELEGRAM_PURGE_HOURS * 3600_000);
+    const rows = await this.db
+      .select({
+        id: s.telegramOutbox.id,
+        chatId: s.telegramOutbox.chatId,
+        messageId: s.telegramOutbox.tgMessageId,
+      })
+      .from(s.telegramOutbox)
+      .where(
+        and(
+          eq(s.telegramOutbox.status, 'SENT'),
+          isNotNull(s.telegramOutbox.tgMessageId),
+          isNull(s.telegramOutbox.deletedAt),
+          gte(s.telegramOutbox.sentAt, since),
+        ),
+      )
+      .orderBy(asc(s.telegramOutbox.id))
+      .limit(limit);
+    let deleted = 0;
+    let failed = 0;
+    for (const r of rows) {
+      let gone = true;
+      try {
+        await this.opts.call(token, 'deleteMessage', {
+          chat_id: r.chatId,
+          message_id: r.messageId,
+        });
+      } catch (e) {
+        // Foydalanuvchi o'zi o'chirgan bo'lsa ham — natija bir xil.
+        gone = e instanceof TelegramError && e.code === 400 && /not found/i.test(e.message);
+      }
+      if (!gone) {
+        failed += 1;
+        continue;
+      }
+      deleted += 1;
+      await this.db
+        .update(s.telegramOutbox)
+        .set({ deletedAt: this.now() })
+        .where(eq(s.telegramOutbox.id, r.id));
+    }
+    await this.db.insert(s.auditLogs).values({
+      userId: auth.userId,
+      action: 'TELEGRAM_PURGE',
+      entity: 'telegram_outbox',
+      after: { deleted, failed },
+      ip,
+    });
+    return { deleted, failed };
+  }
+
+  private async adminStatusText(): Promise<string> {
+    const st = await this.status();
+    const rows = await this.db
+      .select({ role: s.users.role, n: count() })
+      .from(s.users)
+      .where(and(isNotNull(s.users.telegramChatId), isNull(s.users.deletedAt)))
+      .groupBy(s.users.role);
+    const linked = rows.map((r) => `${appForRole(r.role).name}: ${String(r.n)}`).join(', ');
+    return [
+      '<b>Bot holati</b>',
+      `Ulangan hodimlar: ${esc(linked || '—')}`,
+      `Navbatda: ${String(st.outbox.pending)} · 24 soatda yuborildi: ${String(st.outbox.sent24h)} · xato: ${String(st.outbox.failed24h)}`,
+    ].join('\n');
+  }
+
+  /** Kalit qabul qilish (oddiy matn yoki `/start KALIT`). */
+  private async onKey(
+    chatId: number,
+    text: string,
+    reply: (text: string, extra?: Record<string, unknown>) => Promise<unknown>,
+  ): Promise<void> {
+    const now = this.now();
+    const [sess] = await this.db
+      .select()
+      .from(s.telegramKeySessions)
+      .where(eq(s.telegramKeySessions.chatId, chatId))
+      .limit(1);
+    if (sess?.blockedUntil && sess.blockedUntil > now) {
+      await reply(esc(BOT.keyBlocked));
+      return;
+    }
+    const key = normalizeTelegramKey(text);
+    if (!key) {
+      // Kalitga o'xshamaydi — urinish hisoblanmaydi.
+      await reply(esc(BOT.askKey));
+      return;
+    }
+    const [row] = await this.db
+      .select({ role: s.telegramRoleKeys.role })
+      .from(s.telegramRoleKeys)
+      .where(eq(s.telegramRoleKeys.keyHash, sha256Hex(key)))
+      .limit(1);
+    if (!row) {
+      const fails = (sess?.failedAttempts ?? 0) + 1;
+      const blocked = fails >= TELEGRAM_KEY_MAX_FAILS;
+      const values = {
+        role: null,
+        expiresAt: null,
+        failedAttempts: blocked ? 0 : fails,
+        blockedUntil: blocked ? new Date(now.getTime() + TELEGRAM_KEY_BLOCK_MIN * 60_000) : null,
+      };
+      await this.db
+        .insert(s.telegramKeySessions)
+        .values({ chatId, ...values })
+        .onDuplicateKeyUpdate({ set: values });
+      await reply(esc(blocked ? BOT.keyBlocked : BOT.keyInvalid));
+      return;
+    }
+    const values = {
+      role: row.role,
+      expiresAt: new Date(now.getTime() + TELEGRAM_KEY_TTL_MIN * 60_000),
+      failedAttempts: 0,
+      blockedUntil: null,
+    };
+    await this.db
+      .insert(s.telegramKeySessions)
+      .values({ chatId, ...values })
+      .onDuplicateKeyUpdate({ set: values });
+    await reply(esc(BOT.askContact), {
+      reply_markup: {
+        keyboard: [[{ text: BOT.shareContact, request_contact: true }]],
+        resize_keyboard: true,
+        one_time_keyboard: true,
+      },
+    });
+  }
+
+  /**
+   * Telefon raqami (faqat `request_contact` — o'z raqami): ilovadagi shu turdagi faol hodim
+   * raqamiga mos kelsa — bog'lanadi, aks holda rad (docs/16 R25).
+   */
+  private async onContact(
+    msg: TgMessage,
+    contact: TgContact,
+    reply: (text: string, extra?: Record<string, unknown>) => Promise<unknown>,
+    call: <T = unknown>(m: string, p: Record<string, unknown>) => Promise<T>,
+  ): Promise<void> {
+    const chatId = msg.chat.id;
+    const now = this.now();
+    const removeKb = { reply_markup: { remove_keyboard: true } };
+    const [sess] = await this.db
+      .select()
+      .from(s.telegramKeySessions)
+      .where(eq(s.telegramKeySessions.chatId, chatId))
+      .limit(1);
+    if (!sess?.role || !sess.expiresAt || sess.expiresAt <= now) {
+      await reply(esc(BOT.keyFirst), removeKb);
+      return;
+    }
+    if (contact.user_id === undefined || contact.user_id !== msg.from?.id) {
+      await reply(esc(BOT.contactNotOwn));
+      return;
+    }
+    const digits = contact.phone_number.replace(/\D/g, '');
+    const phone = /^998\d{9}$/.test(digits) ? `+${digits}` : null;
+    const [u] = phone
+      ? await this.db
+          .select({
+            id: s.users.id,
+            publicId: s.users.publicId,
+            role: s.users.role,
+            isActive: s.users.isActive,
+          })
+          .from(s.users)
+          .where(and(eq(s.users.phone, phone), isNull(s.users.deletedAt)))
+          .limit(1)
+      : [];
+    if (!phone || !u?.isActive || u.role !== sess.role) {
+      await this.db
+        .update(s.telegramKeySessions)
+        .set({ role: null, expiresAt: null })
+        .where(eq(s.telegramKeySessions.chatId, chatId));
+      this.log('Telegram: raqam mos kelmadi', { role: sess.role });
+      await reply(esc(BOT.phoneMismatch), removeKb);
+      return;
+    }
+    const username = msg.from.username?.slice(0, 64) ?? null;
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(s.users)
+        .set({ telegramChatId: null, telegramUsername: null, telegramPhone: null })
+        .where(eq(s.users.telegramChatId, chatId));
+      await tx
+        .update(s.users)
+        .set({
+          telegramChatId: chatId,
+          telegramUsername: username,
+          telegramPhone: phone,
+          telegramLinkedAt: now,
+        })
+        .where(eq(s.users.id, u.id));
+      const values = {
+        type: 'PRIVATE' as const,
+        title: username,
+        purpose: 'USER' as const,
+        userId: u.id,
+        isActive: true,
+        linkedAt: now,
+      };
+      await tx
+        .insert(s.telegramChats)
+        .values({ chatId, ...values })
+        .onDuplicateKeyUpdate({ set: values });
+      await tx.delete(s.telegramKeySessions).where(eq(s.telegramKeySessions.chatId, chatId));
+      await tx.insert(s.auditLogs).values({
+        userId: u.id,
+        action: 'TELEGRAM_LINKED',
+        entity: 'user',
+        entityId: u.publicId,
+        after: { via: 'role_key', role: sess.role },
+      });
+    });
+    const linked = await this.userByTelegram(chatId);
+    if (!linked) return;
+    await call('setMyCommands', {
+      commands: [...DEFAULT_COMMANDS, ...(ROLE_COMMANDS[linked.role] ?? [])],
+      scope: { type: 'chat', chat_id: chatId },
+    }).catch(() => null);
+    await reply(esc(BOT.phoneOk), removeKb);
+    await reply(esc(BOT.linked(linked.locale, linked.fullName)), this.appButton(linked));
+  }
+
   /* ================================================================ webhook */
 
   /** Maxfiy sarlavha tekshiruvi (docs/12 §4): mos kelmasa — 401. */
@@ -488,11 +876,20 @@ export class TelegramBotService {
     msg: TgMessage,
     call: <T = unknown>(m: string, p: Record<string, unknown>) => Promise<T>,
   ): Promise<void> {
-    const cmd = msg.text ? parseCommand(msg.text) : null;
-    if (!cmd) return;
     const chat = msg.chat;
     const reply = (text: string, extra: Record<string, unknown> = {}) =>
       call('sendMessage', { chat_id: chat.id, text, parse_mode: 'HTML', ...extra });
+    if (chat.type === 'private' && msg.contact) {
+      await this.onContact(msg, msg.contact, reply, call);
+      return;
+    }
+    const cmd = msg.text ? parseCommand(msg.text) : null;
+    if (!cmd) {
+      // Ulanmagan hodim kalitni oddiy matn sifatida yuboradi (B27).
+      if (chat.type === 'private' && msg.text && !(await this.userByTelegram(chat.id)))
+        await this.onKey(chat.id, msg.text, reply);
+      return;
+    }
 
     if (chat.type === 'group' || chat.type === 'supergroup') {
       if (cmd.cmd !== 'ulash') return;
@@ -525,6 +922,10 @@ export class TelegramBotService {
     }
     if (chat.type !== 'private') return;
 
+    if (cmd.cmd === 'start' && cmd.arg && normalizeTelegramKey(cmd.arg)) {
+      await this.onKey(chat.id, cmd.arg, reply);
+      return;
+    }
     if (cmd.cmd === 'start' && cmd.arg) {
       const linked = await this.useCode(cmd.arg, msg.from?.username ?? null, chat.id);
       if (!linked?.userId) {
@@ -549,7 +950,7 @@ export class TelegramBotService {
 
     const u = await this.userByTelegram(chat.id);
     if (!u) {
-      await reply(esc(BOT.notLinked));
+      await reply(esc(cmd.cmd === 'start' ? BOT.askKey : BOT.notLinked));
       return;
     }
     const l = u.locale;
@@ -604,6 +1005,41 @@ export class TelegramBotService {
           await reply(await this.agentOrdersText(u));
           return;
         }
+      }
+      case 'holat': {
+        if (u.role !== 'ADMIN') break;
+        await reply(await this.adminStatusText());
+        return;
+      }
+      case 'tozalash': {
+        if (u.role !== 'ADMIN') break;
+        await reply(esc(BOT.purgeAsk(TELEGRAM_PURGE_HOURS)), {
+          reply_markup: {
+            inline_keyboard: [
+              [
+                { text: BOT.purgeYes, callback_data: 'pg:yes' },
+                { text: BOT.purgeNo, callback_data: 'pg:no' },
+              ],
+            ],
+          },
+        });
+        return;
+      }
+      case 'sozlash': {
+        if (u.role !== 'ADMIN') break;
+        await reply(esc(BOT.settings), {
+          reply_markup: {
+            inline_keyboard: [
+              [
+                {
+                  text: BOT.settings,
+                  url: `${publicAppUrl()}${appForRole('ADMIN').base}/system-settings/telegram`,
+                },
+              ],
+            ],
+          },
+        });
+        return;
       }
       case 'balans':
       case 'qayta': {
@@ -702,7 +1138,12 @@ export class TelegramBotService {
           .where(eq(s.users.telegramChatId, privateChatId));
         await tx
           .update(s.users)
-          .set({ telegramChatId: privateChatId, telegramUsername: username?.slice(0, 64) ?? null })
+          .set({
+            telegramChatId: privateChatId,
+            telegramUsername: username?.slice(0, 64) ?? null,
+            telegramPhone: null,
+            telegramLinkedAt: now,
+          })
           .where(eq(s.users.id, row.userId));
         const values = {
           type: 'PRIVATE' as const,
@@ -733,6 +1174,20 @@ export class TelegramBotService {
     const user = await this.userByTelegram(q.from.id);
     if (!user) {
       await answer(BOT.noAccess, true);
+      return;
+    }
+
+    if (data.startsWith('pg:')) {
+      if (user.role !== 'ADMIN') {
+        await answer(BOT.noAccess, true);
+        return;
+      }
+      if (data !== 'pg:yes') {
+        await answer(BOT.purgeCancelled);
+        return;
+      }
+      const res = await this.purge(this.authOf(user), null, 200);
+      await answer(BOT.purgeDone(res.deleted, res.failed), true);
       return;
     }
 

@@ -196,6 +196,17 @@ Joylashuv faqat kuryer telefonidan (SAVOLLAR #96).
 | GET | `/notifications` | hamma | |
 | POST | `/notifications/read` | hamma | `{ids}` yoki `all` |
 
+### Telegram bot (B16, docs/12; B27 — docs/16 §8)
+| GET | `/admin/telegram` | ADMIN | bot holati, guruhlar, navbat (tokensiz) |
+| PUT/DELETE | `/admin/telegram/token` | ADMIN | ulash (`getMe` → `setWebhook`) / uzish |
+| GET | `/admin/telegram/keys` | ADMIN | B27: hodim turi kalitlari `[{role: ADMIN\|AGENT\|WAREHOUSE\|COURIER, key\|null, rotatedAt}]` (`no-store`). Bazada AES-256-GCM + SHA-256 xesh |
+| POST | `/admin/telegram/keys/:role` | ADMIN | B27: kalit yaratish/yangilash — eski kalit darhol ishlamaydi, mavjud bog'lanishlar saqlanadi. Audit `TELEGRAM_KEY_ROTATED` (kalitsiz) |
+| GET | `/admin/telegram/users` | ADMIN | B27: ulangan hodimlar `{id, fullName, role, username, phone, linkedPhone, phoneChanged, linkedAt}`; `phoneChanged` — ilovadagi raqam bog'langandan keyin o'zgargan |
+| DELETE | `/admin/telegram/users/:id` | ADMIN | B27: bog'lanishni uzish. 204 |
+| GET/PUT | `/admin/telegram/personal-routes` | ADMIN | B27 (R27): shaxsiy xabar matritsasi `{event, target: ADMINS\|AGENT\|WAREHOUSE\|COURIER, enabled}`; hodisa shu turga bormasa — juftlik yo'q (saqlanmaydi) |
+| POST | `/admin/telegram/purge` | ADMIN | B27 (R26): bot yuborgan bildirishnomalarni oxirgi 47 soatdan o'chirish → `{deleted, failed}` |
+| POST | `/telegram/webhook` | `X-Telegram-Bot-Api-Secret-Token` | B27: shaxsiy chatda `/start` → kalit (matn yoki `/start KALIT`) → `request_contact` → raqam ilovadagi shu turdagi faol hodimniki bo'lsa bog'lanadi, aks holda rad. Noto'g'ri kalit 5 marta → chat 1 soat blok. Admin buyruqlari: `/holat`, `/tozalash`, `/sozlash` |
+
 ## Obuna (B07, docs/09)
 Obuna `SUSPENDED` bo'lsa, quyidagilardan boshqa **barcha** `/api/v1/*` so'rovlar `402 SUBSCRIPTION_EXPIRED` (`details.reason`) qaytaradi. Istisnolar: `/health`, `/auth/*`, `/license/status`, `/vendor/*`. Holat serverda 60 s keshlanadi.
 

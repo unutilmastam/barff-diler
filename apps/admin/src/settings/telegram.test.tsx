@@ -96,4 +96,76 @@ describe('Admin → Telegram bot (B16)', () => {
       });
     });
   });
+
+  it('B27: rol kalitlari — yaratish, ko‘rsatish; ulangan hodim ogohlantirishi; matritsa saqlanadi', async () => {
+    const api = mockApi({
+      ...base(),
+      'GET /admin/telegram': () => json(CONNECTED),
+      'GET /admin/telegram/keys': () =>
+        json([
+          { role: 'ADMIN', key: null, rotatedAt: null },
+          { role: 'AGENT', key: null, rotatedAt: null },
+          { role: 'WAREHOUSE', key: null, rotatedAt: null },
+          { role: 'COURIER', key: 'K7QZ-M9XP-4TAB', rotatedAt: '2026-12-01T05:00:00.000Z' },
+        ]),
+      'POST /admin/telegram/keys/ADMIN': () =>
+        json({ role: 'ADMIN', key: 'ADMN-2345-6789', rotatedAt: '2026-12-02T05:00:00.000Z' }),
+      'GET /admin/telegram/users': () =>
+        json([
+          {
+            id: 'u1',
+            fullName: 'MOCK Kuryer',
+            role: 'COURIER',
+            username: 'kuryer1',
+            phone: '+998900000099',
+            linkedPhone: '+998900000004',
+            phoneChanged: true,
+            linkedAt: '2026-12-01T05:00:00.000Z',
+          },
+        ]),
+      'GET /admin/telegram/personal-routes': () =>
+        json([
+          { event: 'COURIER_ASSIGNED', target: 'AGENT', enabled: true },
+          { event: 'COURIER_ASSIGNED', target: 'COURIER', enabled: true },
+        ]),
+      'PUT /admin/telegram/personal-routes': () =>
+        json([
+          { event: 'COURIER_ASSIGNED', target: 'AGENT', enabled: true },
+          { event: 'COURIER_ASSIGNED', target: 'COURIER', enabled: false },
+        ]),
+    });
+    start();
+    expect(await screen.findByText('Hodim kalitlari')).toBeTruthy();
+    // Kalit yashirin, ko'rsatish tugmasi bilan ochiladi.
+    expect(await screen.findByText('••••-••••-••••')).toBeTruthy();
+    expect(screen.queryByText('K7QZ-M9XP-4TAB')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Kalitni ko‘rsatish' }));
+    expect(screen.getByText('K7QZ-M9XP-4TAB')).toBeTruthy();
+
+    const [createAdmin] = screen.getAllByRole('button', { name: 'Yaratish' });
+    if (!createAdmin) throw new Error('tugma yo‘q');
+    fireEvent.click(createAdmin);
+    expect(await screen.findByText('ADMN-2345-6789')).toBeTruthy();
+
+    expect(await screen.findByText('MOCK Kuryer')).toBeTruthy();
+    expect(screen.getByText('Ilovadagi raqam o‘zgargan — qayta ulash kerak')).toBeTruthy();
+
+    const toggle = await screen.findByRole('switch', { name: 'Kuryer biriktirildi — Kuryer' });
+    fireEvent.click(toggle);
+    const saveButtons = screen.getAllByRole('button', { name: 'Saqlash' });
+    const enabled = saveButtons.find((b) => !b.hasAttribute('disabled'));
+    if (!enabled) throw new Error('saqlash yo‘q');
+    fireEvent.click(enabled);
+    await waitFor(() => {
+      expect(
+        api.calls.find((c) => c.path === '/admin/telegram/personal-routes' && c.method === 'PUT')
+          ?.body,
+      ).toEqual({
+        routes: [
+          { event: 'COURIER_ASSIGNED', target: 'AGENT', enabled: true },
+          { event: 'COURIER_ASSIGNED', target: 'COURIER', enabled: false },
+        ],
+      });
+    });
+  });
 });
