@@ -18,7 +18,7 @@ import { Button } from '../components/Button';
 import { Skeleton } from '../components/States';
 import { Icon } from '../icons';
 import { cn } from '../lib/cn';
-import { useTheme } from '../theme/ThemeProvider';
+import type { ResolvedTheme } from '../theme/theme';
 import { boundsOf, clusterPoints, type GeoPoint } from './clusters';
 import { loadYmaps, type Ymaps } from './loadYmaps';
 import { hybridCustomization, mapCustomization } from './mapStyle';
@@ -145,6 +145,9 @@ function satelliteLayerOf(y: Ymaps): SatelliteCtor | null {
 }
 
 export type MapMode = 'scheme' | 'satellite' | 'hybrid';
+
+/** B24 (docs/16 R13): xarita temasi ilova temasiga bog'lanmaydi — har doim yorug'. */
+const MAP_THEME: ResolvedTheme = 'light';
 const MODE_KEY = 'barff.mapMode';
 const MODES: readonly MapMode[] = ['scheme', 'hybrid', 'satellite'];
 
@@ -398,7 +401,6 @@ export function MapView({
   heat,
 }: MapViewProps) {
   const labels = { ...DEFAULT_LABELS, ...labelsOverride };
-  const { resolved: theme } = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<YMap | null>(null);
   const slots = useRef(new Map<string, MarkerSlot>());
@@ -461,7 +463,7 @@ export function MapView({
       {
         location: { center: [start.center.lng, start.center.lat], zoom: start.zoom },
         behaviors: interactive ? ['drag', 'pinchZoom', 'scrollZoom', 'dblClick'] : [],
-        theme,
+        theme: MAP_THEME,
         copyrightsPosition: 'bottom left',
       },
       [new y.YMapDefaultFeaturesLayer({})],
@@ -495,8 +497,7 @@ export function MapView({
       mapInstance.current = null;
       map.destroy();
     };
-    // Tema o'zgarsa — qayta yaratiladi (stil sxema qatlamida).
-  }, [y, theme, interactive, initial]);
+  }, [y, interactive, initial]);
 
   // Asosiy qatlamlar: sxema / sputnik / gibrid (sputnik + yo'l va nomlar).
   const Satellite = y ? satelliteLayerOf(y) : null;
@@ -510,7 +511,10 @@ export function MapView({
     if (m !== 'satellite') {
       added.push(
         new y.YMapDefaultSchemeLayer({
-          customization: m === 'hybrid' ? hybridCustomization() : mapCustomization(theme),
+          customization:
+            m === 'hybrid'
+              ? hybridCustomization(containerRef.current)
+              : mapCustomization(MAP_THEME, containerRef.current),
         }),
       );
     }
@@ -524,7 +528,7 @@ export function MapView({
         }
       }
     };
-  }, [y, mapEpoch, mode, theme, Satellite]);
+  }, [y, mapEpoch, mode, Satellite]);
 
   useImperativeHandle(
     mapRef,
@@ -694,7 +698,7 @@ export function MapView({
     );
     // labels — har renderda yangi obyekt; matnlar o'zgarishi kam, kerak emas
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [y, items, selectedId, me?.lat, me?.lng, handleClick, theme, currentZoom, heat]);
+  }, [y, items, selectedId, me?.lat, me?.lng, handleClick, currentZoom, heat]);
 
   // 4) Kuryerlar: yangi joyga 1 s da silliq suriladi (reduced-motion — darhol).
   useEffect(() => {
@@ -769,7 +773,7 @@ export function MapView({
           : [];
       }),
     );
-  }, [y, vehicles, selectedVehicleId, theme]);
+  }, [y, vehicles, selectedVehicleId]);
 
   // 5) Chiziqlar (iz, marshrut). Rang — tokenlardan (CSS o'zgaruvchi).
   useEffect(() => {
@@ -792,7 +796,7 @@ export function MapView({
       map.addChild(feature);
       features.current.push(feature);
     }
-  }, [y, lines, theme]);
+  }, [y, lines]);
 
   const zoomBy = (d: number) => {
     const m = mapInstance.current;
@@ -833,8 +837,10 @@ export function MapView({
 
   return (
     <div
+      // R13: xarita (markerlar, tugmalar bilan) ilova qorong'i bo'lsa ham yorug'.
+      data-theme={MAP_THEME}
       className={cn(
-        'barff-map relative isolate overflow-hidden rounded-lg bg-surface-2',
+        'barff-map relative isolate overflow-hidden rounded-lg bg-surface-2 text-fg',
         className,
       )}
     >

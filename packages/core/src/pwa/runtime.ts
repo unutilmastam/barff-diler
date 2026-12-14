@@ -8,9 +8,31 @@
  */
 import { captureInstallPrompt, isStandalone } from './env';
 
+/** Xarita konteyneri — ikki barmoq bilan kattalashtirish faqat shu yerda (docs/16 R8). */
+const MAP_SELECTOR = '.barff-map';
+
+/**
+ * iOS Safari `user-scalable=no` va `touch-action` ni sahifa zoom'i uchun to'liq hisobga olmaydi:
+ * `gesture*` hodisalari xaritadan tashqarida bekor qilinadi. Xarita ichida — o'tkaziladi
+ * (Yandex xaritasi o'z zoom'ini qiladi). Faqat gesture hodisalari — scroll sekinlashmaydi.
+ */
+export function blockPagePinchZoom(target: Document = document): () => void {
+  const block = (e: Event) => {
+    const el = e.target;
+    if (el instanceof Element && el.closest(MAP_SELECTOR)) return;
+    e.preventDefault();
+  };
+  const events = ['gesturestart', 'gesturechange', 'gestureend'] as const;
+  for (const name of events) target.addEventListener(name, block, { passive: false });
+  return () => {
+    for (const name of events) target.removeEventListener(name, block);
+  };
+}
+
 export function startPwaRuntime(): void {
   if (typeof window === 'undefined') return;
   captureInstallPrompt();
+  blockPagePinchZoom();
 
   const vv = window.visualViewport;
   if (vv) {

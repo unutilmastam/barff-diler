@@ -1,5 +1,5 @@
 /* Qorong'i tema — <html data-theme="dark"> (ThemeProvider boshqaradi). */
-@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *):not(:where([data-theme='light'], [data-theme='light'] *)));
 
 /* Tailwind'ning standart palitrasi o'chiriladi — faqat BARFF tokenlari ishlatiladi (CLAUDE.md §9). */
 @theme {

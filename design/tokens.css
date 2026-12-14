@@ -7,7 +7,9 @@
    saqlangan — qiymatlari endi tekis (shaffoflik, blur, nur yo'q).
    ========================================================================= */
 
-:root {
+/* `[data-theme="light"]` — ilova qorong'i bo'lsa ham yorug' qoladigan bo'lak (xarita, R13). */
+:root,
+[data-theme="light"] {
   /* ---------- Brend: BARFF ko'k (#1877F2 atrofida) ---------- */
   --brf-50:  #F3F8FF;
   --brf-100: #E8F1FF;   /* primary light (mijoz) */
@@ -91,6 +93,10 @@
   --cyan:    #0E7490;  --cyan-soft:    #E5F8FC;  --cyan-fill:    #06B6D4;
 
   /* ---------- Kuryer sariq kartasi (docs/16 R22, docs/17 §2.7) — matn to'q ---------- */
+  /* Xarita gibrid rejimi (R14): sputnik ustida sariq yo'llar va oq yozuv to'q kontur bilan. */
+  --map-hybrid-road:  #FFD54A;
+  --map-hybrid-label: #FFFFFF;
+  --map-hybrid-halo:  #1B2333;
   --courier-card:    #F5A623;
   --courier-card-fg: #172033;
 

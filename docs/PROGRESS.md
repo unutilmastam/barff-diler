@@ -847,3 +847,19 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Lighthouse o'lchovi haqiqiy serverda (#157). Keshdan ≤ 300 ms — SW precache bilan telefon o'rnatilgan PWA'da tekshiriladi (Playwright SW'ni bloklaydi).
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #156–157.
+
+## B24 — Xarita sayqali (docs/16 §4, R8, R11–R14)
+
+**Tekshirildi (0a — qayta qilinmadi):** Sxema / Gibrid / Sputnik almashtirgich, Yandex yozuvlarini ixchamlash (logotip + "Shartlar" kichik, qolgani yashirin — R11, R12, #135).
+
+**Qilindi**
+- **Xarita doim yorug' (R13):** `YMap` temasi ilova temasiga bog'lanmaydi; xarita bloki `data-theme="light"` — markerlar, tugmalar, chiziqlar ham yorug' tokenlar bilan (ilova qorong'i bo'lsa ham). `tokens.css` da `[data-theme="light"]` bo'lagi, Tailwind `dark:` varianti bunday bo'lak ichida ishlamaydi.
+- **Gibrid (R14):** sputnik ustida sariq yo'llar, ko'cha nomlari va uy raqamlari oq matn + to'q kontur bilan (yangi `--map-hybrid-*` tokenlari). Element nomlari `@yandex/ymaps3-types` dan tekshirildi. Denov qamrovi — #158.
+- **Ikki barmoq zoom faqat xaritada (R8):** ilova qobig'ida `touch-action: pan-x pan-y` (Android, ikki marta bosish ham), iOS uchun `gesturestart/change/end` xaritadan tashqarida bekor qilinadi; xarita `touch-action: none` — o'z imo-ishorasi (#136).
+- Testlar: gibrid stili (ui), zoom bloki (core).
+- Tekshiruv: lint, typecheck, test, build, size, e2e — yashil.
+
+**Qoldi / diqqat**
+- Haqiqiy telefonda (iPhone + Android) tekshirish: matnni kattalashtirib bo'lmasligi, xaritada ikki barmoq ishlashi, Denov'da gibrid yozuvlari.
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #136 (qaror), #158.
