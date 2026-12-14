@@ -66,6 +66,10 @@
   --color-goal-card-fg: var(--goal-card-fg);
   --color-plan-card-fg: var(--plan-card-fg);
   --color-plan-card-muted: var(--plan-card-muted);
+  --color-plate-bg: var(--plate-bg);
+  --color-plate-fg: var(--plate-fg);
+  --color-plate-muted: var(--plate-muted);
+  --color-flag-uz-text: var(--flag-uz-text);
   --color-goal-card-muted: var(--goal-card-muted);
   --color-goal-track: var(--goal-track);
   --color-goal-bar: var(--goal-bar);

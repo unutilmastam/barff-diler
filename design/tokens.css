@@ -115,6 +115,14 @@
   --tile-violet: linear-gradient(var(--surface), var(--surface));
   --tile-orange: linear-gradient(var(--surface), var(--surface));
   --tile-green:  linear-gradient(var(--surface), var(--surface));
+  /* B49: O'zbekiston avtomobil raqami (haqiqiy raqam kabi — ikkala temada oq, qora yozuv). */
+  --plate-bg:        #FFFFFF;
+  --plate-fg:        #111111;
+  --plate-muted:     #C4C4C4;
+  --flag-uz-blue:    #0099B5;
+  --flag-uz-green:   #1EB53A;
+  --flag-uz-red:     #CE1126;
+  --flag-uz-text:    #1E3A8A;
 
   /* ---------- Buyurtma holatlari (fon / matn / nuqta) ---------- */
   --st-new:        #1166D5;  --st-new-bg:        #E8F1FF;

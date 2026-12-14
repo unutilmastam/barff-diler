@@ -66,6 +66,7 @@ export type { NavItem } from './components/nav';
 export { PasswordInput, type PasswordInputProps } from './components/PasswordInput';
 export { PaymentBadge, type PaymentBadgeProps } from './components/PaymentBadge';
 export { PhoneInput, type PhoneInputProps } from './components/PhoneInput';
+export { PlateBadge, PlateInput, type PlateInputProps } from './components/Plate';
 export { PhotoCapture, type PhotoCaptureProps } from './components/PhotoCapture';
 export {
   SegmentedControl,

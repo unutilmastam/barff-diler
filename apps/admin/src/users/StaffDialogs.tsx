@@ -2,6 +2,8 @@ import { errorMessage, isApiError, useSession } from '@barff/core';
 import {
   LOGIN_NAME_RE,
   PASSWORD_MIN,
+  isPlateComplete,
+  parsePlate,
   extractUzLocalDigits,
   STAFF_ROLES,
   formatUzPhone,
@@ -15,6 +17,7 @@ import {
   Input,
   PasswordInput,
   PhoneInput,
+  PlateInput,
   SegmentedControl,
   Sheet,
   toast,
@@ -34,7 +37,15 @@ import {
 import { AvatarEditor } from './AvatarEditor';
 
 /** Yaratilgan/yangilangan kirish ma'lumotlari — admin xodimga yetkazadi. */
-type FieldErrors = Partial<Record<'name' | 'phone' | 'login' | 'password' | 'ident', string>>;
+type FieldErrors = Partial<
+  Record<'name' | 'phone' | 'login' | 'password' | 'ident' | 'vehicle', string>
+>;
+/** B49: raqam to'liqmi ("01 A 123 EA" / "01 123 ABC"). */
+function plateOk(v: string): boolean {
+  const p = parsePlate(v);
+  return p !== null && isPlateComplete(p.region, p.number);
+}
+
 type IdentKey =
   | 'staff.phoneInvalid'
   | 'staff.loginInvalid'
@@ -239,6 +250,8 @@ function CreateForm({ onCreated }: { onCreated: (c: Credentials) => void }) {
     Object.assign(next, identErrors(checkIdent(phone, login)));
     if (password.length < PASSWORD_MIN)
       next.password = t('staff.passwordShort', { min: PASSWORD_MIN });
+    if (role === 'COURIER' && vehicle.trim() && !plateOk(vehicle))
+      next.vehicle = t('staff.vehicleInvalid');
     setErrors(next);
     if (Object.keys(next).length === 0) m.mutate();
   };
@@ -286,14 +299,13 @@ function CreateForm({ onCreated }: { onCreated: (c: Credentials) => void }) {
       ) : null}
       <PasswordField value={password} onChange={setPassword} error={errors.password ?? null} />
       {role === 'COURIER' ? (
-        <Input
+        <PlateInput
           label={t('staff.vehicle')}
-          placeholder={t('staff.vehiclePlaceholder')}
+          regionLabel={t('staff.vehicleRegion')}
+          hint={t('staff.vehicleHint')}
+          error={errors.vehicle}
           value={vehicle}
-          maxLength={60}
-          onChange={(e) => {
-            setVehicle(e.target.value);
-          }}
+          onValueChange={setVehicle}
         />
       ) : null}
       <CheckRow
@@ -386,6 +398,9 @@ function EditForm({ user, onDone }: { user: StaffUser; onDone: () => void }) {
     const next: typeof errors = {};
     if (fullName.trim().length < 2) next.name = t('staff.nameInvalid');
     Object.assign(next, identErrors(checkIdent(phone, login)));
+    // Eski erkin matn (o'zgartirilmagan) — tekshirilmaydi.
+    if (user.role === 'COURIER' && vehicle.trim() && vehicle !== user.vehicle && !plateOk(vehicle))
+      next.vehicle = t('staff.vehicleInvalid');
     setErrors(next);
     if (Object.keys(next).length === 0) m.mutate();
   };
@@ -416,14 +431,17 @@ function EditForm({ user, onDone }: { user: StaffUser; onDone: () => void }) {
         </p>
       ) : null}
       {user.role === 'COURIER' ? (
-        <Input
+        <PlateInput
           label={t('staff.vehicle')}
-          placeholder={t('staff.vehiclePlaceholder')}
+          regionLabel={t('staff.vehicleRegion')}
+          hint={
+            user.vehicle && !parsePlate(user.vehicle)
+              ? t('staff.vehicleOld', { value: user.vehicle })
+              : t('staff.vehicleHint')
+          }
+          error={errors.vehicle}
           value={vehicle}
-          maxLength={60}
-          onChange={(e) => {
-            setVehicle(e.target.value);
-          }}
+          onValueChange={setVehicle}
         />
       ) : null}
       <Button type="submit" fullWidth size="lg" loading={m.isPending}>

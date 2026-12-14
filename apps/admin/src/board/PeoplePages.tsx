@@ -1,5 +1,15 @@
 import { useSession } from '@barff/core';
-import { Card, DutyDot, EmptyState, Money, PageBody, PageHeader, buttonClass, cn } from '@barff/ui';
+import {
+  Card,
+  DutyDot,
+  EmptyState,
+  Money,
+  PageBody,
+  PageHeader,
+  PlateBadge,
+  buttonClass,
+  cn,
+} from '@barff/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Contact, Phone, Truck } from 'lucide-react';
@@ -162,7 +172,11 @@ export function CouriersPage() {
                         <Person name={c.name} avatarUrl={null} />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-semibold">{c.name}</span>
-                          <span className="block truncate text-xs text-3">{c.vehicle ?? '—'}</span>
+                          {c.vehicle ? (
+                            <PlateBadge value={c.vehicle} className="mt-1 text-[11px]" />
+                          ) : (
+                            <span className="block truncate text-xs text-3">—</span>
+                          )}
                         </span>
                         <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
                           <DutyDot status={c.status ?? 'OFF'} />

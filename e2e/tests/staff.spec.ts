@@ -79,7 +79,10 @@ for (const width of [360, 1280]) {
       await page.getByRole('textbox', { name: 'F.I.Sh.' }).fill('MOCK Kuryer Yangi');
       await page.getByRole('textbox', { name: 'Telefon', exact: true }).fill('901112204');
       await page.getByLabel('Parol', { exact: true }).fill('Kuryer-parol-1');
-      await page.getByLabel('Mashina').fill('MOCK Labo');
+      // B49: raqam maydoni — hudud kodi, so'ng raqam (avtomatik o'tadi).
+      await page.getByLabel('Hudud kodi').fill('01');
+      await page.getByLabel('Mashina').pressSequentially('a123ea');
+      await expect(page.getByLabel('Mashina')).toHaveValue('A 123 EA');
       await page.getByRole('button', { name: "Qo'shish", exact: true }).click();
 
       const dialog = page.getByRole('dialog', { name: 'Kirish maʼlumotlari' });
@@ -88,7 +91,7 @@ for (const width of [360, 1280]) {
       expect(api.created[0]).toMatchObject({
         role: 'COURIER',
         fullName: 'MOCK Kuryer Yangi',
-        vehicle: 'MOCK Labo',
+        vehicle: '01 A 123 EA',
         password: 'Kuryer-parol-1',
       });
       expect(await noHorizontalScroll(page)).toBeLessThanOrEqual(0);

@@ -543,3 +543,29 @@ B46: talab (2026-12-14): AGENT, ADMIN, KURIER, OMBOR ikonkalari — mijoz bergan
 - icon-192/512, apple-touch-icon-180, maskable-512, boot.webp, favicon.svg, iOS splash ekranlari.
 Faqat B46.
 ```
+
+## B47 — Yetkazish rasmi/imzo (401 tuzatish)
+```
+B47: talab (2026-12-14): admin panelda kuryer rasmi va imzosi ko'rinmaydi, bosilsa UNAUTHORIZED.
+- core useAuthImage/AuthImage: himoyalangan fayllar sessiya bilan (Bearer) yuklanadi; katta ko'rinish Sheet'da.
+Faqat B47.
+```
+
+## B48 — Agent bosh sahifasi: safe-area va "Bugungi reja" rasmi
+```
+B48: talab (2026-12-14): agent bosh sahifasi tepasi iPhone soati ostida qoladi; rasm 1–2 s kech chiqadi.
+Faqat B48.
+```
+
+## B49 — Kuryer avtomobil raqami O'zbekiston raqami ko'rinishida
+```
+B49: talab (2026-12-14): raqam terilganda ichi to'lsin, haqiqiy raqamga o'xshasin, bayroq + UZ, qora qalin shrift.
+- shared plate.ts (formatlash/tekshirish), ui PlateInput + PlateBadge; admin xodim formasi va ro'yxatlarida.
+Faqat B49.
+```
+
+## B50 — "Ilova haqida" matni faqat SMY (obuna nazoratchisi) dan
+## B51 — Ombor: yuborilgan buyurtmalar tarixi, kuryer holati va dalillar
+## B52 — Ombor: kamomad xabari adminga
+## B53 — Xodimlar surati barcha ilovalarda
+## B54 — Ichki chat (barchaga / tanlangan xodimga), sarlavhada ikonka va qizil hisoblagich

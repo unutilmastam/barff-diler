@@ -30,3 +30,4 @@ export * from './translit';
 export * from './finance';
 export * from './board';
 export * from './setup';
+export * from './plate';

@@ -16,6 +16,7 @@ import {
   Input,
   PageBody,
   PageHeader,
+  PlateBadge,
   Skeleton,
   cn,
   toast,
@@ -190,7 +191,7 @@ export function StaffPage() {
                       </span>
                     ) : null}
                   </div>
-                  {u.vehicle ? <p className="mt-1 text-xs text-3">{u.vehicle}</p> : null}
+                  {u.vehicle ? <PlateBadge value={u.vehicle} className="mt-1.5 text-xs" /> : null}
                 </div>
               </div>
               <div className="mt-auto flex flex-wrap gap-1 pt-3">

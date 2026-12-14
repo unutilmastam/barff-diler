@@ -1089,3 +1089,12 @@ Test: `core/src/orders/proof.test.tsx`.
 
 - Bosh sahifada standart sarlavha yo'q edi — iPhone'da logo/avatar soat (status bar) ostida qolardi. Endi `pt-[max(var(--safe-top),16px)]`.
 - "Bugungi reja" rasmi `public/hero` dan (`no-cache` emas, lekin SW keshlamagan) — har qaytishda tarmoqdan qayta tekshirilib 1–2 s kech chiqardi. Endi Vite importi (`assets/…-[hash].webp`, 1 yil `immutable` kesh), birinchi slayd `fetchPriority=high`, `decoding=sync`.
+
+## B49 — Avtomobil raqami O'zbekiston raqami ko'rinishida
+
+- `packages/shared/src/plate.ts`: hudud kodi (2 raqam) + asosiy qism; jismoniy shaxs "A 123 EA", yuridik "123 ABC". Terilgan matn avtomatik formatlanadi, noto'g'ri belgi tashlanadi. Saqlanishi: `"01 A 123 EA"`.
+- `packages/ui` `PlateInput`: oq raqam, qora qalin ramka, chapda hudud kodi | o'rtada raqam | o'ngda O'zbekiston bayrog'i (SVG) va "UZ". Bo'sh joylar kulrang namuna, terilgani qora qalin. 2 raqam terilgach kursor o'zi raqamga o'tadi. `PlateBadge` — ro'yxatlar uchun kichik raqam.
+- Admin → Xodimlar: kuryer qo'shish/tahrirlash formasi, xodimlar ro'yxati va "Kuryerlar" sahifasi. Raqam to'liq bo'lmasa — xato; eski erkin yozuv (masalan "Damas …") o'zgartirilmasa saqlanadi va izohda ko'rsatiladi.
+- Yangi tokenlar: `--plate-*`, `--flag-uz-*`.
+- Rasm: `docs/screens/b49-avto-raqam.png`.
+- Tekshiruv: lint, typecheck, test, build yashil; size 178.32/177.41/175/177.25/175.34 KB; e2e 56 passed.
