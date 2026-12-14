@@ -1,4 +1,11 @@
-import { isJuiceFlavor, splitUnits, type LocalizedName } from '@barff/shared';
+import {
+  fromBaseAmount,
+  isJuiceFlavor,
+  splitUnits,
+  type AmountUnit,
+  type LocalizedName,
+  type MeasureUnit,
+} from '@barff/shared';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -9,10 +16,12 @@ export function pickName(name: LocalizedName, lang: string): string {
   return name.uz;
 }
 
-/** 350 → "350 ml", 1000 → "1 L", 1500 → "1,5 L". */
-export function volumeParts(ml: number): { unit: 'ml' | 'l'; value: string } {
-  if (ml < 1000) return { unit: 'ml', value: String(ml) };
-  return { unit: 'l', value: String(Math.round(ml / 100) / 10).replace('.', ',') };
+/** 350 → "350 ml", 1000 → "1 L", 1500 → "1,5 L"; og'irlik (B30): 500 g, 1,25 kg. */
+export function volumeParts(
+  amount: number,
+  measureUnit: MeasureUnit = 'ml',
+): { unit: AmountUnit; value: string } {
+  return fromBaseAmount(amount, measureUnit);
 }
 
 /** Katalog matnlari: nom, hajm, ta'm — joriy tilda. */
@@ -23,8 +32,9 @@ export function useCatalogFormat() {
     () => ({
       lang,
       name: (n: LocalizedName) => pickName(n, lang),
-      volume: (ml: number) => {
-        const { unit, value } = volumeParts(ml);
+      /** Miqdor: ml/L yoki g/kg (`measureUnit`, B30). */
+      volume: (amount: number, measureUnit: MeasureUnit = 'ml') => {
+        const { unit, value } = volumeParts(amount, measureUnit);
         return t(`units.${unit}`, { value });
       },
       flavor: (f: string) => (isJuiceFlavor(f) ? t(`flavors.${f}`) : f),

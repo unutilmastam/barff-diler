@@ -909,3 +909,16 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Namunadagi "daromad" va "qolgan vaqt" — ma'lumot yo'q, o'rniga naqd va yo'ldagilar (#160).
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #160–161.
+
+## B30 — Sodda mahsulot qo'shish
+
+**Qilindi**
+- **Forma:** bitta karta — rasm (katta maydon), nomi, hajmi yoki og'irligi + birlik (ml / litr / gramm / kilo, kasr: "1,5"), bir blokda nechta dona, blok narxi ↔ dona narxi (biri kiritilsa ikkinchisi hisoblanadi), Saqlash. Qolganlari — yopiq "Qo'shimcha sozlamalar".
+- **Server:** slug, kategoriya, ta'm, kirill/rus nomi berilmasa o'zi to'ldiradi (#162); slug band bo'lsa "-2"; `packPrice` — standart narx turiga (#163). PATCH endi standart qiymat qo'ymaydi.
+- **Baza:** `0017_b30_measure_unit` — `products.measure_unit` (ml | g). Miqdor butun son asosiy birlikda. Buyurtma snapshot'ida ham birlik (eski buyurtmalar — ml).
+- Hamma ekranlarda (diler katalogi, savat, buyurtma, ombor, kuryer, chek, nakladnoy) "500 g", "1,5 kg" to'g'ri chiqadi.
+- Excel orqali mahsulot yuklash kartasi olib tashlandi (#164).
+- Testlar: shared (birlik, slug, ta'm, minimal kirish, PATCH), API (avtomatik maydonlar, narx, "-2"), admin (narx hisoblash, litr → ml).
+- Tekshiruv: lint, typecheck, test (API 244), build, size, e2e 99, fullstack 2 — yashil.
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #162–164.

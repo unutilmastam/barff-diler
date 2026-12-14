@@ -112,6 +112,8 @@ export const uzCore = {
   units: {
     ml: '{{value}} ml',
     l: '{{value}} L',
+    g: '{{value}} g',
+    kg: '{{value}} kg',
     pcs: '{{count}} dona',
     packs: '{{count}} blok',
     days: '{{count}} kun',

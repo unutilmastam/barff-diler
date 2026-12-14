@@ -24,6 +24,7 @@ function product(
     category: 'klassik',
     name: { uz: `${over.flavor} sharbati`, uzCyrl: over.flavor, ru: over.flavor },
     volumeMl: 350,
+    measureUnit: 'ml',
     packSize: 12,
     packWeightG: null,
     shelfLifeDays: null,

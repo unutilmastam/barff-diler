@@ -185,7 +185,7 @@ export function ProductDetails({
           <h2 className="font-heading text-2xl font-bold tracking-tight">{name}</h2>
           <p className="mt-1 text-sm text-2">
             {t('catalog.packInfo', {
-              volume: f.volume(product.volumeMl),
+              volume: f.volume(product.volumeMl, product.measureUnit),
               count: product.packSize,
             })}
           </p>
@@ -209,7 +209,10 @@ export function ProductDetails({
         <Card className="p-0 px-4">
           <h3 className="sr-only">{t('product.details')}</h3>
           <dl>
-            <Detail label={t('product.volume')} value={f.volume(product.volumeMl)} />
+            <Detail
+              label={t('product.volume')}
+              value={f.volume(product.volumeMl, product.measureUnit)}
+            />
             <Detail label={t('product.pack')} value={t('units.pcs', { count: product.packSize })} />
             {product.packWeightG ? (
               <Detail

@@ -114,7 +114,7 @@ function CartLine({
                 <Money value={price} suffix={false} />{' '}
                 {pieceMode ? t('units.perUnit') : t('units.perPack')} ·{' '}
                 {t('catalog.packInfo', {
-                  volume: f.volume(product.volumeMl),
+                  volume: f.volume(product.volumeMl, product.measureUnit),
                   count: product.packSize,
                 })}
               </p>

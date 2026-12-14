@@ -20,6 +20,76 @@ export function isJuiceFlavor(value: string): value is JuiceFlavor {
   return (JUICE_FLAVORS as readonly string[]).includes(value);
 }
 
+/**
+ * O'lchov birligi (B30): `ml` — suyuqlik (ml / L), `g` — og'irlik (g / kg).
+ * Miqdor bazada butun sonda asosiy birlikda (`volume_ml` ustuni: ml yoki g).
+ */
+export const MEASURE_UNITS = ['ml', 'g'] as const;
+export type MeasureUnit = (typeof MEASURE_UNITS)[number];
+export const measureUnitSchema = z.enum(MEASURE_UNITS);
+
+/** Formadagi birlik: L va kg — ×1000 asosiy birlikka. */
+export const AMOUNT_UNITS = ['ml', 'l', 'g', 'kg'] as const;
+export type AmountUnit = (typeof AMOUNT_UNITS)[number];
+
+/** "1,5" + "l" → { amount: 1500, measureUnit: 'ml' }; noto'g'ri bo'lsa null. */
+export function toBaseAmount(
+  value: string,
+  unit: AmountUnit,
+): { amount: number; measureUnit: MeasureUnit } | null {
+  const n = Number(value.trim().replace(',', '.'));
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const amount = Math.round(unit === 'l' || unit === 'kg' ? n * 1000 : n);
+  if (amount < 1) return null;
+  return { amount, measureUnit: unit === 'l' || unit === 'ml' ? 'ml' : 'g' };
+}
+
+/** 1500 ml → { value: "1,5", unit: "l" }; 350 g → { value: "350", unit: "g" }. */
+export function fromBaseAmount(
+  amount: number,
+  measureUnit: MeasureUnit,
+): { value: string; unit: AmountUnit } {
+  const big = measureUnit === 'ml' ? 'l' : 'kg';
+  if (amount < 1000) return { value: String(amount), unit: measureUnit };
+  return { value: String(Math.round(amount / 10) / 100).replace('.', ','), unit: big };
+}
+
+/** Server matnlari (chek, nakladnoy) uchun: "350 ml", "1,5 L", "500 g", "2 kg". */
+export function formatAmount(amount: number, measureUnit: MeasureUnit = 'ml'): string {
+  const { value, unit } = fromBaseAmount(amount, measureUnit);
+  return `${value} ${unit === 'l' ? 'L' : unit}`;
+}
+
+/** Nomdan ta'mni taxmin qilish (rang uchun); topilmasa — multifrukt. */
+export function guessFlavor(name: string): JuiceFlavor {
+  const n = name.toLowerCase();
+  const map: readonly (readonly [string, JuiceFlavor])[] = [
+    ['anor', 'granat'],
+    ['granat', 'granat'],
+    ['apelsin', 'apelsin'],
+    ['olcha', 'olcha'],
+    ['vishn', 'olcha'],
+    ['shaftoli', 'shaftoli'],
+    ['persik', 'shaftoli'],
+    ['olma', 'olma'],
+    ['yabl', 'olma'],
+    ['qulupnay', 'qulupnay'],
+    ['klubn', 'qulupnay'],
+  ];
+  for (const [k, f] of map) if (n.includes(k)) return f;
+  return 'multifrukt';
+}
+
+/** Lotin nomdan slug: "Anor sharbati 1 L" → "anor-sharbati-1-l". */
+export function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[‘’ʻʼ`']/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 70);
+}
+
 /** Diler aniq sonni ko'rmaydi — faqat holat (docs/04). */
 export const AVAILABILITY_VALUES = ['IN_STOCK', 'LOW', 'OUT'] as const;
 export type Availability = (typeof AVAILABILITY_VALUES)[number];
@@ -67,6 +137,7 @@ export const catalogProductSchema = z.object({
   name: localizedNameSchema,
   flavor: z.string(),
   volumeMl: z.number().int(),
+  measureUnit: measureUnitSchema.default('ml'),
   packSize: z.number().int(),
   packWeightG: z.number().int().nullable(),
   shelfLifeDays: z.number().int().nullable(),
@@ -125,18 +196,30 @@ export const imageKeySchema = z
   .string()
   .regex(/^products\/[A-Za-z0-9_-]{1,64}\.(webp|png|jpg)$/, 'rasm kaliti noto‘g‘ri');
 
-export const productInputSchema = z.object({
-  slug: slugSchema,
-  categorySlug: z.string().min(1, 'kategoriya tanlang'),
+/** Bo'sh matn → undefined (server o'zi to'ldiradi). */
+const autoText = <T extends z.ZodType>(inner: T) =>
+  z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), inner.optional());
+
+/**
+ * B30: sodda forma — majburiy faqat nom, rasm, miqdor+birlik, blokdagi dona. Slug, kirill/rus nomi,
+ * kategoriya va ta'm berilmasa server o'zi to'ldiradi. `packPrice` — standart narx turidagi 1 blok narxi.
+ */
+const productFields = {
+  slug: autoText(slugSchema),
+  categorySlug: autoText(z.string().min(1)),
   nameUz: z.string().trim().min(2).max(120),
-  nameUzCyrl: z.string().trim().min(2).max(120),
-  nameRu: z.string().trim().min(2).max(120),
-  flavor: z.enum(JUICE_FLAVORS),
-  volumeMl: z.number().int().min(50).max(20_000),
+  nameUzCyrl: autoText(z.string().trim().min(2).max(120)),
+  nameRu: autoText(z.string().trim().min(2).max(120)),
+  flavor: autoText(z.enum(JUICE_FLAVORS)),
+  /** Miqdor asosiy birlikda: ml yoki g (B30: nomi tarixiy). */
+  volumeMl: z.number().int().min(1).max(1_000_000),
+  measureUnit: measureUnitSchema,
+  /** Standart narx turidagi 1 blok narxi; null — narxni olib tashlash. */
+  packPrice: packPriceSchema.nullable().optional(),
   packSize: z.number().int().min(1).max(200),
-  packWeightG: z.number().int().min(1).max(100_000).nullable(),
+  packWeightG: z.number().int().min(1).max(1_000_000).nullable(),
   /** Tannarx — 1 blok (B17, Foyda hisobi). Yo'q bo'lsa foyda taxmin qilinmaydi. */
-  costPrice: z.number().int().min(0).max(1_000_000_000).nullable().default(null),
+  costPrice: z.number().int().min(0).max(1_000_000_000).nullable(),
   shelfLifeDays: z.number().int().min(1).max(3650).nullable(),
   sku: optionalText(40),
   barcode: optionalText(32),
@@ -146,9 +229,24 @@ export const productInputSchema = z.object({
   /** Minimal qoldiq — BLOKDA (bazada donada saqlanadi). */
   minLevel: z.number().int().min(0).max(100_000),
   location: optionalText(20),
+};
+
+export const productInputSchema = z.object({
+  ...productFields,
+  measureUnit: productFields.measureUnit.default('ml'),
+  packWeightG: productFields.packWeightG.default(null),
+  costPrice: productFields.costPrice.default(null),
+  shelfLifeDays: productFields.shelfLifeDays.default(null),
+  sku: productFields.sku.default(null),
+  barcode: productFields.barcode.default(null),
+  isActive: productFields.isActive.default(true),
+  sort: productFields.sort.default(0),
+  minLevel: productFields.minLevel.default(0),
+  location: productFields.location.default(null),
 });
 export type ProductInput = z.input<typeof productInputSchema>;
-export const productPatchSchema = productInputSchema.partial();
+/** PATCH — faqat yuborilgan maydonlar (standart qiymatlar qo'llanmaydi). */
+export const productPatchSchema = z.object(productFields).partial();
 export type ProductPatch = z.input<typeof productPatchSchema>;
 
 export const adminProductSchema = z.object({
@@ -158,6 +256,7 @@ export const adminProductSchema = z.object({
   name: localizedNameSchema,
   flavor: z.string(),
   volumeMl: z.number().int(),
+  measureUnit: measureUnitSchema.default('ml'),
   packSize: z.number().int(),
   packWeightG: z.number().int().nullable(),
   costPrice: z.number().int().nullable(),
@@ -224,6 +323,7 @@ export const priceListItemSchema = z.object({
   name: localizedNameSchema,
   flavor: z.string(),
   volumeMl: z.number().int(),
+  measureUnit: measureUnitSchema.default('ml'),
   packSize: z.number().int(),
   imageUrl: z.string(),
   isActive: z.boolean(),

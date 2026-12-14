@@ -7,7 +7,13 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { formatMoney, formatUzPhone, type CompanyRequisites } from '@barff/shared';
+import {
+  formatAmount,
+  formatMoney,
+  formatUzPhone,
+  type CompanyRequisites,
+  type MeasureUnit,
+} from '@barff/shared';
 
 /** "3", "3+5d" (blok + dona). */
 const qtyCell = (l: InvoiceLine) =>
@@ -17,6 +23,7 @@ import { embedPdfFonts } from './pdf-fonts';
 export interface InvoiceLine {
   name: string;
   volumeMl: number;
+  measureUnit?: MeasureUnit;
   packSize: number;
   qtyPacks: number;
   /** Blokdan ortiq dona (bo'lmasa 0). */
@@ -179,7 +186,11 @@ export async function renderInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
     }
     y -= 17;
     text(String(i + 1), cols.no, 10);
-    text(clip(`${l.name} ${String(l.volumeMl)} ml`, cols.pack - cols.name - 30, 10), cols.name, 10);
+    text(
+      clip(`${l.name} ${formatAmount(l.volumeMl, l.measureUnit)}`, cols.pack - cols.name - 30, 10),
+      cols.name,
+      10,
+    );
     rightText(`${String(l.packSize)} dona`, cols.pack + 30, 10, regular, muted);
     rightText(qtyCell(l), cols.qty + 20, 10, bold);
     rightText(formatMoney(l.unitPrice, false), cols.price + 20, 10);

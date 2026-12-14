@@ -13,5 +13,7 @@ describe('katalog formatlash', () => {
     expect(volumeParts(350)).toEqual({ unit: 'ml', value: '350' });
     expect(volumeParts(1000)).toEqual({ unit: 'l', value: '1' });
     expect(volumeParts(1500)).toEqual({ unit: 'l', value: '1,5' });
+    expect(volumeParts(500, 'g')).toEqual({ unit: 'g', value: '500' });
+    expect(volumeParts(1250, 'g')).toEqual({ unit: 'kg', value: '1,25' });
   });
 });

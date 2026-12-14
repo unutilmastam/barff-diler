@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { moneySchema } from './catalog';
+import { measureUnitSchema, moneySchema } from './catalog';
 import { ORDER_STATUS_VALUES, PAYMENT_METHODS, PAYMENT_STATUSES } from './enums';
 import { latSchema, lngSchema } from './shops';
 
@@ -90,6 +90,7 @@ export const courierTaskItemSchema = z.object({
   productId: z.string(),
   name: z.string(),
   volumeMl: z.number().int(),
+  measureUnit: measureUnitSchema.default('ml'),
   imageUrl: z.string(),
   qtyPacks: z.number().int(),
   qtyLoose: z.number().int().default(0),

@@ -50,6 +50,7 @@ const PRODUCT = {
   category: 'Klassik',
   flavor: 'olma',
   volumeMl: 1000,
+  measureUnit: 'ml',
   packSize: 12,
   price: '156 000',
   costPrice: 98000,

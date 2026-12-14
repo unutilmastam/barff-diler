@@ -1,4 +1,5 @@
 import {
+  formatAmount,
   ErrorCode,
   V2_SETTING_DEFAULTS,
   type OrderFlowSettings,
@@ -159,7 +160,7 @@ export async function createReceipt(
 
   const items = await db.select().from(s.orderItems).where(eq(s.orderItems.orderId, order.id));
   const lines = items.map((i) => ({
-    name: `${i.productSnapshot.nameUz} ${i.productSnapshot.volumeMl} ml`,
+    name: `${i.productSnapshot.nameUz} ${formatAmount(i.productSnapshot.volumeMl, i.productSnapshot.measureUnit)}`,
     qtyPacks: i.qtyPacks,
     qtyLoose: i.qtyLoose,
     packSize: i.packSize,

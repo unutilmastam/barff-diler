@@ -4,6 +4,9 @@
  */
 import {
   V2_SETTING_DEFAULTS,
+  guessFlavor,
+  latinToCyrillic,
+  slugify,
   availabilityOf,
   type AdminProduct,
   type Category,
@@ -166,6 +169,7 @@ export async function listCatalog(db: Db, f: CatalogFilter): Promise<CatalogProd
     name: { uz: p.nameUz, uzCyrl: p.nameUzCyrl, ru: p.nameRu },
     flavor: p.flavor,
     volumeMl: p.volumeMl,
+    measureUnit: p.measureUnit,
     packSize: p.packSize,
     packWeightG: p.packWeightG,
     shelfLifeDays: p.shelfLifeDays,
@@ -230,6 +234,7 @@ export async function listAdminProducts(db: Db, f: AdminProductFilter): Promise<
       name: { uz: p.nameUz, uzCyrl: p.nameUzCyrl, ru: p.nameRu },
       flavor: p.flavor,
       volumeMl: p.volumeMl,
+      measureUnit: p.measureUnit,
       packSize: p.packSize,
       packWeightG: p.packWeightG,
       costPrice: p.costPrice,
@@ -271,6 +276,55 @@ async function categoryId(db: DbExecutor, slug: string): Promise<number> {
   return row.id;
 }
 
+/** Avtomatik slug asosi: nom + miqdor ("anor-sharbati-1000ml"). */
+function autoSlug(d: Pick<ProductData, 'nameUz' | 'volumeMl' | 'measureUnit'>): string {
+  const base = slugify(d.nameUz) || 'mahsulot';
+  return `${base}-${String(d.volumeMl)}${d.measureUnit}`;
+}
+
+/** Band bo'lmagan slug: kerak bo'lsa "-2", "-3" ... qo'shiladi. */
+async function freeSlug(db: DbExecutor, base: string): Promise<string> {
+  for (let i = 1; i < 200; i += 1) {
+    const slug = i === 1 ? base : `${base}-${String(i)}`;
+    const [row] = await db
+      .select({ id: s.products.id })
+      .from(s.products)
+      .where(eq(s.products.slug, slug))
+      .limit(1);
+    if (!row) return slug;
+  }
+  return `${base}-${ulid().slice(-6).toLowerCase()}`;
+}
+
+/** Kategoriya tanlanmasa — tartib bo'yicha birinchisi. */
+async function firstCategoryId(db: DbExecutor): Promise<number> {
+  const [row] = await db
+    .select({ id: s.categories.id })
+    .from(s.categories)
+    .orderBy(asc(s.categories.sort), asc(s.categories.id))
+    .limit(1);
+  if (!row) throw AppError.badRequest('Kategoriya yo‘q', { field: 'categorySlug' });
+  return row.id;
+}
+
+/** Standart narx turidagi 1 blok narxi (B30: forma ichidan). null — olib tashlash. */
+async function setDefaultPrice(db: DbExecutor, productId: number, packPrice: number | null) {
+  const listId = await defaultPriceListId(db);
+  if (listId === null) return;
+  if (packPrice === null) {
+    await db
+      .delete(s.priceListItems)
+      .where(
+        and(eq(s.priceListItems.priceListId, listId), eq(s.priceListItems.productId, productId)),
+      );
+    return;
+  }
+  await db
+    .insert(s.priceListItems)
+    .values({ priceListId: listId, productId, packPrice })
+    .onDuplicateKeyUpdate({ set: { packPrice } });
+}
+
 async function assertSlugFree(db: DbExecutor, slug: string, exceptId?: number) {
   const [row] = await db
     .select({ id: s.products.id })
@@ -294,13 +348,15 @@ async function assertSkuFree(db: DbExecutor, sku: string | null, exceptId?: numb
 
 /** Validatsiyadan o'tgan kirish (productInputSchema.parse natijasi). */
 export interface ProductData {
-  slug: string;
-  categorySlug: string;
+  slug?: string | undefined;
+  categorySlug?: string | undefined;
   nameUz: string;
-  nameUzCyrl: string;
-  nameRu: string;
-  flavor: string;
+  nameUzCyrl?: string | undefined;
+  nameRu?: string | undefined;
+  flavor?: string | undefined;
   volumeMl: number;
+  measureUnit: 'ml' | 'g';
+  packPrice?: number | null | undefined;
   packSize: number;
   packWeightG: number | null;
   costPrice: number | null;
@@ -322,6 +378,7 @@ function productColumns(d: Partial<ProductData>) {
     ...(d.nameRu !== undefined && { nameRu: d.nameRu }),
     ...(d.flavor !== undefined && { flavor: d.flavor }),
     ...(d.volumeMl !== undefined && { volumeMl: d.volumeMl }),
+    ...(d.measureUnit !== undefined && { measureUnit: d.measureUnit }),
     ...(d.packSize !== undefined && { packSize: d.packSize }),
     ...(d.packWeightG !== undefined && { packWeightG: d.packWeightG }),
     ...(d.costPrice !== undefined && { costPrice: d.costPrice }),
@@ -363,18 +420,21 @@ export async function createProduct(
 ): Promise<AdminProduct> {
   const publicId = ulid();
   await db.transaction(async (tx) => {
-    await assertSlugFree(tx, d.slug);
+    // B30: sodda forma — bo'sh maydonlarni server to'ldiradi.
+    const slug = d.slug ?? (await freeSlug(tx, autoSlug(d)));
+    if (d.slug !== undefined) await assertSlugFree(tx, slug);
     await assertSkuFree(tx, d.sku);
-    const catId = await categoryId(tx, d.categorySlug);
+    const catId = d.categorySlug ? await categoryId(tx, d.categorySlug) : await firstCategoryId(tx);
     const [res] = await tx.insert(s.products).values({
       publicId,
       categoryId: catId,
-      slug: d.slug,
+      slug,
       nameUz: d.nameUz,
-      nameUzCyrl: d.nameUzCyrl,
-      nameRu: d.nameRu,
-      flavor: d.flavor,
+      nameUzCyrl: d.nameUzCyrl ?? latinToCyrillic(d.nameUz),
+      nameRu: d.nameRu ?? d.nameUz,
+      flavor: d.flavor ?? guessFlavor(d.nameUz),
       volumeMl: d.volumeMl,
+      measureUnit: d.measureUnit,
       packSize: d.packSize,
       packWeightG: d.packWeightG,
       costPrice: d.costPrice,
@@ -392,6 +452,7 @@ export async function createProduct(
       minLevel: d.minLevel * Math.max(d.packSize, 1),
       location: d.location,
     });
+    if (d.packPrice != null) await setDefaultPrice(tx, res.insertId, d.packPrice);
     await audit(tx, auth, ip, 'product.create', 'product', publicId, null, d);
   });
   return getAdminProduct(db, publicId);
@@ -426,6 +487,7 @@ export async function updateProduct(
     if (Object.keys(cols).length > 0) {
       await tx.update(s.products).set(cols).where(eq(s.products.id, row.id));
     }
+    if (d.packPrice !== undefined) await setDefaultPrice(tx, row.id, d.packPrice);
     const minUnits =
       d.minLevel === undefined ? undefined : d.minLevel * Math.max(d.packSize ?? row.packSize, 1);
     if (minUnits !== undefined || d.location !== undefined) {
@@ -596,6 +658,7 @@ export async function getPriceListItems(db: Db, id: number): Promise<PriceListIt
       name: { uz: p.nameUz, uzCyrl: p.nameUzCyrl, ru: p.nameRu },
       flavor: p.flavor,
       volumeMl: p.volumeMl,
+      measureUnit: p.measureUnit,
       packSize: p.packSize,
       imageUrl: imageUrl(p.imageUrl),
       isActive: p.isActive,

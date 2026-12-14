@@ -1,6 +1,6 @@
 import { lineTotalOf, totalUnits } from './qty';
 import { z } from 'zod';
-import { listResponseSchema, localizedNameSchema, moneySchema } from './catalog';
+import { listResponseSchema, localizedNameSchema, measureUnitSchema, moneySchema } from './catalog';
 import { ORDER_STATUS_VALUES, PAYMENT_METHODS, PAYMENT_STATUSES, ROLE_VALUES } from './enums';
 import { courierGeoSchema, deliveredLineSchema, FAIL_REASONS } from './courier';
 import { latSchema, lngSchema, shopSchema, ulidSchema } from './shops';
@@ -257,6 +257,7 @@ export const orderItemSchema = z.object({
   name: localizedNameSchema.pick({ uz: true, ru: true }),
   slug: z.string(),
   volumeMl: z.number().int(),
+  measureUnit: measureUnitSchema.default('ml'),
   imageUrl: z.string(),
   qtyPacks: z.number().int(),
   /** Blokdan ortiq dona (0 … packSize−1). */

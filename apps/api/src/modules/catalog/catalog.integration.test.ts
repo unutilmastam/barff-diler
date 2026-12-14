@@ -330,6 +330,7 @@ describe.skipIf(!url)('Katalog va narxlar API (MySQL)', () => {
       nameRu: 'Тест гранат 1 л',
       flavor: 'granat',
       volumeMl: 1000,
+      measureUnit: 'ml',
       packSize: 6,
       packWeightG: 6500,
       shelfLifeDays: 365,
@@ -438,6 +439,38 @@ describe.skipIf(!url)('Katalog va narxlar API (MySQL)', () => {
       // Xuddi shu slug bilan qayta yaratish mumkin
       const again = await as(MANAGER, 'POST', '/admin/products', input());
       expect(again.statusCode, again.body).toBe(201);
+    });
+
+    it('B30: sodda forma — slug, nom, kategoriya, ta’m avtomatik; narx va og‘irlik birligi', async () => {
+      const body = {
+        nameUz: 'Sodda olma',
+        volumeMl: 500,
+        measureUnit: 'g',
+        packSize: 10,
+        imageKey: 'products/mock-granat.webp',
+        packPrice: 120_000,
+      };
+      const a = await as(MANAGER, 'POST', '/admin/products', body);
+      expect(a.statusCode, a.body).toBe(201);
+      const p = adminProductSchema.parse(a.json());
+      expect(p.slug).toBe('sodda-olma-500g');
+      expect(p.name.uzCyrl).toBe('Содда олма');
+      expect(p.name.ru).toBe('Sodda olma');
+      expect(p.flavor).toBe('olma');
+      expect(p.measureUnit).toBe('g');
+      expect(p.defaultPackPrice).toBe(120_000);
+      // Ikkinchisi — slug band bo'lsa "-2"
+      const b = adminProductSchema.parse(
+        (await as(MANAGER, 'POST', '/admin/products', body)).json(),
+      );
+      expect(b.slug).toBe('sodda-olma-500g-2');
+      // PATCH: narxni o'zgartirish, faqat yuborilgan maydon
+      const patched = adminProductSchema.parse(
+        (await as(MANAGER, 'PATCH', `/admin/products/${p.id}`, { packPrice: 130_000 })).json(),
+      );
+      expect(patched.defaultPackPrice).toBe(130_000);
+      expect(patched.isActive).toBe(true);
+      expect(patched.name.ru).toBe('Sodda olma');
     });
 
     it('filtr: status=inactive', async () => {

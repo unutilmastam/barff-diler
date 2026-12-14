@@ -289,7 +289,7 @@ export function PriceListsPage() {
                         </span>
                         <span className="text-xs text-3">
                           {t('catalog.packInfo', {
-                            volume: f.volume(p.volumeMl),
+                            volume: f.volume(p.volumeMl, p.measureUnit),
                             count: p.packSize,
                           })}
                         </span>

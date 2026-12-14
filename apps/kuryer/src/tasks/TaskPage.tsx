@@ -215,7 +215,8 @@ function TaskView({ task, back }: { task: CourierTaskDetail; back: React.ReactNo
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-1">{it.name}</p>
                     <p className="text-xs text-3">
-                      {it.volumeMl} ml × {it.packSize} · <Money value={it.unitPrice} />
+                      {fmt.volume(it.volumeMl, it.measureUnit)} × {it.packSize} ·{' '}
+                      <Money value={it.unitPrice} />
                     </p>
                   </div>
                   <span className="font-heading text-lg font-bold tabular-nums text-1">

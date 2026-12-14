@@ -63,7 +63,6 @@ export function DataSetupPage() {
         }
       />
       <PageBody className="flex max-w-2xl flex-col gap-4 pb-6">
-        <ImportCard kind="products" />
         <ImportCard kind="shops" />
         <PurgeCard />
       </PageBody>

@@ -237,7 +237,7 @@ function DeliverForm({
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-1">{i.name}</p>
                     <p className="text-xs text-3">
-                      {i.volumeMl} ml · {fmt.qty(i.qtyPacks, i.qtyLoose)}
+                      {fmt.volume(i.volumeMl, i.measureUnit)} · {fmt.qty(i.qtyPacks, i.qtyLoose)}
                     </p>
                   </div>
                   <QtyInput

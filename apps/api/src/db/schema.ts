@@ -72,6 +72,8 @@ export interface ProductSnapshot {
   nameUz: string;
   nameRu: string;
   volumeMl: number;
+  /** B30: 'g' — og'irlik; yo'q bo'lsa (eski buyurtmalar) — 'ml'. */
+  measureUnit?: 'ml' | 'g';
   imageUrl: string;
 }
 
@@ -352,7 +354,9 @@ export const products = mysqlTable(
     nameUzCyrl: varchar('name_uz_cyrl', { length: 120 }).notNull(),
     nameRu: varchar('name_ru', { length: 120 }).notNull(),
     flavor: varchar('flavor', { length: 40 }).notNull(),
+    /** Miqdor asosiy birlikda: `measure_unit` = ml → ml, g → gramm (B30). */
     volumeMl: int('volume_ml').notNull(),
+    measureUnit: mysqlEnum('measure_unit', ['ml', 'g']).notNull().default('ml'),
     packSize: int('pack_size').notNull(),
     /** Blok tannarxi (B17, ixtiyoriy) — kiritilmasa foyda taxmin qilinmaydi. */
     costPrice: money('cost_price'),

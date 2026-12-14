@@ -101,6 +101,7 @@ describe('BARFF Admin', () => {
       name: name(title),
       flavor: 'olma',
       volumeMl: 350,
+      measureUnit: 'ml',
       packSize: 12,
       imageUrl: '/files/mock/olma.webp',
       isActive: true,
@@ -179,6 +180,57 @@ describe('BARFF Admin', () => {
       });
       start('/products/new');
       expect(await screen.findByRole('heading', { name: 'Yangi mahsulot' })).toBeTruthy();
+    });
+
+    it('B30: sodda forma — blok narxi ↔ dona narxi, litr → ml, PATCH tanasi', async () => {
+      const product = {
+        id: 'P1',
+        slug: 'olma-1l',
+        categorySlug: 'juice',
+        name: { uz: 'Olma sharbati', uzCyrl: 'Олма шарбати', ru: 'Яблочный сок' },
+        flavor: 'olma',
+        volumeMl: 1000,
+        measureUnit: 'ml',
+        packSize: 12,
+        packWeightG: null,
+        costPrice: null,
+        shelfLifeDays: null,
+        sku: null,
+        barcode: null,
+        imageKey: 'products/olma.webp',
+        imageUrl: '/files/products/olma.webp',
+        isActive: true,
+        sort: 0,
+        isMock: false,
+        defaultPackPrice: 120_000,
+        stock: { onHand: 0, reserved: 0, available: 0, minLevel: 0, location: null },
+        availability: 'OUT',
+        updatedAt: '2026-12-14T00:00:00.000Z',
+      };
+      const api = mockApi({
+        ...signedInRoutes(fakeUser('ADMIN')),
+        'GET /categories': () => json([]),
+        'GET /admin/products/P1': () => json(product),
+        'PATCH /admin/products/P1': () => json(product),
+      });
+      start('/products/P1');
+      const amount = await screen.findByLabelText(/Hajmi yoki og'irligi/);
+      expect((amount as HTMLInputElement).value).toBe('1');
+      expect(screen.getByRole('radio', { name: 'litr' }).getAttribute('aria-checked')).toBe('true');
+      const unit = screen.getByLabelText<HTMLInputElement>('Dona narxi');
+      expect(unit.value).toBe('10 000');
+      // Dona narxi o'zgarsa — blok narxi qayta hisoblanadi
+      fireEvent.change(unit, { target: { value: '11 000' } });
+      expect(screen.getByLabelText<HTMLInputElement>('Blok narxi').value).toBe('132 000');
+      fireEvent.change(amount, { target: { value: '1,5' } });
+      // Qo'shimcha sozlamalar yopiq
+      expect(screen.queryByLabelText(/SKU/)).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Saqlash' }));
+      await waitFor(() => {
+        expect(api.calls.some((c) => c.method === 'PATCH')).toBe(true);
+      });
+      const body = api.calls.find((c) => c.method === 'PATCH')?.body;
+      expect(body).toMatchObject({ volumeMl: 1500, measureUnit: 'ml', packPrice: 132_000 });
     });
   });
 });

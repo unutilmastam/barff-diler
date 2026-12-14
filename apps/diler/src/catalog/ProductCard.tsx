@@ -78,7 +78,10 @@ export const ProductCard = memo(function ProductCard({
             {name}
           </h3>
           <p className="mt-0.5 text-xs text-3">
-            {t('catalog.packInfo', { volume: f.volume(product.volumeMl), count: product.packSize })}
+            {t('catalog.packInfo', {
+              volume: f.volume(product.volumeMl, product.measureUnit),
+              count: product.packSize,
+            })}
           </p>
         </div>
       </Link>

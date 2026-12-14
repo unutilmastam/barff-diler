@@ -222,6 +222,7 @@ export async function courierTask(
       productId,
       name: item.productSnapshot.nameUz,
       volumeMl: item.productSnapshot.volumeMl,
+      measureUnit: item.productSnapshot.measureUnit ?? 'ml',
       imageUrl: imageUrl(item.productSnapshot.imageUrl),
       qtyPacks: item.qtyPacks,
       qtyLoose: item.qtyLoose,

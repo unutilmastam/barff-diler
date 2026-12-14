@@ -169,6 +169,7 @@ interface PricedProduct {
   nameUz: string;
   nameRu: string;
   volumeMl: number;
+  measureUnit: 'ml' | 'g';
   packSize: number;
   imageUrl: string;
   packPrice: number;
@@ -187,6 +188,7 @@ async function pricedProducts(
       nameUz: s.products.nameUz,
       nameRu: s.products.nameRu,
       volumeMl: s.products.volumeMl,
+      measureUnit: s.products.measureUnit,
       packSize: s.products.packSize,
       imageUrl: s.products.imageUrl,
       packPrice: s.priceListItems.packPrice,
@@ -476,6 +478,7 @@ export async function createOrder(
             nameUz: l.product.nameUz,
             nameRu: l.product.nameRu,
             volumeMl: l.product.volumeMl,
+            measureUnit: l.product.measureUnit,
             imageUrl: l.product.imageUrl,
           },
           qtyPacks: l.qtyPacks,
@@ -633,6 +636,7 @@ export async function getOrder(db: Db, auth: AuthContext, publicId: string): Pro
       name: { uz: item.productSnapshot.nameUz, ru: item.productSnapshot.nameRu },
       slug: item.productSnapshot.slug,
       volumeMl: item.productSnapshot.volumeMl,
+      measureUnit: item.productSnapshot.measureUnit ?? 'ml',
       imageUrl: imageUrl(item.productSnapshot.imageUrl),
       qtyPacks: item.qtyPacks,
       qtyLoose: item.qtyLoose,
@@ -834,6 +838,7 @@ export async function updateOrder(
           nameUz: l.product.nameUz,
           nameRu: l.product.nameRu,
           volumeMl: l.product.volumeMl,
+          measureUnit: l.product.measureUnit,
           imageUrl: l.product.imageUrl,
         },
         qtyPacks: l.qtyPacks,

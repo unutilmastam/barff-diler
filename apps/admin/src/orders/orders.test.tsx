@@ -60,6 +60,7 @@ function detail(over: Partial<AdminOrderDetail['order']> = {}): AdminOrderDetail
           name: { uz: 'MOCK Qulupnay', ru: 'MOCK Клубника' },
           slug: 'qulupnay',
           volumeMl: 500,
+          measureUnit: 'ml',
           imageUrl: '/x.webp',
           qtyPacks: 5,
           qtyLoose: 0,

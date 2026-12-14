@@ -111,7 +111,7 @@ export function ProductsPage() {
         cell: ({ row }) => (
           <span className="whitespace-nowrap">
             {t('catalog.packInfo', {
-              volume: f.volume(row.original.volumeMl),
+              volume: f.volume(row.original.volumeMl, row.original.measureUnit),
               count: row.original.packSize,
             })}
           </span>
@@ -230,7 +230,10 @@ export function ProductsPage() {
                   )}
                 </div>
                 <div className="truncate text-xs text-3">
-                  {t('catalog.packInfo', { volume: f.volume(p.volumeMl), count: p.packSize })}
+                  {t('catalog.packInfo', {
+                    volume: f.volume(p.volumeMl, p.measureUnit),
+                    count: p.packSize,
+                  })}
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-2 text-sm">
                   {p.defaultPackPrice === null ? (

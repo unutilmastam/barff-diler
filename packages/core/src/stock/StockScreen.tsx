@@ -201,7 +201,8 @@ function StockRowCard({
             {!row.isActive && <span className="text-xs text-3">{t('stock.inactive')}</span>}
           </div>
           <p className="text-xs text-3">
-            {fmt.volume(row.volumeMl)} · {t('stock.perPack', { count: row.packSize })}
+            {fmt.volume(row.volumeMl, row.measureUnit)} ·{' '}
+            {t('stock.perPack', { count: row.packSize })}
           </p>
           <dl className="mt-1.5 grid grid-cols-4 gap-1 text-center text-xs">
             <Num label={t('stock.onHand')} value={short(row.onHand)} />

@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   availabilityOf,
+  formatAmount,
+  fromBaseAmount,
+  guessFlavor,
   isJuiceFlavor,
   priceListItemsUpdateSchema,
   productInputSchema,
+  productPatchSchema,
+  slugify,
+  toBaseAmount,
   unitPrice,
 } from './catalog';
 
@@ -41,6 +47,7 @@ describe('productInputSchema', () => {
     nameRu: 'Гранатовый сок',
     flavor: 'granat',
     volumeMl: 1000,
+    measureUnit: 'ml',
     packSize: 12,
     packWeightG: null,
     shelfLifeDays: 365,
@@ -96,5 +103,47 @@ describe('priceListItemsUpdateSchema', () => {
         ],
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('B30: sodda mahsulot', () => {
+  it('toBaseAmount / fromBaseAmount — ml, L, g, kg', () => {
+    expect(toBaseAmount('1,5', 'l')).toEqual({ amount: 1500, measureUnit: 'ml' });
+    expect(toBaseAmount('350', 'ml')).toEqual({ amount: 350, measureUnit: 'ml' });
+    expect(toBaseAmount('0.25', 'kg')).toEqual({ amount: 250, measureUnit: 'g' });
+    expect(toBaseAmount('', 'g')).toBeNull();
+    expect(toBaseAmount('-1', 'g')).toBeNull();
+    expect(fromBaseAmount(1500, 'ml')).toEqual({ value: '1,5', unit: 'l' });
+    expect(fromBaseAmount(250, 'g')).toEqual({ value: '250', unit: 'g' });
+    expect(fromBaseAmount(2000, 'g')).toEqual({ value: '2', unit: 'kg' });
+    expect(formatAmount(1000)).toBe('1 L');
+    expect(formatAmount(500, 'g')).toBe('500 g');
+  });
+  it('guessFlavor va slugify', () => {
+    expect(guessFlavor('Anor sharbati')).toBe('granat');
+    expect(guessFlavor('Mango')).toBe('multifrukt');
+    expect(slugify("Qulupnay-o'rik 1 L")).toBe('qulupnay-orik-1-l');
+  });
+  it('minimal kirish: nom, rasm, miqdor, blokdagi dona — qolgani standart', () => {
+    const p = productInputSchema.parse({
+      nameUz: 'Anor sharbati',
+      volumeMl: 1000,
+      packSize: 12,
+      imageKey: 'products/01ABC.webp',
+      slug: '',
+      categorySlug: '',
+      flavor: '',
+      nameRu: ' ',
+    });
+    expect(p.slug).toBeUndefined();
+    expect(p.flavor).toBeUndefined();
+    expect(p.nameRu).toBeUndefined();
+    expect(p.measureUnit).toBe('ml');
+    expect(p.isActive).toBe(true);
+    expect(p.minLevel).toBe(0);
+    expect(p.sku).toBeNull();
+  });
+  it('PATCH standart qiymat qo‘ymaydi', () => {
+    expect(productPatchSchema.parse({ nameUz: 'Olma' })).toEqual({ nameUz: 'Olma' });
   });
 });

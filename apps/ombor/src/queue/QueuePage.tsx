@@ -511,7 +511,8 @@ function PickListRow({ line, lang }: { line: PickListLine; lang: string }) {
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">{pickUzRuName(line.name, lang)}</p>
         <p className="text-xs text-3">
-          {fmt.volume(line.volumeMl)} · {t('ombor.pickList.orders', { count: line.orders })}
+          {fmt.volume(line.volumeMl, line.measureUnit)} ·{' '}
+          {t('ombor.pickList.orders', { count: line.orders })}
           {short ? (
             <span className="ml-1 font-semibold text-danger">
               · {t('ombor.pickList.onHand', { qty: fmt.units(line.onHand, line.packSize) })}

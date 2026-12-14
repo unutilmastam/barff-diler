@@ -485,7 +485,8 @@ function PickLine({
           {name}
         </span>
         <span className="block text-sm text-2">
-          {fmt.volume(line.volumeMl)} · {t('ombor.perPack', { count: line.packSize })}
+          {fmt.volume(line.volumeMl, line.measureUnit)} ·{' '}
+          {t('ombor.perPack', { count: line.packSize })}
         </span>
         {mark?.kind === 'issue' ? (
           <span className="block text-sm font-semibold text-st-issue">

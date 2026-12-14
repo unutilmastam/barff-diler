@@ -61,6 +61,7 @@ describe('PDF shriftlari (kirill)', () => {
         {
           name: 'MOCK Гранатовый сок',
           volumeMl: 1000,
+          measureUnit: 'ml',
           packSize: 12,
           qtyPacks: 5,
           unitPrice: 250_000,

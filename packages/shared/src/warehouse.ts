@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { lastEventSchema } from './admin-orders';
-import { listResponseSchema, localizedNameSchema } from './catalog';
+import { listResponseSchema, localizedNameSchema, measureUnitSchema } from './catalog';
 import { COURIER_STATUSES, ORDER_STATUS_VALUES, PAYMENT_METHODS } from './enums';
 import { OrderStatus } from './order-status';
 
@@ -127,6 +127,7 @@ export const pickListLineSchema = z.object({
   imageUrl: z.string(),
   flavor: z.string(),
   volumeMl: z.number().int(),
+  measureUnit: measureUnitSchema.default('ml'),
   location: z.string().nullable(),
   /** Shu kunga hali yig'ilmagan buyurtmalardagi jami blok. */
   packs: z.number().int(),
@@ -158,6 +159,7 @@ export const warehouseOrderLineSchema = z.object({
   imageUrl: z.string(),
   flavor: z.string(),
   volumeMl: z.number().int(),
+  measureUnit: measureUnitSchema.default('ml'),
   packSize: z.number().int(),
   qtyPacks: z.number().int(),
   qtyLoose: z.number().int().default(0),
@@ -216,6 +218,7 @@ export const stockRowSchema = z.object({
   imageUrl: z.string(),
   flavor: z.string(),
   volumeMl: z.number().int(),
+  measureUnit: measureUnitSchema.default('ml'),
   packSize: z.number().int(),
   isActive: z.boolean(),
   /** Qoldiq, band, mavjud, minimal daraja — hammasi DONADA (blok = packSize dona). */

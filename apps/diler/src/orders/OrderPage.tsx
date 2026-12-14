@@ -314,7 +314,7 @@ function OrderDetails({ order }: { order: OrderDetail }) {
             <li key={i.productId} className="flex items-center justify-between gap-3 py-2">
               <span className="min-w-0">
                 <span className="block truncate font-semibold">
-                  {itemName(i.name)} · {i.volumeMl} ml
+                  {itemName(i.name)} · {f.volume(i.volumeMl, i.measureUnit)}
                 </span>
                 <span className="block text-sm text-2 tabular-nums">
                   {f.qty(i.qtyPacks, i.qtyLoose)} × {formatMoney(i.unitPrice)}

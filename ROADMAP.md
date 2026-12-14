@@ -391,3 +391,13 @@ B29: docs/design-refs/01, 02 (kuryer bosh sahifasi) va 04 (admin boshqaruv panel
 - Faqat haqiqiy ma'lumot: tizimda yo'q ko'rsatkich (daromad, qolgan vaqt) o'ylab topilmaydi.
 Faqat B29. Commit: "B29: namunalar bo'yicha bosh sahifalar".
 ```
+
+## B30 — Sodda mahsulot qo'shish
+```
+B30: mijoz talabi (2026-12-14): "mahsulot joylash judayam murakkab".
+- Bitta oddiy forma: rasm, nomi, hajmi yoki og'irligi (ml / litr / gramm / kilo), bir blokda nechta dona, blok narxi ↔ dona narxi, Saqlash.
+- Qolgan maydonlar (kategoriya, ta'm, kirill/rus nomi, tannarx, shtrix-kod, SKU, ombor) — yopiq "Qo'shimcha sozlamalar" ichida; bo'sh bo'lsa server o'zi to'ldiradi.
+- Baza: `products.measure_unit` (ml | g). Narx forma ichida — standart narx turiga yoziladi.
+- Excel orqali mahsulot yuklash kartasi olib tashlanadi.
+Faqat B30. Commit: "B30: sodda mahsulot qo'shish".
+```

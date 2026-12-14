@@ -1,8 +1,11 @@
 import { errorMessage, isApiError, useCatalogFormat, useSession } from '@barff/core';
 import {
   JUICE_FLAVORS,
+  fromBaseAmount,
   productInputSchema,
+  toBaseAmount,
   type AdminProduct,
+  type AmountUnit,
   type ProductInput,
 } from '@barff/shared';
 import {
@@ -13,17 +16,20 @@ import {
   ErrorState,
   IconButton,
   Input,
+  MoneyInput,
   PageBody,
   PageHeader,
   ProductArt,
+  SegmentedControl,
   Select,
   Skeleton,
   SkeletonGroup,
+  cn,
   toast,
 } from '@barff/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
-import { ArrowLeft, ImagePlus, PackageX, Trash2 } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ImagePlus, PackageX, Trash2 } from 'lucide-react';
 import { useId, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -36,56 +42,94 @@ import {
   uploadProductImage,
 } from './api';
 
-type Draft = Record<keyof ProductInput, string | boolean>;
+/** Formadagi matn maydonlari (raqamlar ham matn — foydalanuvchi yozayotganda). */
+interface Draft {
+  nameUz: string;
+  amount: string;
+  unit: AmountUnit;
+  packSize: string;
+  imageKey: string;
+  // Qo'shimcha
+  categorySlug: string;
+  flavor: string;
+  nameUzCyrl: string;
+  nameRu: string;
+  packWeightKg: string;
+  costPrice: number | null;
+  shelfLifeDays: string;
+  sku: string;
+  barcode: string;
+  minLevel: string;
+  location: string;
+  sort: string;
+  isActive: boolean;
+}
+type Field = keyof Draft | 'packPrice';
 
 function paramId(params: unknown): string | null {
   if (typeof params !== 'object' || params === null || !('id' in params)) return null;
   return typeof params.id === 'string' ? params.id : null;
 }
 
+const num = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v));
+const decimal = (v: string) => Number(v.trim().replace(',', '.'));
+
 function toDraft(p: AdminProduct | null): Draft {
-  const n = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v));
+  const amount = p ? fromBaseAmount(p.volumeMl, p.measureUnit) : { value: '', unit: 'ml' as const };
   return {
-    slug: p?.slug ?? '',
-    categorySlug: p?.categorySlug ?? '',
     nameUz: p?.name.uz ?? '',
+    amount: amount.value,
+    unit: amount.unit,
+    packSize: num(p?.packSize),
+    imageKey: p?.imageKey ?? '',
+    categorySlug: p?.categorySlug ?? '',
+    flavor: p?.flavor ?? '',
     nameUzCyrl: p?.name.uzCyrl ?? '',
     nameRu: p?.name.ru ?? '',
-    flavor: p?.flavor ?? '',
-    volumeMl: n(p?.volumeMl),
-    packSize: n(p?.packSize),
-    packWeightG: n(p?.packWeightG),
-    costPrice: n(p?.costPrice),
-    shelfLifeDays: n(p?.shelfLifeDays),
+    packWeightKg: p?.packWeightG == null ? '' : String(p.packWeightG / 1000).replace('.', ','),
+    costPrice: p?.costPrice ?? null,
+    shelfLifeDays: num(p?.shelfLifeDays),
     sku: p?.sku ?? '',
     barcode: p?.barcode ?? '',
-    imageKey: p?.imageKey ?? '',
-    isActive: p?.isActive ?? true,
-    sort: n(p?.sort ?? 0),
-    minLevel: n(p?.stock.minLevel ?? 0),
+    minLevel: num(p?.stock.minLevel ?? 0),
     location: p?.stock.location ?? '',
+    sort: num(p?.sort ?? 0),
+    isActive: p?.isActive ?? true,
   };
 }
 
-const NUMERIC = ['volumeMl', 'packSize', 'sort', 'minLevel'] as const;
-const NULLABLE_NUMERIC = ['packWeightG', 'shelfLifeDays', 'costPrice'] as const;
-
-/** Qoralama → API tanasi (Zod bilan tekshiriladi). Xato bo'lsa — maydon → xabar. */
-function parseDraft(d: Draft) {
-  const raw: Record<string, unknown> = { ...d };
-  for (const k of NUMERIC) raw[k] = d[k] === '' ? Number.NaN : Number(d[k]);
-  for (const k of NULLABLE_NUMERIC) raw[k] = d[k] === '' ? null : Number(d[k]);
-  return productInputSchema.safeParse(raw);
+/** Qoralama → API tanasi. Bo'sh ixtiyoriy maydonlarni server o'zi to'ldiradi (B30). */
+function toBody(d: Draft, packPrice: number | null, product: AdminProduct | null) {
+  const base = toBaseAmount(d.amount, d.unit);
+  const weight = d.packWeightKg.trim() === '' ? null : Math.round(decimal(d.packWeightKg) * 1000);
+  const intOr = (v: string, empty: number | null) => (v.trim() === '' ? empty : Number(v));
+  const body: Record<string, unknown> = {
+    nameUz: d.nameUz,
+    volumeMl: base?.amount ?? Number.NaN,
+    measureUnit: base?.measureUnit ?? 'ml',
+    packSize: intOr(d.packSize, Number.NaN),
+    imageKey: d.imageKey,
+    categorySlug: d.categorySlug,
+    flavor: d.flavor,
+    nameUzCyrl: d.nameUzCyrl,
+    nameRu: d.nameRu,
+    packWeightG: weight,
+    costPrice: d.costPrice,
+    shelfLifeDays: intOr(d.shelfLifeDays, null),
+    sku: d.sku,
+    barcode: d.barcode,
+    minLevel: intOr(d.minLevel, 0),
+    location: d.location,
+    sort: intOr(d.sort, 0),
+    isActive: d.isActive,
+  };
+  // Narx: yangi mahsulotda bo'sh bo'lsa yuborilmaydi; tahrirda tozalansa — olib tashlanadi.
+  if (packPrice !== null) body.packPrice = packPrice;
+  else if (product?.defaultPackPrice != null) body.packPrice = null;
+  return productInputSchema.safeParse(body);
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <Card padding="lg" className="flex flex-col gap-4">
-      <h2 className="font-heading text-lg font-bold">{title}</h2>
-      {children}
-    </Card>
-  );
-}
+const UNITS: readonly AmountUnit[] = ['ml', 'l', 'g', 'kg'];
 
 function ProductForm({ product }: { product: AdminProduct | null }) {
   const { t } = useTranslation();
@@ -95,22 +139,53 @@ function ProductForm({ product }: { product: AdminProduct | null }) {
   const f = useCatalogFormat();
   const categories = useQuery(categoriesQuery(session));
   const [draft, setDraft] = useState<Draft>(() => toDraft(product));
+  const [packPrice, setPackPrice] = useState<number | null>(product?.defaultPackPrice ?? null);
+  const [unitPrice, setUnitPrice] = useState<number | null>(() =>
+    product?.defaultPackPrice != null && product.packSize > 0
+      ? Math.round(product.defaultPackPrice / product.packSize)
+      : null,
+  );
+  // Qaysi narx qo'lda kiritildi — blokdagi dona o'zgarsa ikkinchisi qayta hisoblanadi.
+  const [priceFrom, setPriceFrom] = useState<'pack' | 'unit'>('pack');
   const [imageUrl, setImageUrl] = useState(product?.imageUrl ?? '');
-  const [errors, setErrors] = useState<Partial<Record<keyof ProductInput, string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [uploading, setUploading] = useState(false);
   const fileId = useId();
 
-  const set = (k: keyof ProductInput) => (v: string | boolean) => {
+  const packSizeNum = Number(draft.packSize);
+  const validPack = Number.isInteger(packSizeNum) && packSizeNum > 0;
+
+  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => {
     setDraft((d) => ({ ...d, [k]: v }));
     setErrors((e) => ({ ...e, [k]: undefined }));
   };
-  const text = (k: keyof ProductInput) => ({
-    value: String(draft[k]),
+  const text = (k: { [K in keyof Draft]: Draft[K] extends string ? K : never }[keyof Draft]) => ({
+    value: draft[k],
     onChange: (e: { target: { value: string } }) => {
-      set(k)(e.target.value);
+      set(k, e.target.value);
     },
     error: errors[k],
   });
+
+  const onPackPrice = (v: number | null) => {
+    setPriceFrom('pack');
+    setPackPrice(v);
+    setUnitPrice(v !== null && validPack ? Math.round(v / packSizeNum) : null);
+    setErrors((e) => ({ ...e, packPrice: undefined }));
+  };
+  const onUnitPrice = (v: number | null) => {
+    setPriceFrom('unit');
+    setUnitPrice(v);
+    setPackPrice(v !== null && validPack ? v * packSizeNum : null);
+    setErrors((e) => ({ ...e, packPrice: undefined }));
+  };
+  const onPackSize = (v: string) => {
+    set('packSize', v);
+    const n = Number(v);
+    if (!Number.isInteger(n) || n <= 0) return;
+    if (priceFrom === 'unit' && unitPrice !== null) setPackPrice(unitPrice * n);
+    else if (packPrice !== null) setUnitPrice(Math.round(packPrice / n));
+  };
 
   const save = useMutation({
     mutationFn: (body: ProductInput) =>
@@ -122,13 +197,7 @@ function ProductForm({ product }: { product: AdminProduct | null }) {
     },
     onError: (e) => {
       if (isApiError(e, 'CONFLICT')) {
-        const d: unknown = e.details;
-        const field = typeof d === 'object' && d !== null && 'field' in d ? d.field : 'slug';
-        setErrors(
-          field === 'sku'
-            ? { sku: t('adminProducts.skuTaken') }
-            : { slug: t('adminProducts.slugTaken') },
-        );
+        setErrors({ sku: t('adminProducts.skuTaken') });
         return;
       }
       toast.error(errorMessage(t, e));
@@ -153,7 +222,7 @@ function ProductForm({ product }: { product: AdminProduct | null }) {
     setUploading(true);
     try {
       const saved = await uploadProductImage(session, file);
-      set('imageKey')(saved.key);
+      set('imageKey', saved.key);
       setImageUrl(saved.url);
     } catch (e) {
       toast.error(`${t('adminProducts.photoError')}: ${errorMessage(t, e)}`);
@@ -164,177 +233,79 @@ function ProductForm({ product }: { product: AdminProduct | null }) {
 
   const submit = (e: SyntheticEvent) => {
     e.preventDefault();
-    const parsed = parseDraft(draft);
+    const parsed = toBody(draft, packPrice, product);
     if (!parsed.success) {
-      const next: Partial<Record<keyof ProductInput, string>> = {};
+      const next: Partial<Record<Field, string>> = {};
       for (const issue of parsed.error.issues) {
-        const k = issue.path[0] as keyof ProductInput | undefined;
+        const key = issue.path[0];
+        const k: Field | undefined =
+          key === 'volumeMl' || key === 'measureUnit'
+            ? 'amount'
+            : key === 'packWeightG'
+              ? 'packWeightKg'
+              : typeof key === 'string' && (key in draft || key === 'packPrice')
+                ? (key as Field)
+                : undefined;
         if (k && !next[k]) {
+          const empty = k in draft && draft[k as keyof Draft] === '';
           next[k] =
             k === 'imageKey'
               ? t('adminProducts.photoRequired')
-              : issue.code === 'too_small' && draft[k] === ''
+              : empty
                 ? t('adminProducts.required')
                 : t('adminProducts.invalid');
         }
       }
       setErrors(next);
+      // Xato "Qo'shimcha" ichida bo'lsa — ochib ko'rsatamiz.
+      const main: readonly Field[] = ['nameUz', 'amount', 'packSize', 'imageKey', 'packPrice'];
+      if (Object.keys(next).some((k) => !main.includes(k as Field))) setMore(true);
       toast.error(t('adminProducts.invalid'));
       return;
     }
     save.mutate(parsed.data);
   };
 
+  const [more, setMore] = useState(false);
   const optional = ` (${t('adminProducts.optional')})`;
 
   return (
-    <form
-      noValidate
-      onSubmit={submit}
-      className="grid gap-5 lg:grid-cols-[1fr_20rem] lg:items-start"
-    >
-      <div className="flex flex-col gap-5">
-        <Section title={t('adminProducts.sectionMain')}>
-          <Input label={t('adminProducts.nameUz')} required maxLength={120} {...text('nameUz')} />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input
-              label={t('adminProducts.nameUzCyrl')}
-              required
-              maxLength={120}
-              {...text('nameUzCyrl')}
-            />
-            <Input label={t('adminProducts.nameRu')} required maxLength={120} {...text('nameRu')} />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Select
-              label={t('adminProducts.category')}
-              required
-              placeholder={t('adminProducts.choose')}
-              value={String(draft.categorySlug) || undefined}
-              onValueChange={set('categorySlug')}
-              error={errors.categorySlug}
-              options={(categories.data ?? []).map((c) => ({
-                value: c.slug,
-                label: f.lang === 'ru' ? c.name.ru : c.name.uz,
-              }))}
-            />
-            <Select
-              label={t('adminProducts.flavor')}
-              required
-              placeholder={t('adminProducts.choose')}
-              value={String(draft.flavor) || undefined}
-              onValueChange={set('flavor')}
-              error={errors.flavor}
-              options={JUICE_FLAVORS.map((fl) => ({ value: fl, label: f.flavor(fl) }))}
-            />
-          </div>
-          <Input
-            label={t('adminProducts.slug')}
-            hint={t('adminProducts.slugHint')}
-            required
-            autoCapitalize="none"
-            spellCheck={false}
-            maxLength={80}
-            {...text('slug')}
-          />
-        </Section>
-
-        <Section title={t('adminProducts.sectionPack')}>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input
-              type="number"
-              inputMode="numeric"
-              label={t('adminProducts.volumeMl')}
-              required
-              {...text('volumeMl')}
-            />
-            <Input
-              type="number"
-              inputMode="numeric"
-              label={t('adminProducts.packSize')}
-              required
-              {...text('packSize')}
-            />
-            <Input
-              type="number"
-              inputMode="numeric"
-              label={t('adminProducts.packWeightG') + optional}
-              {...text('packWeightG')}
-            />
-            <Input
-              type="number"
-              inputMode="numeric"
-              label={t('adminProducts.shelfLifeDays') + optional}
-              {...text('shelfLifeDays')}
-            />
-            <Input
-              type="number"
-              inputMode="numeric"
-              label={t('adminProducts.costPrice') + optional}
-              hint={t('adminProducts.costPriceHint')}
-              {...text('costPrice')}
-            />
-            <Input label={t('adminProducts.sku') + optional} maxLength={40} {...text('sku')} />
-            <Input
-              label={t('adminProducts.barcode') + optional}
-              inputMode="numeric"
-              maxLength={32}
-              {...text('barcode')}
-            />
-          </div>
-          <p className="text-sm text-3">{t('adminProducts.priceNote')}</p>
-        </Section>
-
-        <Section title={t('adminProducts.sectionStock')}>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Input
-              type="number"
-              inputMode="numeric"
-              label={t('adminProducts.minLevel')}
-              {...text('minLevel')}
-            />
-            <Input
-              label={t('adminProducts.location') + optional}
-              maxLength={20}
-              {...text('location')}
-            />
-            <Input
-              type="number"
-              inputMode="numeric"
-              label={t('adminProducts.sort')}
-              {...text('sort')}
-            />
-          </div>
-          <p className="text-sm text-3">{t('adminProducts.stockNote')}</p>
-        </Section>
-      </div>
-
-      <div className="flex flex-col gap-5 lg:sticky lg:top-6">
-        <Card padding="lg" className="flex flex-col gap-3">
-          <h2 className="font-heading text-lg font-bold">{t('adminProducts.photo')}</h2>
-          {imageUrl ? (
-            <ProductArt
-              src={imageUrl}
-              alt={String(draft.nameUz)}
-              flavor={String(draft.flavor)}
-              size="lg"
-              className="!h-56"
-            />
-          ) : (
-            <div className="grid h-40 place-items-center rounded-lg border border-dashed border-border-strong text-3">
-              <ImagePlus aria-hidden className="size-10" />
-            </div>
-          )}
+    <form noValidate onSubmit={submit} className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+      <Card padding="lg" className="flex flex-col gap-5">
+        {/* 1. Rasm */}
+        <div className="flex flex-col gap-2">
           <label
             htmlFor={fileId}
-            className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-border-strong bg-surface px-4 font-semibold shadow-xs hover:bg-surface-2 focus-within:shadow-ring"
+            aria-label={imageUrl ? t('adminProducts.photoChange') : t('adminProducts.photoChoose')}
+            className={cn(
+              'relative grid h-48 cursor-pointer place-items-center overflow-hidden rounded-lg border-2 border-dashed bg-surface-2 focus-within:shadow-ring',
+              errors.imageKey ? 'border-danger' : 'border-border-strong hover:border-primary',
+            )}
           >
-            <ImagePlus aria-hidden className="size-5" />
-            {uploading
-              ? t('adminProducts.photoUploading')
-              : imageUrl
-                ? t('adminProducts.photoChange')
-                : t('adminProducts.photoChoose')}
+            {imageUrl ? (
+              <ProductArt
+                src={imageUrl}
+                alt={draft.nameUz}
+                flavor={draft.flavor || 'multifrukt'}
+                size="lg"
+                className="!h-44"
+              />
+            ) : (
+              <span className="flex flex-col items-center gap-2 text-2">
+                <span className="grid size-14 place-items-center rounded-full bg-primary-soft text-primary">
+                  <ImagePlus aria-hidden className="size-7" />
+                </span>
+                <span className="font-semibold text-1">
+                  {uploading ? t('adminProducts.photoUploading') : t('adminProducts.photoChoose')}
+                </span>
+              </span>
+            )}
+            {imageUrl ? (
+              <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-sm font-semibold shadow-md">
+                <ImagePlus aria-hidden className="size-4" />
+                {uploading ? t('adminProducts.photoUploading') : t('adminProducts.photoChange')}
+              </span>
+            ) : null}
             <input
               id={fileId}
               type="file"
@@ -347,41 +318,208 @@ function ProductForm({ product }: { product: AdminProduct | null }) {
               }}
             />
           </label>
-          <p className={errors.imageKey ? 'text-sm text-danger' : 'text-sm text-3'}>
-            {errors.imageKey ?? t('adminProducts.photoHint')}
-          </p>
-        </Card>
+          {errors.imageKey ? <p className="text-sm text-danger">{errors.imageKey}</p> : null}
+        </div>
 
-        <Card padding="lg" className="flex flex-col gap-3">
-          <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
-            <span className="font-semibold">{t('adminProducts.isActive')}</span>
-            <input
-              type="checkbox"
-              checked={draft.isActive === true}
-              onChange={(e) => {
-                set('isActive')(e.target.checked);
+        {/* 2. Nomi */}
+        <Input
+          label={t('adminProducts.name')}
+          placeholder={t('adminProducts.namePlaceholder')}
+          required
+          maxLength={120}
+          {...text('nameUz')}
+        />
+
+        {/* 3. Hajmi yoki og'irligi + birlik */}
+        <div className="flex flex-col gap-2">
+          <Input
+            label={t('adminProducts.amount')}
+            placeholder="1"
+            required
+            inputMode="decimal"
+            {...text('amount')}
+          />
+          <SegmentedControl
+            aria-label={t('adminProducts.unit')}
+            items={[
+              { value: 'ml', label: t('adminProducts.units.ml') },
+              { value: 'l', label: t('adminProducts.units.l') },
+              { value: 'g', label: t('adminProducts.units.g') },
+              { value: 'kg', label: t('adminProducts.units.kg') },
+            ]}
+            value={draft.unit}
+            onValueChange={(v) => {
+              const u = UNITS.find((x) => x === v);
+              if (u) set('unit', u);
+            }}
+            fullWidth
+          />
+        </div>
+
+        {/* 4. Blokda nechta dona */}
+        <Input
+          label={t('adminProducts.packSizeSimple')}
+          placeholder="12"
+          required
+          type="number"
+          inputMode="numeric"
+          value={draft.packSize}
+          onChange={(e) => {
+            onPackSize(e.target.value);
+          }}
+          error={errors.packSize}
+        />
+
+        {/* 5. Narx: blok ↔ dona */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <MoneyInput
+            label={t('adminProducts.packPrice')}
+            value={packPrice}
+            onValueChange={onPackPrice}
+            error={errors.packPrice}
+          />
+          <MoneyInput
+            label={t('adminProducts.unitPrice')}
+            value={unitPrice}
+            onValueChange={onUnitPrice}
+            disabled={!validPack}
+            hint={validPack ? undefined : t('adminProducts.unitPriceHint')}
+          />
+        </div>
+      </Card>
+
+      {/* Qo'shimcha — ixtiyoriy, odatda yopiq */}
+      <Card padding="none">
+        <button
+          type="button"
+          aria-expanded={more}
+          onClick={() => {
+            setMore((v) => !v);
+          }}
+          className="flex min-h-14 w-full items-center justify-between gap-3 rounded-lg px-5 text-left font-semibold focus-visible:shadow-ring focus-visible:outline-none"
+        >
+          <span className="flex flex-col">
+            {t('adminProducts.more')}
+            <span className="text-sm font-normal text-3">{t('adminProducts.moreHint')}</span>
+          </span>
+          <ChevronDown
+            aria-hidden
+            className={cn('size-5 shrink-0 text-3 transition-transform', more && 'rotate-180')}
+          />
+        </button>
+        {more ? (
+          <div className="grid gap-4 border-t border-border p-5 sm:grid-cols-2">
+            <Select
+              label={t('adminProducts.category')}
+              placeholder={t('adminProducts.auto')}
+              value={draft.categorySlug || undefined}
+              onValueChange={(v) => {
+                set('categorySlug', v);
               }}
-              className="size-6 accent-(--primary)"
+              error={errors.categorySlug}
+              options={(categories.data ?? []).map((c) => ({
+                value: c.slug,
+                label: f.lang === 'ru' ? c.name.ru : c.name.uz,
+              }))}
             />
-          </label>
-          <Button type="submit" size="lg" fullWidth loading={save.isPending} disabled={uploading}>
-            {t('priceLists.save')}
-          </Button>
-          {product ? (
-            <ConfirmDialog
-              title={t('adminProducts.deleteTitle', { name: product.name.uz })}
-              description={t('adminProducts.deleteText')}
-              confirmLabel={t('adminProducts.delete')}
-              tone="danger"
-              onConfirm={remove}
-              trigger={
-                <Button variant="danger" fullWidth iconLeft={<Trash2 aria-hidden />}>
-                  {t('adminProducts.delete')}
-                </Button>
-              }
+            <Select
+              label={t('adminProducts.flavor')}
+              placeholder={t('adminProducts.auto')}
+              value={draft.flavor || undefined}
+              onValueChange={(v) => {
+                set('flavor', v);
+              }}
+              error={errors.flavor}
+              options={JUICE_FLAVORS.map((fl) => ({ value: fl, label: f.flavor(fl) }))}
             />
-          ) : null}
-        </Card>
+            <Input
+              label={t('adminProducts.nameUzCyrl') + optional}
+              placeholder={t('adminProducts.auto')}
+              maxLength={120}
+              {...text('nameUzCyrl')}
+            />
+            <Input
+              label={t('adminProducts.nameRu') + optional}
+              placeholder={t('adminProducts.auto')}
+              maxLength={120}
+              {...text('nameRu')}
+            />
+            <Input
+              label={t('adminProducts.packWeightKg') + optional}
+              inputMode="decimal"
+              {...text('packWeightKg')}
+            />
+            <MoneyInput
+              label={t('adminProducts.costPrice') + optional}
+              hint={t('adminProducts.costPriceHint')}
+              value={draft.costPrice}
+              onValueChange={(v) => {
+                set('costPrice', v);
+              }}
+            />
+            <Input
+              type="number"
+              inputMode="numeric"
+              label={t('adminProducts.shelfLifeDays') + optional}
+              {...text('shelfLifeDays')}
+            />
+            <Input
+              type="number"
+              inputMode="numeric"
+              label={t('adminProducts.minLevel')}
+              {...text('minLevel')}
+            />
+            <Input label={t('adminProducts.sku') + optional} maxLength={40} {...text('sku')} />
+            <Input
+              label={t('adminProducts.barcode') + optional}
+              inputMode="numeric"
+              maxLength={32}
+              {...text('barcode')}
+            />
+            <Input
+              label={t('adminProducts.location') + optional}
+              maxLength={20}
+              {...text('location')}
+            />
+            <Input
+              type="number"
+              inputMode="numeric"
+              label={t('adminProducts.sort')}
+              {...text('sort')}
+            />
+            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 sm:col-span-2">
+              <span className="font-semibold">{t('adminProducts.isActive')}</span>
+              <input
+                type="checkbox"
+                checked={draft.isActive}
+                onChange={(e) => {
+                  set('isActive', e.target.checked);
+                }}
+                className="size-6 accent-(--primary)"
+              />
+            </label>
+          </div>
+        ) : null}
+      </Card>
+
+      <div className="flex flex-col gap-3">
+        <Button type="submit" size="lg" fullWidth loading={save.isPending} disabled={uploading}>
+          {t('priceLists.save')}
+        </Button>
+        {product ? (
+          <ConfirmDialog
+            title={t('adminProducts.deleteTitle', { name: product.name.uz })}
+            description={t('adminProducts.deleteText')}
+            confirmLabel={t('adminProducts.delete')}
+            tone="danger"
+            onConfirm={remove}
+            trigger={
+              <Button variant="ghost" fullWidth iconLeft={<Trash2 aria-hidden />}>
+                {t('adminProducts.delete')}
+              </Button>
+            }
+          />
+        ) : null}
       </div>
     </form>
   );
@@ -410,9 +548,9 @@ export function ProductFormPage() {
   if (isNew) body = <ProductForm product={null} />;
   else if (product.isPending)
     body = (
-      <SkeletonGroup className="grid gap-5 lg:grid-cols-[1fr_20rem]">
-        <Skeleton className="h-96" />
-        <Skeleton className="h-72" />
+      <SkeletonGroup className="mx-auto grid w-full max-w-2xl gap-5">
+        <Skeleton className="h-[36rem]" />
+        <Skeleton className="h-14" />
       </SkeletonGroup>
     );
   else if (product.isError)
