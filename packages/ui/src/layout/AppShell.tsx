@@ -46,6 +46,11 @@ export interface AppShellProps {
   phoneOnly?: boolean;
   /** B33: pastki panel ko'rinishi (`BottomTabBar` `variant`). */
   tabBarVariant?: 'plain' | 'accent';
+  /**
+   * B41: planshetda ham (768–1279px) pastki panel — rail o'rniga, suzib turuvchi kapsula
+   * (Agent namunasi). Kompyuterda — odatdagi Sidebar.
+   */
+  tabletTabs?: boolean;
   /** `phoneOnly` da planshet/kompyuterda ko'rinadigan eslatma. */
   phoneOnlyNote?: ReactNode;
 }
@@ -81,6 +86,7 @@ export function AppShell({
   phoneOnly = false,
   phoneOnlyNote,
   tabBarVariant = 'plain',
+  tabletTabs = false,
 }: AppShellProps) {
   const ui = useUiStrings();
   moreLabel ??= ui.more;
@@ -168,11 +174,14 @@ export function AppShell({
       <div
         aria-hidden
         className={cn(
-          'hidden shrink-0 md:block',
+          'hidden shrink-0',
+          tabletTabs ? 'xl:block' : 'md:block',
           desktop ? 'w-(--sidebar-w)' : 'w-(--sidebar-w-collapsed)',
         )}
       />
-      <div className="fixed inset-y-0 left-0 z-30 hidden md:block">
+      <div
+        className={cn('fixed inset-y-0 left-0 z-30 hidden', tabletTabs ? 'xl:block' : 'md:block')}
+      >
         <Sidebar
           groups={groups}
           activeKey={activeKey}
@@ -186,13 +195,20 @@ export function AppShell({
       <main
         id="main"
         tabIndex={-1}
-        className="min-w-0 flex-1 pb-[calc(var(--tabbar-h)+var(--safe-bottom))] outline-none md:pb-0"
+        className={cn(
+          'min-w-0 flex-1 pb-[calc(var(--tabbar-h)+var(--safe-bottom))] outline-none',
+          tabletTabs ? 'md:pb-[calc(var(--tabbar-h)+var(--safe-bottom)+24px)] xl:pb-0' : 'md:pb-0',
+        )}
       >
         {children}
       </main>
 
       <BottomTabBar
-        className="md:hidden"
+        className={
+          tabletTabs
+            ? 'md:bottom-[calc(var(--safe-bottom)+12px)] md:mx-auto md:max-w-3xl md:rounded-2xl md:pb-1.5 md:shadow-lg md:after:hidden xl:hidden'
+            : 'md:hidden'
+        }
         items={phoneTabs}
         variant={tabBarVariant}
         activeKey={overflowActive ? MORE_KEY : activeKey}

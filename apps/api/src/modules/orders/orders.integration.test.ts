@@ -442,6 +442,11 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
     expect(home.active.length).toBeLessThanOrEqual(5);
     expect(home.activeCount).toBeGreaterThanOrEqual(home.active.length);
     expect(home.nearby[0]?.name).toBe('MOCK Mehrob market');
+    // B41: kecha va 7 kunlik qatorlar.
+    expect(home.yesterday).toBeDefined();
+    expect(home.days).toHaveLength(7);
+    expect(home.days.at(-1)?.orders).toBe(home.today.orders);
+    expect(home.days.at(-1)?.amount).toBe(home.today.amount);
 
     const all = orderListSchema.parse((await as(AGENT1, 'GET', '/agent/orders?tab=all')).json());
     expect(all.total).toBeGreaterThan(3);

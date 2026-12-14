@@ -13,11 +13,11 @@ async function openApp(page: Page, path = '') {
   await expect(page.locator('main').first()).toBeAttached();
 }
 
-/** Bosh ekran → Yangi buyurtma → Magazindan → Mehrob → 3 mahsulot → Savat → Rasmiylashtirish. */
+/** Bosh ekran → (+) Yangi buyurtma → Magazin tanlang → Mehrob → 3 mahsulot → Savat → Rasmiylashtirish. */
 async function fillOrder(page: Page) {
   await openApp(page);
-  await page.getByRole('button', { name: 'Yangi buyurtma' }).first().click();
-  await page.getByRole('button', { name: /Magazindan boshlash/ }).click();
+  await page.getByRole('link', { name: 'Yangi buyurtma' }).first().click();
+  await page.getByRole('button', { name: /Magazin tanlang/ }).click();
   await page
     .getByRole('dialog')
     .getByRole('button', { name: /Mehrob market/ })

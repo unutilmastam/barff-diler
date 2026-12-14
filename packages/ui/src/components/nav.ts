@@ -8,4 +8,6 @@ export interface NavItem {
   href?: string;
   /** Qizil hisoblagich (yangi buyurtmalar soni ...). */
   badge?: number;
+  /** B41: pastki paneldagi asosiy amal — o'rtada ko'tarilgan dumaloq tugma (Agent: "Yangi buyurtma"). */
+  primary?: boolean;
 }

@@ -407,6 +407,10 @@ export const agentHomeSchema = z.object({
   nearby: z.array(shopSchema),
   /** Oxirgi 7 kun savdosi (eskidan → bugun), bosh ekrandagi kichik grafik uchun. */
   week: z.array(moneySchema).default([]),
+  /** B41: kechagi ko'rsatkichlar (o'sish foizi uchun). */
+  yesterday: agentTodaySchema.optional(),
+  /** B41: oxirgi 7 kun — har kun (eskidan → bugun), planshet grafiklari uchun. */
+  days: z.array(agentTodaySchema.extend({ date: z.string() })).default([]),
 });
 export type AgentHome = z.infer<typeof agentHomeSchema>;
 

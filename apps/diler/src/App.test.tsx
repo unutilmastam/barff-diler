@@ -90,7 +90,14 @@ describe('BARFF Agent', () => {
           .queryAllByRole('button')
           .map((el) => el.textContent),
       );
-    expect(labels).toEqual(['Bosh', 'Katalog', 'Mijozlar', 'Buyurtmalar', 'Profil']);
+    // B41 (namuna 06): o'rtada "+ Yangi buyurtma".
+    expect(labels).toEqual([
+      'Bosh sahifa',
+      'Statistika',
+      'Yangi buyurtma',
+      'Mijozlar',
+      'Sozlamalar',
+    ]);
   });
 
   it('VENDOR (SMY) — diler ilovasiga kira olmaydi', async () => {

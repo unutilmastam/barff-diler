@@ -69,6 +69,8 @@ export const THEME_COLORS: readonly string[] = [
   'avatar-ring',
   'link',
   'goal-card-fg',
+  'plan-card-fg',
+  'plan-card-muted',
   'goal-card-muted',
   'goal-track',
   'goal-bar',

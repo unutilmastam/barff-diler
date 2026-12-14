@@ -494,3 +494,14 @@ B40: talab (2026-12-14): agent buyurtma olganda — naqd / karta / qarz / kuryer
 - Admin va agent buyurtma sahifasida "To'langan: X · qolgani: Y".
 Faqat B40. Commit: "B40: agent buyurtmasida qisman to'lov".
 ```
+
+## B41 — Agent ilovasi namuna bo'yicha (docs/design-refs/06, 07)
+```
+B41: talab (2026-12-14): agent ilovasi telefon va planshet namunasi bo'yicha 1:1; uzun "BARFF bilan biznesingiz..." reklama oynasi — yo'q.
+- Binafsha mavzu (`data-accent="violet"`), sarlavha: logo, qidiruv (planshet), qo'ng'iroqcha, avatar.
+- "Bugungi reja" slayderi (3 slayd, nuqtalar), 4 ko'rsatkich (+% kechaga nisbatan, planshetda kichik grafik),
+  "So'nggi buyurtmalar", planshetda "Savdo dinamikasi" (7 kun, SVG).
+- Pastki panel: Bosh sahifa · Statistika · (+) Yangi buyurtma · Mijozlar · Sozlamalar; planshetda ham (suzuvchi).
+- API: /agent/home `yesterday`, `days` (7 kun: savdo, buyurtma, yangi mijoz, yetkazilgan).
+Faqat B41. Commit: "B41: agent ilovasi namuna bo'yicha".
+```

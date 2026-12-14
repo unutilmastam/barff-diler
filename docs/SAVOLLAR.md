@@ -178,3 +178,4 @@
 | 174 | Mahsulot qo'shishda "Kategoriya yo'q" | qaror (B35) — serverda kategoriya bo'lmasa "Umumiy" o'zi yaratiladi; admin formasida "Yangi kategoriya" (faqat nomi, `POST /admin/categories`) |
 | 175 | Agent buyurtmada olgan naqd pul (B40) kassaga qanday topshiriladi? | ochiq — hozircha jurnalda "agentga naqd" (kassa hisobisiz, kuryer naqdi kabi). Admin Moliya → To'lovlarda ko'rinadi. Agentdan kassaga qabul qilish oqimi kerakmi — BARFF aytadi |
 | 176 | Oldindan to'langan buyurtma bekor qilinsa | xavfsiz default (B40) — pul magazin avansi bo'lib qoladi (balans +), keyingi buyurtmaga taqsimlanadi; qaytarish — admin "Tuzatish/Qaytarish" orqali |
+| 177 | Agent "Bugungi reja" / "Qolgan maqsad" (B41 namunasi) uchun kunlik savdo rejasi | ochiq — tizimda agent uchun reja summasi yo'q. Hozircha "Bugungi reja" kartasida bugungi savdo, 4-plitkada "O'rtacha buyurtma". BARFF rejani kim va qanday belgilashini aytsa — admin sozlamasi qo'shiladi |

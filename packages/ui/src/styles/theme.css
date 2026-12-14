@@ -64,6 +64,8 @@
   --color-avatar-ring: var(--avatar-ring);
   --color-link: var(--link);
   --color-goal-card-fg: var(--goal-card-fg);
+  --color-plan-card-fg: var(--plan-card-fg);
+  --color-plan-card-muted: var(--plan-card-muted);
   --color-goal-card-muted: var(--goal-card-muted);
   --color-goal-track: var(--goal-track);
   --color-goal-bar: var(--goal-bar);
@@ -475,4 +477,17 @@
 }
 @utility bg-goal-card {
   background-image: var(--goal-card-glow), var(--goal-card);
+}
+/* B41: Agent "Bugungi reja" kartasi va ko'rsatkich plitkalari. */
+@utility bg-plan-card {
+  background-image: var(--plan-card-glow), var(--plan-card);
+}
+@utility bg-tile-violet {
+  background-image: var(--tile-violet);
+}
+@utility bg-tile-orange {
+  background-image: var(--tile-orange);
+}
+@utility bg-tile-green {
+  background-image: var(--tile-green);
 }

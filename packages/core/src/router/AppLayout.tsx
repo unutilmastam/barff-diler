@@ -74,6 +74,7 @@ export function AppLayout() {
       icon: it.icon,
       href: `${base}${it.to === '/' ? '/' : it.to}`,
       to: it.to,
+      ...(it.primary ? { primary: true } : {}),
     })),
   }));
   const flat = groups.flatMap((g) => g.items);
@@ -138,6 +139,7 @@ export function AppLayout() {
       groups={groups}
       {...(tabs ? { tabs } : {})}
       {...(def.tabBar ? { tabBarVariant: def.tabBar } : {})}
+      {...(def.tabletTabs ? { tabletTabs: true } : {})}
       activeKey={activeNavKey(pathname, [
         ...flat,
         ...(def.routes ?? []).flatMap((r) =>

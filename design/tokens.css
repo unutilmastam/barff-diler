@@ -108,6 +108,13 @@
   /* B33: ilova sarlavhasi ostidagi xira fon (kuryer: logo, Ish/Dam, qo'ng'iroqcha, rasm). */
   --header-soft:     linear-gradient(180deg, var(--header-bg) 0%, #EEF4FF 60%, #F5F7FC 100%);
   --header-chip:     rgb(255 255 255 / 0.72);
+  --plan-card:       var(--grad-primary);
+  --plan-card-glow:  none;
+  --plan-card-fg:    var(--text-inverse);
+  --plan-card-muted: var(--text-inverse);
+  --tile-violet: linear-gradient(var(--surface), var(--surface));
+  --tile-orange: linear-gradient(var(--surface), var(--surface));
+  --tile-green:  linear-gradient(var(--surface), var(--surface));
 
   /* ---------- Buyurtma holatlari (fon / matn / nuqta) ---------- */
   --st-new:        #1166D5;  --st-new-bg:        #E8F1FF;
@@ -336,6 +343,15 @@
   --trophy-mid:     #F5B731;
   --trophy-dark:    #B7740B;
   --map-route:      #5B3FE0;
+  /* B41: Agent "Bugungi reja" kartasi (namuna 06: yorug'da shaftoli, qorong'ida binafsha). */
+  --plan-card:       linear-gradient(115deg, #FFEBDD 0%, #FFDCC4 55%, #FFCBA6 100%);
+  --plan-card-glow:  radial-gradient(90% 120% at 100% 0%, rgb(255 255 255 / 0.55), transparent 60%);
+  --plan-card-fg:    #1C1530;
+  --plan-card-muted: #5E4F56;
+  /* B41: Agent ko'rsatkich plitkalari foni (och tus → oq). */
+  --tile-violet: linear-gradient(135deg, #EFEAFF 0%, #F8F6FF 100%);
+  --tile-orange: linear-gradient(135deg, #FFEEE3 0%, #FFF8F3 100%);
+  --tile-green:  linear-gradient(135deg, #E6F6EC 0%, #F5FBF7 100%);
 }
 :root[data-theme="dark"][data-accent="violet"] {
   --bg:             #0F0D1F;
@@ -369,6 +385,13 @@
   --map-route:      #8F78FF;
   --sidebar-bg:     linear-gradient(#141227, #141227);
   --shadow-tabbar:  0 -1px 0 var(--border), 0 -8px 24px rgb(0 0 0 / 0.4);
+  --plan-card:       linear-gradient(115deg, #2A1F5E 0%, #36277F 55%, #4B30AE 100%);
+  --plan-card-glow:  radial-gradient(90% 120% at 100% 0%, rgb(255 255 255 / 0.12), transparent 60%);
+  --plan-card-fg:    #FFFFFF;
+  --plan-card-muted: #CFC4FF;
+  --tile-violet: linear-gradient(135deg, #221C45 0%, #1A1634 100%);
+  --tile-orange: linear-gradient(135deg, #33201F 0%, #1E1830 100%);
+  --tile-green:  linear-gradient(135deg, #15302A 0%, #171A30 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {

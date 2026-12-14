@@ -46,6 +46,48 @@ export function BottomTabBar({
     >
       {items.map((it) => {
         const active = it.key === activeKey;
+        if (it.primary) {
+          const pcls = cn(
+            'group relative flex min-w-18 flex-col items-center justify-end gap-1 px-1 pb-0.5 text-[11px] leading-none cursor-pointer',
+            'focus-visible:outline-none',
+            active ? 'font-semibold text-primary' : 'font-medium text-1',
+          );
+          const disc = (
+            <>
+              <span
+                aria-hidden
+                className={cn(
+                  '-mt-6 grid size-14 place-items-center rounded-full bg-grad-primary text-on-primary shadow-primary ring-4 ring-surface',
+                  'transition-transform duration-(--dur) group-active:scale-95 group-focus-visible:shadow-ring [&_svg]:size-7 [&_svg]:stroke-[2.5]',
+                )}
+              >
+                {it.icon}
+              </span>
+              {it.label}
+            </>
+          );
+          return it.href ? (
+            <a
+              key={it.key}
+              href={it.href}
+              aria-current={active ? 'page' : undefined}
+              className={pcls}
+              onClick={(e) => onSelect?.(it.key, e)}
+            >
+              {disc}
+            </a>
+          ) : (
+            <button
+              key={it.key}
+              type="button"
+              aria-current={active ? 'page' : undefined}
+              className={pcls}
+              onClick={(e) => onSelect?.(it.key, e)}
+            >
+              {disc}
+            </button>
+          );
+        }
         const cls = cn(
           'group relative flex min-h-11 min-w-15 flex-col items-center justify-center gap-[3px] rounded-md px-1 pt-0.5 pb-0.5 text-[11px] leading-none',
           'transition-colors duration-(--dur) cursor-pointer [&_svg]:size-[22px] [&_svg]:transition-transform [&_svg]:duration-(--dur)',

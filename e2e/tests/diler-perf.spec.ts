@@ -74,8 +74,8 @@ test.describe('Diler tezligi · CPU ×4', () => {
     await slowDown(page);
     await page.goto('/diler/');
     await expect(page.locator('main').first()).toBeAttached();
-    await page.getByRole('button', { name: 'Yangi buyurtma' }).first().click();
-    await page.getByRole('button', { name: /Magazindan boshlash/ }).click();
+    await page.getByRole('link', { name: 'Yangi buyurtma' }).first().click();
+    await page.getByRole('button', { name: /Magazin tanlang/ }).click();
     await page
       .getByRole('dialog')
       .getByRole('button', { name: /Mehrob market/ })
@@ -91,13 +91,13 @@ test.describe('Diler tezligi · CPU ×4', () => {
     await report(page, 'katalog-savat');
   });
 
-  test('tab almashish: Bosh → Buyurtmalar → Mijozlar → Bosh', async ({ page }) => {
+  test('tab almashish: Bosh → Statistika → Mijozlar → Bosh', async ({ page }) => {
     await mockDiler(page);
     await slowDown(page);
     await page.goto('/diler/');
     await expect(page.locator('main').first()).toBeAttached();
     const nav = page.getByRole('navigation').last();
-    for (const name of [/Buyurtma/, /Mijoz/, /Bosh/]) {
+    for (const name of [/Statistika/, /Mijoz/, /Bosh/]) {
       await nav.getByRole('link', { name }).first().click();
       await page.waitForLoadState('networkidle');
     }
@@ -107,13 +107,14 @@ test.describe('Diler tezligi · CPU ×4', () => {
   test('B23: qayta ochish — sovuq server kutilmaydi, ekran keshdan', async ({ page }) => {
     const api = await mockDiler(page);
     await page.goto('/diler/');
-    await expect(page.getByRole('button', { name: 'Yangi buyurtma' }).first()).toBeVisible();
+    // B41: bosh sahifa ma'lumoti (keshdan) — "So'nggi buyurtmalar" sarlavhasi.
+    await expect(page.getByRole('heading', { name: "So'nggi buyurtmalar" })).toBeVisible();
     // Kesh yozilsin (so'rov keshi 1 s kechikib saqlanadi).
     await page.waitForTimeout(1500);
     api.refreshDelayMs = 4000;
     const started = Date.now();
     await page.reload({ waitUntil: 'commit' });
-    await expect(page.getByRole('button', { name: 'Yangi buyurtma' }).first()).toBeVisible({
+    await expect(page.getByRole('heading', { name: "So'nggi buyurtmalar" })).toBeVisible({
       timeout: 3000,
     });
     const ms = Date.now() - started;

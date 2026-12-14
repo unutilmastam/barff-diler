@@ -24,6 +24,7 @@ import { CartBar } from './CartBar';
 import { frequentQuery, serverShopId } from '../orders/api';
 import { buildChips, filterKey, matches, type CatalogFilter, type FilterChip } from './filter';
 import { RepeatBanner } from './RepeatBanner';
+import { ShopBar } from './ShopBar';
 import { ProductCard } from './ProductCard';
 import { GRID_CLASS, ProductGrid } from './ProductGrid';
 import { ProductDetails } from './ProductPage';
@@ -228,6 +229,7 @@ export function CatalogPage() {
       <PageBody className="pb-6 md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:items-start md:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0">
           <h2 className="sr-only">{t('nav.catalog')}</h2>
+          <ShopBar />
           <Input
             type="search"
             inputMode="search"

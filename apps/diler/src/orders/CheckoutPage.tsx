@@ -1,4 +1,4 @@
-import { errorMessage, useAuth, useCatalogFormat, useOutbox, useSession } from '@barff/core';
+import { errorMessage, useAuth, useCatalogFormat, useSession } from '@barff/core';
 import {
   AGENT_PAYMENT_METHODS,
   creditAvailable,
@@ -12,7 +12,6 @@ import {
   type CatalogProduct,
   type OrderCreate,
   type PrepayMethod,
-  type Shop,
 } from '@barff/shared';
 import {
   Button,
@@ -44,7 +43,7 @@ import { useTranslation } from 'react-i18next';
 import { cartTotals, missingToMinimum, useCart } from '../cart/store';
 import { dayLabel as calendarDay } from '../home/date';
 import { catalogQuery } from '../catalog/api';
-import { MAPS_KEY, shopQuery } from '../shops/api';
+import { MAPS_KEY } from '../shops/api';
 import { useMapLabels } from '../shops/mapLabels';
 import { DebtBadge } from '../shops/ShopRow';
 import { useHere } from '../shops/useHere';
@@ -53,12 +52,12 @@ import {
   agentConfigQuery,
   isLocalShop,
   patchOrder,
-  pendingShop,
   serverShopId,
   submitOrder,
 } from './api';
 import { BackButton } from './BackButton';
 import { ShopPickerSheet } from './ShopPickerSheet';
+import { useSelectedShop } from './useSelectedShop';
 
 /** Rasmiylashtirish — bitta ekran, 4 blok (docs/13 §5). */
 export function CheckoutPage() {
@@ -157,25 +156,6 @@ function Block({
       {children}
     </Card>
   );
-}
-
-function useSelectedShop(shopId: string | null): {
-  shop: Shop | null;
-  loading: boolean;
-} {
-  const session = useSession();
-  const { user } = useAuth();
-  const outbox = useOutbox(user?.id ?? null);
-  const remote = useQuery({
-    ...shopQuery(session, shopId ?? ''),
-    enabled: shopId !== null && !isLocalShop(shopId),
-  });
-  if (!shopId) return { shop: null, loading: false };
-  if (isLocalShop(shopId)) {
-    const entry = outbox?.find((e) => `${LOCAL_PREFIX}${e.id}` === shopId);
-    return { shop: entry ? pendingShop(entry) : null, loading: outbox === null };
-  }
-  return { shop: remote.data ?? null, loading: remote.isPending };
 }
 
 function CheckoutForm({

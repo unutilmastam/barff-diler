@@ -1024,3 +1024,16 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Testlar: `orders.integration.test.ts` (yarmi naqd + qarz, karta to'liq, ortiqcha 400), e2e `diler-order.spec.ts` (Naqd → Yarmi → Qarzga). Skrinshot: `docs/screens/b40-qisman-tolov.png`.
 
 **Ochiq savol**: agent olgan naqd pul kassaga qanday topshiriladi (SAVOLLAR #175).
+
+## B41 — Agent ilovasi namuna bo'yicha (docs/design-refs/06, 07)
+
+**Qilindi**
+- Mavzu: agent ilovasi ham binafsha (`apps/diler/index.html` → `data-accent="violet"`). Yangi tokenlar: `--plan-card*` (yorug'da shaftoli, qorong'ida binafsha), `--tile-violet|orange|green`.
+- `apps/diler/src/home/HomePage.tsx` qayta yozildi: sarlavha (logo, planshetda "Mijoz yoki buyurtma qidirish..." → Mijozlar, qo'ng'iroqcha, avatar + strelka → Profil); "Bugungi reja" slayderi (bugungi savdo + kechaga nisbatan %, "Kecha: …"; haftalik savdo; faol buyurtmalar) va sharbat rasmi; 4 ta plitka — Sotuv hajmi, Yangi mijozlar, Bajarilgan buyurtmalar, O'rtacha buyurtma (planshetda kichik grafiklar); "So'nggi buyurtmalar" + "Barchasi"; planshetda "Savdo dinamikasi" (7 kun, eng yuqori kun belgisi). Grafiklar — kutubxonasiz SVG.
+- Uzun reklama oynasi ("BARFF bilan biznesingiz yanada rivojlanadi") — talabga ko'ra qo'yilmadi. "Yaqin atrofdagi magazinlar" bloki bosh sahifadan olindi (Mijozlar → xarita/yaqinlik saralashida bor).
+- Pastki panel: Bosh sahifa · Statistika · (+) Yangi buyurtma (o'rtada ko'tarilgan dumaloq tugma, `NavItem.primary`) · Mijozlar · Sozlamalar. Planshetda (768–1279px) ham pastki panel — suzuvchi kapsula (`AppShell.tabletTabs`); kompyuterda odatdagi menyu (Buyurtmalar, Profil ham bor). Sarlavhadagi mavzu tugmasi olindi — Sozlamalarda.
+- "Yangi buyurtma" katalogni ochadi; katalog tepasida "Buyurtma qaysi magazin uchun — Magazin tanlang / O'zgartirish" (`catalog/ShopBar.tsx`) — "Magazindan boshlash" oqimi saqlandi.
+- API: `/agent/home` → `yesterday`, `days` (7 kun: savdo, buyurtmalar, yangi mijozlar, yetkazilganlar).
+- Testlar: `home/format.test.ts`, `App.test.tsx` (yangi menyu), integratsiya (`days`, `yesterday`), e2e diler oqimlari yangilandi. Skrinshotlar: `docs/screens/b41-agent-*.png`.
+
+**Farq (namunadan)**: telefon namunasidagi "Qolgan maqsad 7 500 000 so'm 63%" plitkasi uchun tizimda kunlik reja (maqsad) summasi yo'q — o'rniga planshet namunasidagi "O'rtacha buyurtma" (SAVOLLAR #177). Logo — BARFF'ning haqiqiy logosi (namunadagi barg-logo emas).

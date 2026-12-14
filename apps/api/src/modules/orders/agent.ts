@@ -74,6 +74,44 @@ async function periodTotals(db: Db, auth: AuthContext, from: Date, to: Date) {
   };
 }
 
+/** B41: 7 kun — kunlik yangi magazinlar va yetkazilganlar (Toshkent sanasi bo'yicha). */
+async function weekExtras(db: Db, auth: AuthContext, now: Date) {
+  const from = tashkentDayStart(now, -6);
+  const to = tashkentDayStart(now, 1);
+  const shopDay = sql<string>`DATE_FORMAT(DATE_ADD(${s.shops.createdAt}, INTERVAL 5 HOUR), '%Y-%m-%d')`;
+  const delDay = sql<string>`DATE_FORMAT(DATE_ADD(${s.orders.deliveredAt}, INTERVAL 5 HOUR), '%Y-%m-%d')`;
+  const [shops, delivered] = await Promise.all([
+    db
+      .select({ date: shopDay, n: count() })
+      .from(s.shops)
+      .where(
+        and(
+          eq(s.shops.createdBy, auth.userId),
+          isNull(s.shops.deletedAt),
+          gte(s.shops.createdAt, from),
+          lt(s.shops.createdAt, to),
+        ),
+      )
+      .groupBy(shopDay),
+    db
+      .select({ date: delDay, n: count() })
+      .from(s.orders)
+      .where(
+        and(
+          mineWhere(auth),
+          eq(s.orders.status, 'DELIVERED'),
+          gte(s.orders.deliveredAt, from),
+          lt(s.orders.deliveredAt, to),
+        ),
+      )
+      .groupBy(delDay),
+  ]);
+  return {
+    shops: new Map(shops.map((r) => [r.date, r.n])),
+    delivered: new Map(delivered.map((r) => [r.date, r.n])),
+  };
+}
+
 /** GET /agent/home (docs/13 §2). */
 export async function agentHome(
   db: Db,
@@ -81,8 +119,9 @@ export async function agentHome(
   near: { lat: number; lng: number } | undefined,
   now = new Date(),
 ): Promise<AgentHome> {
-  const [today, active, [activeCount], nearby, week] = await Promise.all([
+  const [today, yesterday, active, [activeCount], nearby, week, extra] = await Promise.all([
     periodTotals(db, auth, tashkentDayStart(now), tashkentDayStart(now, 1)),
+    periodTotals(db, auth, tashkentDayStart(now, -1), tashkentDayStart(now)),
     orderSummaries(db, and(mineWhere(auth), ACTIVE), { limit: 5 }),
     db
       .select({ n: count() })
@@ -92,13 +131,22 @@ export async function agentHome(
       ? listShops(db, auth, { near, sort: 'near', page: 1, limit: 3 })
       : Promise.resolve({ items: [] }),
     agentStats(db, auth, 'week', now),
+    weekExtras(db, auth, now),
   ]);
   return {
     today,
+    yesterday,
     active,
     activeCount: activeCount?.n ?? 0,
     nearby: nearby.items,
     week: week.days.map((d) => d.amount),
+    days: week.days.map((d) => ({
+      date: d.date,
+      orders: d.orders,
+      amount: d.amount,
+      newShops: extra.shops.get(d.date) ?? 0,
+      delivered: extra.delivered.get(d.date) ?? 0,
+    })),
   };
 }
 

@@ -16,6 +16,8 @@ export interface AppNavItem {
   component?: ComponentType;
   /** Menyuda ko'rsatilmaydi (faqat marshrut). */
   hidden?: boolean;
+  /** B41: pastki panelda o'rtadagi ko'tarilgan dumaloq tugma. */
+  primary?: boolean;
 }
 
 /** Menyuda yo'q qo'shimcha sahifa (mahsulot tafsiloti, forma ...). */
@@ -68,6 +70,8 @@ export interface AppDefinition {
   settingsExtra?: ComponentType;
   /** B33: pastki panel ko'rinishi — `accent` (Kuryer): to'liq rangli faol kapsula. */
   tabBar?: 'plain' | 'accent';
+  /** B41: planshetda ham pastki panel (rail o'rniga) — Agent. */
+  tabletTabs?: boolean;
 }
 
 export interface AppProfileLink {

@@ -68,6 +68,8 @@ export const uzCore = {
     failed: '{{count}} ta yozuvni server qabul qilmadi',
   },
   nav: {
+    homePage: 'Bosh sahifa',
+    newOrder: 'Yangi buyurtma',
     home: 'Bosh',
     subscription: 'Obuna',
     subscriptionPayments: "To'lovlar",
