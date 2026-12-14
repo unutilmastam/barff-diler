@@ -30,9 +30,9 @@ import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { ArrowLeft, Check, FileText, MessageSquareText, TriangleAlert, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useInvoiceSheet } from './useInvoiceSheet';
 import {
   loadMarks,
-  openInvoice,
   orderQuery,
   saveMarks,
   uploadPackedPhoto,
@@ -218,15 +218,14 @@ function PickView({ order, back }: { order: WarehouseOrderDetail; back: ReactNod
     });
   };
 
+  const invoice = useInvoiceSheet();
   const invoiceButton = (
     <Button
       variant="secondary"
       fullWidth
       iconLeft={<FileText aria-hidden />}
       onClick={() => {
-        openInvoice(session, order.id).catch((e: unknown) => {
-          toast.error(errorMessage(t, e));
-        });
+        invoice.open(order.id, order.number);
       }}
     >
       {t('ombor.invoice')}
@@ -400,6 +399,7 @@ function PickView({ order, back }: { order: WarehouseOrderDetail; back: ReactNod
               </p>
             ) : null}
             {invoiceButton}
+            {invoice.sheet}
             {editable && issues.length === 0 ? (
               <PhotoCapture value={photo} onChange={setPhoto} label={t('ombor.pick.photo')} />
             ) : null}

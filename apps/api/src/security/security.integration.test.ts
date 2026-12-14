@@ -123,7 +123,7 @@ const EXPECTED: Record<string, string> = {
   'GET /warehouse/orders/:id': 'AMWO',
   'GET /warehouse/pick-list': 'AMWO',
   'GET /warehouse/couriers': 'AMW',
-  'GET /orders/:id/invoice.pdf': 'AMWXO',
+  'GET /orders/:id/invoice.pdf': 'AMWCXOG',
   'GET /stock': 'AMWO',
   'GET /stock/movements': 'AMWO',
   'POST /stock/movements': 'AW',

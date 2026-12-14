@@ -112,7 +112,16 @@ export const warehouseRoutes: FastifyPluginCallbackZod<WarehouseRoutesOptions> =
   app.get(
     '/orders/:id/invoice.pdf',
     {
-      preHandler: requireRole('WAREHOUSE', 'ADMIN', 'MANAGER', 'ACCOUNTANT', 'OWNER'),
+      // B44: kuryer va agent ham (faqat o'z buyurtmasi — service.invoiceData).
+      preHandler: requireRole(
+        'WAREHOUSE',
+        'ADMIN',
+        'MANAGER',
+        'ACCOUNTANT',
+        'OWNER',
+        'COURIER',
+        'AGENT',
+      ),
       schema: { tags: ['warehouse'], summary: 'Nakladnoy (PDF, A4)', params: idParams },
     },
     async (req, reply) => {

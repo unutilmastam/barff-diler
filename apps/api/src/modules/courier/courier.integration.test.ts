@@ -387,6 +387,11 @@ describe.skipIf(!url)('Kuryer (B14, MySQL)', () => {
     expect(cash.orders.find((x) => x.id === o.id)?.amount).toBe(o.total - 1000);
     expect(cash.onHand).toBeGreaterThanOrEqual(o.total - 1000);
 
+    // B44: kuryer o'ziga biriktirilgan buyurtma nakladnoyini oladi.
+    const inv = await as(COURIER1, 'GET', `/orders/${o.id}/invoice.pdf`);
+    expect(inv.statusCode, inv.body).toBe(200);
+    expect(inv.rawPayload.subarray(0, 4).toString()).toBe('%PDF');
+
     // Yetkazish cheki
     const rc = await as(COURIER1, 'POST', `/orders/${o.id}/receipts`, { kind: 'DELIVERY' });
     expect(rc.statusCode, rc.body).toBe(201);

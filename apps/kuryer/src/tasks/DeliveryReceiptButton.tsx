@@ -1,6 +1,7 @@
-import { errorMessage, useSession } from '@barff/core';
+import { errorMessage, orderReceiptsKey, useSession } from '@barff/core';
 import type { Receipt } from '@barff/shared';
 import { Button, toast, type ButtonProps } from '@barff/ui';
+import { useQueryClient } from '@tanstack/react-query';
 import { ReceiptText } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +23,7 @@ export function DeliveryReceiptButton({
 }) {
   const { t } = useTranslation();
   const session = useSession();
+  const qc = useQueryClient();
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -30,6 +32,8 @@ export function DeliveryReceiptButton({
     try {
       const { createReceipt } = await import('@barff/core/receipt');
       setReceipt(await createReceipt(session, orderId, 'DELIVERY'));
+      // B45: Hujjatlar ro'yxati yangilansin.
+      void qc.invalidateQueries({ queryKey: orderReceiptsKey(orderId) });
     } catch (e) {
       toast.error(errorMessage(t, e));
     } finally {

@@ -791,6 +791,23 @@ export const uzPages = {
     shared: 'Chek ulashildi',
     shareUnsupported: "Bu qurilmada rasm ulashib bo'lmaydi — havoladan foydalaning",
   },
+  docs: {
+    title: 'Hujjatlar',
+    hint: 'Nakladnoy va cheklar shu yerda saqlanadi — istalgan vaqt PDF, printer yoki rasm',
+    invoice: 'Nakladnoy',
+    invoiceHint: 'Ombor yuk xati · A4',
+    ORDER: 'Buyurtma cheki',
+    DELIVERY: 'Yetkazish (sotuv) cheki',
+    noReceipts: 'Cheklar hali berilmagan',
+    loadError: "Hujjatlarni yuklab bo'lmadi",
+    preparing: 'Tayyorlanmoqda…',
+    pdf: 'PDF',
+    print: 'Printerdan chiqarish',
+    image: 'Rasm sifatida',
+    imageSaved: 'Rasm saqlandi',
+    error: "Hujjatni tayyorlab bo'lmadi",
+    preview: "Nakladnoy ko'rinishi",
+  },
   adminOrders: {
     title: 'Buyurtmalar',
     view: {

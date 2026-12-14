@@ -435,7 +435,14 @@ describe.skipIf(!url)('Ombor (B12, MySQL)', () => {
     expect(pdf.statusCode, pdf.body).toBe(200);
     expect(pdf.headers['content-type']).toBe('application/pdf');
     expect(pdf.rawPayload.subarray(0, 4).toString()).toBe('%PDF');
-    expect((await as(AGENT1, 'GET', `/orders/${order.id}/invoice.pdf`)).statusCode).toBe(403);
+    // B44: agent — o'z buyurtmasi; boshqa agent va biriktirilmagan kuryer — 404.
+    expect((await as(AGENT1, 'GET', `/orders/${order.id}/invoice.pdf`)).statusCode).toBe(200);
+    expect((await as(phone('agent2'), 'GET', `/orders/${order.id}/invoice.pdf`)).statusCode).toBe(
+      404,
+    );
+    expect((await as(phone('courier1'), 'GET', `/orders/${order.id}/invoice.pdf`)).statusCode).toBe(
+      404,
+    );
 
     const req = companyRequisitesSchema.parse(
       (await as(MANAGER, 'GET', '/admin/settings/requisites')).json(),

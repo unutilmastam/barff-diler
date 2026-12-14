@@ -36,7 +36,8 @@ import { Link } from '@tanstack/react-router';
 import { ChevronDown, Clock, FileText, Info, Play, RotateCcw, UserRoundCog } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { dayOf, openInvoice, pickListQuery, queueQuery, tashkentDay, type DayFilter } from './api';
+import { useInvoiceSheet } from './useInvoiceSheet';
+import { dayOf, pickListQuery, queueQuery, tashkentDay, type DayFilter } from './api';
 import { CourierSheet, type CourierTarget } from './CourierSheet';
 import { slotText, useDayLabel } from './format';
 import { StartPickButton } from './StartPickButton';
@@ -303,7 +304,7 @@ function CardActions({
   onCourier: (o: CourierTarget) => void;
 }) {
   const { t } = useTranslation();
-  const session = useSession();
+  const invoiceSheet = useInvoiceSheet();
   const [confirmBack, setConfirmBack] = useState(false);
   const can = (s: WarehouseOrderCard['status']) => order.allowedTransitions.includes(s);
   const back = useOrderTransition({
@@ -317,9 +318,7 @@ function CardActions({
       label={t('ombor.invoice')}
       icon={<FileText aria-hidden />}
       onClick={() => {
-        openInvoice(session, order.id).catch((e: unknown) => {
-          toast.error(errorMessage(t, e));
-        });
+        invoiceSheet.open(order.id, order.number);
       }}
     />
   );
@@ -361,6 +360,7 @@ function CardActions({
             </Button>
           ) : null}
           {invoice}
+          {invoiceSheet.sheet}
         </div>
       );
     case 'FAILED':
@@ -404,6 +404,9 @@ function CardActions({
               {t('ombor.takeBack')}
             </Button>
           ) : null}
+          {/* B44: kuryerga qog'oz nakladnoy — biriktirilgandan keyin ham. */}
+          {invoice}
+          {invoiceSheet.sheet}
           <ConfirmDialog
             open={confirmBack}
             onOpenChange={setConfirmBack}

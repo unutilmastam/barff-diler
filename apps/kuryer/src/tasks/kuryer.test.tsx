@@ -297,6 +297,54 @@ describe('Kuryer — tafsilot va topshirish', () => {
     expect(transitions(api)[1]?.body).toMatchObject({ to: 'FAILED', failReason: 'CLOSED' });
   });
 
+  it('B44/B45: Hujjatlar — nakladnoy va saqlangan chek; xato bo‘lsa qayta urinish', async () => {
+    let fail = true;
+    mockApi({
+      ...signedInRoutes(fakeUser('COURIER')),
+      'GET /courier/orders': () => json(tasks([task()])),
+      [`GET /courier/orders/${ID}`]: () => json(detail()),
+      [`GET /orders/${ID}/receipts`]: () =>
+        fail
+          ? apiError(500, 'INTERNAL')
+          : json([
+              {
+                id: '01RCP00000000000000000000A',
+                kind: 'DELIVERY',
+                code: 'ABCDEFGHJK',
+                path: '/c/ABCDEFGHJK',
+                snapshot: {
+                  kind: 'DELIVERY',
+                  orderNumber: 'BRF-261214-0001',
+                  issuedAt: '2026-12-14T09:30:00.000Z',
+                  company: { name: 'BARFF', phone: null },
+                  shop: { name: 'MOCK Anor', ownerFullName: 'MOCK Egasi', addressText: 'MOCK' },
+                  lines: [],
+                  totalPacks: 0,
+                  totalPieces: 0,
+                  total: 0,
+                  paymentMethod: 'CASH',
+                  deliveryDate: '2026-12-14',
+                  deliverySlot: '09:00-12:00',
+                  agentName: null,
+                  courierName: null,
+                  cashCollected: 0,
+                  debtAfter: 0,
+                  receivedBy: null,
+                  footerText: 'Rahmat!',
+                },
+                createdAt: '2026-12-14T09:30:00.000Z',
+              },
+            ]),
+    });
+    start(`/task/${ID}`);
+    expect(await screen.findByRole('heading', { name: 'Hujjatlar' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Nakladnoy/ })).toBeTruthy();
+    expect(await screen.findByText("Hujjatlarni yuklab bo'lmadi")).toBeTruthy();
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Qayta urinish' }));
+    expect(await screen.findByRole('button', { name: /Yetkazish \(sotuv\) cheki/ })).toBeTruthy();
+  });
+
   it('topshirish: kam miqdor → summa qayta hisoblanadi, farq bo‘lsa izoh', async () => {
     const api = mockApi({
       ...signedInRoutes(fakeUser('COURIER')),

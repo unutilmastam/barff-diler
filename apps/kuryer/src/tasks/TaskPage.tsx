@@ -1,4 +1,4 @@
-import { errorMessage, useCatalogFormat, useSession } from '@barff/core';
+import { errorMessage, OrderDocuments, useCatalogFormat, useSession } from '@barff/core';
 import { FAIL_REASONS, formatMoney, type CourierTaskDetail, type FailReason } from '@barff/shared';
 import {
   Button,
@@ -240,6 +240,9 @@ function TaskView({ task, back }: { task: CourierTaskDetail; back: React.ReactNo
               </span>
             </Card>
           ) : null}
+
+          {/* B44/B45: ombor nakladnoyi va cheklar — PDF, printer, rasm. */}
+          <OrderDocuments orderId={task.id} number={task.number} phone={task.ownerPhone} />
 
           {task.status === 'DELIVERED' || task.status === 'FAILED' ? (
             <Card className="flex flex-col gap-3">

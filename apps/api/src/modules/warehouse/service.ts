@@ -541,8 +541,15 @@ export async function invoiceData(
   publicId: string,
 ): Promise<InvoiceData> {
   const adminGate = await requireAdminConfirmation(db);
+  // B44: kuryer — faqat o'ziga biriktirilgan, agent — faqat o'z buyurtmasi nakladnoyi.
   const statusCond =
-    auth.role === 'WAREHOUSE' ? inArray(s.orders.status, queueStatuses(adminGate)) : undefined;
+    auth.role === 'WAREHOUSE'
+      ? inArray(s.orders.status, queueStatuses(adminGate))
+      : auth.role === 'COURIER'
+        ? eq(s.orders.courierId, auth.userId)
+        : auth.role === 'AGENT'
+          ? eq(s.orders.agentId, auth.userId)
+          : undefined;
   const [row] = await db
     .select({ order: s.orders, shop: s.shops, agentName: userU.fullName })
     .from(s.orders)

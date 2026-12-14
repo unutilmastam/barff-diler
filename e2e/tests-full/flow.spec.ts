@@ -125,12 +125,10 @@ async function systemSettings(admin: Page) {
 test('agent → ombor → kuryer → yetkazildi: balans, chek va faoliyat hisoboti', async ({
   browser,
 }) => {
-  // Admin kuryer chekini yoqadi (docs/14 — chek ixtiyoriy).
+  // B43: cheklar standart yoqiq (migratsiya 0018) — admin sozlamasida shunday ko'rinadi.
   const admin = await open(browser, 'admin', PHONE.admin, 1280);
   await systemSettings(admin);
-  await admin.getByRole('switch', { name: 'Kuryer cheki (yetkazish)' }).click();
-  await admin.getByRole('button', { name: 'Saqlash' }).first().click();
-  await expect(admin.getByText('Sozlamalar saqlandi')).toBeVisible();
+  await expect(admin.getByRole('switch', { name: 'Kuryer cheki (yetkazish)' })).toBeChecked();
 
   // 1. Agent: yangi magazin (GPS + manzil) → buyurtma
   const agent = await open(browser, 'diler', PHONE.agent1);
@@ -189,6 +187,21 @@ test('agent → ombor → kuryer → yetkazildi: balans, chek va faoliyat hisobo
   const receipt = courier.getByRole('dialog');
   await expect(receipt.getByText(number).first()).toBeVisible();
   await courier.screenshot({ path: test.info().outputPath('kuryer-chek.png') });
+  await courier.keyboard.press('Escape');
+
+  // B44/B45: Hujjatlar — nakladnoy (pdf.js rasm) va saqlangan yetkazish cheki.
+  await courier.goBack();
+  const docs = courier.getByRole('heading', { name: 'Hujjatlar' });
+  await docs.scrollIntoViewIfNeeded();
+  await expect(courier.getByRole('button', { name: /Yetkazish \(sotuv\) cheki/ })).toBeVisible();
+  await courier.getByRole('button', { name: /Nakladnoy/ }).click();
+  const inv = courier.getByRole('dialog');
+  await expect(inv.getByRole('img', { name: /Nakladnoy ko'rinishi/ }).first()).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(inv.getByRole('button', { name: 'Printerdan chiqarish' })).toBeEnabled();
+  await courier.screenshot({ path: test.info().outputPath('kuryer-nakladnoy.png') });
+  await courier.keyboard.press('Escape');
 
   // 4. Agent: "Yetkazildi", magazin qarzi 0 (naqd to'liq olindi)
   await agent.goto('/diler/orders');
