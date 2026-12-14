@@ -6,6 +6,7 @@ import {
   catalogListSchema,
   catalogProductSchema,
   catalogQuerySchema,
+  categoryCreateSchema,
   categorySchema,
   priceListCreateSchema,
   priceListItemsResponseSchema,
@@ -233,6 +234,20 @@ export const catalogRoutes: FastifyPluginCallbackZod<CatalogRoutesOptions> = (ap
         },
       },
       async (req) => svc.getAdminProduct(db(req), req.params.id),
+    );
+
+    admin.post(
+      '/admin/categories',
+      {
+        preHandler: requireRole(...EDIT),
+        schema: {
+          tags: ['admin'],
+          summary: 'Kategoriya yaratish (B35: mahsulot formasidan, faqat nomi)',
+          body: categoryCreateSchema,
+          response: { 201: categorySchema },
+        },
+      },
+      async (req, reply) => reply.status(201).send(await svc.createCategory(db(req), req.body)),
     );
 
     admin.post(

@@ -35,12 +35,12 @@ import { useTranslation } from 'react-i18next';
 import {
   CATALOG_KEY,
   adminProductQuery,
-  categoriesQuery,
   createProduct,
   deleteProduct,
   updateProduct,
   uploadProductImage,
 } from './api';
+import { CategoryField } from './CategoryField';
 
 /** Formadagi matn maydonlari (raqamlar ham matn — foydalanuvchi yozayotganda). */
 interface Draft {
@@ -137,7 +137,6 @@ function ProductForm({ product }: { product: AdminProduct | null }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const f = useCatalogFormat();
-  const categories = useQuery(categoriesQuery(session));
   const [draft, setDraft] = useState<Draft>(() => toDraft(product));
   const [packPrice, setPackPrice] = useState<number | null>(product?.defaultPackPrice ?? null);
   const [unitPrice, setUnitPrice] = useState<number | null>(() =>
@@ -409,18 +408,12 @@ function ProductForm({ product }: { product: AdminProduct | null }) {
         </button>
         {more ? (
           <div className="grid gap-4 border-t border-border p-5 sm:grid-cols-2">
-            <Select
-              label={t('adminProducts.category')}
-              placeholder={t('adminProducts.auto')}
-              value={draft.categorySlug || undefined}
-              onValueChange={(v) => {
+            <CategoryField
+              value={draft.categorySlug}
+              onChange={(v) => {
                 set('categorySlug', v);
               }}
               error={errors.categorySlug}
-              options={(categories.data ?? []).map((c) => ({
-                value: c.slug,
-                label: f.lang === 'ru' ? c.name.ru : c.name.uz,
-              }))}
             />
             <Select
               label={t('adminProducts.flavor')}

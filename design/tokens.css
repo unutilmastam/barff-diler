@@ -212,11 +212,8 @@
   --sidebar-active-fg: #1166D5;
   --sidebar-active-shadow: 0 0 0 transparent;
 
-  /* ---------- SMY belgisi (docs/15 §B): kichik, xira, hech narsani to'smaydi ---------- */
-  --smy-mark-fs: 10px;
-  --smy-mark-tracking: 0.24em;
-  --smy-strip: 14px;
-  --smy-mark-opacity: 0.35;
+  /* Pastki menyu yozuvlari ostidagi kichik bo'shliq (B35: SMY belgisi olib tashlandi). */
+  --tabbar-pad-bottom: 6px;
 
   color-scheme: light;
 }
@@ -226,7 +223,6 @@
 :root[data-theme="dark"] {
   --header-soft:   linear-gradient(180deg, var(--header-bg) 0%, #10203A 60%, #0B1120 100%);
   --header-chip:   rgb(255 255 255 / 0.08);
-  --smy-mark-opacity: 0.28;
   --bg:          #0B1120;
   --bg-elevated: #1D293B;
   --surface:     #172235;

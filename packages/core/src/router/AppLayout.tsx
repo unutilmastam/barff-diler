@@ -32,7 +32,7 @@ const HeaderThemeButton = lazy(() =>
     default: m.HeaderThemeButton,
   })),
 );
-import { staticPrefix, useAppDefinition, visibleGroups, smyVariantFor } from './definition';
+import { staticPrefix, useAppDefinition, visibleGroups } from './definition';
 
 /** Ichki yo'l mos keladigan eng uzun menyu bandi (`/orders/5` → `orders`). */
 export function activeNavKey(pathname: string, items: readonly { key: string; to: string }[]) {
@@ -135,7 +135,6 @@ export function AppLayout() {
 
   return (
     <AppShell
-      smyVariant={smyVariantFor(app.id)}
       groups={groups}
       {...(tabs ? { tabs } : {})}
       {...(def.tabBar ? { tabBarVariant: def.tabBar } : {})}

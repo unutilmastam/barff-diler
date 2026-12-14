@@ -442,3 +442,12 @@ B34: mijoz skrinshoti (2026-12-14): tepada hali oq xira parda; pastki menyu katt
 Faqat B34. Commit: "B34: iOS 26 — tepadagi qatlam va pastki menyu".
 ```
 
+## B35 — Kategoriya xatosi, SMY belgisi, "Ilova haqida"
+```
+B35: talab (2026-12-14):
+- Mahsulot saqlashda "Kategoriya yo'q", ro'yxat bo'sh → server "Umumiy" ni o'zi yaratadi; formada "Yangi kategoriya".
+- SMY belgisini butun ilovadan olib tashlash.
+- Barcha ilovalar Sozlamalarida "Ilova haqida": xato/kamchilikni yaratuvchiga yuborish matni + Telegram.
+Faqat B35. Commit: "B35: kategoriya xatosi, SMY belgisi olib tashlandi, Ilova haqida".
+```
+

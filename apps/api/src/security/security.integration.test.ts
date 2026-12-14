@@ -74,6 +74,7 @@ const EXPECTED: Record<string, string> = {
   'POST /admin/product-images': 'AM',
   'GET /admin/products': 'AMO',
   'GET /admin/products/:id': 'AMO',
+  'POST /admin/categories': 'AM',
   'POST /admin/products': 'AM',
   'PATCH /admin/products/:id': 'AM',
   'DELETE /admin/products/:id': 'AM',

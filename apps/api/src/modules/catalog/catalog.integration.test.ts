@@ -4,6 +4,7 @@ import {
   apiErrorSchema,
   authTokenResponseSchema,
   catalogListSchema,
+  categorySchema,
   priceListItemsResponseSchema,
   priceListSchema,
   type ProductInput,
@@ -471,6 +472,34 @@ describe.skipIf(!url)('Katalog va narxlar API (MySQL)', () => {
       expect(patched.defaultPackPrice).toBe(130_000);
       expect(patched.isActive).toBe(true);
       expect(patched.name.ru).toBe('Sodda olma');
+    });
+
+    it('B35: yangi kategoriya formadan — nomi bilan; takror nom — o‘sha; mahsulot unga tushadi', async () => {
+      const a = await as(MANAGER, 'POST', '/admin/categories', { name: 'Yangi turkum B35' });
+      expect(a.statusCode, a.body).toBe(201);
+      const cat = categorySchema.parse(a.json());
+      expect(cat.slug).toBe('yangi-turkum-b35');
+      expect(cat.name.uz).toBe('Yangi turkum B35');
+      const again = categorySchema.parse(
+        (await as(ADMIN, 'POST', '/admin/categories', { name: ' Yangi turkum B35 ' })).json(),
+      );
+      expect(again.slug).toBe(cat.slug);
+      const list = z.array(categorySchema).parse((await as(ADMIN, 'GET', '/categories')).json());
+      expect(list.some((c) => c.slug === cat.slug)).toBe(true);
+      const p = await as(MANAGER, 'POST', '/admin/products', {
+        nameUz: 'B35 sharbat',
+        volumeMl: 1000,
+        packSize: 6,
+        imageKey: 'products/mock-granat.webp',
+        categorySlug: cat.slug,
+      });
+      expect(p.statusCode, p.body).toBe(201);
+      expect(adminProductSchema.parse(p.json()).categorySlug).toBe(cat.slug);
+      // Ombor kategoriya yarata olmaydi; bo'sh nom — 400
+      expect((await as(WAREHOUSE, 'POST', '/admin/categories', { name: 'X kat' })).statusCode).toBe(
+        403,
+      );
+      expect((await as(ADMIN, 'POST', '/admin/categories', { name: ' ' })).statusCode).toBe(400);
     });
 
     it('filtr: status=inactive', async () => {

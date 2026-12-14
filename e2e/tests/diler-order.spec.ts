@@ -10,7 +10,7 @@ const BASE = '/diler/';
 
 async function openApp(page: Page, path = '') {
   await page.goto(BASE + path);
-  await expect(page.locator('[data-smy-mark]').first()).toBeAttached();
+  await expect(page.locator('main').first()).toBeAttached();
 }
 
 /** Bosh ekran → Yangi buyurtma → Magazindan → Mehrob → 3 mahsulot → Savat → Rasmiylashtirish. */

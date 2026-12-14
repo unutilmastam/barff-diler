@@ -1,5 +1,4 @@
 import type { MouseEvent } from 'react';
-import { SmyMark } from '../brand/SmyMark';
 import { cn } from '../lib/cn';
 import type { NavItem } from './nav';
 import { useUiStrings } from '../lib/ui-strings';
@@ -11,8 +10,6 @@ export interface BottomTabBarProps {
   onSelect?: (key: string, event: MouseEvent<HTMLElement>) => void;
   className?: string;
   'aria-label'?: string;
-  /** SMY belgisi turi (docs/15 §B). Belgi har doim bor — olib tashlab bo'lmaydi. */
-  smyVariant?: 'mark' | 'full';
   /**
    * B33: `accent` — yumaloq burchakli panel, faol bo'lim to'liq rangli kapsulada (Kuryer).
    * `plain` — oddiy v5 panel (och kapsula).
@@ -30,7 +27,6 @@ export function BottomTabBar({
   onSelect,
   className,
   'aria-label': ariaLabel,
-  smyVariant = 'mark',
   variant = 'plain',
 }: BottomTabBarProps) {
   const ui = useUiStrings();
@@ -40,7 +36,7 @@ export function BottomTabBar({
       aria-label={ariaLabel ?? ui.mainMenu}
       className={cn(
         'fixed inset-x-0 bottom-0 z-40 flex [html[data-keyboard]_&]:hidden justify-around',
-        'bg-surface px-1.5 pb-[calc(var(--safe-bottom)+var(--smy-strip))]',
+        'bg-surface px-1.5 pb-[calc(var(--safe-bottom)+var(--tabbar-pad-bottom))]',
         // B34: panel ostidagi oq "etak" — tizim pastda joy qoldirsa ham panel ekran chetiga
         // yopishgan ko'rinadi (iOS 26).
         'after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-(--tabbar-h) after:bg-surface',
@@ -103,12 +99,6 @@ export function BottomTabBar({
           </button>
         );
       })}
-      {/* O'ng pastki burchak, tugmalar OSTIDAGI bo'sh polosada (--smy-strip / iPhone safe-area):
-          hech bir tugma, ikonka yoki yozuv bilan kesishmaydi — e2e/tests/smy-mark.spec.ts. */}
-      <SmyMark
-        variant={smyVariant}
-        className="absolute right-4 bottom-[calc(var(--safe-bottom)+1px)]"
-      />
     </nav>
   );
 }

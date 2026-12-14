@@ -182,6 +182,31 @@ describe('BARFF Admin', () => {
       expect(await screen.findByRole('heading', { name: 'Yangi mahsulot' })).toBeTruthy();
     });
 
+    it('B35: kategoriya yo‘q — «Umumiy» avtomatik; formadan yangi kategoriya qo‘shiladi', async () => {
+      const api = mockApi({
+        ...signedInRoutes(fakeUser('ADMIN')),
+        'GET /categories': () => json([]),
+        'POST /admin/categories': () =>
+          json({ slug: 'ichimlik', name: { uz: 'Ichimlik', ru: 'Ichimlik' }, sort: 1, icon: null }),
+      });
+      start('/products/new');
+      fireEvent.click(await screen.findByRole('button', { name: /Qo'shimcha sozlamalar/ }));
+      expect(await screen.findByText(/Hali kategoriya yo‘q/)).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: /Yangi kategoriya/ }));
+      fireEvent.change(screen.getByLabelText('Kategoriya nomi'), {
+        target: { value: 'Ichimlik' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Qo‘shish' }));
+      await waitFor(() => {
+        expect(
+          api.calls.some((c) => c.method === 'POST' && c.path.endsWith('/admin/categories')),
+        ).toBe(true);
+      });
+      expect(api.calls.find((c) => c.path.endsWith('/admin/categories'))?.body).toEqual({
+        name: 'Ichimlik',
+      });
+    });
+
     it('B30: sodda forma — blok narxi ↔ dona narxi, litr → ml, PATCH tanasi', async () => {
       const product = {
         id: 'P1',

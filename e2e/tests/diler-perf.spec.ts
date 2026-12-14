@@ -73,7 +73,7 @@ test.describe('Diler tezligi · CPU ×4', () => {
     await mockDiler(page);
     await slowDown(page);
     await page.goto('/diler/');
-    await expect(page.locator('[data-smy-mark]').first()).toBeAttached();
+    await expect(page.locator('main').first()).toBeAttached();
     await page.getByRole('button', { name: 'Yangi buyurtma' }).first().click();
     await page.getByRole('button', { name: /Magazindan boshlash/ }).click();
     await page
@@ -95,7 +95,7 @@ test.describe('Diler tezligi · CPU ×4', () => {
     await mockDiler(page);
     await slowDown(page);
     await page.goto('/diler/');
-    await expect(page.locator('[data-smy-mark]').first()).toBeAttached();
+    await expect(page.locator('main').first()).toBeAttached();
     const nav = page.getByRole('navigation').last();
     for (const name of [/Buyurtma/, /Mijoz/, /Bosh/]) {
       await nav.getByRole('link', { name }).first().click();

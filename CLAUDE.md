@@ -54,7 +54,7 @@ Bu fayl har bir sessiyada birinchi o'qiladi. Kod yozishdan oldin quyidagilarni o
 14. **Native modul yo'q** (sharp, argon2, bcrypt, Prisma engine) — hosting cPanel shared. Faqat sof JS kutubxonalar: `bcryptjs`, `mysql2`, `drizzle-orm`.
 15. **Haqiqiy faktlarni o'ylab topma:** narxlar, mahsulot assortimenti, manzillar, rekvizitlar — seed ma'lumotlarda `MOCK` deb belgilanadi.
 16. **Obuna:** har bir yangi API endpoint obuna middleware'i orqasida bo'ladi (istisnolar faqat docs/09 §3 dagilar). VENDOR roli zavod ma'lumotlarini ko'rmaydi.
-17. **SMY belgisi** (`SmyMark`, docs/15 §B) har bir ilovada bo'lishi shart: kichik, xira, hech narsani to'smaydi. Olib tashlash yoki kattalashtirish taqiqlangan.
+17. **SMY belgisi** — 2026-12-14 (B35) ilova yaratuvchisi qarori bilan barcha ilovalardan olib tashlandi. Uning o'rniga har bir ilovada Sozlamalar → "Ilova haqida" (xato haqida xabar berish, yaratuvchi Telegrami). Belgini qayta qo'shmang.
 18. **Tezlik** (docs/15 §C): bundle ≤ 180 KB gzip, INP ≤ 100 ms (Diler), 60 fps; og'ir kutubxonalar (xarita, grafik, PDF) faqat lazy. CI'dagi size-limit qizil bo'lsa — bosqich tugamagan hisoblanadi.
 19. **Maxfiy ma'lumotlar** (`.env`, kalitlar) repoga tushmaydi. Faqat `.env.example`.
 

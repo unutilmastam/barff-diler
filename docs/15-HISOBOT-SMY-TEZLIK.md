@@ -36,6 +36,8 @@ Admin, menejer va direktor uchun: har bir xodim bugun (yoki tanlangan kunda) nim
 
 ## B. SMY belgisi (brend) — har bir ilovada
 
+> **B35 (2026-12-14): bekor qilindi.** Ilova yaratuvchisi qarori bilan belgi barcha ilovalardan olib tashlandi; o'rniga Sozlamalar → "Ilova haqida" (SAVOLLAR 173). Quyidagi matn tarix uchun qoldirildi.
+
 ITcoDe / SMY TECHNOLOGY muallifligi belgisi: **kichik, xira, ko'zga tashlanmaydigan**.
 
 - Komponent: `packages/ui/brand/SmyMark.tsx`. 5 ilovaning hammasiga va ommaviy chek sahifasiga ulanadi.

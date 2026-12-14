@@ -28,9 +28,9 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/context';
 import { useAppDefinition } from '../router/definition';
 import { isLocale, LOCALE_LABELS, setLocale } from '../i18n';
-import { APP_VERSION } from '../version';
 import { isStandalone } from '../pwa/env';
 import { NotificationSettings } from '../notifications/NotificationSettings';
+import { AboutSection } from './AboutSection';
 import { ChangePasswordForm } from './ChangePasswordForm';
 import { ProfileEditForm, SELF_PROFILE_ROLES } from './ProfileEditForm';
 
@@ -183,6 +183,8 @@ export function SettingsPage() {
           />
         </ListGroup>
 
+        <AboutSection />
+
         {user && canEditProfile ? (
           <Sheet open={profileOpen} onOpenChange={setProfileOpen} title={t('profile.edit')}>
             <ProfileEditForm
@@ -215,10 +217,6 @@ export function SettingsPage() {
             await navigate({ to: '/login', replace: true });
           }}
         />
-
-        <p className="text-center text-xs text-3">
-          {t('settings.version')} {APP_VERSION}
-        </p>
       </PageBody>
     </>
   );

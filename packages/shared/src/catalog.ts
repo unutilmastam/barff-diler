@@ -128,6 +128,15 @@ export const categorySchema = z.object({
 });
 export type Category = z.infer<typeof categorySchema>;
 
+/** B35: admin mahsulot formasidan yangi kategoriya (faqat nomi; qolgani avtomatik). */
+export const categoryCreateSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+});
+export type CategoryCreate = z.infer<typeof categoryCreateSchema>;
+
+/** B35: bazada kategoriya bo'lmasa — mahsulot shu kategoriyaga tushadi. */
+export const DEFAULT_CATEGORY = { slug: 'umumiy', nameUz: 'Umumiy', nameRu: 'Общее' } as const;
+
 /* ------------------------------------------------------------------ katalog (diler) */
 
 export const catalogProductSchema = z.object({

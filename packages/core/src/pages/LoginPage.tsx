@@ -9,7 +9,7 @@ import { errorMessage } from '../api/messages';
 import { AccessGate, isAccessCodeApp } from './AccessGate';
 import { useAppInfo, useSession } from '../auth/context';
 import { safeRedirect } from '../router/guards';
-import { useAppDefinition, smyVariantFor } from '../router/definition';
+import { useAppDefinition } from '../router/definition';
 import { isStandalone } from '../pwa/env';
 
 /**
@@ -43,7 +43,6 @@ export function LoginPage() {
   const appId = app.id;
   return (
     <AuthLayout
-      smyVariant={smyVariantFor(app.id)}
       appName={app.name}
       appIcon={def.icon}
       tagline={def.tagline}

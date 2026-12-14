@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test';
 const PORT = Number(process.env.E2E_PORT ?? 4310);
 
 /**
- * Brauzer testlari (B06: SmyMark hech narsani to'smaydi). Ishga tushirish:
+ * Brauzer testlari. Ishga tushirish:
  * `pnpm build && scripts/assemble-web.sh deploy/web && pnpm e2e`. CI: .github/workflows/ci.yml.
  * Lokal Chromium boshqa joyda bo'lsa — PW_CHROMIUM_PATH.
  */

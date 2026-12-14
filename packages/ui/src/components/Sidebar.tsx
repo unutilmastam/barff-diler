@@ -1,5 +1,4 @@
 import type { MouseEvent, ReactNode } from 'react';
-import { SmyMark } from '../brand/SmyMark';
 import { cn } from '../lib/cn';
 import type { NavItem } from './nav';
 
@@ -19,7 +18,6 @@ export interface SidebarProps {
   footer?: ReactNode;
   className?: string;
   /** SMY belgisi turi (docs/15 §B): sidebar'ning eng pastida, chapda. Olib tashlab bo'lmaydi. */
-  smyVariant?: 'mark' | 'full';
 }
 
 /** Admin chap paneli — yorug', havodor (qorong'i temada — to'q). */
@@ -31,7 +29,6 @@ export function Sidebar({
   header,
   footer,
   className,
-  smyVariant = 'mark',
 }: SidebarProps) {
   return (
     <aside
@@ -112,13 +109,6 @@ export function Sidebar({
         ))}
       </nav>
       {footer ? <div className="mt-4">{footer}</div> : null}
-      <SmyMark
-        variant={smyVariant}
-        className={cn(
-          'mt-3 shrink-0 pb-[max(var(--safe-bottom),0px)]',
-          collapsed ? 'self-center' : 'self-start px-3',
-        )}
-      />
     </aside>
   );
 }

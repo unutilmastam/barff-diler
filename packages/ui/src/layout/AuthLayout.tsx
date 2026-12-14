@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { SmyMark } from '../brand/SmyMark';
 import { Logo } from '../components/Logo';
 import { cn } from '../lib/cn';
 import { PRODUCT_IMAGES } from './products';
@@ -18,7 +17,6 @@ export interface AuthLayoutProps {
   footer?: ReactNode;
   className?: string;
   /** SMY belgisi turi (docs/15 §B): pastki markazda. Olib tashlab bo'lmaydi. */
-  smyVariant?: 'mark' | 'full';
 }
 
 /** Xira mahsulot kollaji — fon (docs/06 "/login"). Dekorativ: ekran o'quvchidan yashirilgan. */
@@ -102,7 +100,6 @@ export function AuthLayout({
   children,
   footer,
   className,
-  smyVariant = 'mark',
 }: AuthLayoutProps) {
   return (
     <div
@@ -137,10 +134,6 @@ export function AuthLayout({
         </div>
         {footer ? <div className="flex flex-col items-center gap-2 text-sm">{footer}</div> : null}
       </main>
-      {/* Pastki markaz, safe-area ichida: kontent pastki padding (≥ 24px) zonasida — hech narsani to'smaydi. */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-[max(var(--safe-bottom),8px)] flex justify-center">
-        <SmyMark variant={smyVariant} />
-      </div>
     </div>
   );
 }

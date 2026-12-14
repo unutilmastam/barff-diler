@@ -969,3 +969,14 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 **Qoldi / ochiq savollar**
 - Haqiqiy iPhone'da tekshirish (SAVOLLAR 171).
 
+## B35 — Kategoriya xatosi, SMY belgisi, "Ilova haqida"
+
+**Qilindi**
+- Mahsulot qo'shish: serverda kategoriya bo'lmasa (yangi o'rnatilgan baza) "Kategoriya yo'q" xatosi chiqardi. Endi `firstCategoryId` "Umumiy" kategoriyani o'zi yaratadi. Yangi `POST /admin/categories` (ADMIN, MANAGER; faqat nomi, slug avtomatik, takror nom — o'sha). Admin formasi: `CategoryField` — ro'yxat + "Yangi kategoriya" (shu joyda qo'shiladi va tanlanadi); ro'yxat bo'sh bo'lsa "«Umumiy» avtomatik".
+- SMY belgisi butunlay olib tashlandi: `SmyMark`, `smy.ts`, `smyVariant` (AppShell, Sidebar, BottomTabBar, AuthLayout, SuspendedScreen, core sahifalari), `.smy-mark` uslubi, tokenlar, portal sahifalari, `e2e/tests/smy-mark.spec.ts`. Pastki menyu ostidagi bo'shliq — `--tabbar-pad-bottom`.
+- Barcha ilovalar Sozlamalarida "Ilova haqida": xato/kamchilik haqida yaratuvchiga yozish matni, Telegram tugmasi, versiya (uz/ru/kirill).
+- Testlar: API (kategoriya), admin (formadan kategoriya), core (Ilova haqida).
+
+**Qoldi / ochiq savollar**
+- Yaratuvchining Telegram manzili (SAVOLLAR 172).
+

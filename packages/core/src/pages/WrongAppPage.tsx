@@ -4,7 +4,7 @@ import { ExternalLink, LogOut } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useAppInfo, useAuth } from '../auth/context';
-import { useAppDefinition, smyVariantFor } from '../router/definition';
+import { useAppDefinition } from '../router/definition';
 
 /** Boshqa rol kirsa (docs/01 §4): "Bu ilova kuryerlar uchun" + to'g'ri ilovaga havola. */
 export function WrongAppPage() {
@@ -19,7 +19,6 @@ export function WrongAppPage() {
 
   return (
     <AuthLayout
-      smyVariant={smyVariantFor(app.id)}
       appName={app.name}
       appIcon={def.icon}
       tagline={def.tagline}

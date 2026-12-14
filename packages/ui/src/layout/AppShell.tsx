@@ -39,7 +39,6 @@ export interface AppShellProps {
   children: ReactNode;
   className?: string;
   /** SMY belgisi turi (docs/15 §B): `full` — faqat SMY ilovasida. */
-  smyVariant?: 'mark' | 'full';
   /**
    * B26 (R21, Kuryer): faqat telefon ko'rinishi — menyu doim pastda, kenglik `--phone-max`,
    * planshet/kompyuterda markazda va "telefon uchun" eslatmasi bilan.
@@ -79,7 +78,6 @@ export function AppShell({
   skipLinkLabel = "Asosiy qismga o'tish",
   children,
   className,
-  smyVariant = 'mark',
   phoneOnly = false,
   phoneOnlyNote,
   tabBarVariant = 'plain',
@@ -146,7 +144,6 @@ export function AppShell({
             <BottomTabBar
               className="mx-auto max-w-(--phone-max) md:border-x md:border-border"
               items={tabItems}
-              smyVariant={smyVariant}
               variant={tabBarVariant}
               activeKey={activeKey}
               onSelect={select}
@@ -183,7 +180,6 @@ export function AppShell({
           onSelect={select}
           header={desktop ? sidebarHeader : (railHeader ?? sidebarHeader)}
           footer={desktop ? sidebarFooter : (railFooter ?? sidebarFooter)}
-          smyVariant={smyVariant}
         />
       </div>
 
@@ -198,7 +194,6 @@ export function AppShell({
       <BottomTabBar
         className="md:hidden"
         items={phoneTabs}
-        smyVariant={smyVariant}
         variant={tabBarVariant}
         activeKey={overflowActive ? MORE_KEY : activeKey}
         onSelect={(key, e) => {

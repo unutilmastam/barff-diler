@@ -70,14 +70,12 @@ function vendorRoutes(extra: Parameters<typeof mockApi>[0] = {}) {
 }
 
 describe('SMY Control', () => {
-  it('kirmagan — login sahifasi ilova nomi va to‘liq SMY logotipi bilan', async () => {
+  it('kirmagan — login sahifasi ilova nomi bilan (B35: SMY belgisi yo‘q)', async () => {
     mockApi(anonymousRoutes());
     start();
     expect(await screen.findByRole('heading', { name: 'Kirish' })).toBeTruthy();
     expect(screen.getAllByText('SMY Control').length).toBeGreaterThan(0);
-    const mark = document.querySelector('[data-smy-mark]');
-    expect(mark?.getAttribute('data-smy-mark')).toBe('full');
-    expect(mark?.textContent).toBe('SMY TECHNOLOGY');
+    expect(document.querySelector('[data-smy-mark]')).toBeNull();
   });
 
   it('VENDOR — menyu', async () => {

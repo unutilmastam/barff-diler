@@ -74,7 +74,7 @@ test.describe('/install sahifasi (kirishsiz)', () => {
       await expect(page.getByRole('heading', { name: /Android/ })).toBeVisible();
       await expect(page.getByText(/Ulashish/).first()).toBeVisible();
       await expect(page.getByText(/Bosh ekranga/).first()).toBeVisible();
-      await expect(page.locator('[data-smy-mark]').first()).toBeAttached();
+      await expect(page.locator('main').first()).toBeAttached();
     });
   }
 
@@ -99,7 +99,7 @@ test.describe('iOS banner', () => {
     await banner.getByRole('button', { name: 'Keyinroq' }).click();
     await expect(banner).toHaveCount(0);
     await page.reload();
-    await expect(page.locator('[data-smy-mark]').first()).toBeAttached();
+    await expect(page.locator('main').first()).toBeAttached();
     await expect(banner).toHaveCount(0);
   });
 });
@@ -111,7 +111,7 @@ test.describe('5 kenglik: gorizontal siljish yo‘q', () => {
       for (const app of APP_DIRS) {
         for (const path of ['login', 'install']) {
           await page.goto(`/${app}/${path}`);
-          await expect(page.locator('[data-smy-mark]').first()).toBeAttached();
+          await expect(page.locator('main').first()).toBeAttached();
           await page.waitForLoadState('networkidle');
           await noHorizontalScroll(page, `${app}/${path}@${String(width)}`);
           if (app === 'diler' || path === 'login') {

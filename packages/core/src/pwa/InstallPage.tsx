@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle2, Download, Info, Share, SquarePlus } from 'luci
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppInfo } from '../auth/context';
-import { smyVariantFor, useAppDefinition } from '../router/definition';
+import { useAppDefinition } from '../router/definition';
 import { canPromptInstall, isIOS, isStandalone, promptInstall, subscribeInstall } from './env';
 
 /**
@@ -36,7 +36,6 @@ export function InstallPage() {
 
   return (
     <AuthLayout
-      smyVariant={smyVariantFor(app.id)}
       appName={app.name}
       appIcon={def.icon}
       tagline={def.tagline}

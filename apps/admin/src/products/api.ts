@@ -57,6 +57,11 @@ export const priceListItemsQuery = (session: AuthSession, id: number) =>
 
 /* ------------------------------------------------------------------ o'zgartirish */
 
+/** B35: mahsulot formasidan yangi kategoriya. */
+export function createCategory(session: AuthSession, name: string) {
+  return session.request('/admin/categories', categorySchema, { method: 'POST', body: { name } });
+}
+
 export function createProduct(session: AuthSession, body: ProductInput) {
   return session.request('/admin/products', adminProductSchema, { method: 'POST', body });
 }

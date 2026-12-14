@@ -1,6 +1,5 @@
 import { Lock, Phone, RefreshCw, Send } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { SmyMark } from '../brand/SmyMark';
 import { Button } from '../components/Button';
 import { cn } from '../lib/cn';
 
@@ -26,7 +25,6 @@ export interface SuspendedScreenProps {
   retryLabel: string;
   /** Qo'shimcha amal (masalan, "Chiqish"). */
   secondaryAction?: ReactNode;
-  smyVariant?: 'mark' | 'full';
   className?: string;
 }
 
@@ -45,7 +43,6 @@ export function SuspendedScreen({
   retrying = false,
   retryLabel,
   secondaryAction,
-  smyVariant = 'mark',
   className,
 }: SuspendedScreenProps) {
   return (
@@ -116,9 +113,6 @@ export function SuspendedScreen({
         {payments ? <div className="w-full text-left">{payments}</div> : null}
         {secondaryAction}
       </main>
-      <div className="pointer-events-none absolute inset-x-0 bottom-[max(var(--safe-bottom),12px)] flex justify-center">
-        <SmyMark variant={smyVariant} />
-      </div>
     </div>
   );
 }

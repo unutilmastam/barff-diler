@@ -28,7 +28,8 @@ describe('SuspendedScreen', () => {
     expect(screen.queryByRole('link')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Qayta tekshirish' }));
     expect(onRetry).toHaveBeenCalledOnce();
-    expect(container.querySelector('[data-smy-mark]')).toBeTruthy();
+    // B35: SMY belgisi olib tashlandi.
+    expect(container.querySelector('[data-smy-mark]')).toBeNull();
   });
 
   it('admin uchun: summa, qo‘ng‘iroq va Telegram havolalari', () => {

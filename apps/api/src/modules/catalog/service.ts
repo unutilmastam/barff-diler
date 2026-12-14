@@ -3,6 +3,7 @@
  * Diler o'z narx turidagi narxni ko'radi; qoldiq — faqat IN_STOCK / LOW / OUT.
  */
 import {
+  DEFAULT_CATEGORY,
   V2_SETTING_DEFAULTS,
   guessFlavor,
   latinToCyrillic,
@@ -10,13 +11,14 @@ import {
   availabilityOf,
   type AdminProduct,
   type Category,
+  type CategoryCreate,
   type CatalogProduct,
   type PriceList,
   type PriceListItemsResponse,
   type ProductInput,
   type ProductPatch,
 } from '@barff/shared';
-import { and, asc, count, eq, inArray, isNull, like, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, like, or, sql, type SQL } from 'drizzle-orm';
 import type { Db, DbExecutor } from '../../db/client';
 import * as s from '../../db/schema';
 import { AppError } from '../../lib/errors';
@@ -296,15 +298,62 @@ async function freeSlug(db: DbExecutor, base: string): Promise<string> {
   return `${base}-${ulid().slice(-6).toLowerCase()}`;
 }
 
-/** Kategoriya tanlanmasa — tartib bo'yicha birinchisi. */
+/**
+ * Kategoriya tanlanmasa — tartib bo'yicha birinchisi. B35: bazada umuman kategoriya yo'q bo'lsa
+ * (yangi o'rnatilgan server) — "Umumiy" o'zi yaratiladi, mahsulot saqlanadi.
+ */
 async function firstCategoryId(db: DbExecutor): Promise<number> {
   const [row] = await db
     .select({ id: s.categories.id })
     .from(s.categories)
     .orderBy(asc(s.categories.sort), asc(s.categories.id))
     .limit(1);
-  if (!row) throw AppError.badRequest('Kategoriya yo‘q', { field: 'categorySlug' });
-  return row.id;
+  if (row) return row.id;
+  await db.insert(s.categories).values({
+    slug: DEFAULT_CATEGORY.slug,
+    nameUz: DEFAULT_CATEGORY.nameUz,
+    nameRu: DEFAULT_CATEGORY.nameRu,
+    sort: 0,
+  });
+  return categoryId(db, DEFAULT_CATEGORY.slug);
+}
+
+/** B35: yangi kategoriya (admin mahsulot formasidan). Shu nomli bo'lsa — o'sha qaytadi. */
+export async function createCategory(db: Db, input: CategoryCreate): Promise<Category> {
+  const name = input.name.trim();
+  const [same] = await db.select().from(s.categories).where(eq(s.categories.nameUz, name)).limit(1);
+  const toDto = (c: typeof s.categories.$inferSelect): Category => ({
+    slug: c.slug,
+    name: { uz: c.nameUz, ru: c.nameRu },
+    sort: c.sort,
+    icon: c.icon,
+  });
+  if (same) return toDto(same);
+  const base = slugify(name) || 'kategoriya';
+  let slug = base;
+  for (let n = 2; ; n += 1) {
+    const [taken] = await db
+      .select({ id: s.categories.id })
+      .from(s.categories)
+      .where(eq(s.categories.slug, slug))
+      .limit(1);
+    if (!taken) break;
+    slug = `${base}-${String(n)}`;
+  }
+  const [last] = await db
+    .select({ sort: s.categories.sort })
+    .from(s.categories)
+    .orderBy(desc(s.categories.sort))
+    .limit(1);
+  await db.insert(s.categories).values({
+    slug,
+    nameUz: name,
+    nameRu: name,
+    sort: (last?.sort ?? 0) + 1,
+  });
+  const [created] = await db.select().from(s.categories).where(eq(s.categories.slug, slug));
+  if (!created) throw AppError.badRequest('Kategoriya saqlanmadi');
+  return toDto(created);
 }
 
 /** Standart narx turidagi 1 blok narxi (B30: forma ichidan). null — olib tashlash. */

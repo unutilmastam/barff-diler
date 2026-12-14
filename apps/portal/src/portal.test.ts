@@ -17,11 +17,11 @@ describe('portal (v2)', () => {
     expect(links.map(key).sort()).toEqual(PORTAL_APPS.map((a) => key([a.base, a.name])).sort());
   });
 
-  it('SMY ilovasi, eski /mijoz/ va /apply/ portalda yo‘q; SMY belgisi bor', () => {
+  it('SMY ilovasi, eski /mijoz/ va /apply/ portalda yo‘q; SMY belgisi yo‘q (B35)', () => {
     expect(html).not.toContain(APPS.smy.base);
     expect(html).not.toContain('/mijoz/');
     expect(html).not.toContain('/apply/');
-    expect(html).toContain('class="smy-mark" aria-hidden="true">SMY<');
+    expect(html).not.toContain('smy-mark');
   });
 
   it('.htaccess: /mijoz → /diler 301, /apply → / 301, 5 ilova SPA fallback', () => {
@@ -35,12 +35,12 @@ describe('portal (v2)', () => {
     }
   });
 
-  it('/c/<kod> — ommaviy chek sahifasi (docs/14 §4): rewrite, noindex, SMY belgisi', () => {
+  it('/c/<kod> — ommaviy chek sahifasi (docs/14 §4): rewrite, noindex', () => {
     const page = read('../c/index.html');
     expect(htaccess).toContain('RewriteRule ^c/[0-9A-HJKMNP-TV-Z]{10}/?$ /c/index.html [L]');
     expect(htaccess.indexOf('^c/')).toBeLessThan(htaccess.indexOf('RewriteRule ^ /index.html'));
     expect(page).toContain('<meta name="robots" content="noindex" />');
-    expect(page).toContain('class="smy-mark" aria-hidden="true">SMY<');
+    expect(page).not.toContain('smy-mark');
   });
 });
 
