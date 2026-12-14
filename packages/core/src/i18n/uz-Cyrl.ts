@@ -1661,6 +1661,7 @@ export const uzCyrl: Messages = {
   notify: {
     title: 'Билдиришномалар',
     bellUnread: 'Билдиришномалар: {{count}} та ўқилмаган',
+    toastOpen: 'Очиш',
     unread: 'Ўқилмаган',
     unreadCount: '{{count}} та ўқилмаган',
     markAll: 'Ҳаммасини ўқилди',

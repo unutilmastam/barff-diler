@@ -1667,6 +1667,7 @@ export const ru: Messages = {
   notify: {
     title: 'Уведомления',
     bellUnread: 'Уведомления: непрочитанных {{count}}',
+    toastOpen: 'Открыть',
     unread: 'Не прочитано',
     unreadCount: 'Непрочитанных: {{count}}',
     markAll: 'Прочитать все',

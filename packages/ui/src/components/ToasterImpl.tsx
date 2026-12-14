@@ -3,6 +3,11 @@ import { Toaster as Sonner } from 'sonner';
 import { MQ_PHONE, useMediaQuery } from '../lib/useMediaQuery';
 import { useTheme } from '../theme/ThemeProvider';
 
+/** B28: bildirishnoma 3 soniya ko'rinadi (R9). */
+export const TOAST_DURATION_MS = 3000;
+/** Chapga yoki o'ngga surib yopiladi (SAVOLLAR 137). */
+export const TOAST_SWIPE: ('left' | 'right')[] = ['left', 'right'];
+
 /** Sonner Toaster (alohida chunk — `Toast.tsx` dangasa yuklaydi). */
 export function ToasterImpl({ onReady }: { onReady: () => void }) {
   // Sonner obunasi bola effektida — bu effekt undan keyin ishlaydi: endi toast yo'qolmaydi.
@@ -12,8 +17,13 @@ export function ToasterImpl({ onReady }: { onReady: () => void }) {
   return (
     <Sonner
       theme={resolved}
-      position={isPhone ? 'bottom-center' : 'top-right'}
-      offset={isPhone ? { bottom: 'calc(var(--tabbar-h) + var(--safe-bottom) + 12px)' } : 24}
+      // B28 (docs/16 R9): tepadan tushadi; 3 s da o'zi yo'qoladi yoki yon tomonga surib yopiladi.
+      // Pastga surish yopmaydi (u sahifani aylantiradi). Kamaytirilgan harakat — Sonner o'zi.
+      position={isPhone ? 'top-center' : 'top-right'}
+      offset={24}
+      mobileOffset={{ top: 'calc(var(--safe-top) + 8px)', left: 12, right: 12 }}
+      swipeDirections={TOAST_SWIPE}
+      duration={TOAST_DURATION_MS}
       closeButton={!isPhone}
       toastOptions={{
         unstyled: true,

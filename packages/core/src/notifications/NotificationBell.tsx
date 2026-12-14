@@ -1,12 +1,47 @@
-import { cn } from '@barff/ui';
+import { cn, toast } from '@barff/ui';
+import type { NotificationItem } from '@barff/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { Bell } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { setAppBadge } from '../pwa/env';
-import { useAuth } from '../auth/context';
-import { notificationBadgeQuery } from './api';
+import { useAppInfo, useAuth } from '../auth/context';
+import { notificationBadgeQuery, notificationHref } from './api';
+import { playNotify } from './sound';
+
+/**
+ * B28 (R9, R10): yangi kelgan bildirishnoma — tepadan tushadigan xabar + ovozli signal.
+ * Birinchi yuklashda (eski bildirishnomalar) chiqmaydi; faqat keyingi so'rovlarda paydo bo'lgan
+ * o'qilmagan yozuv. Bir vaqtda ko'p kelsa — eng yangisi va bitta signal.
+ */
+function useNewNotificationAlert(latest: NotificationItem | undefined, loaded: boolean) {
+  const { t } = useTranslation();
+  const app = useAppInfo();
+  const navigate = useNavigate();
+  const seen = useRef<number | null>(null);
+  useEffect(() => {
+    if (!loaded) return;
+    const prev = seen.current;
+    seen.current = Math.max(prev ?? 0, latest?.id ?? 0);
+    if (prev === null || !latest || latest.id <= prev || latest.readAt) return;
+    const href = notificationHref(app.id, latest.orderId);
+    toast(latest.title, {
+      ...(latest.body ? { description: latest.body } : {}),
+      ...(href
+        ? {
+            action: {
+              label: t('notify.toastOpen'),
+              onClick: () => {
+                void navigate({ to: href });
+              },
+            },
+          }
+        : {}),
+    });
+    playNotify();
+  }, [latest, loaded, app.id, navigate, t]);
+}
 
 /** Sarlavhadagi qo'ng'iroqcha: o'qilmaganlar soni + /notifications ga havola (docs/12 §5). */
 export function NotificationBell() {
@@ -14,6 +49,7 @@ export function NotificationBell() {
   const { session } = useAuth();
   const q = useQuery(notificationBadgeQuery(session));
   const unread = q.data?.unread ?? 0;
+  useNewNotificationAlert(q.data?.items[0], q.isSuccess);
   // Bosh ekran ikonkasidagi raqam (docs/08 §5) — o'qilmagan bildirishnomalar.
   useEffect(() => {
     if (q.data) setAppBadge(unread);

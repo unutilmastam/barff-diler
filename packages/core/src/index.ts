@@ -106,6 +106,8 @@ export { APP_VERSION } from './version';
 // PWA (docs/08)
 export { isIOS, isStandalone, setAppBadge } from './pwa/env';
 export { checkForUpdatesHourly, showUpdateReady } from './pwa/update';
+// Ovozli signal (B28): umumiy AudioContext, takrorlanmaydi.
+export { armAudioUnlock, playChime, playNotify, unlockAudio } from './notifications/sound';
 export { InstallPage } from './router/lazyCorePages';
 
 // Katalog formatlash

@@ -50,6 +50,25 @@ describe('notificationHref', () => {
   });
 });
 
+describe('B28: yangi bildirishnoma — tepadan xabar', () => {
+  it('birinchi yuklashda chiqmaydi; keyin kelgan yangisi — xabar', async () => {
+    let latest = item({ id: 1, title: 'Eski xabar' });
+    mockApi({
+      ...signedInRoutes(fakeUser('AGENT')),
+      'GET /notifications?limit=1': () => json({ items: [latest], unread: 1 }),
+    });
+    window.history.replaceState(null, '', '/');
+    const ctx = createBarffApp(def, '/');
+    render(<BarffApp ctx={ctx} />);
+    await screen.findByRole('link', { name: /1 ta o'qilmagan/ });
+    latest = item({ id: 2, title: 'Yangi buyurtma #1002', body: 'Mehrob market' });
+    await ctx.queryClient.invalidateQueries({ queryKey: ['notifications', 'badge'] });
+    expect(await screen.findByText('Yangi buyurtma #1002')).toBeTruthy();
+    expect(screen.getByText('Mehrob market')).toBeTruthy();
+    expect(screen.queryByText('Eski xabar')).toBeNull();
+  });
+});
+
 describe('Bildirishnomalar (B16)', () => {
   it('qo‘ng‘iroqcha o‘qilmaganlar sonini ko‘rsatadi', async () => {
     mockApi({

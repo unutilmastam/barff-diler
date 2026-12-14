@@ -1,34 +1,14 @@
+import { playChime, unlockAudio } from '@barff/core';
+
 /**
  * Yangi topshiriq signali: fayl yo'q — WebAudio bilan uch ton (kuryer ko'chada, balandroq).
  * Brauzer ovozni faqat foydalanuvchi bosgandan keyin ruxsat beradi — `unlockSound`.
+ * Umumiy ovoz moduli (core) — bildirishnoma signali bilan ikki marta chalinmaydi (B28).
  */
-let ctx: AudioContext | null = null;
-
-function audio(): AudioContext | null {
-  if (typeof window === 'undefined' || !('AudioContext' in window)) return null;
-  ctx ??= new AudioContext();
-  return ctx;
-}
-
 export function unlockSound(): void {
-  void audio()?.resume();
+  unlockAudio();
 }
 
 export function playNewTask(): void {
-  const ac = audio();
-  if (ac?.state !== 'running') return;
-  const t0 = ac.currentTime;
-  for (const [i, freq] of [660, 880, 1320].entries()) {
-    const osc = ac.createOscillator();
-    const gain = ac.createGain();
-    osc.type = 'triangle';
-    osc.frequency.value = freq;
-    const start = t0 + i * 0.18;
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(0.35, start + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
-    osc.connect(gain).connect(ac.destination);
-    osc.start(start);
-    osc.stop(start + 0.17);
-  }
+  playChime({ freqs: [660, 880, 1320], type: 'triangle', gap: 0.18, peak: 0.35, length: 0.16 });
 }

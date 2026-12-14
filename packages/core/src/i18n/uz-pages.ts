@@ -1518,6 +1518,7 @@ export const uzPages = {
   notify: {
     title: 'Bildirishnomalar',
     bellUnread: "Bildirishnomalar: {{count}} ta o'qilmagan",
+    toastOpen: 'Ochish',
     unread: "O'qilmagan",
     unreadCount: "{{count}} ta o'qilmagan",
     markAll: "Hammasini o'qildi",

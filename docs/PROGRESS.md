@@ -877,3 +877,18 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Haqiqiy iPhone/Android'da: Navigator o'rnatilgan/o'rnatilmagan holat (iOS'da aniqlash taxminiy — 1,5 s).
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #159.
+
+## B28 — Bildirishnoma UX (docs/16 R9–R10)
+
+**Qilindi**
+- **Tepadan tushadi (R9):** ilova ichidagi barcha xabarlar (toast) telefonda tepada (safe-area ostida), kompyuterda yuqori o'ngda. 3 soniyada o'zi yo'qoladi; chapga yoki o'ngga surib yopiladi; pastga surish yopmaydi (#137). Kamaytirilgan harakat — animatsiyasiz.
+- **Yangi bildirishnoma (R9, R10):** qo'ng'iroqcha yangi o'qilmagan bildirishnomani sezsa — sarlavha + matn bilan xabar ("Ochish" — buyurtmaga), va ovozli signal. Ilova ochilgandagi eski bildirishnomalar uchun chiqmaydi.
+- **Ovoz (R10):** umumiy modul `core/notifications/sound.ts` — birinchi bosishda ochiladi (iOS talabi), kuryer/admin signallari ham shu modulda; bir hodisa ikki marta chalinmaydi (#138).
+- Testlar: E2E `toast.spec.ts` (tepada, 3 s, barmoq bilan surish — haqiqiy touch, reduced-motion), core (yangi bildirishnoma xabari, eskisi chiqmaydi), ui (sozlama).
+- Tekshiruv: lint, typecheck, test, build, size, e2e — yashil.
+
+**Qoldi / diqqat**
+- iPhone'da ovoz faqat ilova ochiq va bir marta bosilgandan keyin; yopiq ilovada — push (iOS 16.4+, bosh ekranga o'rnatilgan).
+- Mijoz ovoz fayli (#138).
+
+**docs/16 bosqichlari (B22–B28) shu bilan tugadi.**
