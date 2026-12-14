@@ -159,6 +159,18 @@ export function setSoundEnabled(on: boolean): void {
   write(SOUND_KEY, on ? 'on' : 'off');
 }
 
+const GOAL_KEY = 'barff-kuryer-goal';
+
+/** B31: kunlik maqsad (buyurtma soni) — qurilmada; null — bugungi barcha buyurtmalar. */
+export function dailyGoal(): number | null {
+  const n = Number(read(GOAL_KEY));
+  return Number.isInteger(n) && n > 0 && n <= 500 ? n : null;
+}
+
+export function setDailyGoal(n: number | null): void {
+  write(GOAL_KEY, n === null ? '' : String(n));
+}
+
 /* ------------------------------------------------------------------ joylashuv */
 
 /** Bir martalik joylashuv (o'tishga qo'shiladi). Ruxsat bo'lmasa — undefined, kutish ≤ 4 s. */

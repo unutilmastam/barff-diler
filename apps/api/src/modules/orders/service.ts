@@ -1054,6 +1054,10 @@ export async function transitionOrder(
       });
     }
   });
+  // B31: kuryer rad etdi (ASSIGNED → READY) — buyurtma endi uniki emas; javob ombor ko'rinishida.
+  if (auth.role === 'COURIER' && to === 'READY') {
+    return getOrder(db, { ...auth, role: 'WAREHOUSE' }, publicId);
+  }
   return getOrder(db, auth, publicId);
 }
 

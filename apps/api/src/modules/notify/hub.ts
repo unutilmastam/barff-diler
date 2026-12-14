@@ -434,7 +434,8 @@ export function eventsForTransition(
   }
   if (to === 'REJECTED') out.push('ORDER_REJECTED');
   if (to === 'PICK_ISSUE') out.push('PICK_ISSUE');
-  if (to === 'READY' && from === 'PICKING') out.push('ORDER_READY');
+  // ASSIGNED → READY (B31): kuryer rad etdi yoki qaytarib olindi — yana kuryer kerak.
+  if (to === 'READY' && (from === 'PICKING' || from === 'ASSIGNED')) out.push('ORDER_READY');
   if (to === 'ASSIGNED') out.push('COURIER_ASSIGNED');
   if (to === 'ON_THE_WAY') out.push('ON_THE_WAY');
   if (to === 'DELIVERED') out.push('DELIVERED');

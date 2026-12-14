@@ -101,6 +101,8 @@ export const uzCore = {
     outbox: 'Yuborilmaganlar',
     myStats: 'Mening statistikam',
     tasks: 'Topshiriqlar',
+    main: 'Asosiy',
+    stats: 'Statistika',
     cash: 'Kassa',
     history: 'Tarix',
     groupMain: 'Asosiy',

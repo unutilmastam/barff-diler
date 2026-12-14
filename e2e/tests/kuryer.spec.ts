@@ -142,9 +142,13 @@ for (const width of [360, 390]) {
     test('qabul → yo‘lga chiqdim → topshirdim (naqd)', async ({ page }) => {
       const api = await mockCourier(page);
       await page.goto('/kuryer/');
-      // B29: bosh sahifa — ko'rsatkichlar, marshrut kartasi, keyin ro'yxat.
+      // B31: bosh sahifa — ko'rsatkichlar, maqsad, yangi buyurtma kartasi; ro'yxat — Buyurtmalar.
       await expect(page.getByTestId('courier-stats')).toBeVisible();
-      await expect(page.getByTestId('route-card')).toContainText('MOCK Baraka market');
+      await expect(page.getByTestId('goal-card')).toBeVisible();
+      await expect(page.getByTestId('order-card')).toContainText('MOCK Baraka market');
+      await expect(page.getByRole('switch', { name: 'Holatim' })).toBeVisible();
+      await expect.poll(() => noHorizontalScroll(page)).toBeLessThanOrEqual(0);
+      await page.getByRole('link', { name: 'Buyurtmalar' }).click();
       const list = page.locator('#tasks');
       await expect(list.getByText('MOCK Baraka market')).toBeVisible();
       await expect(page.getByText('Olinadigan naqd')).toBeVisible();

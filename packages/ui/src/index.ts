@@ -123,7 +123,11 @@ export { IconTile, actionTileClass, type IconTileProps } from './components/Icon
 export { ProductThumbs, type ProductThumbsProps } from './components/ProductThumbs';
 
 // Xarita / navigatsiya
-export { NavigateButton, type NavigateButtonProps } from './map/NavigateButton';
+export {
+  NavigateButton,
+  NavigatorInstallDialog,
+  type NavigateButtonProps,
+} from './map/NavigateButton';
 export {
   MapView,
   type MapLine,

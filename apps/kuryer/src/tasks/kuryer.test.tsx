@@ -113,23 +113,71 @@ afterEach(() => {
 });
 
 describe('Kuryer — topshiriqlar', () => {
-  it('karta: do‘kon, katta naqd bloki, yuk; bo‘sh holat', async () => {
+  it('B31 bosh sahifa: 3 ko‘rsatkich, maqsad, yangi buyurtma; ro‘yxat — Buyurtmalar', async () => {
+    mockApi({
+      ...signedInRoutes(fakeUser('COURIER')),
+      'GET /courier/orders': () =>
+        json(
+          tasks([task({ late: true })], {
+            cashOnHand: 300_000,
+            week: [
+              { date: '2026-12-08', delivered: 3, cash: 1_000_000 },
+              { date: '2026-12-09', delivered: 2, cash: 900_000 },
+            ],
+          }),
+        ),
+    });
+    start();
+    const stats = await screen.findByTestId('courier-stats');
+    // Bugungi: 2 yetkazilgan + 1 faol = 3; jarayonda 0
+    expect(stats.textContent).toContain('Bugungi buyurtmalar');
+    expect(stats.textContent).toContain('3');
+    expect(screen.getByTestId('goal-card').textContent).toContain('3 ta buyurtma');
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('2');
+    const card = screen.getByTestId('order-card');
+    expect(card.textContent).toContain('MOCK Baraka market');
+    expect(card.textContent).toContain('1 250 000');
+    expect(screen.getByRole('heading', { name: 'Yangi buyurtma' })).toBeTruthy();
+    // Sarlavhada «Ish / Dam» (qo'ng'iroqcha oldida) va avatar
+    expect(await screen.findByRole('switch', { name: 'Holatim' })).toBeTruthy();
+    // Avatar (sarlavha) va pastki panel — ikkalasi Sozlamalarga.
+    expect(screen.getAllByRole('link', { name: 'Sozlamalar' })).toHaveLength(2);
+  });
+
+  it('B31 Buyurtmalar: karta — do‘kon, katta naqd bloki, yuk', async () => {
     mockApi({
       ...signedInRoutes(fakeUser('COURIER')),
       'GET /courier/orders': () => json(tasks([task({ late: true })], { cashOnHand: 300_000 })),
     });
-    start();
-    // B29: do'kon nomi marshrut kartasida ham, ro'yxatda ham.
-    expect((await screen.findAllByText('MOCK Baraka market')).length).toBe(2);
-    expect(screen.getByTestId('route-card').textContent).toContain('#');
-    expect(screen.getByTestId('courier-stats').textContent).toContain('Yangi topshiriqlar');
-    expect(screen.getByTestId('next-task').getAttribute('href')).toContain('/task/');
+    start('/orders');
+    expect(await screen.findByText('MOCK Baraka market')).toBeTruthy();
     expect(screen.getByText('Olinadigan naqd')).toBeTruthy();
     expect(screen.getAllByText(/1 250 000/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Kechikmoqda/)).toBeTruthy();
     expect(screen.getByText(/8 blok/)).toBeTruthy();
-    // B29: qo'ldagi naqd — qisqa ko'rinishda, to'liq summa title'da.
-    expect(screen.getByTitle("300 000 so'm")).toBeTruthy();
+  });
+
+  it('B31 «Qabul qilish» va «Rad etish» (ASSIGNED → READY, tasdiq bilan)', async () => {
+    const api = mockApi({
+      ...signedInRoutes(fakeUser('COURIER')),
+      'GET /courier/orders': () => json(tasks([task()])),
+      [`POST /orders/${ID}/transition`]: () => json({}),
+    });
+    start();
+    const accept = await screen.findByRole('button', { name: 'Qabul qilish' });
+    fireEvent.click(accept);
+    await waitFor(() => {
+      expect(transitions(api)).toHaveLength(1);
+    });
+    expect(transitions(api)[0]?.body).toMatchObject({ to: 'ACCEPTED' });
+    fireEvent.click(screen.getByRole('button', { name: 'Rad etish' }));
+    expect(await screen.findByText('Buyurtmani rad etasizmi?')).toBeTruthy();
+    const dialog = screen.getByRole('alertdialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Rad etish' }));
+    await waitFor(() => {
+      expect(transitions(api)).toHaveLength(2);
+    });
+    expect(transitions(api)[1]?.body).toEqual({ to: 'READY' });
   });
 
   it('bo‘sh — empty state; xato — qayta urinish', async () => {
@@ -138,7 +186,7 @@ describe('Kuryer — topshiriqlar', () => {
       ...signedInRoutes(fakeUser('COURIER')),
       'GET /courier/orders': () => (fail ? apiError(500, 'INTERNAL', 'x') : json(tasks([]))),
     });
-    start();
+    start('/orders');
     expect(await screen.findByText("Topshiriqlarni yuklab bo'lmadi")).toBeTruthy();
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: /Qayta/ }));
@@ -152,9 +200,7 @@ describe('Kuryer — topshiriqlar', () => {
       'PATCH /courier/status': () => json({ status: 'OFF' }),
     });
     start();
-    // B26: sariq karta — ism, «Kuryer», «Ish / Dam» tugmasi.
-    const card = await screen.findByTestId('courier-card');
-    expect(card.textContent).toContain('Kuryer');
+    // B31: «Ish / Dam» — sarlavhada, qo'ng'iroqcha oldida.
     const sw = await screen.findByRole('switch', { name: 'Holatim' });
     expect(sw.textContent).toContain('Ish');
     fireEvent.click(sw);
@@ -171,7 +217,7 @@ describe('Kuryer — topshiriqlar', () => {
         json(tasks([], { courierStatus: 'OFF', trackingConsent: false })),
       'PATCH /courier/status': () => json({ status: 'FREE' }),
     });
-    start();
+    start('/orders');
     expect(await screen.findByText(/Qabul qilish uchun «Ish» ni yoqing/)).toBeTruthy();
     const sw = await screen.findByRole('switch', { name: 'Holatim' });
     expect(sw.textContent).toContain('Dam');

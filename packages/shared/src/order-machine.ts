@@ -32,10 +32,11 @@ export const TRANSITIONS = {
   PICK_ISSUE: { PICKING: [ADMIN, MANAGER, AGENT, WAREHOUSE], CANCELLED: [ADMIN, MANAGER] },
   READY: { ASSIGNED: [ADMIN, MANAGER, WAREHOUSE] },
   // ASSIGNED → ASSIGNED: kuryerni almashtirish; ASSIGNED → READY: kuryerdan qaytarib olish
+  // yoki kuryer o'zi rad etadi (B31, "Rad etish") — buyurtma qayta biriktiriladi.
   ASSIGNED: {
     ASSIGNED: [ADMIN, MANAGER, WAREHOUSE],
     ACCEPTED: [COURIER],
-    READY: [ADMIN, MANAGER, WAREHOUSE],
+    READY: [ADMIN, MANAGER, WAREHOUSE, COURIER],
   },
   ACCEPTED: { ON_THE_WAY: [COURIER] },
   ON_THE_WAY: { DELIVERED: [COURIER], FAILED: [COURIER] },

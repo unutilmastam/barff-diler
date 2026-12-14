@@ -219,6 +219,27 @@ describe.skipIf(!url)('Kuryer (B14, MySQL)', () => {
     expect((await move(COURIER2, o.id, { to: 'ACCEPTED' }, o.version)).statusCode).toBe(404);
   });
 
+  it('B31: «Rad etish» — ASSIGNED → READY, kuryer ro‘yxatidan chiqadi, qayta biriktiriladi', async () => {
+    const o = await assigned([{ i: 1, qty: enough(1) }]);
+    const r = await move(COURIER1, o.id, { to: 'READY', note: 'Mashina buzildi' }, o.version);
+    expect(r.statusCode, r.body).toBe(200);
+    const d = orderDetailSchema.parse(r.json());
+    expect(d.status).toBe('READY');
+    const [row] = await database.db
+      .select({ courierId: s.orders.courierId })
+      .from(s.orders)
+      .where(eq(s.orders.publicId, o.id));
+    expect(row?.courierId).toBeNull();
+    const list = courierTasksSchema.parse((await as(COURIER1, 'GET', '/courier/orders')).json());
+    expect(list.items.some((x) => x.id === o.id)).toBe(false);
+    // Yo'ldagi buyurtmani rad etib bo'lmaydi (faqat ASSIGNED dan)
+    const o2 = await assigned([{ i: 1, qty: enough(1) }]);
+    const acc = await move(COURIER1, o2.id, { to: 'ACCEPTED' }, o2.version);
+    expect(acc.statusCode, acc.body).toBe(200);
+    const no = await move(COURIER1, o2.id, { to: 'READY' }, await versionOf(o2.id));
+    expect(no.statusCode).not.toBe(200);
+  });
+
   it('qabul → yo‘lda → topshirdi: naqd, rasm (JPEG), imzo, qarz jurnali, reys, holat', async () => {
     await setSetting('receipt_enabled_courier', true);
     const o = await assigned([{ i: 1, qty: enough(1) }]);

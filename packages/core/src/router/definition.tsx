@@ -57,6 +57,15 @@ export interface AppDefinition {
   layoutExtra?: ComponentType;
   /** B26 (R21): faqat telefon ko'rinishi (Kuryer). */
   phoneOnly?: boolean;
+  /**
+   * B31: sarlavhadagi qo'shimcha elementlar — `headerStart` qo'ng'iroqcha oldida (Kuryer: «Ish / Dam»),
+   * `headerEnd` undan keyin (Kuryer: avatar). `themeButton: false` — mavzu tugmasi sarlavhada yo'q.
+   */
+  headerStart?: ComponentType;
+  headerEnd?: ComponentType;
+  themeButton?: boolean;
+  /** B31: Sozlamalar sahifasidagi ilovaga xos bo'lim (Kuryer: ovoz, kunlik maqsad). */
+  settingsExtra?: ComponentType;
 }
 
 export interface AppProfileLink {

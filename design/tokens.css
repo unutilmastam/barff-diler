@@ -101,6 +101,8 @@
   --courier-card-fg: #172033;
   /* Kuryer kartasidagi avatar halqasi (R22: ingichka oq chiziq) — ikkala temada oq. */
   --avatar-ring:     #FFFFFF;
+  /* Matn havolasi (B31): odatda asosiy rang; binafsha urg'uda qorong'i fon uchun alohida. */
+  --link:            var(--primary);
 
   /* ---------- Buyurtma holatlari (fon / matn / nuqta) ---------- */
   --st-new:        #1166D5;  --st-new-bg:        #E8F1FF;
@@ -156,7 +158,7 @@
   --ring:           0 0 0 3px var(--primary-ring);
 
   /* ---------- Radius (mijoz: input 10, tugma 11, karta 17, oyna 18) ---------- */
-  --r-xs: 8px;  --r-sm: 10px;  --r-md: 11px;  --r-lg: 17px;  --r-xl: 18px;  --r-full: 999px;
+  --r-xs: 8px;  --r-sm: 10px;  --r-md: 11px;  --r-lg: 17px;  --r-xl: 18px;  --r-2xl: 22px;  --r-3xl: 26px;  --r-full: 999px;
 
   /* ---------- Bo'shliq (4px panjara) ---------- */
   --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px;  --sp-4: 16px;  --sp-5: 20px;
@@ -295,6 +297,68 @@
   --sidebar-active-fg: #8CC0FF;
 
   color-scheme: dark;
+}
+
+/* ===================== B31: Kuryer ilovasi — binafsha urg'u =====================
+   Mijoz namunasi (2026-12-14, docs/design-refs/05): faqat kuryer ilovasi `<html data-accent="violet">`.
+   Asosiy rang, fon va "Bugungi maqsad" kartasi; qolgan tokenlar umumiy (v5). */
+:root[data-accent="violet"],
+:root[data-accent="violet"] [data-theme="light"] {
+  --primary:        #5B3FE0;
+  --primary-hover:  #4E33CF;
+  --primary-press:  #4129B5;
+  --primary-soft:   #EEEAFE;
+  --primary-ring:   rgb(91 63 224 / 0.24);
+  --on-primary:     #FFFFFF;
+  --link:           #5B3FE0;
+  --info:           #5B3FE0;
+  --info-soft:      #EEEAFE;
+  --bg:             #F5F4FB;
+  --surface-2:      #F7F6FD;
+  --surface-3:      #EEECF8;
+  --border:         #E7E4F4;
+  --shadow-primary: 0 1px 2px rgb(16 24 40 / 0.06), 0 6px 18px rgb(91 63 224 / 0.28);
+  --grad-primary:   linear-gradient(135deg, #6E52F2, #4B2FC9);
+  --goal-card:      linear-gradient(120deg, #4A2DC4 0%, #5B3FE0 55%, #7B5CF5 100%);
+  --goal-card-glow: radial-gradient(120% 90% at 85% 0%, rgb(255 255 255 / 0.18), transparent 60%);
+  --goal-card-fg:   #FFFFFF;
+  --goal-card-muted:#DCD3FF;
+  --goal-track:     rgb(255 255 255 / 0.24);
+  --goal-bar:       #B7A6FF;
+  --trophy-light:   #FFE07A;
+  --trophy-mid:     #F5B731;
+  --trophy-dark:    #B7740B;
+  --map-route:      #5B3FE0;
+}
+:root[data-theme="dark"][data-accent="violet"] {
+  --bg:             #0F0D1F;
+  --bg-elevated:    #1C1934;
+  --surface:        #19162E;
+  --surface-solid:  #19162E;
+  --surface-2:      #141227;
+  --surface-3:      #221E3D;
+  --border:         #2A2648;
+  --border-strong:  #3A3463;
+  --input-border:   #352F5A;
+  --divider:        #262242;
+  --primary:        #6E52F2;
+  --primary-hover:  #7D63F5;
+  --primary-press:  #5F43E3;
+  --primary-soft:   #2A2252;
+  --primary-ring:   rgb(124 99 245 / 0.36);
+  --on-primary:     #FFFFFF;
+  /* Matn havolasi — qorong'i fonda AA (≥ 4.5). */
+  --link:           #A996FF;
+  --info:           #A996FF;
+  --info-soft:      #2A2252;
+  --shadow-primary: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 18px rgb(110 82 242 / 0.35);
+  --grad-primary:   linear-gradient(135deg, #6E52F2, #4B2FC9);
+  --goal-card:      linear-gradient(120deg, #2E1F7A 0%, #4127B0 55%, #5A3FD8 100%);
+  --goal-card-muted:#CFC4FF;
+  --goal-bar:       #9D86FF;
+  --map-route:      #8F78FF;
+  --sidebar-bg:     linear-gradient(#141227, #141227);
+  --shadow-tabbar:  0 -1px 0 var(--border), 0 -8px 24px rgb(0 0 0 / 0.4);
 }
 
 @media (prefers-reduced-motion: reduce) {

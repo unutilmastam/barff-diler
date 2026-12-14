@@ -62,6 +62,11 @@
   --color-courier-card: var(--courier-card);
   --color-courier-card-fg: var(--courier-card-fg);
   --color-avatar-ring: var(--avatar-ring);
+  --color-link: var(--link);
+  --color-goal-card-fg: var(--goal-card-fg);
+  --color-goal-card-muted: var(--goal-card-muted);
+  --color-goal-track: var(--goal-track);
+  --color-goal-bar: var(--goal-bar);
   --color-glass-border: var(--glass-border);
   --color-surface-solid: var(--surface-solid);
 
@@ -160,6 +165,8 @@
   --radius-md: var(--r-md);
   --radius-lg: var(--r-lg);
   --radius-xl: var(--r-xl);
+  --radius-2xl: var(--r-2xl);
+  --radius-3xl: var(--r-3xl);
   --radius-full: var(--r-full);
 
   --font-display: var(--font-display);
@@ -458,4 +465,9 @@
   & > :nth-child(n + 8) {
     animation-delay: 245ms;
   }
+}
+
+/* B31: kuryer "Bugungi maqsad" kartasi foni (binafsha gradient + yorug' dog'). */
+@utility bg-goal-card {
+  background-image: var(--goal-card-glow), var(--goal-card);
 }

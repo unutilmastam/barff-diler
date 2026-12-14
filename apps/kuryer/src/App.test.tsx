@@ -30,7 +30,7 @@ describe('BARFF Kuryer', () => {
           .queryAllByRole('button')
           .map((el) => el.textContent),
       );
-    expect(labels).toEqual(['Topshiriqlar', 'Kassa', 'Tarix', 'Profil']);
+    expect(labels).toEqual(['Asosiy', 'Buyurtmalar', 'Statistika', 'Sozlamalar']);
   });
 
   it('boshqa rol (WAREHOUSE) — "Bu ilova ... uchun"', async () => {

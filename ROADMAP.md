@@ -401,3 +401,15 @@ B30: mijoz talabi (2026-12-14): "mahsulot joylash judayam murakkab".
 - Excel orqali mahsulot yuklash kartasi olib tashlanadi.
 Faqat B30. Commit: "B30: sodda mahsulot qo'shish".
 ```
+
+## B31 — Kuryer ilovasi namuna bo'yicha (1:1)
+```
+B31: mijoz talabi (2026-12-14): "kuryer ilovasi yoqmadi — xuddi rasmdagiday birga bir qil; Ish/Dam tugmasini qo'ng'iroqcha oldiga qo'y".
+Namuna: docs/design-refs/05-kuryer-binafsha-namuna.png (yorug' va qorong'i).
+- Binafsha urg'u faqat kuryer ilovasida (`data-accent="violet"`, tokenlar).
+- Sarlavha: BARFF logo + "Kuryer ilovasi"; o'ngda «Ish / Dam» → qo'ng'iroqcha → avatar (yashil nuqta).
+- 3 ko'rsatkich, "Bugungi maqsad" (progress, kubok), marshrut xaritasi (masofa, navigator), "Yangi buyurtma" (Rad etish / Qabul qilish).
+- Pastki panel: Asosiy · Buyurtmalar · Statistika · Sozlamalar.
+- "Rad etish": ASSIGNED → READY (kuryer), buyurtma qayta biriktiriladi.
+Faqat B31. Commit: "B31: kuryer ilovasi namuna bo'yicha".
+```

@@ -32,12 +32,6 @@ const HeaderThemeButton = lazy(() =>
     default: m.HeaderThemeButton,
   })),
 );
-const bell = (
-  <Suspense fallback={null}>
-    <HeaderThemeButton />
-    <NotificationBell />
-  </Suspense>
-);
 import { staticPrefix, useAppDefinition, visibleGroups, smyVariantFor } from './definition';
 
 /** Ichki yo'l mos keladigan eng uzun menyu bandi (`/orders/5` → `orders`). */
@@ -95,6 +89,19 @@ export function AppLayout() {
   }
   const bannerState = license.status?.state;
   const showBanner = bannerState === 'EXPIRING' || bannerState === 'GRACE';
+
+  const HeaderStart = def.headerStart;
+  const HeaderEnd = def.headerEnd;
+  const bell = (
+    <>
+      {HeaderStart ? <HeaderStart /> : null}
+      <Suspense fallback={null}>
+        {def.themeButton === false ? null : <HeaderThemeButton />}
+        <NotificationBell />
+      </Suspense>
+      {HeaderEnd ? <HeaderEnd /> : null}
+    </>
+  );
 
   const subscriptionPage = [...flat, ...(def.routes ?? []).map((r) => ({ to: r.path }))].some(
     (it) => it.to === SUBSCRIPTION_PATH,

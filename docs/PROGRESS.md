@@ -922,3 +922,18 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Tekshiruv: lint, typecheck, test (API 244), build, size, e2e 99, fullstack 2 — yashil.
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #162–164.
+
+## B31 — Kuryer ilovasi namuna bo'yicha (1:1)
+
+**Qilindi**
+- **Namuna:** `docs/design-refs/05-kuryer-binafsha-namuna.png`.
+- **Rang:** kuryer ilovasi `<html data-accent="violet">` — binafsha asosiy rang, fon, "Bugungi maqsad" gradienti, kubok ranglari (tokens.css, faqat kuryer). Yangi radius tokenlari `--r-2xl`, `--r-3xl`.
+- **Sarlavha:** BARFF logo + "Kuryer ilovasi"; o'ngda «Ish / Dam» (qo'ng'iroqcha oldida, har sahifada), qo'ng'iroqcha, avatar (Ish — yashil nuqta). Core: `AppDefinition.headerStart/headerEnd/themeButton/settingsExtra`.
+- **Asosiy:** 3 ko'rsatkich (bugungi buyurtmalar, yetkazilgan, jarayonda), "Bugungi maqsad" (progress, SVG kubok, Batafsil → Statistika), marshrut xaritasi (men → manzil chizig'i, masofa, Navigator tugmasi), "Yangi buyurtma" kartasi (raqam, summa, manzil, masofa; Rad etish / Qabul qilish).
+- **Pastki panel:** Asosiy · Buyurtmalar (ro'yxat) · Statistika (haftalik, Kassa, Tarix) · Sozlamalar (umumiy + ovoz, kunlik maqsad). Sariq kuryer kartasi olib tashlandi (#167).
+- **Server:** kuryer «Rad etish» — ASSIGNED → READY (#165); javob ombor ko'rinishida (buyurtma endi kuryerniki emas); bildirishnoma "tayyor".
+- Yangi topshiriq signali endi har sahifada ishlaydi.
+- Testlar: holat mashinasi, API (rad etish), kuryer (bosh sahifa, qabul/rad, menyu), E2E kuryer va to'liq oqim.
+- Tekshiruv: lint, typecheck, test, build, size (≤ 176,8 KB), e2e 99, fullstack 2 — yashil.
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #165–168.

@@ -1,5 +1,5 @@
-import { useAuth, useSession } from '@barff/core';
-import { Button, ConfirmDialog, UserAvatar, cn } from '@barff/ui';
+import { useSession } from '@barff/core';
+import { Button, ConfirmDialog, cn } from '@barff/ui';
 import { useQuery } from '@tanstack/react-query';
 import { MapPin, MapPinOff, Moon, Power } from 'lucide-react';
 import { useState } from 'react';
@@ -114,40 +114,6 @@ export function DutySwitch({
       </button>
       {dialog}
     </>
-  );
-}
-
-/**
- * B26 (R22): kuryer ilovasi tepasidagi sariq karta — chapda aylana rasm (ingichka oq halqa),
- * yonida ism va kichik «Kuryer», o'ngda «Ish / Dam». Matn to'q (sariq fonda AA).
- */
-export function CourierCard({
-  status,
-  consent,
-}: {
-  status: 'FREE' | 'BUSY' | 'OFF';
-  consent: boolean;
-}) {
-  const { t } = useTranslation();
-  const { user } = useAuth();
-  if (!user) return null;
-  return (
-    <section
-      aria-label={user.fullName}
-      data-testid="courier-card"
-      className="flex items-start gap-3 rounded-xl bg-courier-card p-4 text-courier-card-fg shadow-sm"
-    >
-      <UserAvatar
-        name={user.fullName}
-        src={user.avatarUrl}
-        className="size-14 text-lg ring-2 ring-avatar-ring"
-      />
-      <div className="flex min-w-0 flex-1 flex-col justify-center self-center">
-        <p className="truncate font-heading text-lg leading-tight font-bold">{user.fullName}</p>
-        <p className="text-xs font-medium opacity-80">{t('roles.COURIER')}</p>
-      </div>
-      <DutySwitch status={status} consent={consent} />
-    </section>
   );
 }
 

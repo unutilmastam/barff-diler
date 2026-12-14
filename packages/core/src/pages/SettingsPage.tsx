@@ -26,6 +26,7 @@ import {
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/context';
+import { useAppDefinition } from '../router/definition';
 import { isLocale, LOCALE_LABELS, setLocale } from '../i18n';
 import { APP_VERSION } from '../version';
 import { isStandalone } from '../pwa/env';
@@ -44,6 +45,7 @@ export function SettingsPage() {
   const [pwOpen, setPwOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const SettingsExtra = useAppDefinition().settingsExtra;
   const canEditProfile =
     user !== null && (SELF_PROFILE_ROLES as readonly string[]).includes(user.role);
   const locale: Locale = isLocale(i18n.language) ? i18n.language : 'uz';
@@ -158,6 +160,8 @@ export function SettingsPage() {
             />
           </ListGroup>
         )}
+
+        {SettingsExtra ? <SettingsExtra /> : null}
 
         <ListGroup title={t('settings.security')}>
           <ListButtonRow
