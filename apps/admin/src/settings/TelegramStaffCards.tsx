@@ -24,13 +24,13 @@ import {
   IconButton,
   Skeleton,
   SkeletonGroup,
-  Switch,
   toast,
 } from '@barff/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, Eye, EyeOff, RefreshCw, Trash2, TriangleAlert, Unlink, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { RouteMatrix } from './RouteMatrix';
 import { z } from 'zod';
 
 /**
@@ -356,48 +356,16 @@ function PersonalTable({ routes }: { routes: TelegramPersonalRoute[] }) {
 
   return (
     <>
-      <div className="-mx-2 overflow-x-auto">
-        <table className="w-full min-w-120 border-separate border-spacing-x-2 text-sm">
-          <thead>
-            <tr className="text-left text-xs text-3">
-              <th className="py-2 font-medium">{t('tg.event')}</th>
-              {PERSONAL_TARGETS.map((p) => (
-                <th key={p} className="py-2 text-center font-medium">
-                  {t(`tg.target.${p}`)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {events.map((event) => (
-              <tr key={event}>
-                <td className="py-1.5 pr-2">{t(`tg.event_${event}`)}</td>
-                {PERSONAL_TARGETS.map((target) => {
-                  const k = routeKey({ event, target });
-                  const value = draft.get(k);
-                  return (
-                    <td key={target} className="py-1.5 text-center">
-                      {value === undefined ? (
-                        <span className="text-3" aria-hidden>
-                          —
-                        </span>
-                      ) : (
-                        <Switch
-                          aria-label={`${t(`tg.event_${event}`)} — ${t(`tg.target.${target}`)}`}
-                          checked={value}
-                          onCheckedChange={(v) => {
-                            setDraft((m) => new Map(m).set(k, v));
-                          }}
-                        />
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <RouteMatrix
+        aria-label={t('tg.personal')}
+        events={events}
+        columns={PERSONAL_TARGETS.map((p) => ({ key: p, label: t(`tg.target.${p}`) }))}
+        eventLabel={(event) => t(`tg.event_${event}`)}
+        value={(event, target) => draft.get(`${event}:${target}`)}
+        onChange={(event, target, v) => {
+          setDraft((m) => new Map(m).set(`${event}:${target}`, v));
+        }}
+      />
       <Button
         className="self-end"
         disabled={!dirty}

@@ -451,3 +451,11 @@ B35: talab (2026-12-14):
 Faqat B35. Commit: "B35: kategoriya xatosi, SMY belgisi olib tashlandi, Ilova haqida".
 ```
 
+## B36 — Admin: Telegram sozlamalari (telefonda)
+```
+B36: talab (2026-12-14): "telegram sozlamalari dabdala, yoqib-o'chirish tugmalari yarmi ko'rinmaydi, ishlamaydi".
+- Hodisa × guruh va hodisa × hodim jadvallari (min 480px, gorizontal siljish) → `RouteMatrix`:
+  tepada qabul qiluvchi (SegmentedControl), ostida hodisalar ro'yxati, o'ngda kalit.
+Faqat B36. Commit: "B36: Telegram sozlamalari telefonda".
+```
+

@@ -980,3 +980,10 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 **Qoldi / ochiq savollar**
 - Yaratuvchining Telegram manzili — @ITcoDe_Uz qo'shildi (SAVOLLAR 172 hal qilindi).
 
+## B36 — Admin: Telegram sozlamalari (telefonda)
+
+**Qilindi**
+- "Qaysi xabar qaysi guruhga" va "Shaxsiy xabarlar: kimga nima" — jadval (min-w 480px) telefonda kesilib, kalitlar yarmi ko'rinmasdi va gorizontal siljirdi. Endi `settings/RouteMatrix.tsx`: tepada guruh / hodim turi tanlanadi, ostida hodisalar ro'yxati va kalit. 360px da to'liq, sahifa 2 barobar qisqa.
+- Haqiqiy serverda tekshirildi: kalit bosiladi → Saqlash → sahifa yangilanganda saqlangan.
+- Test: `settings/telegram.test.tsx`.
+

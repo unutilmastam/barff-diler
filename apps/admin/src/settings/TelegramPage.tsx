@@ -23,7 +23,6 @@ import {
   PageHeader,
   Skeleton,
   SkeletonGroup,
-  Switch,
   toast,
   type AccentTone,
 } from '@barff/ui';
@@ -33,6 +32,7 @@ import { ArrowLeft, Copy, KeyRound, Link2, Send, Trash2, Users } from 'lucide-re
 import { useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { RouteMatrix } from './RouteMatrix';
 import { LinkedUsersCard, PersonalRoutesCard, PurgeCard, RoleKeysCard } from './TelegramStaffCards';
 
 const KEY = ['admin', 'telegram'];
@@ -553,41 +553,16 @@ function RoutesCard({ status: s }: { status: TelegramStatus }) {
         <h2 className="font-heading text-lg font-semibold">{t('tg.routes')}</h2>
         <p className="text-sm text-2">{t('tg.routesText')}</p>
       </div>
-      <div className="-mx-2 overflow-x-auto">
-        <table className="w-full min-w-120 border-separate border-spacing-x-2 text-sm">
-          <thead>
-            <tr className="text-left text-xs text-3">
-              <th className="py-2 font-medium">{t('tg.event')}</th>
-              {CHAT_PURPOSES.map((p) => (
-                <th key={p} className="py-2 text-center font-medium">
-                  {t(`tg.purpose.${p}`)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {NOTIFICATION_EVENTS.map((event) => (
-              <tr key={event} className="border-t border-border/70">
-                <td className="py-1.5 pr-2">{t(`tg.event_${event}`)}</td>
-                {CHAT_PURPOSES.map((purpose) => {
-                  const k = routeKey({ event, purpose });
-                  return (
-                    <td key={purpose} className="py-1.5 text-center">
-                      <Switch
-                        aria-label={`${t(`tg.event_${event}`)} — ${t(`tg.purpose.${purpose}`)}`}
-                        checked={draft.get(k) ?? false}
-                        onCheckedChange={(v) => {
-                          setDraft((m) => new Map(m).set(k, v));
-                        }}
-                      />
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <RouteMatrix
+        aria-label={t('tg.routes')}
+        events={NOTIFICATION_EVENTS}
+        columns={CHAT_PURPOSES.map((p) => ({ key: p, label: t(`tg.purpose.${p}`) }))}
+        eventLabel={(event) => t(`tg.event_${event}`)}
+        value={(event, purpose) => draft.get(`${event}:${purpose}`) ?? false}
+        onChange={(event, purpose, v) => {
+          setDraft((m) => new Map(m).set(`${event}:${purpose}`, v));
+        }}
+      />
       <Button
         className="self-end"
         disabled={!dirty}
