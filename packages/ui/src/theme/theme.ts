@@ -40,7 +40,8 @@ export function applyTheme(theme: ResolvedTheme): void {
   const root = document.documentElement;
   root.dataset.theme = theme;
   root.style.colorScheme = theme;
-  const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
+  // B34: holat qatori (Android theme-color, iOS 26) — sarlavha rangida.
+  const bg = getComputedStyle(root).getPropertyValue('--header-bg').trim();
   if (bg) {
     for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
       meta.content = bg;

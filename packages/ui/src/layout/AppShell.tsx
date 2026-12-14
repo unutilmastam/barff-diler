@@ -268,7 +268,7 @@ export function PageHeader({ title, subtitle, actions, leading, className }: Pag
     <header
       className={cn(
         // v5 (R7): telefonda to'liq rangli (shaffof emas) yopishqoq sarlavha, safe-area bilan.
-        'sticky top-0 z-30 border-b border-border bg-surface px-4 pt-[max(var(--safe-top),12px)] pb-3',
+        'sticky top-0 z-30 border-b border-border bg-header px-4 pt-[max(var(--safe-top),12px)] pb-3',
         !phone && 'md:static md:border-0 md:bg-transparent md:px-6 md:pt-6 md:pb-2',
         className,
       )}

@@ -73,6 +73,7 @@ export const THEME_COLORS: readonly string[] = [
   'goal-track',
   'goal-bar',
   'header-chip',
+  'header',
   'overlay',
   'primary',
   'primary-hover',

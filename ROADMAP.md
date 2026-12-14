@@ -433,3 +433,12 @@ barcha ilovalarda tepadagi oq xira parda olib tashlansin.
 Faqat B33. Commit: "B33: kuryer bezagi, tepadagi parda olib tashlandi".
 ```
 
+## B34 — iOS 26: tepadagi qatlam va pastki menyu
+```
+B34: mijoz skrinshoti (2026-12-14): tepada hali oq xira parda; pastki menyu katta, ekran pastidan ajralgan.
+- `html` foni va `theme-color` = sarlavha rangi (`--header-bg`); kuryerda barcha sarlavhalar och binafsha.
+- iOS 26 pastki bo'shliq: `measureViewportGap` → `--vp-gap-bottom`, `--safe-bottom` ikki marta hisoblanmaydi.
+- Menyu ostida oq "etak"; kuryer menyusi ingichkaroq (ikonkalar o'lchami o'zgarmagan).
+Faqat B34. Commit: "B34: iOS 26 — tepadagi qatlam va pastki menyu".
+```
+

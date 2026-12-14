@@ -40,8 +40,11 @@ export function BottomTabBar({
       aria-label={ariaLabel ?? ui.mainMenu}
       className={cn(
         'fixed inset-x-0 bottom-0 z-40 flex [html[data-keyboard]_&]:hidden justify-around',
-        'bg-surface px-1.5 pt-1.5 pb-[calc(var(--safe-bottom)+var(--smy-strip))]',
-        accent ? 'rounded-t-3xl pt-2 shadow-lg' : 'border-t border-border shadow-tabbar',
+        'bg-surface px-1.5 pb-[calc(var(--safe-bottom)+var(--smy-strip))]',
+        // B34: panel ostidagi oq "etak" — tizim pastda joy qoldirsa ham panel ekran chetiga
+        // yopishgan ko'rinadi (iOS 26).
+        'after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-(--tabbar-h) after:bg-surface',
+        accent ? 'rounded-t-2xl pt-1 shadow-lg' : 'border-t border-border pt-1.5 shadow-tabbar',
         className,
       )}
     >

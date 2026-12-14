@@ -8,6 +8,9 @@
     /* B24 (R8): ikki barmoq / ikki marta bosib kattalashtirish ilovada yo'q — faqat xaritada.
        Surish (scroll) ishlaydi. iOS uchun qo'shimcha: pwa/runtime.ts `gesturestart`. */
     touch-action: pan-x pan-y;
+    /* B34: iOS 26 soat qatorini sahifa fonidan bo'yaydi — sarlavha rangi bilan bir xil,
+       shunda tepada oq xira qatlam ko'rinmaydi. */
+    background-color: var(--header-bg);
   }
 
   body {

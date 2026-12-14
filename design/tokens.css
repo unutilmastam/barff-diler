@@ -103,8 +103,10 @@
   --avatar-ring:     #FFFFFF;
   /* Matn havolasi (B31): odatda asosiy rang; binafsha urg'uda qorong'i fon uchun alohida. */
   --link:            var(--primary);
+  /* B34: sarlavha foni; iPhone soat qatori ham shu rangda (html foni, theme-color). */
+  --header-bg:       var(--surface);
   /* B33: ilova sarlavhasi ostidagi xira fon (kuryer: logo, Ish/Dam, qo'ng'iroqcha, rasm). */
-  --header-soft:     linear-gradient(180deg, #E3EEFF 0%, #EEF4FF 60%, #F5F7FC 100%);
+  --header-soft:     linear-gradient(180deg, var(--header-bg) 0%, #EEF4FF 60%, #F5F7FC 100%);
   --header-chip:     rgb(255 255 255 / 0.72);
 
   /* ---------- Buyurtma holatlari (fon / matn / nuqta) ---------- */
@@ -197,7 +199,8 @@
   /* Faqat telefon uchun ilova (Kuryer, R21): planshet/kompyuterda markazdagi ustun kengligi. */
   --phone-max: 430px;
   --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* B34: iOS 26 — tizim pastda o'zi joy qoldirsa, ikki marta hisoblanmaydi (pwa/runtime.ts). */
+  --safe-bottom: max(0px, env(safe-area-inset-bottom, 0px) - var(--vp-gap-bottom, 0px));
 
   /* ---------- Yon panel (admin): oq, faol band — och ko'k fon + ko'k matn ---------- */
   --sidebar-bg:        linear-gradient(#FFFFFF, #FFFFFF);
@@ -221,7 +224,7 @@
 /* ============================ Qorong'i tema (mijoz §3) ============================ */
 /* Teskari emas: alohida sirtlar, yumshoq to'q soyalar, ko'k urg'u #4D9BFF. */
 :root[data-theme="dark"] {
-  --header-soft:   linear-gradient(180deg, #142A4A 0%, #10203A 60%, #0B1120 100%);
+  --header-soft:   linear-gradient(180deg, var(--header-bg) 0%, #10203A 60%, #0B1120 100%);
   --header-chip:   rgb(255 255 255 / 0.08);
   --smy-mark-opacity: 0.28;
   --bg:          #0B1120;
@@ -325,7 +328,8 @@
   --shadow-primary: 0 1px 2px rgb(16 24 40 / 0.06), 0 6px 18px rgb(91 63 224 / 0.28);
   --grad-primary:   linear-gradient(135deg, #6E52F2, #4B2FC9);
   --goal-card:      linear-gradient(120deg, #4A2DC4 0%, #5B3FE0 55%, #7B5CF5 100%);
-  --header-soft:    linear-gradient(165deg, #E2D9FF 0%, #ECE7FE 55%, #F5F4FB 100%);
+  --header-bg:      #E6DEFF;
+  --header-soft:    linear-gradient(180deg, var(--header-bg) 0%, #ECE7FE 60%, #F5F4FB 100%);
   --header-chip:    rgb(255 255 255 / 0.75);
   --goal-card-glow: radial-gradient(120% 90% at 85% 0%, rgb(255 255 255 / 0.18), transparent 60%);
   --goal-card-fg:   #FFFFFF;
@@ -361,7 +365,8 @@
   --shadow-primary: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 18px rgb(110 82 242 / 0.35);
   --grad-primary:   linear-gradient(135deg, #6E52F2, #4B2FC9);
   --goal-card:      linear-gradient(120deg, #2E1F7A 0%, #4127B0 55%, #5A3FD8 100%);
-  --header-soft:    linear-gradient(165deg, #2B2160 0%, #1E1842 55%, #0F0D1F 100%);
+  --header-bg:      #261E57;
+  --header-soft:    linear-gradient(180deg, var(--header-bg) 0%, #1E1842 60%, #0F0D1F 100%);
   --header-chip:    rgb(255 255 255 / 0.08);
   --goal-card-muted:#CFC4FF;
   --goal-bar:       #9D86FF;

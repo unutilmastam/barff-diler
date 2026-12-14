@@ -68,6 +68,7 @@
   --color-goal-track: var(--goal-track);
   --color-goal-bar: var(--goal-bar);
   --color-header-chip: var(--header-chip);
+  --color-header: var(--header-bg);
   --color-glass-border: var(--glass-border);
   --color-surface-solid: var(--surface-solid);
 

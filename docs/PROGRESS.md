@@ -959,3 +959,13 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 **Qoldi / ochiq savollar**
 - Yorug' rejimda iPhone soati (oq) o'qilishi — SAVOLLAR 170.
 
+## B34 — iOS 26: tepadagi qatlam va pastki menyu
+
+**Qilindi**
+- Mijoz skrinshoti (iPhone, iOS 26): soat qatori ostida oq xira qatlam — tizim sahifa fonidan bo'yaydi. `html` foni va `theme-color` endi sarlavha rangida (`--header-bg`: odatda oq, kuryerda och binafsha / qorong'ida to'q binafsha). `PageHeader` foni ham shu token.
+- Pastki menyu ekran pastidan ajralgan va ikki barobar baland edi (tizim pastda joy qoldiradi + `safe-area-inset-bottom`). `pwa/runtime.ts` `measureViewportGap` → `--vp-gap-bottom`; `--safe-bottom` = max(0, inset − gap). Menyu ostida oq "etak" (bo'shliq ko'rinmaydi). Kuryer menyusi: `pt-1`, `rounded-t-2xl`, ikonkalar o'lchami o'zgarmadi.
+- Test: `runtime.test.ts` (bo'shliq hisoblash).
+
+**Qoldi / ochiq savollar**
+- Haqiqiy iPhone'da tekshirish (SAVOLLAR 171).
+

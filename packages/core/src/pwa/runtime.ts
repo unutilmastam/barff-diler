@@ -7,7 +7,7 @@
  * Ma'lumotni yangilash (`visibilitychange`) — TanStack Query `refetchOnWindowFocus` qiladi.
  */
 import { armAudioUnlock } from '../notifications/sound';
-import { captureInstallPrompt, isStandalone } from './env';
+import { captureInstallPrompt, isIOS, isStandalone } from './env';
 
 /** Xarita konteyneri — ikki barmoq bilan kattalashtirish faqat shu yerda (docs/16 R8). */
 const MAP_SELECTOR = '.barff-map';
@@ -28,6 +28,41 @@ export function blockPagePinchZoom(target: Document = document): () => void {
   return () => {
     for (const name of events) target.removeEventListener(name, block);
   };
+}
+
+/**
+ * B34: iOS 26 bosh ekran ilovasida ba'zan ko'rinadigan maydon ekran pastigacha bormaydi
+ * (pastki chiziqcha uchun joy tizim o'zi qoldiradi), lekin `safe-area-inset-bottom` baribir
+ * beriladi — pastki menyu ikki barobar baland bo'lib, ekrandan ajralib qolardi.
+ * Shunday bo'lsa, farq `--vp-gap-bottom` ga yoziladi va `--safe-bottom` dan ayriladi.
+ */
+export function measureViewportGap(
+  win: Pick<Window, 'innerHeight' | 'innerWidth' | 'screen'>,
+  safeTop: number,
+): number {
+  const portrait = win.innerWidth < win.innerHeight;
+  const screenH = portrait
+    ? Math.max(win.screen.height, win.screen.width)
+    : Math.min(win.screen.height, win.screen.width);
+  const gap = Math.round(screenH - win.innerHeight);
+  // Ko'rinadigan maydon soat ostidan boshlansa (safeTop > 0) — yetishmagan joy pastda.
+  return safeTop > 0 && gap > 0 && gap < 120 ? gap : 0;
+}
+
+function watchViewportGap(): void {
+  const root = document.documentElement;
+  const probe = document.createElement('div');
+  probe.setAttribute('aria-hidden', 'true');
+  probe.style.cssText =
+    'position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px)';
+  document.body.append(probe);
+  const update = () => {
+    const safeTop = Number.parseFloat(getComputedStyle(probe).paddingTop) || 0;
+    root.style.setProperty('--vp-gap-bottom', `${String(measureViewportGap(window, safeTop))}px`);
+  };
+  window.addEventListener('resize', update);
+  window.addEventListener('orientationchange', update);
+  update();
 }
 
 export function startPwaRuntime(): void {
@@ -56,6 +91,7 @@ export function startPwaRuntime(): void {
   }
 
   if (isStandalone()) {
+    if (isIOS()) watchViewportGap();
     if ('storage' in navigator && 'persist' in navigator.storage) {
       void navigator.storage.persist().catch(() => false);
     }
