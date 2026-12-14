@@ -1,3 +1,6 @@
+// B48: xeshli fayl (assets/, 1 yil kesh) — bosh sahifaga qaytganda rasm darhol.
+import juiceA from './hero/juice-400.webp';
+import juiceB from './hero/juice2-400.webp';
 import { useAuth, useSession } from '@barff/core';
 import { formatMoney, type AgentHome, type OrderSummary } from '@barff/shared';
 import {
@@ -90,7 +93,7 @@ export function HomePage() {
   }
 
   return (
-    <PageBody className="flex max-w-6xl flex-col gap-5 pt-4 pb-6 md:pt-5">
+    <PageBody className="flex max-w-6xl flex-col gap-5 pt-[max(var(--safe-top),16px)] pb-6 md:pt-[max(var(--safe-top),20px)]">
       <HomeHeader />
       {body}
     </PageBody>
@@ -189,7 +192,7 @@ function HeroSlider({ data, dateText }: { data: AgentHome; dateText: string }) {
           </span>
         </>
       ),
-      img: 'juice-400.webp',
+      img: juiceA,
     },
     {
       key: 'week',
@@ -202,7 +205,7 @@ function HeroSlider({ data, dateText }: { data: AgentHome; dateText: string }) {
           {t('home.todayOrders', { count: data.today.orders })}
         </span>
       ),
-      img: 'juice2-400.webp',
+      img: juiceB,
     },
     {
       key: 'active',
@@ -223,7 +226,7 @@ function HeroSlider({ data, dateText }: { data: AgentHome; dateText: string }) {
           <ChevronRight aria-hidden className="size-4" />
         </Link>
       ),
-      img: 'juice-400.webp',
+      img: juiceA,
     },
   ];
 
@@ -256,11 +259,12 @@ function HeroSlider({ data, dateText }: { data: AgentHome; dateText: string }) {
             className="relative w-full shrink-0 snap-center overflow-hidden rounded-2xl bg-plan-card p-5 text-plan-card-fg shadow-md md:min-h-60 md:p-7"
           >
             <img
-              src={`${import.meta.env.BASE_URL}hero/${s.img}`}
+              src={s.img}
               alt=""
               aria-hidden
               loading={i === 0 ? 'eager' : 'lazy'}
-              decoding="async"
+              fetchPriority={i === 0 ? 'high' : 'auto'}
+              decoding={i === 0 ? 'sync' : 'async'}
               width={400}
               height={400}
               className="pointer-events-none absolute top-1/2 -right-6 h-[118%] w-auto -translate-y-1/2 object-contain mix-blend-multiply [mask-image:radial-gradient(closest-side,#000_62%,transparent)] dark:mix-blend-normal dark:opacity-90 md:-right-2"
