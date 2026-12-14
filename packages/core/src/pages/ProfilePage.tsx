@@ -1,11 +1,10 @@
 import { formatUzPhone } from '@barff/shared';
-import { Card, PageBody, PageHeader, cn } from '@barff/ui';
+import { Card, PageBody, PageHeader, UserAvatar, cn } from '@barff/ui';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/context';
 import { useAppDefinition } from '../router/definition';
-import { initials } from './initials';
 
 const LINK =
   'flex min-h-13 items-center gap-3 px-4 py-2 text-[15px] font-medium text-1 transition-colors duration-(--dur-fast) hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none';
@@ -23,12 +22,11 @@ export function ProfilePage() {
       <PageHeader title={t('nav.profile')} />
       <PageBody className="mx-auto grid w-full max-w-2xl gap-6">
         <Card padding="md" elevation="sm" className="flex items-center gap-4">
-          <span
-            aria-hidden
-            className="grid size-14 shrink-0 place-items-center rounded-full bg-primary-soft font-heading text-lg font-semibold text-primary"
-          >
-            {initials(user.fullName)}
-          </span>
+          <UserAvatar
+            name={user.fullName}
+            src={user.avatarUrl}
+            className="size-16 font-heading text-lg ring-2 ring-surface-solid"
+          />
           <div className="min-w-0">
             <p className="truncate font-heading text-lg font-semibold tracking-tight">
               {user.fullName}

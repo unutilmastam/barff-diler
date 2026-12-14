@@ -28,6 +28,8 @@ export const staffUserSchema = z.object({
   courierStatus: z.enum(COURIER_STATUSES).nullable(),
   isActive: z.boolean(),
   mustChangePassword: z.boolean(),
+  /** B25: maxfiy kod qachon berilgan (null — berilmagan; Agent/Ombor/Kuryer kira olmaydi). */
+  accessCodeSetAt: z.string().nullable().default(null),
   lastSeenAt: z.string().nullable(),
   createdAt: z.string(),
 });

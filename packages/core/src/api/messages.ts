@@ -11,6 +11,10 @@ export function errorMessage(t: TFunction, e: unknown): string {
       return t('auth.invalid');
     case ErrorCode.ACCOUNT_DISABLED:
       return t('auth.disabled');
+    case ErrorCode.DEVICE_NOT_VERIFIED:
+      return t('access.notVerified');
+    case ErrorCode.DEVICE_BLOCKED:
+      return t('access.blockedText');
     case ErrorCode.RATE_LIMITED: {
       const d = e.details as { retryAfterSec?: unknown } | undefined;
       const sec = typeof d?.retryAfterSec === 'number' ? d.retryAfterSec : 60;

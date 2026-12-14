@@ -1,4 +1,4 @@
-import { AppShell, Logo, PageHeaderAccessory, type ShellNavItem } from '@barff/ui';
+import { AppShell, Logo, PageHeaderAccessory, UserAvatar, type ShellNavItem } from '@barff/ui';
 import { Link, Outlet, useLocation, useNavigate, useRouter } from '@tanstack/react-router';
 import { Settings } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next';
 import { useAppInfo, useAuth } from '../auth/context';
 import { pageMessagesReady } from '../i18n';
 import { useLicense } from '../license/useLicense';
-import { initials } from '../pages/initials';
 import { installBannerSnoozed, isIOS, isStandalone } from '../pwa/env';
 // Obuna ko'rinishlari kamdan-kam kerak — alohida chunk (docs/15 §C).
 // Matnlari uz-pages da — chunk bilan birga kutiladi.
@@ -100,12 +99,7 @@ export function AppLayout() {
       to="/settings"
       className="flex items-center gap-3 rounded-md p-2 text-sidebar-fg transition-colors duration-(--dur) hover:bg-sidebar-hover focus-visible:shadow-ring focus-visible:outline-none"
     >
-      <span
-        aria-hidden
-        className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-sm font-semibold text-primary"
-      >
-        {initials(user.fullName)}
-      </span>
+      <UserAvatar name={user.fullName} src={user.avatarUrl} className="size-9 text-sm" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium text-sidebar-active-fg">
           {user.fullName}
@@ -121,9 +115,9 @@ export function AppLayout() {
     <Link
       to="/settings"
       title={t('settings.title')}
-      className="mx-auto grid size-11 place-items-center rounded-full bg-primary-soft text-sm font-semibold text-primary focus-visible:shadow-ring focus-visible:outline-none"
+      className="mx-auto grid size-11 place-items-center rounded-full focus-visible:shadow-ring focus-visible:outline-none"
     >
-      <span aria-hidden>{initials(user.fullName)}</span>
+      <UserAvatar name={user.fullName} src={user.avatarUrl} className="size-11 text-sm" />
       <span className="sr-only">{t('settings.title')}</span>
     </Link>
   ) : null;

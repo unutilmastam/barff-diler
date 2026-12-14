@@ -58,6 +58,12 @@ export const loginRequestSchema = z
     phone: z.string().trim().max(32).optional(),
     // Login paytida faqat bo'sh emasligi tekshiriladi (eski qisqa parollar ham kirsin).
     password: z.string().min(1, 'Parolni kiriting').max(PASSWORD_MAX),
+    /** B25: maxfiy kod bilan tasdiqlangan qurilma tokeni (Agent, Ombor, Kuryer). */
+    deviceToken: z
+      .string()
+      .trim()
+      .regex(/^[\w-]{43}$/)
+      .optional(),
   })
   .refine((v) => Boolean(v.login ?? v.phone), {
     path: ['login'],
@@ -76,9 +82,19 @@ export const changePasswordRequestSchema = z
   });
 export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
 
-export const updateMeRequestSchema = z.object({
-  locale: z.enum(LOCALES),
-});
+/**
+ * O'z profilini o'zgartirish. Til — hamma; ism va telefon — faqat ADMIN (R16, B25).
+ * Xodimlar ism/telefonini admin o'zgartiradi (Xodimlar sahifasi).
+ */
+export const updateMeRequestSchema = z
+  .object({
+    locale: z.enum(LOCALES).optional(),
+    fullName: z.string().trim().min(2, 'Ism kamida 2 belgi').max(120).optional(),
+    phone: uzPhoneSchema.optional(),
+  })
+  .refine((v) => v.locale !== undefined || v.fullName !== undefined || v.phone !== undefined, {
+    error: "O'zgartirish yo'q",
+  });
 export type UpdateMeRequest = z.infer<typeof updateMeRequestSchema>;
 
 export const authUserSchema = z.object({
@@ -90,6 +106,8 @@ export const authUserSchema = z.object({
   role: z.enum(ROLE_VALUES),
   locale: z.enum(LOCALES),
   mustChangePassword: z.boolean(),
+  /** Profil rasmi (admin yuklaydi; admin o'zinikini o'zi) — B25, R15. */
+  avatarUrl: z.string().nullable().default(null),
 });
 export type AuthUser = z.infer<typeof authUserSchema>;
 

@@ -1,5 +1,11 @@
 import { errorMessage, useSession } from '@barff/core';
-import { STAFF_ROLES, formatUzPhone, type StaffRole, type StaffUser } from '@barff/shared';
+import {
+  STAFF_ROLES,
+  formatUzPhone,
+  roleNeedsAccessCode,
+  type StaffRole,
+  type StaffUser,
+} from '@barff/shared';
 import {
   Button,
   Chip,
@@ -15,10 +21,21 @@ import {
   toast,
 } from '@barff/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { KeyRound, Pencil, Search, ShieldOff, ShieldCheck, UserPlus } from 'lucide-react';
+import {
+  KeyRound,
+  LockKeyhole,
+  Pencil,
+  Search,
+  ShieldAlert,
+  ShieldOff,
+  ShieldCheck,
+  Smartphone,
+  UserPlus,
+} from 'lucide-react';
 import { useDeferredValue, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { STAFF_KEY, deleteStaff, staffQuery, updateStaff } from './api';
+import { AccessCodeDialog, AppealsSheet, DevicesSheet } from './AccessDialogs';
+import { STAFF_KEY, deleteStaff, devicesQuery, staffQuery, updateStaff } from './api';
 import { StaffAvatar } from './StaffAvatar';
 import {
   CreateStaffSheet,
@@ -53,6 +70,11 @@ export function StaffPage() {
   const [blockFor, setBlockFor] = useState<StaffUser | null>(null);
   const [deleteFor, setDeleteFor] = useState<StaffUser | null>(null);
   const [creds, setCreds] = useState<Credentials | null>(null);
+  const [codeFor, setCodeFor] = useState<StaffUser | null>(null);
+  const [devicesFor, setDevicesFor] = useState<StaffUser | null>(null);
+  const [appealsOpen, setAppealsOpen] = useState(false);
+  const blocked = useQuery({ ...devicesQuery(session, 'blocked'), refetchInterval: 60_000 });
+  const blockedCount = blocked.data?.blockedCount ?? 0;
 
   const toggleActive = useMutation({
     mutationFn: (u: StaffUser) => updateStaff(session, u.id, { isActive: !u.isActive }),
@@ -157,6 +179,11 @@ export function StaffPage() {
                         {t('staff.inactive')}
                       </span>
                     ) : null}
+                    {roleNeedsAccessCode(u.role) && !u.accessCodeSetAt ? (
+                      <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">
+                        {t('staffAccess.noCode')}
+                      </span>
+                    ) : null}
                     {u.mustChangePassword ? (
                       <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">
                         {t('staff.mustChangeBadge')}
@@ -185,6 +212,28 @@ export function StaffPage() {
                 >
                   {t('staff.newPassword')}
                 </Button>
+                {roleNeedsAccessCode(u.role) ? (
+                  <>
+                    <Button
+                      variant="ghost"
+                      iconLeft={<LockKeyhole aria-hidden />}
+                      aria-label={t('staffAccess.buttonFor', { name: u.fullName })}
+                      onClick={() => {
+                        setCodeFor(u);
+                      }}
+                    >
+                      {t('staffAccess.button')}
+                    </Button>
+                    <IconButton
+                      variant="ghost"
+                      label={t('staffAccess.devicesFor', { name: u.fullName })}
+                      icon={<Smartphone aria-hidden />}
+                      onClick={() => {
+                        setDevicesFor(u);
+                      }}
+                    />
+                  </>
+                ) : null}
                 <Button
                   variant="ghost"
                   className={cn('ml-auto', u.isActive && 'text-danger')}
@@ -213,14 +262,35 @@ export function StaffPage() {
         title={t('staff.title')}
         subtitle={t('staff.subtitle')}
         actions={
-          <Button
-            iconLeft={<UserPlus aria-hidden />}
-            onClick={() => {
-              setCreating(true);
-            }}
-          >
-            {t('staff.add')}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant={blockedCount > 0 ? 'danger' : 'secondary'}
+              iconLeft={<ShieldAlert aria-hidden />}
+              onClick={() => {
+                setAppealsOpen(true);
+              }}
+            >
+              {/* Telefonda (360px) faqat ikonka + son — sarlavha sig'ishi uchun. */}
+              <span className="max-sm:sr-only">
+                {blockedCount > 0
+                  ? t('staffAccess.appealsCount', { count: blockedCount })
+                  : t('staffAccess.appeals')}
+              </span>
+              {blockedCount > 0 ? (
+                <span aria-hidden className="tabular-nums sm:hidden">
+                  {blockedCount}
+                </span>
+              ) : null}
+            </Button>
+            <Button
+              iconLeft={<UserPlus aria-hidden />}
+              onClick={() => {
+                setCreating(true);
+              }}
+            >
+              {t('staff.add')}
+            </Button>
+          </div>
         }
       />
       <PageBody className="space-y-4">
@@ -290,6 +360,19 @@ export function StaffPage() {
           setCreds(c);
         }}
       />
+      <AccessCodeDialog
+        user={codeFor}
+        onClose={() => {
+          setCodeFor(null);
+        }}
+      />
+      <DevicesSheet
+        user={devicesFor}
+        onClose={() => {
+          setDevicesFor(null);
+        }}
+      />
+      <AppealsSheet open={appealsOpen} onOpenChange={setAppealsOpen} />
       <CredentialsDialog
         creds={creds}
         onClose={() => {

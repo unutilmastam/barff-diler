@@ -79,6 +79,7 @@ const ALL_TABLES = [
   'shops',
   'price_lists',
   'refresh_tokens',
+  'staff_devices',
   'users',
   'settings',
   'subscription_events',

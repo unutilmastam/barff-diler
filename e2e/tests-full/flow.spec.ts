@@ -7,7 +7,14 @@
  *     tasdiqlaydi → ombor yig'ishni boshlaydi.
  * Xarita (Yandex) CI'da yuklanmaydi — kalit yo'q; manzil GPS + qo'lda kiritiladi.
  */
-import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
+import {
+  expect,
+  request as apiRequest,
+  test,
+  type Browser,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 
 const PASSWORD = 'barff-mock-2026';
 const PHONE = {
@@ -18,7 +25,34 @@ const PHONE = {
 };
 const HERE = { latitude: 37.2242, longitude: 67.2783, accuracy: 8 };
 
+/** B25: Agent / Ombor / Kuryer — login'dan oldin admin bergan maxfiy kod (production'da yoqiq). */
+const CODES: Record<string, { phone: string; code: string }> = {
+  diler: { phone: PHONE.agent1, code: '40719' },
+  ombor: { phone: PHONE.warehouse, code: '30517' },
+  kuryer: { phone: PHONE.courier1, code: '61842' },
+};
+
 test.describe.configure({ mode: 'serial' });
+
+test.beforeAll(async () => {
+  const api = await apiRequest.newContext({ baseURL: `${process.env.E2E_API_URL ?? ''}/api/v1/` });
+  const login = await api.post('auth/login', { data: { login: PHONE.admin, password: PASSWORD } });
+  expect(login.ok()).toBe(true);
+  const { accessToken } = (await login.json()) as { accessToken: string };
+  const headers = { authorization: `Bearer ${accessToken}` };
+  const users = (await (await api.get('admin/users', { headers })).json()) as {
+    items: { id: string; phone: string | null }[];
+  };
+  for (const { phone, code } of Object.values(CODES)) {
+    const u = users.items.find((i) => i.phone === phone);
+    const res = await api.post(`admin/users/${u?.id ?? ''}/access-code`, {
+      headers,
+      data: { code },
+    });
+    expect(res.ok(), await res.text()).toBe(true);
+  }
+  await api.dispose();
+});
 
 async function open(browser: Browser, app: string, phone: string, width = 390) {
   const ctx = await browser.newContext({
@@ -29,6 +63,10 @@ async function open(browser: Browser, app: string, phone: string, width = 390) {
   });
   const page = await ctx.newPage();
   await page.goto(`/${app}/`);
+  const access = CODES[app];
+  if (access) {
+    await page.getByLabel('Maxfiy kod (5 raqam)').fill(access.code);
+  }
   await page.getByRole('textbox', { name: 'Telefon raqami' }).fill(phone.replace('+998', ''));
   await page.getByRole('textbox', { name: 'Parol', exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Kirish', exact: true }).click();

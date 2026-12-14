@@ -210,6 +210,22 @@ export class AuthSession {
     this.set({ status: 'authenticated', user });
   }
 
+  /** R16: ADMIN o'z ismi va telefoni. */
+  async updateProfile(body: { fullName?: string; phone?: string }): Promise<AuthUser> {
+    const user = await this.request('/auth/me', authUserSchema, { method: 'PATCH', body });
+    this.set({ status: 'authenticated', user });
+    return user;
+  }
+
+  /** O'z rasmi (siqilgan WebP/JPEG); `null` — olib tashlash. */
+  async setAvatar(image: Blob | null): Promise<AuthUser> {
+    const user = image
+      ? await this.request('/auth/me/avatar', authUserSchema, { method: 'POST', rawBody: image })
+      : await this.request('/auth/me/avatar', authUserSchema, { method: 'DELETE' });
+    this.set({ status: 'authenticated', user });
+    return user;
+  }
+
   /** Testlar uchun. */
   dispose() {
     if (this.timer) clearTimeout(this.timer);

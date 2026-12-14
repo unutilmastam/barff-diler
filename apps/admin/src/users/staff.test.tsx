@@ -18,6 +18,7 @@ function staff(n: number, over: Partial<StaffUser> = {}): StaffUser {
     courierStatus: null,
     isActive: true,
     mustChangePassword: false,
+    accessCodeSetAt: null,
     lastSeenAt: null,
     createdAt: '2026-12-01T05:00:00.000Z',
     ...over,
@@ -165,5 +166,58 @@ describe('Admin → Xodimlar', () => {
       expect(api.calls.some((c) => c.method === 'DELETE')).toBe(true);
     });
     expect(await screen.findByText('MOCK Agent 1 o‘chirildi')).toBeTruthy();
+  });
+
+  it('B25: maxfiy kod (avtomatik) — bir marta ko‘rinadi; murojaatni blokdan ochish', async () => {
+    const device = {
+      id: '01DEVICE000000000000000001',
+      app: 'diler',
+      status: 'BLOCKED',
+      failedAttempts: 3,
+      user: null,
+      userAgent: 'Mozilla/5.0 (iPhone)',
+      ip: '1.2.3.4',
+      appeal: {
+        fullName: 'Jasur',
+        phone: '+998901112201',
+        note: 'Adashdim',
+        at: '2026-12-14T05:00:00.000Z',
+      },
+      blockedAt: '2026-12-14T04:59:00.000Z',
+      unlockedAt: null,
+      lastUsedAt: null,
+      createdAt: '2026-12-14T04:50:00.000Z',
+    };
+    let unblocked = false;
+    const api = mockApi({
+      ...signedInRoutes(fakeUser('ADMIN')),
+      'GET /admin/users': () => json({ items: [staff(1)] }),
+      'GET /admin/devices?filter=blocked': () =>
+        json(unblocked ? { items: [], blockedCount: 0 } : { items: [device], blockedCount: 1 }),
+      [`POST /admin/users/${staff(1).id}/access-code`]: () =>
+        json({ code: '40719', setAt: '2026-12-14T05:00:00.000Z' }),
+      [`POST /admin/devices/${device.id}/unblock`]: () => {
+        unblocked = true;
+        return json({ ok: true });
+      },
+    });
+    start();
+    await screen.findByText('MOCK Agent 1');
+    expect(screen.getByText("Kod yo'q")).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'MOCK Agent 1 uchun maxfiy kod' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Maxfiy kod: MOCK Agent 1' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Kod berish' }));
+    expect(await within(dialog).findByText('40719')).toBeTruthy();
+    expect(api.calls.find((c) => c.path.endsWith('/access-code'))?.body).toEqual({});
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Tayyor' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Murojaatlar: 1' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Murojaatlar' });
+    expect(await within(sheet).findByText('Jasur')).toBeTruthy();
+    expect(within(sheet).getByText(/Adashdim/)).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Blokdan ochish' }));
+    await waitFor(() => {
+      expect(unblocked).toBe(true);
+    });
   });
 });

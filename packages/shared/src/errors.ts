@@ -40,6 +40,12 @@ export const ErrorCode = {
   SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
   /** Obuna muddati tugagan yoki tizim bloklangan — 402 (docs/09 §3). */
   SUBSCRIPTION_EXPIRED: 'SUBSCRIPTION_EXPIRED',
+  /** B25: hodim qurilmasi maxfiy kod bilan tasdiqlanmagan (yoki boshqa hodimga bog'langan). */
+  DEVICE_NOT_VERIFIED: 'DEVICE_NOT_VERIFIED',
+  /** B25: maxfiy kod 3 marta xato — qurilma bloklangan, faqat admin ochadi. */
+  DEVICE_BLOCKED: 'DEVICE_BLOCKED',
+  /** B25: maxfiy kod noto'g'ri — `details.attemptsLeft`. */
+  ACCESS_CODE_INVALID: 'ACCESS_CODE_INVALID',
   INTERNAL: 'INTERNAL',
 } as const;
 

@@ -29,6 +29,8 @@ import {
   EXPENSE_ICONS,
   TELEGRAM_BOT_STATUSES,
   TELEGRAM_CHAT_PURPOSES,
+  ACCESS_CODE_APPS,
+  DEVICE_STATUSES,
   type ReceiptSnapshot,
 } from '@barff/shared';
 import { sql } from 'drizzle-orm';
@@ -102,6 +104,12 @@ export const users = mysqlTable(
     courierStatus: mysqlEnum('courier_status', COURIER_STATUSES),
     /** Kuryer joylashuvni kuzatishga rozilik bergan vaqt (docs/11 §9, B15). */
     trackingConsentAt: utc('tracking_consent_at'),
+    /**
+     * B25: maxfiy kirish kodi (5 raqam) — HMAC-SHA256 (server kaliti bilan), xom kod saqlanmaydi.
+     * Unique: kod bo'yicha hodim topiladi (kod oynasi login'dan oldin).
+     */
+    accessCodeHash: char('access_code_hash', { length: 64 }).unique(),
+    accessCodeSetAt: utc('access_code_set_at'),
     ...timestamps,
     /** Admin xodimni o'chirdi: ro'yxatda yo'q, kira olmaydi; tarixdagi yozuvlar saqlanadi. */
     ...softDelete,
@@ -121,11 +129,45 @@ export const refreshTokens = mysqlTable(
     ip: varchar('ip', { length: 45 }),
     expiresAt: utc('expires_at').notNull(),
     revokedAt: utc('revoked_at'),
+    /** B25: qaysi qurilmadan kirilgan — qurilma bekor qilinsa sessiya ham yopiladi. */
+    deviceId: fk('device_id').references(() => staffDevices.id, { onDelete: 'cascade' }),
     ...timestamps,
   },
   (t) => [
     index('refresh_tokens_user_idx').on(t.userId),
     index('refresh_tokens_expires_idx').on(t.expiresAt),
+  ],
+);
+
+/**
+ * B25: hodim qurilmasi (docs/16 §6). Token faqat qurilmada; bazada SHA-256 xeshi.
+ * PENDING — kod kutilmoqda, ACTIVE — hodimga bog'langan, BLOCKED — 3 xato (admin ochadi),
+ * REVOKED — admin bekor qildi.
+ */
+export const staffDevices = mysqlTable(
+  'staff_devices',
+  {
+    id: id(),
+    publicId: publicId(),
+    tokenHash: char('token_hash', { length: 64 }).notNull().unique(),
+    app: mysqlEnum('app', ACCESS_CODE_APPS).notNull(),
+    status: mysqlEnum('status', DEVICE_STATUSES).notNull().default('PENDING'),
+    userId: fk('user_id').references(() => users.id, { onDelete: 'cascade' }),
+    failedAttempts: tinyint('failed_attempts').notNull().default(0),
+    userAgent: varchar('user_agent', { length: 255 }),
+    ip: varchar('ip', { length: 45 }),
+    appealName: varchar('appeal_name', { length: 120 }),
+    appealPhone: varchar('appeal_phone', { length: 16 }),
+    appealNote: varchar('appeal_note', { length: 300 }),
+    appealAt: utc('appeal_at'),
+    blockedAt: utc('blocked_at'),
+    unlockedAt: utc('unlocked_at'),
+    lastUsedAt: utc('last_used_at'),
+    ...timestamps,
+  },
+  (t) => [
+    index('staff_devices_status_idx').on(t.status),
+    index('staff_devices_user_idx').on(t.userId),
   ],
 );
 

@@ -18,6 +18,14 @@
 | POST | `/auth/logout` | hamma | |
 | GET | `/auth/me` | hamma | |
 | POST | `/auth/change-password` | hamma | |
+| PATCH | `/auth/me` | hamma | `{locale?, fullName?, phone?}` — til hamma uchun; ism va telefon faqat ADMIN (B25, R16), boshqalar — 403. Band telefon — 409 |
+| POST / DELETE | `/auth/me/avatar` | ADMIN, MANAGER, OWNER, ACCOUNTANT | O'z rasmi (WebP/JPEG/PNG ≤ 2 MB). Hodimlar rasmini admin `/admin/users/:id/avatar` bilan qo'yadi; `user.avatarUrl` hamma joyda |
+| POST | `/auth/device/start` | — | B25: `{app: diler\|ombor\|kuryer}` → `{deviceToken}` (32 bayt; bazada HMAC xeshi). 10/daq |
+| POST | `/auth/device/status` | — | `{deviceToken}` → `{required, status: PENDING\|ACTIVE\|BLOCKED\|REVOKED, attemptsLeft, appealSent}` |
+| POST | `/auth/device/unlock` | — | `{deviceToken, code}` (5 raqam). To'g'ri — qurilma kod egasiga bog'lanadi (`ACTIVE`). Xato — 400 `ACCESS_CODE_INVALID` (`details.attemptsLeft`); 3-xato — 423 `DEVICE_BLOCKED` + adminga bildirishnoma. IP bo'yicha 10 xato/soat — 429 |
+| POST | `/auth/device/appeal` | — | `{deviceToken, fullName, phone?, note?}` — faqat bloklangan qurilma; adminga "Murojaat" |
+
+**B25 — maxfiy kod (docs/16 §6):** `ACCESS_CODE_REQUIRED` (standart: faqat production) yoqilgan bo'lsa AGENT, WAREHOUSE, COURIER uchun `POST /auth/login` tanasida `deviceToken` majburiy: qurilma `ACTIVE` va aynan shu hodimga bog'langan bo'lishi kerak, aks holda 403 `DEVICE_NOT_VERIFIED` (parol to'g'ri bo'lsa ham). Refresh token qurilmaga bog'lanadi — admin qurilmani bekor qilsa sessiya ham yopiladi.
 
 ## Katalog
 | GET | `/products` | hamma | diler uchun o'z narxi + `availability: IN_STOCK/LOW/OUT` (aniq son ko'rsatilmaydi). AGENT: `?shopId=` — shu magazin narx turi (berilmasa standart narx turi; ko'rinmaydigan/yo'q magazin — 404). Javobda `minOrderAmount` (magazin qiymati, bo'lmasa `settings.min_order_amount`) |
@@ -120,6 +128,10 @@ Reys: kuryerga berilganda kuryerning shu kundagi `PLANNED` reysi (yo'q bo'lsa ya
 | POST | `/admin/users` | ADMIN | `{role, fullName, phone?, login?, password (≥8), vehicle? (faqat COURIER), mustChangePassword=false}` → 201. Telefon ham, login ham ixtiyoriy — kamida bittasi. Band bo'lsa 409 `CONFLICT` (`details.field`: `phone` / `login`). Parol audit jurnaliga yozilmaydi |
 | PATCH | `/admin/users/:id` | ADMIN | `{fullName?, phone?\|null, login?\|null, vehicle?, isActive?}` (ikkalasini olib tashlab bo'lmaydi — 400). Bloklash, telefon yoki login o'zgarsa — xodim sessiyalari darhol yopiladi |
 | POST | `/admin/users/:id/password` | ADMIN | `{password, mustChangePassword=false}` — yangi parol, eski sessiyalar yopiladi |
+| POST | `/admin/users/:id/access-code` | ADMIN | B25: `{code?}` — 5 raqamli maxfiy kod (berilmasa server yaratadi; 11111/12345 kabi oson kod — 400; boshqa hodimda bor — 409). Javob `{code, setAt}` — kod faqat shu yerda ko'rinadi. Faqat AGENT/WAREHOUSE/COURIER. `staffUser.accessCodeSetAt` |
+| GET | `/admin/devices?filter=blocked\|active&userId=` | ADMIN | Hodim qurilmalari: `blocked` — murojaatlar (murojaatdagi telefon bo'yicha hodim taniladi), `active` — tasdiqlangan qurilmalar. `{items, blockedCount}` |
+| POST | `/admin/devices/:id/unblock` | ADMIN | Blokdan ochish: hisoblagich 0, holat `PENDING` — hodim yana kod oynasini ko'radi |
+| POST | `/admin/devices/:id/revoke` | ADMIN | Tasdiqlangan qurilmani bekor qilish — shu qurilmadagi sessiyalar yopiladi |
 
 Xodim admin bergan parol bilan o'z ilovasiga kiradi (`POST /auth/login`): Agent → `/diler/`, Omborchi → `/ombor/`, Kuryer → `/kuryer/`, Menejer → `/admin/`.
 

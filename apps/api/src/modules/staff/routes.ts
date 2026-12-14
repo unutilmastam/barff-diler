@@ -1,4 +1,8 @@
 import {
+  staffAccessCodeRequestSchema,
+  staffAccessCodeResponseSchema,
+  staffDeviceListSchema,
+  staffDeviceQuerySchema,
   staffCreateSchema,
   staffListSchema,
   staffPasswordSchema,
@@ -10,6 +14,7 @@ import {
 import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginCallbackZod, ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { auditLogs } from '../../db/schema';
 import { AppError } from '../../lib/errors';
 import {
   type AvatarStore,
@@ -18,6 +23,7 @@ import {
   SHOP_PHOTO_MAX_BYTES,
 } from '../../lib/files';
 import { requireRole } from '../../plugins/auth';
+import * as devices from '../auth/device';
 import * as svc from './service';
 
 /** Xodimlar (docs/04 "Xodimlar"): faqat ADMIN. */
@@ -116,6 +122,90 @@ export const staffRoutes: FastifyPluginCallbackZod<StaffRoutesOptions> = (app, o
       await svc.deleteStaff(db(req), authOf(req), req.ip, req.params.id);
       return reply.code(204).send(null);
     },
+  );
+
+  /* ---------------------------------------------------------------- B25: maxfiy kod, qurilmalar */
+
+  app.post(
+    '/admin/users/:id/access-code',
+    {
+      preHandler: requireRole('ADMIN'),
+      schema: {
+        tags: ['staff'],
+        summary:
+          'Maxfiy kirish kodi (5 raqam): `code` berilmasa server yaratadi. Kod faqat shu javobda',
+        params: idParams,
+        body: staffAccessCodeRequestSchema,
+        response: { 200: staffAccessCodeResponseSchema },
+      },
+      config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+    },
+    async (req, reply) => {
+      void reply.header('cache-control', 'no-store');
+      return svc.setAccessCode(
+        db(req),
+        app.tokens,
+        authOf(req),
+        req.ip,
+        req.params.id,
+        req.body.code,
+      );
+    },
+  );
+
+  app.get(
+    '/admin/devices',
+    {
+      preHandler: requireRole('ADMIN'),
+      schema: {
+        tags: ['staff'],
+        summary: 'Hodim qurilmalari: `filter=blocked` — murojaatlar, `active` — bog‘langanlar',
+        querystring: staffDeviceQuerySchema,
+        response: { 200: staffDeviceListSchema },
+      },
+    },
+    async (req) => devices.listDevices(db(req), req.query),
+  );
+
+  const deviceAction = (path: string, summary: string, action: 'unblock' | 'revoke') =>
+    app.post(
+      path,
+      {
+        preHandler: requireRole('ADMIN'),
+        schema: {
+          tags: ['staff'],
+          summary,
+          params: idParams,
+          response: { 200: z.object({ ok: z.literal(true) }) },
+        },
+      },
+      async (req) => {
+        const d = db(req);
+        const row =
+          action === 'unblock'
+            ? await devices.unblockDevice(d, req.params.id)
+            : await devices.revokeDevice(d, req.params.id);
+        await d.insert(auditLogs).values({
+          userId: authOf(req).userId,
+          action: `device.${action}`,
+          entity: 'device',
+          entityId: row.publicId,
+          before: { status: row.status },
+          after: null,
+          ip: req.ip.slice(0, 45),
+        });
+        return { ok: true as const };
+      },
+    );
+  deviceAction(
+    '/admin/devices/:id/unblock',
+    'Blokdan ochish — hodim yana kod oynasini ko‘radi',
+    'unblock',
+  );
+  deviceAction(
+    '/admin/devices/:id/revoke',
+    'Qurilmani bekor qilish (shu qurilmadagi sessiyalar yopiladi)',
+    'revoke',
   );
 
   app.delete(

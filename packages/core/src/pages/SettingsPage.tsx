@@ -1,6 +1,7 @@
 import { formatUzPhone, LOCALES, type Locale } from '@barff/shared';
 import {
   ConfirmDialog,
+  IconButton,
   ListButtonRow,
   ListGroup,
   ListRow,
@@ -8,6 +9,7 @@ import {
   PageHeader,
   Sheet,
   ThemeToggle,
+  UserAvatar,
   toast,
 } from '@barff/ui';
 import { useNavigate } from '@tanstack/react-router';
@@ -18,6 +20,7 @@ import {
   KeyRound,
   Languages,
   LogOut,
+  Pencil,
   SunMoon,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -28,11 +31,7 @@ import { APP_VERSION } from '../version';
 import { isStandalone } from '../pwa/env';
 import { NotificationSettings } from '../notifications/NotificationSettings';
 import { ChangePasswordForm } from './ChangePasswordForm';
-
-function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
-}
+import { ProfileEditForm, SELF_PROFILE_ROLES } from './ProfileEditForm';
 
 /**
  * /settings (docs/06 "Umumiy"): iOS uslubidagi guruhlangan ro'yxat — ixcham qatorlar,
@@ -44,6 +43,9 @@ export function SettingsPage() {
   const navigate = useNavigate();
   const [pwOpen, setPwOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const canEditProfile =
+    user !== null && (SELF_PROFILE_ROLES as readonly string[]).includes(user.role);
   const locale: Locale = isLocale(i18n.language) ? i18n.language : 'uz';
 
   const changeLocale = async (next: Locale) => {
@@ -65,13 +67,12 @@ export function SettingsPage() {
             aria-label={t('settings.account')}
             className="flex items-center gap-4 rounded-lg border border-border/70 bg-surface p-4 shadow-xs"
           >
-            <span
-              aria-hidden
-              className="grid size-14 shrink-0 place-items-center rounded-full bg-primary-soft font-heading text-lg font-semibold text-primary"
-            >
-              {initialsOf(user.fullName)}
-            </span>
-            <div className="min-w-0">
+            <UserAvatar
+              name={user.fullName}
+              src={user.avatarUrl}
+              className="size-14 font-heading text-lg"
+            />
+            <div className="min-w-0 flex-1">
               <p className="truncate font-heading text-lg font-semibold tracking-tight">
                 {user.fullName}
               </p>
@@ -81,6 +82,16 @@ export function SettingsPage() {
                   .join(' · ')}
               </p>
             </div>
+            {canEditProfile ? (
+              <IconButton
+                variant="ghost"
+                label={t('profile.edit')}
+                icon={<Pencil aria-hidden />}
+                onClick={() => {
+                  setProfileOpen(true);
+                }}
+              />
+            ) : null}
           </section>
         ) : null}
 
@@ -167,6 +178,17 @@ export function SettingsPage() {
             }}
           />
         </ListGroup>
+
+        {user && canEditProfile ? (
+          <Sheet open={profileOpen} onOpenChange={setProfileOpen} title={t('profile.edit')}>
+            <ProfileEditForm
+              user={user}
+              onDone={() => {
+                setProfileOpen(false);
+              }}
+            />
+          </Sheet>
+        ) : null}
 
         <Sheet open={pwOpen} onOpenChange={setPwOpen} title={t('password.title')}>
           <ChangePasswordForm

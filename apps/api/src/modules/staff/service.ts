@@ -1,4 +1,6 @@
 import {
+  isWeakAccessCode,
+  roleNeedsAccessCode,
   STAFF_ROLES,
   type StaffList,
   type StaffUser,
@@ -12,6 +14,8 @@ import type { z } from 'zod';
 import type { Db, DbExecutor } from '../../db/client';
 import * as s from '../../db/schema';
 import { AppError } from '../../lib/errors';
+import { randomInt } from 'node:crypto';
+import type { TokenService } from '../../lib/tokens';
 import { ulid } from '../../lib/ulid';
 import type { AuthContext } from '../../plugins/auth';
 import { hashPassword, revokeAllUserTokens } from '../auth/service';
@@ -40,6 +44,7 @@ function toStaff(u: UserRow): StaffUser {
     courierStatus: u.courierStatus ?? null,
     isActive: u.isActive,
     mustChangePassword: u.mustChangePassword,
+    accessCodeSetAt: u.accessCodeSetAt?.toISOString() ?? null,
     lastSeenAt: u.lastSeenAt?.toISOString() ?? null,
     createdAt: u.createdAt.toISOString(),
   };
@@ -306,4 +311,55 @@ export async function setStaffAvatar(
     );
   });
   return toStaff(await findStaff(db, publicId));
+}
+
+function isDup(e: unknown): boolean {
+  const err = e as { code?: string; cause?: { code?: string } };
+  return err.code === 'ER_DUP_ENTRY' || err.cause?.code === 'ER_DUP_ENTRY';
+}
+
+/**
+ * B25 (R19): hodimga 5 xonali maxfiy kod. Admin o'zi yozadi yoki server tasodifiy yaratadi.
+ * Kod faqat shu javobda ko'rinadi; bazada HMAC xeshi. Yangi kod eskisini bekor qiladi
+ * (allaqachon tasdiqlangan qurilmalar ishlayveradi — ularni "Qurilmalar"da bekor qilish mumkin).
+ */
+export async function setAccessCode(
+  db: Db,
+  tokens: TokenService,
+  auth: AuthContext,
+  ip: string,
+  publicId: string,
+  wanted: string | undefined,
+): Promise<{ code: string; setAt: string }> {
+  const user = await findStaff(db, publicId);
+  if (!roleNeedsAccessCode(user.role)) {
+    throw AppError.badRequest('Maxfiy kod faqat Agent, Omborchi va Kuryer uchun');
+  }
+  const setAt = new Date();
+  for (let attempt = 0; attempt < 30; attempt++) {
+    let code = wanted ?? String(randomInt(0, 100_000)).padStart(5, '0');
+    if (!wanted && isWeakAccessCode(code)) continue;
+    code = code.trim();
+    try {
+      await db.transaction(async (tx) => {
+        await tx
+          .update(s.users)
+          .set({ accessCodeHash: tokens.hashAccessCode(code), accessCodeSetAt: setAt })
+          .where(eq(s.users.id, user.id));
+        // Kod auditga yozilmaydi — faqat fakt.
+        await audit(tx, auth, ip, 'user.access_code', publicId, null, {
+          setAt: setAt.toISOString(),
+        });
+      });
+      return { code, setAt: setAt.toISOString() };
+    } catch (e) {
+      if (!isDup(e)) throw e;
+      if (wanted) {
+        throw AppError.conflict('Bu kod boshqa hodimda bor — boshqasini tanlang', {
+          field: 'code',
+        });
+      }
+    }
+  }
+  throw AppError.serviceUnavailable();
 }

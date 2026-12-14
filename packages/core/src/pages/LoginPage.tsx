@@ -1,10 +1,12 @@
-import { canUseApp, parseLoginIdentifier, toE164UzPhone } from '@barff/shared';
+import { canUseApp, ErrorCode, parseLoginIdentifier, toE164UzPhone } from '@barff/shared';
 import { AuthLayout, Button, Input, PasswordInput, PhoneInput, SegmentedControl } from '@barff/ui';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { Download } from 'lucide-react';
 import { useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ApiRequestError } from '../api/errors';
 import { errorMessage } from '../api/messages';
+import { AccessGate, isAccessCodeApp } from './AccessGate';
 import { useAppInfo, useSession } from '../auth/context';
 import { safeRedirect } from '../router/guards';
 import { useAppDefinition, smyVariantFor } from '../router/definition';
@@ -36,42 +38,9 @@ function initialMode(): Mode {
  */
 export function LoginPage() {
   const { t } = useTranslation();
-  const session = useSession();
   const app = useAppInfo();
   const def = useAppDefinition();
-  const navigate = useNavigate();
-  const search: { redirect?: string } = useSearch({ strict: false });
-  const [mode, setMode] = useState<Mode>(initialMode);
-  const [phone, setPhone] = useState('');
-  const [loginName, setLoginName] = useState('');
-  const [password, setPassword] = useState('');
-  const [errors, setErrors] = useState<{ ident?: string; password?: string }>({});
-  const [formError, setFormError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-
-  const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setFormError(null);
-    const ident = mode === 'phone' ? toE164UzPhone(phone) : loginName.trim();
-    const next: typeof errors = {};
-    if (!ident) next.ident = t(mode === 'phone' ? 'auth.phoneRequired' : 'auth.loginRequired');
-    else if (mode === 'login' && !parseLoginIdentifier(ident)) next.ident = t('auth.invalid');
-    if (!password) next.password = t('auth.passwordRequired');
-    setErrors(next);
-    if (!ident || Object.keys(next).length > 0) return;
-    setSubmitting(true);
-    try {
-      const user = await session.login({ login: ident, password });
-      if (!canUseApp(app.id, user.role)) await navigate({ to: '/wrong-app' });
-      else if (user.mustChangePassword) await navigate({ to: '/change-password' });
-      else await navigate({ href: safeRedirect(search.redirect), replace: true });
-    } catch (err) {
-      setFormError(errorMessage(t, err));
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
+  const appId = app.id;
   return (
     <AuthLayout
       smyVariant={smyVariantFor(app.id)}
@@ -95,84 +64,154 @@ export function LoginPage() {
         </div>
       }
     >
-      <form noValidate onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-4">
-        <SegmentedControl
-          aria-label={t('auth.mode')}
-          fullWidth
-          value={mode}
-          onValueChange={(v) => {
-            const m: Mode = v === 'login' ? 'login' : 'phone';
-            setMode(m);
-            setErrors({});
-            try {
-              localStorage.setItem(MODE_KEY, m);
-            } catch {
-              // private rejim — eslab qolinmaydi
-            }
-          }}
-          items={[
-            { value: 'phone', label: t('auth.modePhone') },
-            { value: 'login', label: t('auth.modeLogin') },
-          ]}
-        />
-        {mode === 'phone' ? (
-          <PhoneInput
-            key="phone"
-            label={t('auth.phone')}
-            name="phone"
-            value={phone}
-            onValueChange={(formatted) => {
-              setPhone(formatted);
-            }}
-            error={errors.ident}
-            autoComplete="username"
-            autoFocus={FINE_POINTER}
-            required
-          />
-        ) : (
-          <Input
-            key="login"
-            label={t('auth.login')}
-            name="login"
-            value={loginName}
-            onChange={(e) => {
-              setLoginName(e.target.value);
-            }}
-            error={errors.ident}
-            autoComplete="username"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            maxLength={32}
-            autoFocus={FINE_POINTER}
-            required
-          />
-        )}
-        <PasswordInput
-          label={t('auth.password')}
-          showLabel={t('auth.showPassword')}
-          hideLabel={t('auth.hidePassword')}
-          autoComplete="current-password"
-          required
-          name="password"
-          value={password}
-          onChange={(e) => {
-            setPassword(e.target.value);
-          }}
-          error={errors.password}
-        />
-        {formError ? (
-          <p
-            role="alert"
-            className="rounded-md border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger"
-          >
-            {formError}
-          </p>
-        ) : null}
-        <Button type="submit" size="lg" fullWidth loading={submitting} className="mt-1">
-          {t('auth.submit')}
-        </Button>
-      </form>
+      {isAccessCodeApp(appId) ? (
+        <AccessGate app={appId}>
+          {(deviceToken, resetDevice) => (
+            <LoginForm deviceToken={deviceToken} onResetDevice={resetDevice} />
+          )}
+        </AccessGate>
+      ) : (
+        <LoginForm />
+      )}
     </AuthLayout>
+  );
+}
+
+function LoginForm({
+  deviceToken,
+  onResetDevice,
+}: {
+  deviceToken?: string | undefined;
+  onResetDevice?: () => void;
+}) {
+  const { t } = useTranslation();
+  const session = useSession();
+  const app = useAppInfo();
+  const navigate = useNavigate();
+  const search: { redirect?: string } = useSearch({ strict: false });
+  const [mode, setMode] = useState<Mode>(initialMode);
+  const [phone, setPhone] = useState('');
+  const [loginName, setLoginName] = useState('');
+  const [password, setPassword] = useState('');
+  const [errors, setErrors] = useState<{ ident?: string; password?: string }>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [deviceDenied, setDeviceDenied] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setFormError(null);
+    setDeviceDenied(false);
+    const ident = mode === 'phone' ? toE164UzPhone(phone) : loginName.trim();
+    const next: typeof errors = {};
+    if (!ident) next.ident = t(mode === 'phone' ? 'auth.phoneRequired' : 'auth.loginRequired');
+    else if (mode === 'login' && !parseLoginIdentifier(ident)) next.ident = t('auth.invalid');
+    if (!password) next.password = t('auth.passwordRequired');
+    setErrors(next);
+    if (!ident || Object.keys(next).length > 0) return;
+    setSubmitting(true);
+    try {
+      const user = await session.login({
+        login: ident,
+        password,
+        ...(deviceToken ? { deviceToken } : {}),
+      });
+      if (!canUseApp(app.id, user.role)) await navigate({ to: '/wrong-app' });
+      else if (user.mustChangePassword) await navigate({ to: '/change-password' });
+      else await navigate({ href: safeRedirect(search.redirect), replace: true });
+    } catch (err) {
+      if (err instanceof ApiRequestError && err.code === ErrorCode.DEVICE_NOT_VERIFIED) {
+        setDeviceDenied(true);
+      }
+      setFormError(errorMessage(t, err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form noValidate onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-4">
+      <SegmentedControl
+        aria-label={t('auth.mode')}
+        fullWidth
+        value={mode}
+        onValueChange={(v) => {
+          const m: Mode = v === 'login' ? 'login' : 'phone';
+          setMode(m);
+          setErrors({});
+          try {
+            localStorage.setItem(MODE_KEY, m);
+          } catch {
+            // private rejim — eslab qolinmaydi
+          }
+        }}
+        items={[
+          { value: 'phone', label: t('auth.modePhone') },
+          { value: 'login', label: t('auth.modeLogin') },
+        ]}
+      />
+      {mode === 'phone' ? (
+        <PhoneInput
+          key="phone"
+          label={t('auth.phone')}
+          name="phone"
+          value={phone}
+          onValueChange={(formatted) => {
+            setPhone(formatted);
+          }}
+          error={errors.ident}
+          autoComplete="username"
+          autoFocus={FINE_POINTER}
+          required
+        />
+      ) : (
+        <Input
+          key="login"
+          label={t('auth.login')}
+          name="login"
+          value={loginName}
+          onChange={(e) => {
+            setLoginName(e.target.value);
+          }}
+          error={errors.ident}
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          maxLength={32}
+          autoFocus={FINE_POINTER}
+          required
+        />
+      )}
+      <PasswordInput
+        label={t('auth.password')}
+        showLabel={t('auth.showPassword')}
+        hideLabel={t('auth.hidePassword')}
+        autoComplete="current-password"
+        required
+        name="password"
+        value={password}
+        onChange={(e) => {
+          setPassword(e.target.value);
+        }}
+        error={errors.password}
+      />
+      {formError ? (
+        <p
+          role="alert"
+          className="rounded-md border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger"
+        >
+          {formError}
+        </p>
+      ) : null}
+      {deviceDenied && onResetDevice ? (
+        <Button type="button" variant="secondary" fullWidth onClick={onResetDevice}>
+          {t('access.otherUser')}
+        </Button>
+      ) : null}
+      <Button type="submit" size="lg" fullWidth loading={submitting} className="mt-1">
+        {t('auth.submit')}
+      </Button>
+    </form>
   );
 }

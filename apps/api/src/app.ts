@@ -9,6 +9,7 @@ import {
 } from 'fastify-type-provider-zod';
 import { randomUUID } from 'node:crypto';
 import {
+  accessCodeRequired,
   authSecrets,
   backupDir,
   licenseSecret,
@@ -256,6 +257,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       await api.register(healthRoutes);
       await api.register(authRoutes, {
         secureCookie: env.NODE_ENV === 'production',
+        accessCodeRequired: accessCodeRequired(env),
+        avatars: new AvatarStore(uploads.dir),
         ...(options.loginThrottle ? { loginThrottle: options.loginThrottle } : {}),
       });
       await api.register(licenseRoutes);

@@ -773,3 +773,26 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Admin bundle 180 KB ning 0,02 KB yaqinida — keyingi qo'shimchadan oldin kamaytirish shart (#122).
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #131–133.
+
+## Hujjatlar: mijozning master dizayn hujjati (2026-12-14)
+
+- Mijoz yuborgan "BARFF Enterprise — Master Design System" to'liq saqlandi: `docs/mijoz-materiallari/2026-12-14-dizayn-v5-master.txt`. Tahlil va moslashtirish qarorlari — `docs/17-DIZAYN-V5.md` (ko'k #1877F2, shisha yo'q, aniq yorug'/qorong'u palitra). SAVOLLAR 134 hal qilindi; 142–145 yangilandi. ROADMAP B22 shu hujjatga bog'landi.
+
+## B25 — Hodim xavfsizligi: maxfiy kod, blok, murojaat, profil
+
+**Qilindi**
+- **Maxfiy kod (R17, R19):** Agent / Ombor / Kuryer ilovasida login'dan OLDIN 5 xonali kod oynasi (5 katakcha, iOS "kodni to'ldirish", 16px). Kod to'g'ri — qurilma shu hodimga bog'lanadi, keyin login/parol. Login paytida server qurilma tokeni aynan shu hodimniki ekanini tekshiradi — login/parolni bilgan begona odam o'z telefonidan kira olmaydi (403 `DEVICE_NOT_VERIFIED`). Kod har qurilmada bir marta (SAVOLLAR 140).
+- **Admin (Xodimlar):** "Maxfiy kod" — avtomatik yoki o'zi yozadi (11111, 12345 kabi oson kod va boshqa hodimdagi kod rad etiladi); kod faqat bir marta ko'rinadi, bazada HMAC xeshi (#147). Kartada "Kod yo'q" belgisi. "Qurilmalar" — tasdiqlangan telefonlar, "Bekor qilish" (sessiya ham yopiladi).
+- **Blok va murojaat (R18):** 3 xato → qurilma bloklanadi (#146), adminga bildirishnoma. Blok oynasida ism/telefon/izoh bilan "Adminga murojaat"; admin "Murojaatlar" (son bilan) → "Blokdan ochish" → hodimda kod oynasi o'zi qaytadi (20 s da tekshiradi). IP bo'yicha 10 xato/soat — 429.
+- **Profil rasmi (R15):** `user.avatarUrl` endi `/auth/me` va login javobida — admin yuklagan rasm hodimning o'z ilovasida (menyu, Profil, Sozlamalar) ham chiqadi (`UserAvatar`).
+- **Admin profili (R16):** Sozlamalar → qalam: rasm, ism, telefon (band — 409); parol — mavjud "Parolni almashtirish" (joriy parol bilan). Menejer/buxgalter/direktor — o'z rasmi.
+- **Server:** `staff_devices` jadvali, `users.access_code_hash/_set_at`, `refresh_tokens.device_id` (migratsiya 0015). `ACCESS_CODE_REQUIRED` (standart: production'da yoqiq). Xavfsizlik jadvaliga yangi endpointlar qo'shildi.
+- **Tezlik:** boshlang'ich JS'dan zod'ning JSON Schema generatori chiqarildi (`packages/core/vite/zod-slim.ts`) — har ilovada ~5,6 KB gzip tejaldi (diler 174,7, admin 174,5 KB / 180). Kod oynasi matnlari lazy bo'limda.
+- Testlar: API integratsiya (`device.integration.test.ts` — 10 ta: kod, 3 xato, murojaat, ochish, bekor qilish, IP chegara, admin profili, hodim rasmi), frontend (kod oynasi 4 ta, admin kod/murojaat 1 ta), to'liq oqim E2E production rejimida kod bilan.
+- Tekshiruv: lint, typecheck, test, build, size, e2e (93) va to'liq oqim e2e (2) — yashil.
+
+**Qoldi / diqqat**
+- **Deploy'dan keyin admin har bir Agent/Omborchi/Kuryerga kod berishi shart** (docs/DEPLOY.md §6b) — aks holda chiqib ketgan hodim qayta kira olmaydi.
+- Dizayn hali v4 (B22 da yangilanadi).
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #146–148 (qarorlar bilan).

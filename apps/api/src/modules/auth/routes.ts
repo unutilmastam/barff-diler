@@ -1,4 +1,11 @@
 import {
+  deviceAppealRequestSchema,
+  deviceStartRequestSchema,
+  deviceStartResponseSchema,
+  deviceStatusSchema,
+  deviceTokenRequestSchema,
+  deviceUnlockRequestSchema,
+  roleNeedsAccessCode,
   authTokenResponseSchema,
   authUserSchema,
   changePasswordRequestSchema,
@@ -12,13 +19,27 @@ import {
 import type { CookieSerializeOptions } from '@fastify/cookie';
 import { eq } from 'drizzle-orm';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
+import type { FastifyPluginCallbackZod, ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import * as s from '../../db/schema';
 import { AppError } from '../../lib/errors';
+import {
+  type AvatarStore,
+  imageUrl,
+  PHOTO_CONTENT_TYPES,
+  SHOP_PHOTO_MAX_BYTES,
+} from '../../lib/files';
 import { clientIp } from '../../lib/runtime';
 import { Throttle } from '../../lib/throttle';
-import { requireAuth } from '../../plugins/auth';
+import { requireAuth, requireRole } from '../../plugins/auth';
+import {
+  appealDevice,
+  assertDeviceForLogin,
+  findDevice,
+  startDevice,
+  statusOf,
+  unlockDevice,
+} from './device';
 import {
   hashPassword,
   issueRefreshToken,
@@ -35,7 +56,24 @@ export interface AuthRoutesOptions {
   /** Cookie `Secure` (productionda true; lokal http uchun false). */
   secureCookie: boolean;
   loginThrottle?: Throttle;
+  /** B25: Agent/Ombor/Kuryer kirishida maxfiy kod bilan tasdiqlangan qurilma shart. */
+  accessCodeRequired: boolean;
+  /** B25: maxfiy kod xatolari IP bo'yicha (yangi qurilma tokeni bilan aylanib o'tmaslik uchun). */
+  codeThrottle?: Throttle;
+  /** O'z rasmi (admin ilovasi foydalanuvchilari, R16). */
+  avatars: AvatarStore;
 }
+
+/** O'z rasmini o'zi qo'yadiganlar — admin ilovasi. Hodimlarnikini admin qo'yadi (R15). */
+const SELF_AVATAR_ROLES = ['ADMIN', 'MANAGER', 'OWNER', 'ACCOUNTANT'] as const;
+
+/** Bitta IP dan 1 soatda 10 ta xato kod → 1 soat blok (qurilma blokiga qo'shimcha). */
+export const ACCESS_CODE_IP_THROTTLE = {
+  maxFails: 10,
+  windowMs: 60 * 60_000,
+  blockMs: 60 * 60_000,
+  maxKeys: 10_000,
+};
 
 const okSchema = z.object({ ok: z.literal(true) });
 
@@ -55,6 +93,8 @@ function clientInfo(req: FastifyRequest) {
  */
 export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opts, done) => {
   const throttle = opts.loginThrottle ?? new Throttle();
+  const codeThrottle = opts.codeThrottle ?? new Throttle(ACCESS_CODE_IP_THROTTLE);
+  const required = opts.accessCodeRequired;
   const cookieOpts: CookieSerializeOptions = {
     httpOnly: true,
     secure: opts.secureCookie,
@@ -107,6 +147,7 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
               id: s.users.id,
               passwordHash: s.users.passwordHash,
               isActive: s.users.isActive,
+              role: s.users.role,
             })
             .from(s.users)
             .where(
@@ -136,8 +177,14 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
         );
       }
 
+      // B25: login/parol to'g'ri, lekin qurilma shu hodimning maxfiy kodi bilan tasdiqlanmagan.
+      const deviceId =
+        required && roleNeedsAccessCode(user.role)
+          ? await assertDeviceForLogin(d, app.tokens, user, req.body.deviceToken)
+          : null;
+
       await pruneUserTokens(d, user.id);
-      const refresh = await issueRefreshToken(d, app.tokens, user.id, clientInfo(req));
+      const refresh = await issueRefreshToken(d, app.tokens, user.id, clientInfo(req), deviceId);
       await touchLastSeen(d, user.id);
       const authUser = await loadAuthUser(d, user.id);
       if (!authUser) throw AppError.unauthorized();
@@ -186,6 +233,104 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
     },
   );
 
+  /* ---------------------------------------------------------------- B25: qurilma va maxfiy kod */
+
+  app.post(
+    '/auth/device/start',
+    {
+      schema: {
+        tags: ['auth'],
+        summary: 'Yangi qurilma tokeni (Agent/Ombor/Kuryer ilovasi birinchi ochilganda)',
+        body: deviceStartRequestSchema,
+        response: { 200: deviceStartResponseSchema },
+      },
+      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+    },
+    async (req) => ({
+      deviceToken: await startDevice(db(req), app.tokens, req.body.app, clientInfo(req)),
+    }),
+  );
+
+  app.post(
+    '/auth/device/status',
+    {
+      schema: {
+        tags: ['auth'],
+        summary: 'Qurilma holati: kod kerakmi, bloklanganmi, nechta urinish qoldi',
+        body: deviceTokenRequestSchema,
+        response: { 200: deviceStatusSchema },
+      },
+      config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
+    },
+    async (req) => statusOf(await findDevice(db(req), app.tokens, req.body.deviceToken), required),
+  );
+
+  app.post(
+    '/auth/device/unlock',
+    {
+      schema: {
+        tags: ['auth'],
+        summary: 'Maxfiy kodni tekshirish (3 xato — qurilma bloklanadi, admin ochadi)',
+        body: deviceUnlockRequestSchema,
+        response: { 200: deviceStatusSchema },
+      },
+      config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
+    },
+    async (req, reply) => {
+      const ipKey = `code|${clientIp(req)}`;
+      const check = codeThrottle.check(ipKey);
+      if (!check.allowed) {
+        void reply.header('retry-after', String(check.retryAfterSec));
+        throw new AppError(
+          429,
+          ErrorCode.RATE_LIMITED,
+          "Juda ko'p urinish. Birozdan keyin qayta urinib ko'ring.",
+          { retryAfterSec: check.retryAfterSec },
+        );
+      }
+      const d = db(req);
+      const device = await findDevice(d, app.tokens, req.body.deviceToken);
+      if (!device) throw AppError.unauthorized('Qurilma topilmadi');
+      const res = await unlockDevice(d, app.tokens, device, req.body.code);
+      if (res.ok) return statusOf(res.device, required);
+      codeThrottle.fail(ipKey);
+      req.log.warn({ blocked: res.blocked }, 'maxfiy kod: xato urinish');
+      if (res.blocked) {
+        throw new AppError(
+          423,
+          ErrorCode.DEVICE_BLOCKED,
+          'Maxfiy kod 3 marta noto‘g‘ri kiritildi. Qurilma bloklandi — adminga murojaat qiling.',
+        );
+      }
+      throw new AppError(
+        400,
+        ErrorCode.ACCESS_CODE_INVALID,
+        `Maxfiy kod noto‘g‘ri. Qolgan urinish: ${String(res.attemptsLeft)}`,
+        { attemptsLeft: res.attemptsLeft },
+      );
+    },
+  );
+
+  app.post(
+    '/auth/device/appeal',
+    {
+      schema: {
+        tags: ['auth'],
+        summary: 'Bloklangan qurilmadan adminga murojaat',
+        body: deviceAppealRequestSchema,
+        response: { 200: deviceStatusSchema },
+      },
+      config: { rateLimit: { max: 5, timeWindow: '1 minute' } },
+    },
+    async (req) => {
+      const d = db(req);
+      const device = await findDevice(d, app.tokens, req.body.deviceToken);
+      if (!device) throw AppError.unauthorized('Qurilma topilmadi');
+      await appealDevice(d, device, req.body);
+      return statusOf(await findDevice(d, app.tokens, req.body.deviceToken), required);
+    },
+  );
+
   app.post(
     '/auth/logout',
     {
@@ -217,7 +362,7 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
     {
       schema: {
         tags: ['auth'],
-        summary: 'Sozlamalar (til)',
+        summary: 'O‘z profili: til; ADMIN — ism va telefon ham',
         body: updateMeRequestSchema,
         response: { 200: authUserSchema },
       },
@@ -225,12 +370,102 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
     },
     async (req) => {
       const userId = req.auth?.userId ?? 0;
-      await db(req).update(s.users).set({ locale: req.body.locale }).where(eq(s.users.id, userId));
-      const user = await loadAuthUser(db(req), userId);
+      const { locale, fullName, phone } = req.body;
+      // Ism va telefon — faqat ADMIN o'zi (R16). Xodimlarnikini admin Xodimlar sahifasida.
+      if ((fullName !== undefined || phone !== undefined) && req.auth?.role !== 'ADMIN') {
+        throw AppError.forbidden('Ism va telefonni admin o‘zgartiradi');
+      }
+      const d = db(req);
+      if (phone !== undefined) {
+        const [taken] = await d
+          .select({ id: s.users.id })
+          .from(s.users)
+          .where(eq(s.users.phone, phone))
+          .limit(1);
+        if (taken && taken.id !== userId) {
+          throw AppError.conflict('Bu telefon raqami band', { field: 'phone' });
+        }
+      }
+      await d
+        .update(s.users)
+        .set({
+          ...(locale !== undefined ? { locale } : {}),
+          ...(fullName !== undefined ? { fullName } : {}),
+          ...(phone !== undefined ? { phone } : {}),
+        })
+        .where(eq(s.users.id, userId));
+      if (fullName !== undefined || phone !== undefined) {
+        await d.insert(s.auditLogs).values({
+          userId,
+          action: 'user.profile',
+          entity: 'user',
+          entityId: req.auth?.publicId ?? null,
+          before: null,
+          after: { fullName: fullName ?? null, phone: phone ?? null },
+          ip: clientIp(req).slice(0, 45),
+        });
+      }
+      const user = await loadAuthUser(d, userId);
       if (!user) throw AppError.unauthorized();
       return user;
     },
   );
+
+  const setOwnAvatar = async (req: FastifyRequest, url: string | null) => {
+    const userId = req.auth?.userId ?? 0;
+    const d = db(req);
+    await d.update(s.users).set({ avatarUrl: url }).where(eq(s.users.id, userId));
+    const user = await loadAuthUser(d, userId);
+    if (!user) throw AppError.unauthorized();
+    return user;
+  };
+
+  app.delete(
+    '/auth/me/avatar',
+    {
+      schema: {
+        tags: ['auth'],
+        summary: 'O‘z rasmini olib tashlash',
+        response: { 200: authUserSchema },
+      },
+      preHandler: requireRole(...SELF_AVATAR_ROLES),
+    },
+    async (req) => setOwnAvatar(req, null),
+  );
+
+  app.register((scope, _o, next) => {
+    const up = scope.withTypeProvider<ZodTypeProvider>();
+    up.addContentTypeParser(
+      [...PHOTO_CONTENT_TYPES],
+      { parseAs: 'buffer', bodyLimit: SHOP_PHOTO_MAX_BYTES },
+      (_req, body, cb) => {
+        cb(null, body);
+      },
+    );
+    up.post(
+      '/auth/me/avatar',
+      {
+        preHandler: requireRole(...SELF_AVATAR_ROLES),
+        bodyLimit: SHOP_PHOTO_MAX_BYTES,
+        schema: {
+          tags: ['auth'],
+          summary: 'O‘z rasmi (WebP/JPEG/PNG, ≤ 2 MB; brauzer kvadrat qilib siqadi)',
+          response: { 200: authUserSchema },
+        },
+        config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
+      },
+      async (req) => {
+        const body: unknown = req.body;
+        if (!Buffer.isBuffer(body) || body.length === 0) {
+          throw AppError.badRequest('Rasm fayli yuborilmadi');
+        }
+        const saved = await opts.avatars.save(body);
+        if (!saved) throw AppError.badRequest('Faqat rasm (WebP, JPEG, PNG)');
+        return setOwnAvatar(req, imageUrl(saved.key));
+      },
+    );
+    next();
+  });
 
   app.post(
     '/auth/change-password',

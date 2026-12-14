@@ -1,7 +1,10 @@
 import type { AuthSession } from '@barff/core';
 import {
   appForRole,
+  staffAccessCodeResponseSchema,
+  staffDeviceListSchema,
   staffListSchema,
+  type StaffAccessCodeRequest,
   staffUserSchema,
   type StaffCreate,
   type StaffPassword,
@@ -77,3 +80,36 @@ export function suggestPassword(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(10));
   return Array.from(bytes, (b) => chars[b % chars.length]).join('');
 }
+
+/* ------------------------------------------------------------------ B25: maxfiy kod, qurilmalar */
+
+export const DEVICES_KEY = ['admin', 'devices'] as const;
+
+export const devicesQuery = (session: AuthSession, filter: 'blocked' | 'active', userId?: string) =>
+  queryOptions({
+    queryKey: [...DEVICES_KEY, filter, userId ?? ''],
+    queryFn: ({ signal }) => {
+      const p = new URLSearchParams({ filter });
+      if (userId) p.set('userId', userId);
+      return session.request(`/admin/devices?${p.toString()}`, staffDeviceListSchema, { signal });
+    },
+  });
+
+export const setAccessCode = (session: AuthSession, id: string, body: StaffAccessCodeRequest) =>
+  session.request(
+    `/admin/users/${encodeURIComponent(id)}/access-code`,
+    staffAccessCodeResponseSchema,
+    { method: 'POST', body },
+  );
+
+export const unblockDevice = (session: AuthSession, id: string) =>
+  session.request(`/admin/devices/${encodeURIComponent(id)}/unblock`, null, {
+    method: 'POST',
+    body: {},
+  });
+
+export const revokeDevice = (session: AuthSession, id: string) =>
+  session.request(`/admin/devices/${encodeURIComponent(id)}/revoke`, null, {
+    method: 'POST',
+    body: {},
+  });

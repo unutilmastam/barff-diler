@@ -66,4 +66,23 @@ export class TokenService {
   hashRefresh(token: string): string {
     return createHmac('sha256', this.refreshSecret).update(token).digest('hex');
   }
+
+  /**
+   * B25: hodim maxfiy kodi xeshi. Kod oynasi login'dan oldin — kod bo'yicha hodim topilishi
+   * kerak, shuning uchun tuzli bcrypt emas, server kaliti bilan HMAC (deterministik, unique
+   * indeks). Kalitsiz baza nusxasidan kodni tiklab bo'lmaydi.
+   */
+  hashAccessCode(code: string): string {
+    return createHmac('sha256', this.refreshSecret).update(`access-code:v1:${code}`).digest('hex');
+  }
+
+  /** B25: qurilma tokeni (32 bayt) va uning xeshi. */
+  newDeviceToken(): { token: string; hash: string } {
+    const token = randomBytes(32).toString('base64url');
+    return { token, hash: this.hashDeviceToken(token) };
+  }
+
+  hashDeviceToken(token: string): string {
+    return createHmac('sha256', this.refreshSecret).update(`device:v1:${token}`).digest('hex');
+  }
 }

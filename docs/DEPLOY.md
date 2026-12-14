@@ -201,6 +201,15 @@ GitHub tomonida (Settings → Secrets and variables → Actions):
 
 ---
 
+## 6b. Hodim maxfiy kodi (B25) — deploy'dan keyin darhol
+
+Production'da Agent, Omborchi va Kuryer ilovasiga yangi kirish **faqat admin bergan 5 xonali maxfiy kod bilan** (docs/16 §6). Ochiq sessiyalar ishlayveradi, lekin chiqib ketgan yoki yangi telefonga o'tgan xodim kodsiz kira olmaydi.
+
+1. Admin → **Xodimlar**: har bir Agent / Omborchi / Kuryer kartasida "Maxfiy kod" → "Kod berish". "Kod yo'q" belgisi qolmasin.
+2. Kodni xodimga ayting (faqat shu oynada ko'rinadi).
+
+Vaqtincha o'chirish (tavsiya etilmaydi): API `.env` da `ACCESS_CODE_REQUIRED=false`.
+
 ## 6a. Bildirishnomalar va Telegram bot (B16, bir marta)
 
 **1) Kalitlar (ixtiyoriy, #131)** — qo'yilmasa server o'zi yaratadi/hosil qiladi; qo'lda berish uchun API papkasidagi `.env` (cPanel → Setup Node.js App → Environment variables ham bo'ladi). Qiymatlarni repoga qo'ymang:

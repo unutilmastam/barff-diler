@@ -23,6 +23,7 @@ export * from './dispatch';
 export * from './courier';
 export * from './tracking';
 export * from './staff';
+export * from './access';
 export * from './receipts';
 export * from './notifications';
 export * from './translit';

@@ -5,6 +5,7 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { pushServiceWorker } from '../../packages/core/vite/push-sw.ts';
 import { barffPwaOptions, bootShell, iosSplashLinks } from '../../packages/core/vite/pwa.ts';
+import { zodSlim } from '../../packages/core/vite/zod-slim.ts';
 
 // Ilova o'z papkasida ishlaydi: diler.barff.uz/kuryer/ — service worker faqat shu scope'ni boshqaradi.
 const BASE = '/kuryer/';
@@ -18,6 +19,7 @@ export default defineConfig({
   base: BASE,
   define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   plugins: [
+    zodSlim(),
     react(),
     tailwindcss(),
     pushServiceWorker(),

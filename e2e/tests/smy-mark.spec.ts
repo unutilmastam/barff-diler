@@ -40,6 +40,11 @@ async function mockApi(page: Page, role: Role | null) {
         : send(401, { error: { code: 'UNAUTHORIZED', message: 'UNAUTHORIZED' } });
     }
     if (key === 'GET /auth/me' && role) return send(200, user(role));
+    // B25: Agent/Ombor/Kuryer login oynasidan oldin maxfiy kod oynasi.
+    if (key === 'POST /auth/device/start') return send(200, { deviceToken: 'e'.repeat(43) });
+    if (key === 'POST /auth/device/status') {
+      return send(200, { required: true, status: 'PENDING', attemptsLeft: 3, appealSent: false });
+    }
     if (url.pathname.endsWith('/products') || url.pathname.endsWith('/categories')) {
       return send(200, url.pathname.endsWith('/products') ? { items: [], total: 0, page: 1 } : []);
     }

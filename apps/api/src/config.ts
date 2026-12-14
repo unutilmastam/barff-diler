@@ -91,6 +91,11 @@ const envSchema = z
       .default('mailto:admin@barff.uz'),
     /** Testlar uchun: Telegram Bot API manzili. */
     TELEGRAM_API_URL: z.url().default('https://api.telegram.org'),
+    /**
+     * B25: Agent/Ombor/Kuryer kirishida maxfiy kod (docs/16 §6). Berilmasa — production'da
+     * yoqilgan, dev/test'da o'chiq (eski testlar va lokal ishlash uchun). `accessCodeRequired()`.
+     */
+    ACCESS_CODE_REQUIRED: z.enum(['true', 'false']).optional(),
     /** Access JWT imzosi (HS256). Productionda majburiy, kamida 32 belgi. */
     JWT_ACCESS_SECRET: z.string().min(32, 'kamida 32 belgi').optional(),
     /** Refresh token xeshi uchun HMAC kaliti. Productionda majburiy, kamida 32 belgi. */
@@ -155,6 +160,13 @@ export function authSecrets(env: Env): { access: string; refresh: string } {
     access: env.JWT_ACCESS_SECRET ?? DEV_ACCESS_SECRET,
     refresh: env.JWT_REFRESH_SECRET ?? DEV_REFRESH_SECRET,
   };
+}
+
+/** B25: maxfiy kod talabi (standart: faqat production). */
+export function accessCodeRequired(env: Env): boolean {
+  return env.ACCESS_CODE_REQUIRED
+    ? env.ACCESS_CODE_REQUIRED === 'true'
+    : env.NODE_ENV === 'production';
 }
 
 /** Faqat dev/test (seed va testlar shu kalit bilan imzolaydi). */

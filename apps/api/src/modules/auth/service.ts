@@ -31,6 +31,7 @@ export async function loadAuthUser(db: Db, userId: number): Promise<AuthUser | n
       role: s.users.role,
       locale: s.users.locale,
       mustChangePassword: s.users.mustChangePassword,
+      avatarUrl: s.users.avatarUrl,
     })
     .from(s.users)
     .where(eq(s.users.id, userId))
@@ -44,6 +45,7 @@ export async function loadAuthUser(db: Db, userId: number): Promise<AuthUser | n
     role: row.role,
     locale: row.locale,
     mustChangePassword: row.mustChangePassword,
+    avatarUrl: row.avatarUrl,
   };
 }
 
@@ -58,10 +60,12 @@ export async function issueRefreshToken(
   tokens: TokenService,
   userId: number,
   client: ClientInfo,
+  deviceId: number | null = null,
 ): Promise<string> {
   const { token, hash } = tokens.newRefresh();
   await db.insert(s.refreshTokens).values({
     userId,
+    deviceId,
     tokenHash: hash,
     userAgent: client.userAgent?.slice(0, 255) ?? null,
     ip: client.ip.slice(0, 45),
@@ -91,6 +95,7 @@ export async function rotateRefreshToken(
       userId: s.refreshTokens.userId,
       expiresAt: s.refreshTokens.expiresAt,
       revokedAt: s.refreshTokens.revokedAt,
+      deviceId: s.refreshTokens.deviceId,
       isActive: s.users.isActive,
     })
     .from(s.refreshTokens)
@@ -116,7 +121,7 @@ export async function rotateRefreshToken(
       .where(and(eq(s.refreshTokens.id, row.id), isNull(s.refreshTokens.revokedAt)));
     // Parallel so'rov allaqachon almashtirgan — bu so'rov rad etiladi (o'g'irlik emas).
     if (upd.affectedRows !== 1) return { ok: false as const, reason: 'unknown' as const };
-    const token = await issueRefreshToken(tx, tokens, row.userId, client);
+    const token = await issueRefreshToken(tx, tokens, row.userId, client, row.deviceId);
     return { ok: true as const, userId: row.userId, token };
   });
 }

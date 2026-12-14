@@ -23,6 +23,10 @@ const PUBLIC = 'PUBLIC';
 const PUBLIC_REASON: Record<string, string> = {
   'GET /health': 'monitoring',
   'POST /auth/login': 'kirish',
+  'POST /auth/device/start': 'B25: kirishdan oldingi qurilma tokeni (rate-limit)',
+  'POST /auth/device/status': 'B25: faqat o‘z qurilma tokeni bilan',
+  'POST /auth/device/unlock': 'B25: maxfiy kod (qurilma + IP bo‘yicha blok)',
+  'POST /auth/device/appeal': 'B25: faqat bloklangan qurilma tokeni bilan',
   'GET /public/receipts/:code': 'chek havolasi — faqat bitta chek, taxmin qilib bo‘lmaydigan kod',
   'GET /public/receipts/:code/tracking': 'chek havolasidagi kuryer xaritasi',
   'GET /files/products/:name': '<img> uchun, nom ULID — taxmin qilib bo‘lmaydi',
@@ -38,6 +42,16 @@ const SKIP = new Set(['POST /auth/logout', 'POST /auth/change-password']);
 const EXPECTED: Record<string, string> = {
   'GET /health': PUBLIC,
   'POST /auth/login': PUBLIC,
+  'POST /auth/device/start': PUBLIC,
+  'POST /auth/device/status': PUBLIC,
+  'POST /auth/device/unlock': PUBLIC,
+  'POST /auth/device/appeal': PUBLIC,
+  'POST /auth/me/avatar': 'AMXO',
+  'DELETE /auth/me/avatar': 'AMXO',
+  'POST /admin/users/:id/access-code': 'A',
+  'GET /admin/devices': 'A',
+  'POST /admin/devices/:id/unblock': 'A',
+  'POST /admin/devices/:id/revoke': 'A',
   // Bearer emas, refresh cookie bilan ishlaydi — hech bir rol tokeni yetmaydi.
   'POST /auth/refresh': '',
   'GET /auth/me': 'VAMWCXOG',

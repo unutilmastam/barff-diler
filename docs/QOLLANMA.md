@@ -14,6 +14,7 @@ Har bir rol uchun qisqa yo'riqnoma. Hamma ilovalar bitta manzildan ochiladi:
 ## 0. Hamma uchun
 
 - **Kirish:** telefon raqami + parol. Birinchi kirishda vaqtinchalik parol beriladi — darhol o'z parolingizni qo'ying.
+- **Maxfiy kod (Agent, Omborchi, Kuryer):** ilovani telefonda birinchi ochganda login/paroldan **oldin** admin bergan 5 xonali kod so'raladi. Kod har qurilmada bir marta kiritiladi. 3 marta noto'g'ri kiritilsa — qurilma bloklanadi: o'sha oynada ismingizni yozib "Adminga murojaat" yuboring; admin ochgach, kod oynasi o'zi qaytadi.
 - **Telefonga o'rnatish (iPhone):** Safari'da ilovani oching → "Ulashish" → "Bosh ekranga qo'shish". Android (Chrome): menyu → "Ilovani o'rnatish". O'rnatilgan ilova to'liq ekranda, tez ochiladi.
 - **Til:** Profil / Sozlamalar → O'zbekcha (lotin), Ўзбекча, Русский.
 - **Internet yo'q bo'lsa:** yuqorida sariq "Internet yo'q" chizig'i chiqadi. Agent buyurtmalari va kuryer amallari telefonda saqlanadi, internet qaytganda o'zi yuboriladi.
@@ -66,7 +67,11 @@ Har bir rol uchun qisqa yo'riqnoma. Hamma ilovalar bitta manzildan ochiladi:
 - **Ombor:** navbat va qoldiq.
 - **Mahsulotlar, Narxlar:** mahsulot qo'shish, rasm, blokdagi dona soni, narx turlari.
 - **Magazinlar, Xarita:** magazinlar ro'yxati, agentga biriktirish, qarz limiti; xaritada hammasi.
-- **Agentlar, Kuryerlar, Xodimlar:** xodim qo'shish (vaqtinchalik parol beriladi), o'chirish.
+- **Agentlar, Kuryerlar, Xodimlar:** xodim qo'shish (vaqtinchalik parol beriladi), o'chirish, rasm.
+  - **Maxfiy kod** (Agent, Omborchi, Kuryer): xodim kartasida "Maxfiy kod" → "Avtomatik" yoki o'zingiz yozasiz → kod **faqat bir marta** ko'rinadi, xodimga ayting. "Kod yo'q" belgisi bor xodim ilovaga kira olmaydi. Yangi kod eskisini bekor qiladi.
+  - **Murojaatlar** (sahifa tepasida, son bilan): kodni 3 marta xato kiritgan qurilmalar — "Blokdan ochish".
+  - **Qurilmalar** (telefon ikonkasi): xodim kirgan telefonlar; yo'qolgan telefonni "Bekor qilish" — sessiya yopiladi.
+- **Profilingiz:** Sozlamalar → qalam ikonkasi — rasm, ism, telefon; parol — "Parolni almashtirish" (joriy parol bilan).
 - **Faoliyat, Hisobotlar:** kim nima qilgani, savdo hisobotlari (PDF / Excel).
 - **Tizim sozlamalari:**
   - **Admin tasdig'i majburiy** — yoqilsa, ombor faqat admin tasdiqlagan buyurtmani oladi. O'chiq bo'lsa (standart) ombor darhol oladi.

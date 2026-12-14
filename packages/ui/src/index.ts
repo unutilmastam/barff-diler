@@ -47,6 +47,8 @@ export {
   type ListRowProps,
 } from './components/ListGroup';
 export { Chip, juiceDotClass, type ChipProps, type JuiceTone } from './components/Chip';
+export { UserAvatar, nameInitials, type UserAvatarProps } from './components/UserAvatar';
+export { CodeInput, type CodeInputProps } from './components/CodeInput';
 export { Combobox, type ComboboxOption, type ComboboxProps } from './components/Combobox';
 export { ConfirmDialog, type ConfirmDialogProps } from './components/ConfirmDialog';
 export { DataTable, type ColumnDef, type DataTableProps } from './components/DataTable';
