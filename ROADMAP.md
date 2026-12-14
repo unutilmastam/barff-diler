@@ -535,3 +535,11 @@ B45: talab (2026-12-14): cheklar va nakladnoylar ilovada saqlanadi, istalgan vaq
 - pdf.js (lazy) — nakladnoy rasm va chop etish uchun; chek rasmi ulashib bo'lmasa yuklab olinadi.
 Faqat B45.
 ```
+
+## B46 — Ilova ikonkalari (mijoz rasmi)
+```
+B46: talab (2026-12-14): AGENT, ADMIN, KURIER, OMBOR ikonkalari — mijoz bergan rasmdan.
+- Manba: assets/brand/app-icons-source.jpg; skript: scripts/app-icons-from-art.py (+ gen-splash.mjs).
+- icon-192/512, apple-touch-icon-180, maskable-512, boot.webp, favicon.svg, iOS splash ekranlari.
+Faqat B46.
+```

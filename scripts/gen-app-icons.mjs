@@ -100,7 +100,9 @@ async function render(svg, size, out) {
   });
 }
 
-for (const app of APPS) {
+// B46: diler, admin, kuryer, ombor ikonkalari — mijoz rasmidan (scripts/app-icons-from-art.py);
+// bu skript endi faqat SMY ikonkasini yaratadi (ustidan yozib yubormaslik uchun).
+for (const app of APPS.filter((a) => a.id === 'smy')) {
   const dir = join(root, 'apps', app.id, 'public', 'icons');
   mkdirSync(dir, { recursive: true });
   const full = iconSvg(app);

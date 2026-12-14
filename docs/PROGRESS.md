@@ -1069,3 +1069,12 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Chek berilgach ro'yxat o'zi yangilanadi. Chek rasmini ulashib bo'lmaydigan qurilmada (kompyuter) — rasm yuklab olinadi.
 - Tezlik: menyu o'tishlari tezlashtirildi — sahifa avval skeleton bilan, keyin keyingi renderda (`lazyPage`, `useDeferredValue`); "Magazin tanlang" oynasi `startTransition` bilan. Diler CPU×4: o'tish ~200 ms → ~80 ms, picker ~310 ms → ~30 ms.
 - Testlar: `kuryer.test.tsx` (Hujjatlar: xato → qayta urinish → chek), integratsiya (kuryer/agent nakladnoy ruxsati), to'liq oqim e2e (kuryer: yetkazish cheki Hujjatlarda, nakladnoy rasmi chiziladi).
+
+## B46 — Ilova ikonkalari (mijoz rasmi)
+
+**Qilindi**
+- Mijoz bergan 4 ta ikonka (2026-12-14) — `assets/brand/app-icons-source.jpg`: AGENT → `apps/diler`, ADMIN → `apps/admin`, KURIER → `apps/kuryer`, OMBOR → `apps/ombor`. SMY ikonkasi o'zgarmadi.
+- `scripts/app-icons-from-art.py`: rasmdan har plitka kesiladi (yumaloq burchak va soyadan ichkarida — to'liq kvadrat, iOS/Android burchakni o'zi yumaloqlaydi) → `icon-192.png`, `icon-512.png`, `apple-touch-icon-180.png`, `maskable-512.png` (Android: rasm xavfsiz zonada, fon — rasmning xiralashgan nusxasi), `boot.webp`, `favicon.svg`. Keyin `node scripts/gen-splash.mjs` — iOS ishga tushish ekranlari yangi ikonka bilan.
+- Ko'rinish: `docs/screens/b46-ilova-ikonkalari.png` (yuqorida oddiy, pastda maskable).
+
+**Eslatma**: manba rasm ~262 px — 512 px ga kattalashtirildi (biroz yumshoqroq). Kattaroq (1024 px) asl fayllar bo'lsa, skript qayta ishga tushiriladi (SAVOLLAR #178).
