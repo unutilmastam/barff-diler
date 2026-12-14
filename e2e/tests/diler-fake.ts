@@ -107,6 +107,8 @@ export interface FakeApi {
   offline: boolean;
   /** Keyingi N ta POST /orders: server saqlaydi, lekin javob yo'qoladi. */
   loseResponses: number;
+  /** /auth/refresh javobi kechikishi (ms) — sovuq server (B23). */
+  refreshDelayMs: number;
 }
 
 function must<T>(v: T | undefined): T {
@@ -115,7 +117,13 @@ function must<T>(v: T | undefined): T {
 }
 
 export async function mockDiler(page: Page): Promise<FakeApi> {
-  const state: FakeApi = { orders: [], posts: [], offline: false, loseResponses: 0 };
+  const state: FakeApi = {
+    orders: [],
+    posts: [],
+    offline: false,
+    loseResponses: 0,
+    refreshDelayMs: 0,
+  };
   let seq = 0;
 
   const send = (route: Route, status: number, body: unknown) =>
@@ -202,6 +210,7 @@ export async function mockDiler(page: Page): Promise<FakeApi> {
     const path = url.pathname.replace(/^\/api\/v1/, '');
     const key = `${req.method()} ${path}`;
     if (key === 'POST /auth/refresh') {
+      if (state.refreshDelayMs > 0) await new Promise((r) => setTimeout(r, state.refreshDelayMs));
       return send(route, 200, { accessToken: 'e2e.access.token', expiresIn: 900, user: AGENT });
     }
     if (key === 'GET /auth/me') return send(route, 200, AGENT);

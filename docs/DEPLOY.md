@@ -235,6 +235,8 @@ curl -fsS -X POST -H "X-Cron-Key: CRON_KALITI" https://diler.barff.uz/api/v1/cro
 
 (`CRON_KALITI` — `.env` dagi `CRON_KEY` qiymati.) Server o'zi ham har daqiqada ishlaydi; cron Node uxlab qolgan paytlar uchun.
 
+> **Tezlik (B23, docs/16 R6):** shu cron API'ni har daqiqada uyg'otib turadi — Passenger Node jarayonini bo'sh turganda o'chirib qo'ymaydi, ilova ochilganda "sovuq start" (2–5 s) bo'lmaydi. Cron qo'yilmasa ilova baribir darhol ochiladi (oxirgi ma'lumot qurilma keshidan), lekin yangi ma'lumot kechroq keladi. Tekshirish: Passenger'da ilovani Restart qilib, 10 daqiqadan keyin `curl -w '%{time_total}\n' -o /dev/null -s https://diler.barff.uz/api/v1/health` — 0,5 s dan kam bo'lishi kerak.
+
 **3) Bot** — Admin ilovasi → **Tizim sozlamalari → Telegram bot**: @BotFather'da bot yarating, tokenni qo'ying, "Ulash". Webhook va buyruqlar avtomatik o'rnatiladi. Guruhlar: "Ulash" → botni guruhga qo'shing → guruhga `/ulash BRF-XXXX` yozing.
 
 ☐ Telegram bot sahifasida holat "Ishlayapti".

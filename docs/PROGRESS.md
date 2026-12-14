@@ -831,3 +831,19 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Sparkline boshqaruv paneli ma'lumotiga hali ulanmagan.
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #154–155.
+
+## B23 — Tezlik: birinchi kirish va qayta ochish (docs/16 R6)
+
+**O'lchov / sabab:** ilova har ochilganda butun ekran `/auth/refresh` javobini kutardi — Passenger uxlab qolgan bo'lsa 2–5 s oq/skeleton ekran (R6 "yopib qayta kirsa yana sekin"). Ma'lumotlar ham har safar noldan olinardi. Menyu chunklari idle prefetch va SW precache allaqachon bor edi (B13/B17).
+
+**Qilindi**
+- **Sessiya darhol:** oxirgi profil (token emas) qurilmada saqlanadi; qayta ochilganda ekran serverni kutmaydi, refresh fonda (rad etilsa — login). Refresh ilova yaratilishi bilan, React chizilishidan oldin boshlanadi. Internet yo'q holda ochilsa ham ilova ishlaydi (#156).
+- **So'rov keshi IndexedDB'da** (`packages/core/src/offline/queryPersist.ts`, kutubxonasiz): barcha muvaffaqiyatli so'rovlar foydalanuvchi + ilova kaliti bilan saqlanadi, qayta ochilganda darhol ko'rinadi va "eskirgan" belgisi bilan serverdan yangilanadi. 3 kundan eski yoki boshqa versiya — tiklanmaydi; Telegram kalitlari saqlanmaydi; chiqishda o'chadi.
+- **Sovuq start:** DEPLOY.md — har daqiqalik cron API'ni uyg'oq ushlaydi, tekshirish buyrug'i.
+- Testlar: core (sessiya qayta ochish, kesh saqlash/tiklash/eskirish/maxfiy), E2E tezlik: server 4 s javob bermaganda ekran ~0,9 s da (SW'siz, CPU ×4 emas) — ilgari ≥ 4 s. To'liq oqim E2E (haqiqiy API) yashil.
+- Tekshiruv: lint, typecheck, test, build, size (≤ 180 KB), e2e (93 + 3 tezlik + 2 to'liq oqim).
+
+**Qoldi / diqqat**
+- Lighthouse o'lchovi haqiqiy serverda (#157). Keshdan ≤ 300 ms — SW precache bilan telefon o'rnatilgan PWA'da tekshiriladi (Playwright SW'ni bloklaydi).
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #156–157.

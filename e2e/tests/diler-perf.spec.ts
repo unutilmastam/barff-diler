@@ -103,4 +103,26 @@ test.describe('Diler tezligi · CPU ×4', () => {
     }
     await report(page, 'tablar');
   });
+
+  test('B23: qayta ochish — sovuq server kutilmaydi, ekran keshdan', async ({ page }) => {
+    const api = await mockDiler(page);
+    await page.goto('/diler/');
+    await expect(page.getByRole('button', { name: 'Yangi buyurtma' }).first()).toBeVisible();
+    // Kesh yozilsin (so'rov keshi 1 s kechikib saqlanadi).
+    await page.waitForTimeout(1500);
+    api.refreshDelayMs = 4000;
+    const started = Date.now();
+    await page.reload({ waitUntil: 'commit' });
+    await expect(page.getByRole('button', { name: 'Yangi buyurtma' }).first()).toBeVisible({
+      timeout: 3000,
+    });
+    const ms = Date.now() - started;
+    console.log(`qayta ochish: ${String(ms)} ms`);
+    await test.info().attach('qayta-ochish.json', {
+      body: JSON.stringify({ ms }),
+      contentType: 'application/json',
+    });
+    // Server 4 s javob bermaydi — ekran undan ancha oldin (CI zaxirasi bilan).
+    expect(ms, `qayta ochish ${String(ms)} ms`).toBeLessThan(2500);
+  });
 });

@@ -33,6 +33,24 @@ describe('AuthSession', () => {
     expect(calls.filter((c) => c.path === '/auth/refresh')).toHaveLength(1);
   });
 
+  it('B23: qayta ochilganda oxirgi profil darhol, refresh fonda; rad etilsa — anonim', async () => {
+    const user = fakeUser('AGENT');
+    mockApi(signedInRoutes(user));
+    session = new AuthSession();
+    await session.bootstrap();
+    session.dispose();
+    // Ilova qayta ochildi, lekin sessiya serverda tugagan.
+    mockApi(anonymousRoutes());
+    session = new AuthSession();
+    const boot = session.bootstrap();
+    expect(session.getState()).toEqual({ status: 'authenticated', user });
+    await boot;
+    await vi.waitFor(() => {
+      expect(session.getState().status).toBe('anonymous');
+    });
+    expect(localStorage.getItem('barff-session-user')).toBeNull();
+  });
+
   it('login: access token keyingi so‘rovlarga Bearer bo‘lib qo‘shiladi', async () => {
     const user = fakeUser('COURIER');
     const { calls } = mockApi({

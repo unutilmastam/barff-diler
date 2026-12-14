@@ -59,6 +59,8 @@ export function RoleKeysCard() {
   const session = useSession();
   const keys = useQuery({
     queryKey: KEYS_KEY,
+    // Maxfiy kalitlar qurilma keshiga yozilmaydi (B23 so'rov keshi).
+    meta: { persist: false },
     queryFn: ({ signal }) =>
       session.request('/admin/telegram/keys', telegramRoleKeyListSchema, { signal }),
   });

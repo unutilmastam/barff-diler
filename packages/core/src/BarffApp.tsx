@@ -12,6 +12,7 @@ import { createAppRouter, type AppRouter } from './router/createAppRouter';
 import { preloadPagesWhenIdle } from './router/lazyPage';
 import { DefinitionProvider, type AppDefinition } from './router/definition';
 import { startPwaRuntime } from './pwa/runtime';
+import { persistQueries, queryCacheKey, restoreQueries } from './offline/queryPersist';
 
 export interface BarffAppContext {
   def: AppDefinition;
@@ -25,11 +26,18 @@ export interface BarffAppContext {
 export function createBarffApp(def: AppDefinition, basepath: string): BarffAppContext {
   startPwaRuntime();
   const session = new AuthSession();
+  // B23: sessiya darhol tiklana boshlaydi (React chizilishini kutmaydi).
+  void session.bootstrap();
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: true },
     },
   });
+  // B23: oxirgi ma'lumotlar keshdan (ilova qayta ochilganda ekranlar darhol to'ladi).
+  const cacheKey = () => (session.user ? queryCacheKey(def.id, session.user.id) : null);
+  const initialKey = cacheKey();
+  if (initialKey) void restoreQueries(queryClient, initialKey).catch(() => undefined);
+  persistQueries(queryClient, cacheKey);
   const i18nInstance = initI18n();
   // Login'dan keyin server'dagi til tanlovi qo'llanadi.
   session.subscribe(() => {

@@ -26,6 +26,32 @@ const okSchema = z.object({ ok: z.literal(true) });
 /** Access token tugashidan shuncha oldin yangilanadi. */
 const REFRESH_AHEAD_MS = 60_000;
 const LOCK_NAME = 'barff-auth-refresh';
+/**
+ * B23 (docs/16 R6): oxirgi foydalanuvchi profili — ilova qayta ochilganda server javobini
+ * kutmasdan darhol ko'rsatish uchun. Token EMAS (token faqat xotirada va httpOnly cookie'da);
+ * chiqishda va sessiya tugaganda o'chiriladi. Server baribir har so'rovni tekshiradi.
+ */
+const USER_SNAPSHOT_KEY = 'barff-session-user';
+
+function readSnapshot(): AuthUser | null {
+  try {
+    const raw = localStorage.getItem(USER_SNAPSHOT_KEY);
+    if (!raw) return null;
+    const parsed = authUserSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSnapshot(user: AuthUser | null): void {
+  try {
+    if (user) localStorage.setItem(USER_SNAPSHOT_KEY, JSON.stringify(user));
+    else localStorage.removeItem(USER_SNAPSHOT_KEY);
+  } catch {
+    // private rejim / to'la xotira — jim
+  }
+}
 
 /**
  * Sessiya (docs/07 §1): access token faqat xotirada; refresh — httpOnly cookie (JS ko'rmaydi).
@@ -76,6 +102,7 @@ export class AuthSession {
 
   private set(next: AuthState) {
     this.state = next;
+    if (next.status !== 'loading') writeSnapshot(next.user);
     for (const fn of this.listeners) fn();
   }
 
@@ -97,9 +124,22 @@ export class AuthSession {
     this.timer = setTimeout(() => void this.refresh(), Math.max(ttlMs - REFRESH_AHEAD_MS, 5_000));
   }
 
-  /** Ilova ochilganda bir marta: cookie bo'lsa — sessiya tiklanadi. */
+  /**
+   * Ilova ochilganda bir marta: cookie bo'lsa — sessiya tiklanadi.
+   * B23: avval kirgan qurilmada oxirgi profil darhol qo'yiladi (ekran kutmaydi), refresh fonda.
+   * Refresh rad etilsa — anonim holat va login (marshrutlar qayta tekshiriladi).
+   */
   bootstrap(): Promise<void> {
-    this.bootstrapped ??= this.refresh().then(() => undefined);
+    if (!this.bootstrapped) {
+      const snapshot = this.state.status === 'loading' ? readSnapshot() : null;
+      const refreshed = this.refresh().then(() => undefined);
+      if (snapshot) {
+        this.set({ status: 'authenticated', user: snapshot });
+        this.bootstrapped = Promise.resolve();
+      } else {
+        this.bootstrapped = refreshed;
+      }
+    }
     return this.bootstrapped;
   }
 
@@ -151,6 +191,8 @@ export class AuthSession {
     schema: S | null,
     opts: HttpOptions = {},
   ): Promise<z.output<S>> {
+    // B23: profil keshdan qo'yilgan, token hali kelmagan — ortiqcha 401 aylanishisiz kutamiz.
+    if (!this.accessToken && this.refreshing) await this.refreshing;
     const send = () =>
       http(path, schema, {
         ...opts,
