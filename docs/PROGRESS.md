@@ -892,3 +892,20 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Mijoz ovoz fayli (#138).
 
 **docs/16 bosqichlari (B22–B28) shu bilan tugadi.**
+
+## B29 — Namunalar bo'yicha bosh sahifalar
+
+**Qilindi**
+- **Namunalar:** `docs/design-refs/04-admin-dashboard-yorug.png` qo'shildi (01, 02 — kuryer namunalari avvaldan bor).
+- **StatCard:** to'q rangli ikonka doirasi + och halqa (namunadagidek), avval qiymat, keyin nom; ixtiyoriy `trailing` (strelka) — tor kartada yuqori o'ng burchakda. Container query endi to'g'ri ishlaydi (avval karta keng bo'lsa ham qatorga o'tmasdi).
+- **Kuryer bosh sahifasi:** "Assalomu alaykum!" + "Bugungi vazifalaringiz quyida"; sariq kuryer kartasi (R22) saqlandi; 2×2 ko'rsatkich — Yangi topshiriqlar, Bugun yetkazildi (→ Tarix), Qo'limdagi naqd (→ Kassa), Yo'lda; katta "Keyingi topshiriq" tugmasi; "Mening marshrutim" — xarita (men → magazin, uzuq chiziq, masofa), mahsulot rasmi, "Yetkazishni tasdiqlash" (yo'lda bo'lsa) yoki "Ochish"; "Kunlik statistika" — 7 kunlik ustunlar + bugun yig'ilgan naqd va kechagiga nisbatan %; keyin topshiriqlar ro'yxati.
+- **API:** `GET /courier/orders` → `week` (7 Toshkent kuni, har kun bor: yetkazilgan soni, yig'ilgan naqd). Integratsiya testi.
+- **Admin boshqaruv paneli:** Bugungi savdo va Bugun yetkazildi kartalarida 7 kunlik trend chizig'i va kechagiga nisbatan %; "Tezkor amallar" kartasi (xarita yonida).
+- Tarjimalar: uz, ru, uz-Cyrl.
+- Testlar: kuryer (bosh sahifa bloklari, qisqa naqd), E2E kuryer va to'liq oqim (ro'yxat bo'yicha tanlash), API.
+- Tekshiruv: lint, typecheck, test, build, size (≤ 176,7 KB), e2e 99 ta, fullstack 2 ta — yashil.
+
+**Qoldi / diqqat**
+- Namunadagi "daromad" va "qolgan vaqt" — ma'lumot yo'q, o'rniga naqd va yo'ldagilar (#160).
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #160–161.

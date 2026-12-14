@@ -60,6 +60,7 @@ function tasks(items: CourierTask[], over: Partial<CourierTasks> = {}): CourierT
     },
     cashOnHand: 0,
     serverTime: '2026-12-09T05:00:00.000Z',
+    week: [],
     ...over,
   };
 }
@@ -116,12 +117,17 @@ describe('Kuryer — topshiriqlar', () => {
       'GET /courier/orders': () => json(tasks([task({ late: true })], { cashOnHand: 300_000 })),
     });
     start();
-    expect(await screen.findByText('MOCK Baraka market')).toBeTruthy();
+    // B29: do'kon nomi marshrut kartasida ham, ro'yxatda ham.
+    expect((await screen.findAllByText('MOCK Baraka market')).length).toBe(2);
+    expect(screen.getByTestId('route-card').textContent).toContain('#');
+    expect(screen.getByTestId('courier-stats').textContent).toContain('Yangi topshiriqlar');
+    expect(screen.getByTestId('next-task').getAttribute('href')).toContain('/task/');
     expect(screen.getByText('Olinadigan naqd')).toBeTruthy();
     expect(screen.getAllByText(/1 250 000/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Kechikmoqda/)).toBeTruthy();
     expect(screen.getByText(/8 blok/)).toBeTruthy();
-    expect(screen.getByText(/300 000/)).toBeTruthy();
+    // B29: qo'ldagi naqd — qisqa ko'rinishda, to'liq summa title'da.
+    expect(screen.getByTitle("300 000 so'm")).toBeTruthy();
   });
 
   it('bo‘sh — empty state; xato — qayta urinish', async () => {

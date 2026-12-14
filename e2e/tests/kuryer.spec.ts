@@ -113,6 +113,7 @@ async function mockCourier(page: Page) {
         },
         cashOnHand: 0,
         serverTime: '2026-12-09T05:00:00.000Z',
+        week: [],
       });
     }
     if (key === `GET /courier/orders/${ID}`) {
@@ -141,11 +142,15 @@ for (const width of [360, 390]) {
     test('qabul → yo‘lga chiqdim → topshirdim (naqd)', async ({ page }) => {
       const api = await mockCourier(page);
       await page.goto('/kuryer/');
-      await expect(page.getByText('MOCK Baraka market')).toBeVisible();
+      // B29: bosh sahifa — ko'rsatkichlar, marshrut kartasi, keyin ro'yxat.
+      await expect(page.getByTestId('courier-stats')).toBeVisible();
+      await expect(page.getByTestId('route-card')).toContainText('MOCK Baraka market');
+      const list = page.locator('#tasks');
+      await expect(list.getByText('MOCK Baraka market')).toBeVisible();
       await expect(page.getByText('Olinadigan naqd')).toBeVisible();
       await expect.poll(() => noHorizontalScroll(page)).toBeLessThanOrEqual(0);
 
-      await page.getByText('MOCK Baraka market').click();
+      await list.getByText('MOCK Baraka market').click();
       const swipe = page.getByRole('button', { name: /Surib qabul qiling/ });
       await expect(swipe).toBeInViewport();
       await expect.poll(() => noHorizontalScroll(page)).toBeLessThanOrEqual(0);

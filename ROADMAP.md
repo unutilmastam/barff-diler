@@ -381,3 +381,13 @@ B28: docs/16 §3 (R9–R10) va docs/08 (ovoz, iOS) ni o'qi.
 - Testlar: tepadan animatsiya, 3 s avtoyopilish, surib yopish, reduced-motion.
 Faqat B28. Commit: "B28: bildirishnoma UX".
 ```
+
+## B29 — Namunalar bo'yicha bosh sahifalar
+```
+B29: docs/design-refs/01, 02 (kuryer bosh sahifasi) va 04 (admin boshqaruv paneli) namunalarini o'qi — uslub ilhomi, nusxa emas.
+- Kuryer bosh sahifasi: salomlashuv, 2×2 ko'rsatkich (to'q rangli doira ikonka, strelka), katta "Keyingi topshiriq" tugmasi, "Mening marshrutim" (xarita + tasdiqlash), "Kunlik statistika" (7 kun ustunlari + bugungi naqd), keyin ro'yxat.
+- API: `GET /courier/orders` ga `week` (7 Toshkent kuni: yetkazilgan soni, yig'ilgan naqd).
+- Admin boshqaruv paneli: KPI kartalarida trend chizig'i va kechagiga nisbatan %, "Tezkor amallar" kartasi.
+- Faqat haqiqiy ma'lumot: tizimda yo'q ko'rsatkich (daromad, qolgan vaqt) o'ylab topilmaydi.
+Faqat B29. Commit: "B29: namunalar bo'yicha bosh sahifalar".
+```

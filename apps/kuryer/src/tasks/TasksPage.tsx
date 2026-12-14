@@ -5,20 +5,21 @@ import {
   ErrorState,
   Icon,
   IconButton,
-  Money,
   PageBody,
   PageHeader,
   SkeletonCard,
+  buttonClass,
   haptic,
   toast,
 } from '@barff/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Settings2 } from 'lucide-react';
+import { ArrowRight, Settings2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { currentGeo, soundEnabled, tasksQuery } from './api';
 import { CourierCard, GpsIndicator } from './Duty';
+import { CourierStats, RouteCard, WeekStats } from './HomeWidgets';
 import { SettingsSheet } from './SettingsSheet';
 import { playNewTask, unlockSound } from './sound';
 import { TaskCard } from './TaskCard';
@@ -62,10 +63,17 @@ export function TasksPage() {
     };
   }, []);
 
+  const distanceTo = (task: { lat: number | null; lng: number | null }) =>
+    me && task.lat !== null && task.lng !== null
+      ? distanceMeters(me, { lat: task.lat, lng: task.lng })
+      : null;
+  // Joriy topshiriq: avval yo'ldagisi, bo'lmasa birinchisi.
+  const current = q.data?.items.find((x) => x.status === 'ON_THE_WAY') ?? q.data?.items[0] ?? null;
+
   const header = (
     <PageHeader
-      title={t('courier.title')}
-      subtitle={q.data ? t('courier.subtitle', { count: q.data.items.length }) : undefined}
+      title={t('courier.home.hello')}
+      subtitle={t('courier.home.helloSub')}
       actions={
         <IconButton
           label={t('courier.settings.open')}
@@ -102,18 +110,20 @@ export function TasksPage() {
           ) : (
             <>
               <CourierCard status={q.data.courierStatus} consent={q.data.trackingConsent} />
-              <div className="flex flex-wrap items-center gap-3 empty:hidden">
-                <GpsIndicator />
-                {q.data.cashOnHand > 0 ? (
-                  <Link
-                    to="/cash"
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-pay-cash-bg px-3 text-sm font-semibold text-pay-cash focus-visible:shadow-ring focus-visible:outline-none"
-                  >
-                    <Icon.CashCollect aria-hidden className="size-4" />
-                    <Money value={q.data.cashOnHand} />
-                  </Link>
-                ) : null}
-              </div>
+              <GpsIndicator />
+              <CourierStats data={q.data} />
+              {current ? (
+                <Link
+                  to="/task/$id"
+                  params={{ id: current.id }}
+                  className={buttonClass('primary', 'lg', true)}
+                  data-testid="next-task"
+                >
+                  <Icon.DeliveryTruck aria-hidden className="size-5" />
+                  {t('courier.home.next')}
+                  <ArrowRight aria-hidden className="size-5" />
+                </Link>
+              ) : null}
               {q.data.courierStatus === 'OFF' ? (
                 <p className="rounded-lg bg-warning-soft p-3 text-sm text-warning">
                   {t('courier.status.offHint')}
@@ -125,21 +135,23 @@ export function TasksPage() {
                   title={t('courier.empty.title')}
                   description={t('courier.empty.text')}
                 />
-              ) : (
-                <div className="stagger grid gap-3">
-                  {q.data.items.map((task) => (
-                    <TaskCard
-                      key={task.id}
-                      task={task}
-                      distanceM={
-                        me && task.lat !== null && task.lng !== null
-                          ? distanceMeters(me, { lat: task.lat, lng: task.lng })
-                          : null
-                      }
-                    />
-                  ))}
-                </div>
-              )}
+              ) : null}
+              {current ? (
+                <RouteCard task={current} me={me} distanceM={distanceTo(current)} />
+              ) : null}
+              <WeekStats week={q.data.week} />
+              {q.data.items.length > 0 ? (
+                <section id="tasks" className="flex scroll-mt-20 flex-col gap-3">
+                  <h2 className="font-heading text-lg font-bold">
+                    {t('courier.title')} <span className="text-3">· {q.data.items.length}</span>
+                  </h2>
+                  <div className="stagger grid gap-3">
+                    {q.data.items.map((task) => (
+                      <TaskCard key={task.id} task={task} distanceM={distanceTo(task)} />
+                    ))}
+                  </div>
+                </section>
+              ) : null}
             </>
           )}
         </div>

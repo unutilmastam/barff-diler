@@ -117,6 +117,13 @@ export const courierTasksSchema = z.object({
   /** Kuzatuvga rozilik berilganmi ("Ishdaman" dan oldin bir marta). */
   trackingConsent: z.boolean(),
   serverTime: z.string(),
+  /**
+   * B29: oxirgi 7 kun (bugun — oxirgisi, Toshkent kuni) — yetkazilgan buyurtmalar soni va
+   * yig'ilgan naqd. Bosh sahifadagi "Kunlik statistika". Eski server — bo'sh.
+   */
+  week: z
+    .array(z.object({ date: z.string(), delivered: z.number().int().min(0), cash: moneySchema }))
+    .default([]),
 });
 export type CourierTasks = z.infer<typeof courierTasksSchema>;
 

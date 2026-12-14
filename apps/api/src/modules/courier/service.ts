@@ -105,12 +105,44 @@ async function cashOnHand(db: Db, courierId: number): Promise<number> {
   return Number(row?.n ?? 0);
 }
 
+/** B29: oxirgi 7 Toshkent kuni bo'yicha yetkazilganlar (bugun — oxirgi). */
+async function courierWeek(db: Db, courierId: number, now: Date): Promise<CourierTasks['week']> {
+  const today = toIsoDay(tashkentDate(now));
+  const [, end] = dayRange(today);
+  const start = new Date(end.getTime() - 7 * 86_400_000);
+  // Toshkent kuni: UTC + 5 soat (yozgi vaqt yo'q).
+  const day = sql<string>`DATE_FORMAT(DATE_ADD(${s.orders.deliveredAt}, INTERVAL 5 HOUR), '%Y-%m-%d')`;
+  const rows = await db
+    .select({
+      day,
+      n: sql<string>`COUNT(*)`,
+      cash: sql<string>`COALESCE(SUM(${s.orders.cashCollected}), 0)`,
+    })
+    .from(s.orders)
+    .where(
+      and(
+        eq(s.orders.courierId, courierId),
+        eq(s.orders.status, 'DELIVERED'),
+        isNull(s.orders.deletedAt),
+        gte(s.orders.deliveredAt, start),
+        lt(s.orders.deliveredAt, end),
+      ),
+    )
+    .groupBy(day);
+  const byDay = new Map(rows.map((r) => [r.day, r]));
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = toIsoDay(tashkentDate(new Date(start.getTime() + i * 86_400_000 + 3_600_000)));
+    const r = byDay.get(date);
+    return { date, delivered: Number(r?.n ?? 0), cash: Number(r?.cash ?? 0) };
+  });
+}
+
 export async function courierTasks(
   db: Db,
   auth: AuthContext,
   now = new Date(),
 ): Promise<CourierTasks> {
-  const [rows, [me], config, onHand] = await Promise.all([
+  const [rows, [me], config, onHand, week] = await Promise.all([
     taskSelect(db)
       .where(
         and(
@@ -128,6 +160,7 @@ export async function courierTasks(
       .limit(1),
     courierConfig(db),
     cashOnHand(db, auth.userId),
+    courierWeek(db, auth.userId, now),
   ]);
   const thumbs = await orderThumbs(
     db,
@@ -144,6 +177,7 @@ export async function courierTasks(
     config,
     cashOnHand: onHand,
     serverTime: now.toISOString(),
+    week,
   };
 }
 

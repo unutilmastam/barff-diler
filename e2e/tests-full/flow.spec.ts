@@ -175,7 +175,7 @@ test('agent → ombor → kuryer → yetkazildi: balans, chek va faoliyat hisobo
 
   // 3. Kuryer: qabul → yo'lda → topshirish (naqd) → chek
   const courier = await open(browser, 'kuryer', PHONE.courier1);
-  await courier.getByText('MOCK E2E Yangi market').click();
+  await courier.locator('#tasks').getByText('MOCK E2E Yangi market').click();
   await swipe(
     courier,
     /Surib qabul qiling/,

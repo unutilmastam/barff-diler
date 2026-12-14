@@ -371,6 +371,14 @@ describe.skipIf(!url)('Kuryer (B14, MySQL)', () => {
     const hist = courierHistorySchema.parse((await as(COURIER1, 'GET', '/courier/history')).json());
     expect(hist.items.find((x) => x.id === o.id)?.status).toBe('DELIVERED');
 
+    // B29: haftalik statistika — bugun (oxirgi kun) shu yetkazish hisoblangan.
+    const tasksNow = courierTasksSchema.parse(
+      (await as(COURIER1, 'GET', '/courier/orders')).json(),
+    );
+    expect(tasksNow.week).toHaveLength(7);
+    expect(tasksNow.week.at(-1)?.delivered).toBeGreaterThanOrEqual(1);
+    expect(tasksNow.week.at(-1)?.cash).toBeGreaterThanOrEqual(o.total - 1000);
+
     // Admin naqdni qabul qiladi
     const [trip] = await database.db
       .select({ publicId: s.deliveryTrips.publicId, status: s.deliveryTrips.status })

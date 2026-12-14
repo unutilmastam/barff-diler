@@ -20,14 +20,18 @@ import {
   Activity,
   AlarmClock,
   Boxes,
+  ChartColumn,
   CircleAlert,
   CircleCheck,
   PackageOpen,
+  PackagePlus,
+  Rocket,
   Scale,
   ShoppingCart,
   Store,
   TrendingUp,
   Truck,
+  Users,
   type LucideIcon,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -97,7 +101,12 @@ export function DashboardPage() {
                   <TopShops items={q.data.topShops} />
                   <TopProducts items={q.data.topProducts} />
                 </div>
-                <MiniMap map={q.data.map} />
+                <div className="grid gap-4 lg:grid-cols-3">
+                  <div className="lg:col-span-2">
+                    <MiniMap map={q.data.map} />
+                  </div>
+                  <QuickActions />
+                </div>
               </div>
             ) : null
           }
@@ -107,9 +116,22 @@ export function DashboardPage() {
   );
 }
 
+/** Bugun va kecha (oxirgi ikki kun) — o'zgarish foizi; kecha 0 bo'lsa — yo'q. */
+function dayOverDay(values: readonly number[]): number | null {
+  const today = values.at(-1);
+  const yesterday = values.at(-2);
+  if (today === undefined || yesterday === undefined || yesterday === 0) return null;
+  return Math.round(((today - yesterday) / yesterday) * 100);
+}
+
 function Kpis({ d }: { d: Dashboard }) {
   const { t } = useTranslation();
   const k = d.kpi;
+  const sales = d.series.map((p) => p.sales);
+  const delivered = d.series.map((p) => p.delivered);
+  const salesDelta = dayOverDay(sales);
+  const deliveredDelta = dayOverDay(delivered);
+  const pct = (v: number) => `${v > 0 ? '+' : ''}${String(v)}%`;
   return (
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
       <StatCard
@@ -124,14 +146,27 @@ function Kpis({ d }: { d: Dashboard }) {
         label={t('board.kpi.todaySales')}
         value={<Money value={k.todaySales} short animate />}
         icon={<TrendingUp />}
-        delta={t('board.kpi.todayOrders', { count: k.todayOrders })}
-        deltaTone="neutral"
+        tone="done"
+        trend={sales}
+        delta={
+          salesDelta === null
+            ? t('board.kpi.todayOrders', { count: k.todayOrders })
+            : t('board.dashboard.vsYesterday', { value: pct(salesDelta) })
+        }
+        deltaTone={salesDelta === null ? 'neutral' : salesDelta < 0 ? 'negative' : 'positive'}
       />
       <StatCard
         label={t('board.kpi.todayDelivered')}
         value={<Money value={k.todayDelivered} short animate />}
         icon={<CircleCheck />}
         tone="info"
+        trend={delivered}
+        {...(deliveredDelta === null
+          ? {}
+          : {
+              delta: t('board.dashboard.vsYesterday', { value: pct(deliveredDelta) }),
+              deltaTone: deliveredDelta < 0 ? ('negative' as const) : ('positive' as const),
+            })}
       />
       <StatCard
         label={t('board.kpi.debt')}
@@ -143,7 +178,7 @@ function Kpis({ d }: { d: Dashboard }) {
         label={t('board.kpi.activeShops')}
         value={k.activeShops}
         icon={<Store />}
-        tone="neutral"
+        tone="confirmed"
       />
       <Link
         to="/activity"
@@ -486,6 +521,33 @@ function TopProducts({ items }: { items: Dashboard['topProducts'] }) {
           ))}
         </ol>
       )}
+    </Card>
+  );
+}
+
+/** Tezkor amallar (namuna: Quick Actions) — mavjud bo'limlarga to'g'ridan-to'g'ri. */
+function QuickActions() {
+  const { t } = useTranslation();
+  const items = [
+    { to: '/products', label: t('board.dashboard.quickProduct'), icon: PackagePlus, tone: 'blue' },
+    { to: '/shops', label: t('board.dashboard.quickShop'), icon: Store, tone: 'purple' },
+    { to: '/users', label: t('board.dashboard.quickStaff'), icon: Users, tone: 'green' },
+    { to: '/reports', label: t('board.dashboard.quickReports'), icon: ChartColumn, tone: 'orange' },
+  ] as const;
+  return (
+    <Card padding="lg" className="flex flex-col gap-3">
+      <h2 className="flex items-center gap-2 font-heading text-base font-bold">
+        <Rocket aria-hidden className="size-5 text-primary" />
+        {t('board.dashboard.quick')}
+      </h2>
+      <div className="grid grid-cols-2 gap-3">
+        {items.map(({ to, label, icon: I, tone }) => (
+          <Link key={to} to={to} className={cn(actionTileClass(tone), 'min-h-24 text-sm')}>
+            <I aria-hidden />
+            {label}
+          </Link>
+        ))}
+      </div>
     </Card>
   );
 }
