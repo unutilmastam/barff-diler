@@ -128,3 +128,4 @@ export { AuthImage } from './files/AuthImage';
 export { useAuthImage } from './files/useAuthImage';
 export { OrderDocuments, orderReceiptsKey } from './orders/OrderDocuments';
 export { LazyLiveTracking } from './orders/LazyLiveTracking';
+export { ColleaguesSection, groupByRole, staffDirectoryQuery } from './staff/StaffDirectory';

@@ -1,4 +1,9 @@
-import { authTokenResponseSchema, staffListSchema, staffUserSchema } from '@barff/shared';
+import {
+  authTokenResponseSchema,
+  staffDirectorySchema,
+  staffListSchema,
+  staffUserSchema,
+} from '@barff/shared';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -362,5 +367,19 @@ describe.skipIf(!url)('Xodimlar: admin qo‘shadi, parol beradi (MySQL)', () => 
     const rm = await as(adminToken, 'DELETE', `/admin/users/${u.id}/avatar`);
     expect(rm.statusCode, rm.body).toBe(200);
     expect(staffUserSchema.parse(rm.json()).avatarUrl).toBeNull();
+  });
+
+  it('B53: hamkasblar ro‘yxati — barcha xodimlarga, rasm bilan; VENDOR va bloklanganlar yo‘q', async () => {
+    const agentTok = await tokenOf(phone('agent1'));
+    const res = await as(agentTok, 'GET', '/staff/directory');
+    expect(res.statusCode, res.body).toBe(200);
+    const dir = staffDirectorySchema.parse(res.json());
+    const roles = new Set(dir.items.map((i) => i.role));
+    expect(roles.has('VENDOR')).toBe(false);
+    expect(roles.has('COURIER')).toBe(true);
+    expect(roles.has('WAREHOUSE')).toBe(true);
+    expect(dir.items.every((i) => i.role === 'COURIER' || i.vehicle === null)).toBe(true);
+    const whTok = await tokenOf(phone('warehouse'));
+    expect((await as(whTok, 'GET', '/staff/directory')).statusCode).toBe(200);
   });
 });

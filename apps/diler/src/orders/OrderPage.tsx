@@ -30,6 +30,7 @@ import {
   SkeletonGroup,
   StatusBadge,
   Timeline,
+  UserAvatar,
   buttonClass,
   toast,
   type TimelineItem,
@@ -359,14 +360,22 @@ function OrderDetails({ order }: { order: OrderDetail }) {
           {formatUzPhone(order.shop.ownerPhone)}
         </a>
         {order.courier ? (
-          <p className="mt-2 text-sm">
-            {t('orders.courier')}: <span className="font-semibold">{order.courier.name}</span>{' '}
-            {order.courier.phone ? (
-              <a href={`tel:${order.courier.phone}`} className="text-primary tabular-nums">
-                {formatUzPhone(order.courier.phone)}
-              </a>
-            ) : null}
-          </p>
+          <div className="mt-3 flex items-center gap-3 border-t border-border pt-3 text-sm">
+            <UserAvatar
+              name={order.courier.name}
+              src={order.courier.avatarUrl ?? null}
+              className="size-11"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs text-3">{t('orders.courier')}</span>
+              <span className="block truncate font-semibold">{order.courier.name}</span>
+              {order.courier.phone ? (
+                <a href={`tel:${order.courier.phone}`} className="text-primary tabular-nums">
+                  {formatUzPhone(order.courier.phone)}
+                </a>
+              ) : null}
+            </span>
+          </div>
         ) : null}
       </Card>
     </>

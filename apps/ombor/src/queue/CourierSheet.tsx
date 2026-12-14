@@ -1,6 +1,17 @@
 import { errorMessage, useSession } from '@barff/core';
 import type { WarehouseCourier } from '@barff/shared';
-import { Button, EmptyState, ErrorState, Icon, Sheet, Skeleton, cn, toast } from '@barff/ui';
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  Icon,
+  PlateBadge,
+  Sheet,
+  Skeleton,
+  UserAvatar,
+  cn,
+  toast,
+} from '@barff/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { useState } from 'react';
@@ -156,17 +167,13 @@ function CourierOption({
         current && 'opacity-60',
       )}
     >
-      <span
-        className={cn(
-          'grid size-10 shrink-0 place-items-center rounded-full',
-          selected ? 'bg-primary text-on-primary' : 'bg-surface-2 text-2',
-        )}
-      >
+      <span className="relative shrink-0">
+        <UserAvatar name={courier.name} src={courier.avatarUrl} className="size-11" />
         {selected ? (
-          <Check aria-hidden className="size-5" />
-        ) : (
-          <Icon.Courier aria-hidden className="size-5" />
-        )}
+          <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-primary text-on-primary ring-2 ring-surface">
+            <Check aria-hidden className="size-3.5" />
+          </span>
+        ) : null}
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2">
@@ -180,7 +187,6 @@ function CourierOption({
         </span>
         <span className="block text-xs text-3">
           {[
-            courier.vehicle,
             courier.activeOrders > 0
               ? t('ombor.courier.load', {
                   orders: courier.activeOrders,
@@ -192,6 +198,9 @@ function CourierOption({
             .filter(Boolean)
             .join(' · ')}
         </span>
+        {courier.vehicle ? (
+          <PlateBadge value={courier.vehicle} className="mt-1 text-[11px]" />
+        ) : null}
       </span>
     </button>
   );

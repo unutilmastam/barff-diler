@@ -980,6 +980,15 @@ export const uzPages = {
       ONLINE: 'Onlayn',
     },
   },
+  colleagues: {
+    title: 'Xodimlar',
+    open: 'Hamkasblar',
+    count: '{{count}} kishi',
+    loadError: "Xodimlar ro'yxatini yuklab bo'lmadi",
+    search: 'Ism yoki telefon',
+    empty: 'Hech kim topilmadi',
+    call: "{{name}}ga qo'ng'iroq: {{phone}}",
+  },
   shortage: {
     button: 'Kamomad',
     title: 'Kamomad xabarlari',

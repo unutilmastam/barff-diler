@@ -30,6 +30,7 @@ import { useAppDefinition } from '../router/definition';
 import { isLocale, LOCALE_LABELS, setLocale } from '../i18n';
 import { isStandalone } from '../pwa/env';
 import { NotificationSettings } from '../notifications/NotificationSettings';
+import { ColleaguesSection } from '../staff/StaffDirectory';
 import { AboutSection } from './AboutSection';
 import { ChangePasswordForm } from './ChangePasswordForm';
 import { ProfileEditForm, SELF_PROFILE_ROLES } from './ProfileEditForm';
@@ -146,6 +147,8 @@ export function SettingsPage() {
         </ListGroup>
 
         <NotificationSettings />
+
+        <ColleaguesSection />
 
         {isStandalone() ? null : (
           <ListGroup>

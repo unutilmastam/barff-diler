@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { loginNameSchema, passwordSchema, uzPhoneSchema } from './auth';
-import { COURIER_STATUSES } from './enums';
+import { COURIER_STATUSES, ROLE_VALUES } from './enums';
 
 /**
  * Xodimlar (Admin → Foydalanuvchilar): admin Agent, Omborchi, Kuryer va Menejerni o'zi ro'yxatdan
@@ -93,3 +93,19 @@ export const staffPasswordSchema = z.object({
   mustChangePassword: z.boolean().default(false),
 });
 export type StaffPassword = z.input<typeof staffPasswordSchema>;
+
+/* ------------------------------------------------------------------ B53: xodimlar ro'yxati */
+
+/** Barcha ilovalarda: hamkasblar (rasm, ism, rol, telefon). VENDOR ko'rinmaydi. */
+export const staffDirectoryEntrySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  role: z.enum(ROLE_VALUES),
+  avatarUrl: z.string().nullable(),
+  phone: z.string().nullable(),
+  /** Kuryer: mashina raqami. */
+  vehicle: z.string().nullable(),
+});
+export type StaffDirectoryEntry = z.infer<typeof staffDirectoryEntrySchema>;
+export const staffDirectorySchema = z.object({ items: z.array(staffDirectoryEntrySchema) });
+export type StaffDirectory = z.infer<typeof staffDirectorySchema>;

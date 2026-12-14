@@ -96,6 +96,7 @@ const courier: WarehouseCourier = {
   name: 'MOCK Sardor',
   phone: '+998901112233',
   vehicle: 'Damas 01A123BC',
+  avatarUrl: null,
   status: 'FREE',
   activeOrders: 1,
   activePacks: 6,

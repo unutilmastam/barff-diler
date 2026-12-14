@@ -216,6 +216,8 @@ export const warehouseCourierSchema = z.object({
   name: z.string(),
   phone: z.string().nullable(),
   vehicle: z.string().nullable(),
+  /** B53: kuryer rasmi. */
+  avatarUrl: z.string().nullable().default(null),
   status: z.enum(COURIER_STATUSES).nullable(),
   /** Hozir kuryerdagi faol buyurtmalar (ASSIGNED, ACCEPTED, ON_THE_WAY). */
   activeOrders: z.number().int(),

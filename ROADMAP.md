@@ -587,4 +587,10 @@ B52: talab (2026-12-14): ombor kamomadni adminga ma'lumot sifatida yubora olsin.
 Faqat B52.
 ```
 ## B53 — Xodimlar surati barcha ilovalarda
+```
+B53: talab (2026-12-14): barcha xodimlar surati barcha ilovalarda bir-biriga ko'rinsin.
+- GET /staff/directory (VENDOR dan tashqari hamma); Sozlamalar → "Xodimlar": rasm, ism, rol, raqam, qo'ng'iroq, qidiruv.
+- Rasm: ombor kuryer tanlashda, agent buyurtmasida kuryer, ombor "Yuborilganlar".
+Faqat B53.
+```
 ## B54 — Ichki chat (barchaga / tanlangan xodimga), sarlavhada ikonka va qizil hisoblagich

@@ -1166,6 +1166,15 @@ export const uzCyrl: Messages = {
       ONLINE: 'Онлайн',
     },
   },
+  colleagues: {
+    title: 'Ходимлар',
+    open: 'Ҳамкасблар',
+    count: '{{count}} киши',
+    loadError: 'Ходимлар рўйхатини юклаб бўлмади',
+    search: 'Исм ёки телефон',
+    empty: 'Ҳеч ким топилмади',
+    call: '{{name}}га қўнғироқ: {{phone}}',
+  },
   shortage: {
     button: 'Камомад',
     title: 'Камомад хабарлари',

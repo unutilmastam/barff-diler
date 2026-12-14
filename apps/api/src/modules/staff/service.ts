@@ -1,4 +1,5 @@
 import {
+  type StaffDirectory,
   isWeakAccessCode,
   roleNeedsAccessCode,
   STAFF_ROLES,
@@ -9,7 +10,7 @@ import {
   type staffQuerySchema,
   type staffUpdateSchema,
 } from '@barff/shared';
-import { and, asc, desc, eq, inArray, isNull, like, or, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, like, ne, or, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Db, DbExecutor } from '../../db/client';
 import * as s from '../../db/schema';
@@ -102,6 +103,28 @@ async function assertLoginFree(db: DbExecutor, login: string, exceptId?: number)
 
 function escapeLike(v: string): string {
   return v.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+/**
+ * B53: hamkasblar ro'yxati — barcha xodim ilovalarida (rasm, ism, rol). Faqat faollar;
+ * VENDOR (SMY) ko'rsatilmaydi. Tartib: rol, keyin ism.
+ */
+export async function staffDirectory(db: Db): Promise<StaffDirectory> {
+  const rows = await db
+    .select({
+      id: s.users.publicId,
+      name: s.users.fullName,
+      role: s.users.role,
+      avatarUrl: s.users.avatarUrl,
+      phone: s.users.phone,
+      vehicle: s.users.vehicle,
+    })
+    .from(s.users)
+    .where(and(eq(s.users.isActive, true), ne(s.users.role, 'VENDOR')))
+    .orderBy(asc(s.users.role), asc(s.users.fullName));
+  return {
+    items: rows.map((r) => ({ ...r, vehicle: r.role === 'COURIER' ? r.vehicle : null })),
+  };
 }
 
 export async function listStaff(db: Db, q: z.output<typeof staffQuerySchema>): Promise<StaffList> {

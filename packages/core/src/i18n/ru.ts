@@ -1168,6 +1168,15 @@ export const ru: Messages = {
       ONLINE: 'Онлайн',
     },
   },
+  colleagues: {
+    title: 'Сотрудники',
+    open: 'Коллеги',
+    count: '{{count}} чел.',
+    loadError: 'Не удалось загрузить сотрудников',
+    search: 'Имя или телефон',
+    empty: 'Никого не найдено',
+    call: 'Позвонить {{name}}: {{phone}}',
+  },
   shortage: {
     button: 'Недостача',
     title: 'Сообщения о недостаче',

@@ -141,6 +141,7 @@ const EXPECTED: Record<string, string> = {
   'GET /admin/couriers': 'AMO',
   'POST /admin/dispatch/assign': 'AMW',
   'POST /orders/:id/assign': 'AMW',
+  'GET /staff/directory': 'AMWCXOG',
   'GET /admin/users': 'A',
   'POST /admin/users': 'A',
   'PATCH /admin/users/:id': 'A',

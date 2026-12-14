@@ -1,4 +1,5 @@
 import {
+  staffDirectorySchema,
   staffAccessCodeRequestSchema,
   staffAccessCodeResponseSchema,
   staffDeviceListSchema,
@@ -46,6 +47,31 @@ export interface StaffRoutesOptions {
 }
 
 export const staffRoutes: FastifyPluginCallbackZod<StaffRoutesOptions> = (app, opts, done) => {
+  app.get(
+    '/staff/directory',
+    {
+      // B53: barcha xodimlar bir-birining rasmi va ismini ko'radi (VENDOR — yo'q).
+      preHandler: requireRole(
+        'ADMIN',
+        'MANAGER',
+        'WAREHOUSE',
+        'COURIER',
+        'ACCOUNTANT',
+        'OWNER',
+        'AGENT',
+      ),
+      schema: {
+        tags: ['staff'],
+        summary: 'B53: hamkasblar — rasm, ism, rol, telefon (faollar)',
+        response: { 200: staffDirectorySchema },
+      },
+    },
+    async (req, reply) => {
+      void reply.header('cache-control', 'private, max-age=60');
+      return svc.staffDirectory(db(req));
+    },
+  );
+
   app.get(
     '/admin/users',
     {

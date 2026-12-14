@@ -332,6 +332,7 @@ export async function warehouseCouriers(db: Db, now = new Date()): Promise<Wareh
         name: s.users.fullName,
         phone: s.users.phone,
         vehicle: s.users.vehicle,
+        avatarUrl: s.users.avatarUrl,
         status: s.users.courierStatus,
       })
       .from(s.users)
@@ -367,6 +368,7 @@ export async function warehouseCouriers(db: Db, now = new Date()): Promise<Wareh
     name: u.name,
     phone: u.phone,
     vehicle: u.vehicle,
+    avatarUrl: u.avatarUrl,
     status: u.status ?? null,
     activeOrders: loadBy.get(u.uid) ?? 0,
     activePacks: packsBy.get(u.uid) ?? 0,

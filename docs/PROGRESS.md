@@ -1124,3 +1124,11 @@ Test: `core/src/orders/proof.test.tsx`.
 - Yuborilganda admin va menejerga bildirishnoma (`SHORTAGE_REPORT`, Telegram ulangan bo'lsa u yerga ham).
 - Qoldiq ekrani (ombor ilovasi va Admin → Ombor): "Kamomad" tugmasi → varaq: xabarlar ro'yxati; omborchi — mahsulot qidirib, blok sonini va izohni yozib yuboradi; admin — tugmada yangi xabarlar soni, "Ko'rildi deb belgilash".
 - Tekshiruv: lint, typecheck, test (API ham), build yashil; size ≤ 178.36 KB; e2e 56 + fullstack 2 passed.
+
+## B53 — Xodimlar surati barcha ilovalarda
+
+- API: `GET /staff/directory` (VENDOR dan tashqari barcha rollar) — faol xodimlar: rasm, ism, rol, telefon, kuryer mashina raqami. VENDOR va bloklanganlar ko'rinmaydi.
+- Barcha ilovalarda Sozlamalar → "Xodimlar" → "Hamkasblar": suratlar qatori; bosilganda rol bo'yicha guruhlangan ro'yxat (katta rasm, ism, lavozim, raqam, qo'ng'iroq), ism/telefon bo'yicha qidiruv. SMY ilovasida ko'rsatilmaydi.
+- Ombor → kuryer tanlash: kuryer surati va raqami (`warehouseCourier.avatarUrl`). Agent → buyurtma: kuryer surati.
+- B54 (chat) qabul qiluvchini shu ro'yxatdan tanlaydi.
+- Tekshiruv: lint, typecheck, test (API ham), build yashil; size ≤ 178.39 KB; e2e 56 passed.
