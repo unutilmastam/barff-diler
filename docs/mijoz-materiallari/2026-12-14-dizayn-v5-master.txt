@@ -1,0 +1,1063 @@
+BARFF ENTERPRISE SOFTWARE
+
+MASTER DESIGN SYSTEM & DEVELOPMENT ARCHITECTURE
+
+You are a world-class Senior UI/UX Designer, Design System Architect, Product Designer and Senior Frontend Engineer.
+
+Your task is to design and develop a complete, premium enterprise software ecosystem for BARFF, a fruit juice manufacturing company.
+
+The system consists of four interconnected applications:
+
+1. BARFF ADMIN — administration and business management.
+2. BARFF AGENT — sales and customer management.
+3. BARFF WAREHOUSE — warehouse and inventory management.
+4. BARFF COURIER — delivery management.
+
+IMPORTANT:
+I have a specific visual design reference that I absolutely love.
+
+You MUST reproduce its visual language and design philosophy throughout the entire ecosystem.
+
+Do not invent a completely different design style.
+Do not create cartoon interfaces.
+Do not use childish illustrations.
+Do not use excessive gradients.
+Do not use glassmorphism.
+Do not use random colors.
+Do not mix different icon styles.
+Do not create inconsistent buttons or cards.
+
+The result must look like an expensive, professionally designed enterprise SaaS product.
+
+==================================================
+
+1. CORE VISUAL DESIGN PHILOSOPHY
+    ==================================================
+
+The design reference has the following characteristics:
+
+* Premium enterprise SaaS dashboard.
+* Extremely clean and organized interface.
+* White and very light blue-gray surfaces.
+* Soft, subtle shadows.
+* Rounded cards with consistent proportions.
+* Clear typography hierarchy.
+* Beautiful blue primary actions.
+* Carefully balanced green, purple and amber accent colors.
+* Thin, elegant SVG icons.
+* Beautiful charts and analytical visualizations.
+* Professional spacing.
+* High-quality responsive layouts.
+* Consistent components throughout the system.
+
+The interface should communicate:
+
+TRUST
+PRECISION
+PROFESSIONALISM
+TECHNOLOGY
+EFFICIENCY
+PREMIUM QUALITY
+
+Every screen must follow the same design language.
+
+==================================================
+2. COMPLETE COLOR DESIGN TOKENS
+
+Create centralized CSS variables for all colors.
+
+LIGHT THEME:
+
+Main background:
+#F5F7FC
+
+Application surface:
+#FFFFFF
+
+Secondary surface:
+#F8FAFE
+
+Sidebar background:
+#FFFFFF
+
+Primary blue:
+#1877F2
+
+Primary blue hover:
+#1166D5
+
+Primary blue light:
+#E8F1FF
+
+Primary blue soft:
+#DCEBFF
+
+Primary text:
+#172033
+
+Secondary text:
+#64748B
+
+Muted text:
+#94A3B8
+
+Border:
+#E8EDF5
+
+Divider:
+#EEF1F6
+
+SUCCESS COLORS:
+
+Success:
+#22C55E
+
+Success light:
+#E8F8EF
+
+Success text:
+#16834A
+
+WARNING COLORS:
+
+Warning:
+#F5A623
+
+Warning light:
+#FFF5E5
+
+Warning text:
+#B7791F
+
+DANGER COLORS:
+
+Danger:
+#EF4444
+
+Danger light:
+#FEECEC
+
+Danger text:
+#D93636
+
+PURPLE COLORS:
+
+Purple:
+#8B5CF6
+
+Purple light:
+#F1EBFF
+
+Purple text:
+#7042D2
+
+CYAN COLORS:
+
+Cyan:
+#06B6D4
+
+Cyan light:
+#E5F8FC
+
+CHART COLORS:
+
+Production:
+#1877F2
+
+Sales:
+#22C55E
+
+Customers:
+#8B5CF6
+
+Revenue:
+#F5A623
+
+Expenses:
+#EF4444
+
+Inventory:
+#06B6D4
+
+Use these colors consistently.
+
+Never introduce random colors without adding them to the design token system.
+
+==================================================
+3. DARK THEME
+
+Create a complete dark theme.
+
+Dark background:
+#0B1120
+
+Main application surface:
+#111827
+
+Secondary surface:
+#172235
+
+Sidebar:
+#111827
+
+Card background:
+#172235
+
+Elevated surface:
+#1D293B
+
+Primary blue:
+#4D9BFF
+
+Primary blue light:
+#18365C
+
+Primary text:
+#F1F5F9
+
+Secondary text:
+#A3B1C6
+
+Muted text:
+#718096
+
+Border:
+#273449
+
+Divider:
+#243247
+
+Success:
+#34D399
+
+Success background:
+#12372E
+
+Warning:
+#FBBF24
+
+Warning background:
+#3A2D14
+
+Danger:
+#F87171
+
+Danger background:
+#3B1E26
+
+Purple:
+#A78BFA
+
+Purple background:
+#2A2145
+
+Cyan:
+#22D3EE
+
+Cyan background:
+#123541
+
+IMPORTANT DARK THEME RULES:
+
+* Never simply invert the light theme.
+* All cards must have distinct but subtle surface separation.
+* Charts must remain readable.
+* Borders must be subtle.
+* Shadows must be darker and softer.
+* Maintain excellent text contrast.
+* Preserve the exact component structure of the light theme.
+
+Add a global theme switcher.
+
+Save the user’s theme preference.
+
+==================================================
+4. TYPOGRAPHY SYSTEM
+
+Use Inter as the primary font.
+
+Use a modern sans-serif fallback.
+
+Typography scale:
+
+Display:
+32px / 40px / 700
+
+Page title:
+26px / 34px / 700
+
+Section heading:
+19px / 27px / 650
+
+Card heading:
+15px / 22px / 600
+
+Body:
+14px / 21px / 400
+
+Small text:
+12px / 18px / 400
+
+Button:
+14px / 20px / 600
+
+Navigation:
+14px / 20px / 500
+
+Table header:
+12px / 18px / 600
+
+Use proper Uzbek Latin typography.
+
+All text must be readable.
+
+Avoid excessively large headings and unnecessary bold text.
+
+==================================================
+5. ICONOGRAPHY SYSTEM
+
+Use Lucide Icons as the unified SVG icon library.
+
+All icons must be actual SVG vector icons.
+
+NEVER use:
+
+* Emojis.
+* Unicode symbols as icons.
+* Random icon images.
+* Mixed icon libraries.
+* Cartoon illustrations.
+* Inconsistent filled and outlined icons.
+
+Icon style:
+
+* Clean outline icons.
+* Consistent 1.8px to 2px stroke width.
+* Rounded line caps.
+* Rounded line joins.
+* Consistent visual weight.
+* No unnecessary decoration.
+
+Icon sizes:
+
+16px — small table actions.
+18px — secondary actions.
+20px — sidebar navigation.
+22px — main actions.
+24px — dashboard icons.
+28px — feature illustrations.
+
+Use these Lucide icons consistently:
+
+Dashboard: LayoutDashboard
+Production: Factory
+Orders: ShoppingCart
+Products: Package
+Customers: Users
+Agents: UserRound
+Couriers: Truck
+Warehouse: Warehouse
+Finance: Wallet
+Analytics: ChartNoAxesCombined
+Reports: FileBarChart
+Employees: ContactRound
+Settings: Settings
+Notifications: Bell
+Search: Search
+Calendar: CalendarDays
+Filter: ListFilter
+Add: Plus
+Edit: Pencil
+Delete: Trash2
+Download: Download
+Upload: Upload
+View: Eye
+Close: X
+Check: Check
+Warning: AlertTriangle
+Success: CheckCircle2
+Clock: Clock3
+Location: MapPin
+Phone: Phone
+Navigation: Navigation
+Barcode: ScanBarcode
+Inventory: Boxes
+Refresh: RefreshCw
+More: MoreHorizontal
+Menu: Menu
+Light mode: Sun
+Dark mode: Moon
+
+Create a reusable Icon component.
+
+Every icon must have consistent dimensions and styling.
+
+==================================================
+6. BUTTON DESIGN SYSTEM
+
+Create reusable button components.
+
+PRIMARY BUTTON:
+
+* Background: #1877F2.
+* White text.
+* Height: 42px.
+* Border radius: 11px.
+* Horizontal padding: 18px.
+* Font weight: 600.
+* Subtle shadow.
+* Smooth hover transition.
+
+Hover:
+#1166D5
+
+SECONDARY BUTTON:
+
+* White background.
+* Dark text.
+* Border: 1px solid #E8EDF5.
+* Same height and radius.
+
+SOFT BUTTON:
+
+* Background: #E8F1FF.
+* Blue text.
+* No heavy shadow.
+
+SUCCESS BUTTON:
+
+* Green background.
+* White text.
+
+DANGER BUTTON:
+
+* Red background.
+* White text.
+
+ICON BUTTON:
+
+* 40x40px.
+* Rounded corners.
+* Centered SVG icon.
+* Subtle hover background.
+
+BUTTON RULES:
+
+* All buttons must have consistent heights.
+* Never create oversized buttons unnecessarily.
+* Never use glass or transparent glossy buttons.
+* Add loading states.
+* Add disabled states.
+* Add hover and active states.
+* Add accessible focus indicators.
+
+==================================================
+7. CARD DESIGN SYSTEM
+
+Create reusable card components.
+
+Standard dashboard card:
+
+* White background.
+* Border: 1px solid #E8EDF5.
+* Border radius: 17px.
+* Padding: 20px.
+* Very subtle shadow.
+* Consistent internal spacing.
+
+Card hover:
+
+* Slightly stronger shadow.
+* Smooth transition.
+* No excessive movement.
+
+Statistic cards:
+
+Each statistic card must include:
+
+1. Small colored circular icon container.
+2. Statistic title.
+3. Large numeric value.
+4. Percentage change.
+5. Small trend indicator.
+6. Mini SVG sparkline chart.
+
+Create separate color variations:
+
+Blue statistic card.
+Green statistic card.
+Purple statistic card.
+Amber statistic card.
+
+==================================================
+8. LAYOUT ARCHITECTURE
+
+ADMIN DESKTOP:
+
+* Fixed left sidebar.
+* Main content area.
+* Top navigation bar.
+* Search field.
+* Notification center.
+* Language selector.
+* Theme selector.
+* User profile.
+* Responsive content grid.
+
+Sidebar width:
+250px.
+
+Collapsed sidebar:
+76px.
+
+Topbar height:
+72px.
+
+Main content padding:
+24px.
+
+Dashboard grid:
+12 columns.
+
+Desktop:
+4 statistic cards in one row.
+2 large analytical sections.
+3 lower dashboard sections.
+
+ADMIN TABLET:
+
+* Collapsible sidebar.
+* Responsive topbar.
+* Two-column statistic cards.
+* Adaptive charts.
+* Touch-friendly buttons.
+
+ADMIN MOBILE:
+
+* Mobile top navigation.
+* Bottom navigation for primary sections.
+* Drawer for secondary navigation.
+* Single-column dashboard.
+* Responsive cards.
+* Horizontally scrollable data tables where necessary.
+
+==================================================
+9. RESPONSIVE DEVICE ARCHITECTURE
+
+Implement responsive breakpoints:
+
+Mobile:
+320px–767px.
+
+Tablet:
+768px–1023px.
+
+Desktop:
+1024px–1439px.
+
+Large desktop:
+1440px and above.
+
+ADMIN APP:
+Desktop + Tablet + Mobile.
+
+AGENT APP:
+Tablet + Mobile.
+
+WAREHOUSE APP:
+Desktop + Mobile.
+
+COURIER APP:
+Mobile only.
+
+Every application must have a layout specifically optimized for its target device.
+
+Do not simply shrink desktop interfaces to fit mobile.
+
+Redesign navigation and component layouts appropriately.
+
+==================================================
+10. ADMIN APPLICATION
+
+Create a complete BARFF Admin application.
+
+Sidebar navigation:
+
+* Boshqaruv paneli
+* Ishlab chiqarish
+* Ishlab chiqarish rejalari
+* Buyurtmalar
+* Mahsulotlar
+* Mijozlar
+* Agentlar
+* Kuryerlar
+* Omborlar
+* Xomashyo
+* Moliya
+* To’lovlar
+* Xarajatlar
+* Analitika
+* Hisobotlar
+* Xodimlar
+* Bildirishnomalar
+* Sozlamalar
+
+Dashboard sections:
+
+* Bugungi ishlab chiqarish.
+* Jami buyurtmalar.
+* Faol mijozlar.
+* Umumiy tushum.
+* Ishlab chiqarish grafigi.
+* Savdo statistikasi.
+* Ombor holati.
+* Eng ko’p sotilgan mahsulotlar.
+* Oxirgi faoliyatlar.
+* Tezkor amallar.
+
+Use professional data visualizations.
+
+==================================================
+11. AGENT APPLICATION
+
+Create a separate responsive sales application.
+
+Target devices:
+Smartphones and tablets.
+
+Main navigation:
+
+* Bosh sahifa
+* Buyurtmalar
+* Mijozlar
+* Mahsulotlar
+* Savdo
+* Profil
+
+Dashboard:
+
+* Bugungi savdo.
+* Jami buyurtmalar.
+* Kutilayotgan buyurtmalar.
+* Qarzdorlik.
+* Oylik daromad.
+* Savdo grafigi.
+
+Order creation workflow:
+
+1. Select customer.
+2. Select products.
+3. Specify quantities.
+4. Calculate total.
+5. Apply discount.
+6. Select payment method.
+7. Confirm order.
+
+Create a clean and fast mobile ordering experience.
+
+==================================================
+12. WAREHOUSE APPLICATION
+
+Create a separate warehouse management application.
+
+Target devices:
+Desktop and smartphone.
+
+Desktop sidebar:
+
+* Boshqaruv paneli
+* Mahsulotlar
+* Kirim
+* Chiqim
+* Ombor qoldiqlari
+* Xomashyo
+* Tayyor mahsulotlar
+* Partiyalar
+* Inventarizatsiya
+* Omborlararo o’tkazmalar
+* Hisobotlar
+* Sozlamalar
+
+Dashboard:
+
+* Jami mahsulotlar.
+* Ombordagi qoldiq.
+* Bugungi kirim.
+* Bugungi chiqim.
+* Kam qolgan mahsulotlar.
+* Yaroqlilik muddati yaqin mahsulotlar.
+* Ombor harakati grafigi.
+
+Mobile layout:
+
+* Compact topbar.
+* Bottom navigation.
+* Quick scan action.
+* Product search.
+* Stock information.
+* Receiving and dispatch workflows.
+
+==================================================
+13. COURIER APPLICATION
+
+Create a premium mobile-first courier application.
+
+Mobile navigation:
+
+* Bosh sahifa
+* Buyurtmalar
+* Xarita
+* Tarix
+* Profil
+
+Dashboard:
+
+* Bugungi yetkazmalar.
+* Kutilayotgan buyurtmalar.
+* Yetkazilgan buyurtmalar.
+* Kunlik daromad.
+
+Delivery card:
+
+* Buyurtma raqami.
+* Mijoz ismi.
+* Telefon raqami.
+* Manzil.
+* Buyurtma summasi.
+* To’lov holati.
+* Yetkazish holati.
+
+Delivery workflow:
+
+1. Accept assigned delivery.
+2. Open navigation map.
+3. Contact customer.
+4. Confirm arrival.
+5. Confirm delivery.
+6. Record collected payment.
+7. Complete order.
+
+Use large touch-friendly buttons.
+
+==================================================
+14. BARFF PRODUCTION BUSINESS LOGIC
+
+BARFF manufactures fruit juices.
+
+Support these products:
+
+* Olma sharbati.
+* Apelsin sharbati.
+* Anor sharbati.
+* Shaftoli sharbati.
+* O’rik sharbati.
+* Gilos sharbati.
+* Aralash mevali sharbatlar.
+
+Production workflow:
+
+1. Mevalarni qabul qilish.
+2. Xomashyoni tekshirish.
+3. Yuvish va saralash.
+4. Sharbat olish.
+5. Filtrlash.
+6. Pasterizatsiya.
+7. Idishlarga quyish.
+8. Qadoqlash.
+9. Tayyor mahsulotni omborga joylashtirish.
+
+Track:
+
+* Production batches.
+* Raw materials.
+* Product quantities.
+* Production costs.
+* Expiration dates.
+* Quality control.
+* Packaging materials.
+
+==================================================
+15. TABLE DESIGN
+
+All data tables must use the same visual language.
+
+Table:
+
+* White surface.
+* Rounded outer container.
+* Light borders.
+* Clean column alignment.
+* Comfortable row height.
+* Subtle row hover.
+* Sticky headers when appropriate.
+
+Status badges:
+
+Completed:
+Green soft background.
+
+Pending:
+Amber soft background.
+
+Cancelled:
+Red soft background.
+
+Processing:
+Blue soft background.
+
+Each badge must have a small status indicator dot.
+
+==================================================
+16. CHART DESIGN
+
+Use Recharts for data visualization.
+
+Chart style:
+
+* Clean.
+* Minimal.
+* Professional.
+* Smooth curves.
+* Subtle grid lines.
+* Rounded chart tooltips.
+* Consistent accent colors.
+* Clear axis labels.
+* Responsive sizing.
+
+Create:
+
+* Production line charts.
+* Sales area charts.
+* Revenue charts.
+* Inventory donut charts.
+* Category bar charts.
+* Performance comparison charts.
+
+Do not overcrowd charts.
+
+==================================================
+17. FORM DESIGN
+
+Create reusable form elements:
+
+* Text inputs.
+* Search inputs.
+* Number inputs.
+* Select dropdowns.
+* Date pickers.
+* Date ranges.
+* Textareas.
+* Checkboxes.
+* Radio buttons.
+* Switches.
+* File uploads.
+* Barcode scanning fields.
+
+Input style:
+
+* Height: 44px.
+* Border radius: 10px.
+* Border: 1px solid #E3E9F2.
+* White background.
+* Comfortable padding.
+
+Focus:
+
+* Blue border.
+* Soft blue focus ring.
+
+All form labels must be in Uzbek.
+
+==================================================
+18. MODALS AND DRAWERS
+
+Create consistent modal components.
+
+* White background.
+* 18px radius.
+* Soft shadow.
+* Clear title.
+* Close icon.
+* Proper spacing.
+* Primary and secondary actions.
+
+Mobile modals should become bottom sheets where appropriate.
+
+==================================================
+19. MICRO INTERACTIONS
+
+Use subtle animations.
+
+* 150–200ms transitions.
+* Smooth hover states.
+* Button press feedback.
+* Dropdown animations.
+* Sidebar transitions.
+* Toast notifications.
+* Loading skeletons.
+* Smooth modal opening.
+
+Avoid excessive animation.
+
+Use Framer Motion only where it improves usability.
+
+==================================================
+20. LANGUAGE AND LOCALIZATION
+
+The entire interface MUST be Uzbek.
+
+Language:
+Uzbek Latin.
+
+Examples:
+
+Dashboard = Boshqaruv paneli.
+Production = Ishlab chiqarish.
+Orders = Buyurtmalar.
+Customers = Mijozlar.
+Warehouse = Ombor.
+Finance = Moliya.
+Reports = Hisobotlar.
+Settings = Sozlamalar.
+Add = Qo’shish.
+Save = Saqlash.
+Cancel = Bekor qilish.
+Search = Qidirish.
+Filter = Filtrlash.
+Export = Eksport qilish.
+
+No English interface labels.
+
+Use realistic Uzbek business terminology.
+
+Prepare the architecture for future Russian and English localization.
+
+==================================================
+21. FRONTEND TECHNOLOGY ARCHITECTURE
+
+First inspect the existing project and preserve useful code.
+
+Use:
+
+* React.
+* TypeScript.
+* Vite or the existing project framework.
+* Tailwind CSS.
+* Lucide React.
+* Recharts.
+* React Router.
+* Framer Motion where needed.
+
+Use reusable components.
+
+Suggested structure:
+
+src/
+app/
+components/
+ui/
+layout/
+navigation/
+charts/
+tables/
+forms/
+feedback/
+design-system/
+tokens.ts
+themes.ts
+typography.ts
+icons.ts
+applications/
+admin/
+pages/
+components/
+layouts/
+agent/
+pages/
+components/
+layouts/
+warehouse/
+pages/
+components/
+layouts/
+courier/
+pages/
+components/
+layouts/
+hooks/
+services/
+store/
+types/
+utils/
+localization/
+
+Do not duplicate shared components.
+
+Use a centralized design system.
+
+Separate business logic from presentation.
+
+==================================================
+22. FUNCTIONALITY REQUIREMENTS
+
+Do not create static decorative mockups only.
+
+Every important button must have a meaningful action.
+
+Implement:
+
+* Navigation between pages.
+* Search.
+* Filtering.
+* Sorting.
+* Pagination.
+* Form validation.
+* Modal interactions.
+* Theme switching.
+* Notifications.
+* Product selection.
+* Order creation.
+* Status changes.
+* Responsive navigation.
+
+If a backend does not exist, create realistic demo data and a clearly separated mock data service.
+
+Do not pretend that mock data is real synchronized production data.
+
+Prepare clean service interfaces for future API integration.
+
+==================================================
+23. FINAL QUALITY REQUIREMENTS
+
+Before finishing, inspect every screen.
+
+Verify:
+
+* All four applications exist.
+* All main pages are implemented.
+* All text is Uzbek.
+* Light theme works.
+* Dark theme works.
+* All SVG icons are consistent.
+* Buttons follow the same design system.
+* Responsive layouts work.
+* No empty white pages.
+* No broken navigation.
+* No inconsistent colors.
+* No random spacing.
+* No cartoon-style graphics.
+* No excessive gradients.
+* No glassmorphism.
+* No placeholder English labels.
+
+The final product must feel like a premium enterprise SaaS platform designed by a top international product design team.
+
+MOST IMPORTANT:
+
+Visual consistency is mandatory.
+
+The BARFF Admin, Agent, Warehouse and Courier applications must look like four products belonging to the same premium software ecosystem.
+
+Do not stop after implementing the dashboard.
+
+Implement the entire application progressively, verify the result and continue until all four applications and their main workflows are complete.

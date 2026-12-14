@@ -4,6 +4,7 @@ Bu fayl har bir sessiyada birinchi o'qiladi. Kod yozishdan oldin quyidagilarni o
 
 0. **`docs/00-V2-OZGARISHLAR.md` — v2 (mijoz talabi). Boshqa hujjatlar bilan zid kelsa, SHU USTUN.**
 0a. **`docs/16-QOSHIMCHA-TALABLAR.md` — 2026-12-13 mijoz qo'shimcha talablari (dizayn, xavfsizlik, Telegram, xarita). `docs/design-refs/` namunalari bilan birga o'qi. 16 — 00 dan keyingi eng yangi qaror. Bosqichlar ROADMAP da B22–B28 (tartib: B25 → B27 → B22 → B23 → B24 → B26 → B28). Har biri alohida; `docs/16` dagi "Mavjud holat" ishlari qayta qilinmaydi.**
+0b. **`docs/17-DIZAYN-V5.md` — 2026-12-14 mijozning master dizayn hujjati (ko'k #1877F2, shisha yo'q). Dizayn bo'yicha eng yangi qaror: `docs/05` va `docs/16 §1` dan ustun. Asl matn: `docs/mijoz-materiallari/2026-12-14-dizayn-v5-master.txt`.**
 1. `docs/01-ARXITEKTURA.md` — tizim tuzilishi, stek, hosting
 2. `docs/02-JARAYON-VA-ROLLAR.md` — buyurtma holatlari, ruxsatlar
 3. `docs/03-MALUMOTLAR-BAZASI.md` — jadvallar

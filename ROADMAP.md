@@ -326,14 +326,14 @@ Faqat B27. Commit: "B27: Telegram rol kalitlari va telefon moslik".
 
 ## B22 — Dizayn v5
 ```
-B22: docs/16 §1 (R1–R5, R7) va docs/16 §0a ni o'qi. Namunalar: docs/design-refs/ (yo'nalish, nusxa emas).
-- Palitra design/tokens.css da yangilanadi (v4 yashil/shisha o'rniga). Ko'k asos, neytral sirt, bitta aksent. Qiymatlar SAVOLLAR 134 default'i bilan; kuryer sariq fonining tokeni --kuryer-accent.
-- Shisha (backdrop-blur), yaltiroq tugma va gradient yo'q. Tekis, yumshoq soyali sirt. Sticky header to'liq rangli, safe-area bilan (R7).
-- Barcha ikonkalar yangi SVG to'plam (lucide + design/icons). PNG ikonka yo'q. Namunadagi raster 3D illyustratsiyalar ishlatilmaydi.
-- Valyuta: so'm (namunadagi $ emas). Namunadagi MOCK ism va ma'lumotlar seed'da MOCK belgisi bilan.
-- Motion: mikro-animatsiya, prefers-reduced-motion.
-- Namunadagi "Ishlab chiqarish", "Xomashyo", "Filiallar" bo'limlari — qo'shilmaydi (SAVOLLAR 142 default).
-- Testlar: 360/390/768/1024/1280 skrinshot; kontrast WCAG AA (sariq fonda matn qora); rang faqat tokenlardan (CLAUDE.md 9).
+B22: docs/17-DIZAYN-V5.md (mijozning master dizayn hujjati, 2026-12-14) — ASOSIY. Qo'shimcha: docs/16 §1 (R1–R5, R7), §0a. Namunalar: docs/design-refs/.
+- design/tokens.css: docs/17 §1 dagi aniq ranglar (yorug' + qorong'u): asosiy ko'k #1877F2, fon #F5F7FC, sirt #FFFFFF, success/warning/danger/purple/cyan, grafik ranglari. Kuryer sariq kartasi --courier-card (warning oilasi).
+- Shisha (backdrop-blur), shaffof sirt, yaltiroq gradient tugma, ambient nur — butunlay olib tashlanadi. Tekis oq sirt + juda yengil soya. Sticky header to'liq rangli, safe-area bilan (R7).
+- Tipografiya shkalasi (Inter), Icon komponenti (lucide, stroke 1.8–2, o'lchamlar 16–28), Button 42/11/18, Card 17/20, StatCard (ikonka + raqam + % + sparkline), DataTable, StatusBadge (nuqta bilan), Input 44/10, Dialog 18 / telefonda Sheet.
+- Layout: admin sidebar 250/76 + topbar 72 (qidiruv, bildirishnoma, til, tema, profil), planshetda yig'iladi, telefonda pastki menyu + drawer. Agent: telefon+planshet. Ombor: kompyuter+telefon. Kuryer: faqat telefon.
+- Grafiklar — o'zimizning yengil SVG (Recharts emas, bundle 180 KB). Animatsiya — CSS 150–200 ms (Framer Motion emas). docs/17 §2.
+- Ishlab chiqarish / Xomashyo / Partiyalar / Inventarizatsiya bo'limlari qo'shilmaydi (docs/17 §2.2, SAVOLLAR 142). Valyuta so'm.
+- Testlar: 360/390/768/1024/1280/1440 skrinshot, yorug' va qorong'u; kontrast WCAG AA; rang faqat tokenlardan (CLAUDE.md 9); size-limit va e2e yashil.
 Faqat B22. Commit: "B22: dizayn v5".
 ```
 

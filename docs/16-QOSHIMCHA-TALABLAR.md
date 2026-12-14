@@ -36,6 +36,8 @@ Quyidagilar allaqachon bajarilgan yoki qisman bajarilgan. Qayta qilinmaydi, faqa
 
 ## 1. Dizayn (R1–R5)
 
+> **2026-12-14:** mijoz to'liq master dizayn hujjatini berdi — aniq ranglar, tipografiya, komponentlar: **`docs/17-DIZAYN-V5.md`**. Dizayn bo'yicha shu hujjat ustun; quyidagi R1–R5 uning qisqa mazmuni. SAVOLLAR 134 hal qilindi.
+
 **R1. [T]** Ilova "musir" ko'rinmasin. Yashil va o'tkir (ko'zni og'ritadigan) ranglar olib tashlanadi. Ranglar **faqat** `design/tokens.css` da; kodda qattiq rang yo'q (CLAUDE.md, qoida 9).
 
 **R2. [T]** Shisha yaltiroq (glass) effekt va "yaltiroq" tugmalar yo'q. Yuzalar tekis, yumshoq soyali bo'lsin.
