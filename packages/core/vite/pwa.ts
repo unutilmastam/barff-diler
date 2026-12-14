@@ -94,6 +94,16 @@ export function barffPwaOptions(p: BarffPwaInput) {
             cacheableResponse: { statuses: [200] },
           },
         },
+        {
+          // B32: bildirishnoma ovozi (nomi xeshli — o'zgarmas) internet yo'qda ham chalinadi.
+          urlPattern: ({ url }: { url: URL }) => url.pathname.endsWith('.mp3'),
+          handler: 'CacheFirst' as const,
+          options: {
+            cacheName: 'barff-sounds',
+            expiration: { maxEntries: 4 },
+            cacheableResponse: { statuses: [200] },
+          },
+        },
       ],
     },
   };

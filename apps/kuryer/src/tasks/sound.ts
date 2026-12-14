@@ -1,7 +1,7 @@
-import { playChime, unlockAudio } from '@barff/core';
+import { playSound, unlockAudio } from '@barff/core';
 
 /**
- * Yangi topshiriq signali: fayl yo'q — WebAudio bilan uch ton (kuryer ko'chada, balandroq).
+ * Yangi topshiriq signali: BARFF ovoz fayli (B32, core `playSound`), zaxira — WebAudio tonlari.
  * Brauzer ovozni faqat foydalanuvchi bosgandan keyin ruxsat beradi — `unlockSound`.
  * Umumiy ovoz moduli (core) — bildirishnoma signali bilan ikki marta chalinmaydi (B28).
  */
@@ -10,5 +10,8 @@ export function unlockSound(): void {
 }
 
 export function playNewTask(): void {
-  playChime({ freqs: [660, 880, 1320], type: 'triangle', gap: 0.18, peak: 0.35, length: 0.16 });
+  playSound({
+    volume: 1,
+    fallback: { freqs: [660, 880, 1320], type: 'triangle', gap: 0.18, peak: 0.35, length: 0.16 },
+  });
 }

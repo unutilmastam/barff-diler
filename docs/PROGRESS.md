@@ -937,3 +937,14 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Tekshiruv: lint, typecheck, test, build, size (≤ 176,8 KB), e2e 99, fullstack 2 — yashil.
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #165–168.
+
+## B32 — Bildirishnoma ovozi (mijoz fayli)
+
+**Qilindi**
+- Mijoz fayli "BARFF Variant 2 — Warm Duo" (WAV, 92 KB) → `packages/core/src/notifications/notify.mp3` (MP3 96 kbit/s, 13 KB). Vite alohida xeshli fayl qilib chiqaradi — JS bundle hajmi o'zgarmaydi; service worker `barff-sounds` keshida saqlaydi (internetsiz ham chalinadi).
+- `core/notifications/sound.ts`: `playSound({ volume, fallback })` — fayl `AudioContext` orqali (birinchi bosishda ochiladi va yuklanadi); fayl tayyor bo'lmasa — WebAudio zaxira tonlari. `playNotify` (qo'ng'iroqcha), kuryer `playNewTask`, admin `playNewOrder` — hammasi shu ovoz. 60 s takrorlanmaslik saqlandi.
+- Test: `sound.test.ts` (fayl chalinadi / takrorlanmaydi / zaxira tonlar).
+
+**Qoldi / ochiq savollar**
+- Ilova yopiq bo'lsa push bildirishnomasi telefon tizimi ovozi bilan keladi — veb maxsus ovozga ruxsat bermaydi (SAVOLLAR 169).
+

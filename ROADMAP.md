@@ -413,3 +413,12 @@ Namuna: docs/design-refs/05-kuryer-binafsha-namuna.png (yorug' va qorong'i).
 - "Rad etish": ASSIGNED → READY (kuryer), buyurtma qayta biriktiriladi.
 Faqat B31. Commit: "B31: kuryer ilovasi namuna bo'yicha".
 ```
+
+## B32 — Bildirishnoma ovozi (mijoz fayli)
+```
+B32: mijoz talabi (2026-12-14): "mana bu bildirishnoma ovozi" — BARFF_Variant_2_Warm_Duo.wav.
+- Fayl MP3 ga o'giriladi (`packages/core/src/notifications/notify.mp3`), bundle'dan tashqarida, SW keshlaydi.
+- `playSound` (core): bildirishnoma, kuryer yangi topshiriq, admin yangi buyurtma — shu ovoz; zaxira — WebAudio tonlari.
+- iOS: birinchi bosishda ovoz ochiladi va fayl yuklanadi. 60 s takrorlanmaslik saqlanadi.
+Faqat B32. Commit: "B32: bildirishnoma ovozi".
+```
