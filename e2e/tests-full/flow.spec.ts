@@ -166,8 +166,7 @@ test('agent → ombor → kuryer → yetkazildi: balans, chek va faoliyat hisobo
   await wh.getByRole('button', { name: /Anor sharbati 350 ml — olindi/ }).click();
   await wh.getByRole('button', { name: 'Tayyor', exact: true }).click();
   await expect(wh.getByText(`${number} tayyor`)).toBeVisible();
-  await wh.getByRole('tab', { name: /Tayyor/ }).click();
-  await wh.getByRole('button', { name: 'Kuryerga berish' }).click();
+  // B38: "Tayyor" dan keyin kuryer tanlash oynasi o'zi ochiladi.
   const sheet = wh.getByRole('dialog');
   await sheet.getByRole('button', { name: /MOCK Kuryer 1/ }).click();
   await sheet.getByRole('button', { name: 'Kuryerga berish' }).click();
@@ -226,8 +225,9 @@ test("admin tasdig'i yoqilgan: ombor faqat tasdiqlangandan keyin oladi", async (
   await expect(gate).toBeChecked();
 
   const agent = await open(browser, 'diler', PHONE.agent1);
-  await agent.getByRole('button', { name: 'Yangi buyurtma' }).first().click();
-  await agent.getByRole('button', { name: /Magazindan boshlash/ }).click();
+  // B41: o'rtadagi "+ Yangi buyurtma" → katalog → "Magazin tanlang".
+  await agent.getByRole('link', { name: 'Yangi buyurtma' }).first().click();
+  await agent.getByRole('button', { name: /Magazin tanlang/ }).click();
   await agent
     .getByRole('dialog')
     .getByRole('button', { name: /Mehrob market/ })
