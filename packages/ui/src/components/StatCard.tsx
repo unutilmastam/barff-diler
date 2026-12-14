@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 import { cn } from '../lib/cn';
 import { Card } from './Card';
 import { AnimatedNumber } from './Money';
-import { accentTile, accentToneClass, tileToneClass, type AccentTone } from './tones';
+import { Sparkline } from './Sparkline';
+import { accentTile, accentToneClass, tileSoftClass, type AccentTone } from './tones';
 
 export interface StatCardProps {
   label: ReactNode;
@@ -13,6 +14,8 @@ export interface StatCardProps {
   /** Qo'shimcha qator: "+3 so'nggi soatda" yoki "+15%". */
   delta?: ReactNode;
   deltaTone?: 'positive' | 'negative' | 'neutral';
+  /** Mini trend (masalan oxirgi 7 kun) — o'ngda sparkline. */
+  trend?: readonly number[];
   className?: string;
 }
 
@@ -23,7 +26,7 @@ const deltaClass = {
 } as const;
 
 /**
- * KPI kartasi (namuna dizayn): chapda rangli gradient plitka + oq ikonka,
+ * KPI kartasi (dizayn v5): chapda och rangli doira + rangli ikonka,
  * katta raqam, ostida nomi; o'sish/pasayish — yashil/qizil strelka bilan.
  */
 export function StatCard({
@@ -33,6 +36,7 @@ export function StatCard({
   tone = 'primary',
   delta,
   deltaTone = 'positive',
+  trend,
   className,
 }: StatCardProps) {
   const tile = accentTile[tone];
@@ -48,16 +52,16 @@ export function StatCard({
       {icon ? (
         <div
           className={cn(
-            'grid size-12 shrink-0 place-items-center rounded-md [&_svg]:size-6 [&_svg]:stroke-[2.1]',
-            tile ? tileToneClass[tile] : accentToneClass[tone],
+            'grid size-12 shrink-0 place-items-center rounded-full [&_svg]:size-5.5',
+            tile ? tileSoftClass[tile] : accentToneClass[tone],
           )}
         >
           {icon}
         </div>
       ) : null}
       <div className="w-full min-w-0 flex-1">
-        <div className="truncate text-[13px] font-medium text-3">{label}</div>
-        <div className="figure truncate text-[24px] leading-7 text-1">
+        <div className="truncate text-[13px] font-medium text-2">{label}</div>
+        <div className="figure truncate text-2xl text-1">
           {typeof value === 'number' ? <AnimatedNumber value={value} /> : value}
         </div>
         {delta ? (
@@ -76,6 +80,15 @@ export function StatCard({
           </div>
         ) : null}
       </div>
+      {trend && trend.length > 1 ? (
+        <Sparkline
+          values={trend}
+          className={cn(
+            'hidden shrink-0 @[16rem]:block',
+            deltaTone === 'negative' ? 'text-danger' : 'text-primary',
+          )}
+        />
+      ) : null}
     </Card>
   );
 }

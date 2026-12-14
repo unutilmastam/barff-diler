@@ -46,15 +46,14 @@ export function Field({ label, hint, error, required, className, children }: Fie
 }
 
 export const controlBoxClass =
-  // Ichi biroz "botgan" shisha maydon (yumshoq neyomorfizm): ichki soya + oq pastki aks.
-  'flex w-full items-center gap-2.5 rounded-md border bg-surface px-3.5 text-1 ' +
-  'shadow-[inset_0_1px_3px_rgb(31_80_55/0.08),0_1px_0_var(--glass-border)] ' +
+  // v5: oq maydon, 1px #E3E9F2 chegara, radius 10; fokus — ko'k chegara + yumshoq halqa.
+  'flex w-full items-center gap-2.5 rounded-sm border bg-surface px-3.5 text-1 ' +
   'transition-[border-color,box-shadow] duration-(--dur) ease-out ' +
   'focus-within:border-primary focus-within:shadow-ring';
 
 export function controlStateClass(invalid: boolean, disabled?: boolean): string {
   return cn(
-    invalid ? 'border-danger' : 'border-border',
+    invalid ? 'border-danger' : 'border-input-border hover:border-border-strong',
     disabled && 'opacity-60 pointer-events-none',
   );
 }

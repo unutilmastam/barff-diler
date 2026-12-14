@@ -37,7 +37,7 @@ export function IconButton({
       className={cn(
         buttonBaseClass,
         buttonVariantClass[variant],
-        size === 'md' ? 'size-11 rounded-md' : 'size-14 rounded-lg',
+        size === 'md' ? 'size-11 pointer-fine:size-10 rounded-md' : 'size-13 rounded-md',
         className,
       )}
       {...props}

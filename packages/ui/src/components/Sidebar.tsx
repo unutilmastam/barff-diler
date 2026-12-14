@@ -62,7 +62,7 @@ export function Sidebar({
                 collapsed ? 'w-11 justify-center' : 'px-3',
                 active
                   ? 'bg-sidebar-active font-semibold text-sidebar-active-fg shadow-sidebar-active [&_svg]:text-sidebar-active-fg'
-                  : 'text-sidebar-fg hover:bg-sidebar-hover hover:text-sidebar-active-fg [&_svg]:text-sidebar-muted',
+                  : 'text-sidebar-fg hover:bg-sidebar-hover [&_svg]:text-sidebar-muted',
               );
               const content = (
                 <>

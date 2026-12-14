@@ -86,7 +86,7 @@ export function SwipeToConfirm({
             ? cn(statusSolidClass[tone].split(' ')[0], tileToneClass[accentTile[tone]])
             : tone
               ? cn(statusSolidClass[tone], 'shadow-sm')
-              : 'bg-primary bg-grad-primary text-on-primary shadow-primary',
+              : 'bg-primary text-on-primary shadow-primary',
           disabled && 'opacity-50',
           className,
         )}

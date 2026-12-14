@@ -61,7 +61,7 @@ export function TaskCard({ task, distanceM }: { task: CourierTask; distanceM: nu
       to="/task/$id"
       params={{ id: task.id }}
       className={cn(
-        'flex min-w-0 flex-col gap-3 rounded-lg border bg-surface card-glass p-4 shadow-md transition-[box-shadow,transform] duration-(--dur) hover:shadow-lg focus-visible:shadow-ring focus-visible:outline-none active:scale-[0.99]',
+        'flex min-w-0 flex-col gap-3 rounded-lg border bg-surface p-4 shadow-md transition-[box-shadow,transform] duration-(--dur) hover:shadow-lg focus-visible:shadow-ring focus-visible:outline-none active:scale-[0.99]',
         task.late ? 'border-danger/45 ring-1 ring-danger/25' : 'border-border/60',
       )}
     >

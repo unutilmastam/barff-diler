@@ -19,7 +19,7 @@ const StatsPage = lazyPage(() => import('./orders/StatsPage'), 'StatsPage');
 
 /**
  * BARFF Agent (v2, docs/13 §1) — savdo agenti ilovasi. Pastki tab bar:
- * Bosh · Katalog · Magazinlar · Buyurtmalar · Profil.
+ * Bosh · Katalog · Mijozlar · Buyurtmalar · Profil (docs/17 §2.3).
  */
 export const definition: AppDefinition = {
   id: 'diler',
@@ -45,7 +45,7 @@ export const definition: AppDefinition = {
         {
           key: 'shops',
           to: '/shops',
-          label: 'nav.shops',
+          label: 'nav.clients',
           icon: <Icon.DealerShop aria-hidden />,
           component: ShopsPage,
         },

@@ -149,7 +149,7 @@ export const ProductCard = memo(function ProductCard({
             }}
             aria-label={t('catalog.add', { name })}
             className={cn(
-              'relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-primary bg-grad-primary text-on-primary shadow-primary',
+              'relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-primary text-on-primary shadow-primary',
               'transition-transform duration-(--dur-fast) active:scale-95',
               'after:absolute after:-inset-1 after:content-[""]',
               'focus-visible:shadow-ring focus-visible:outline-none',

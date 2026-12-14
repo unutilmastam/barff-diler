@@ -1,31 +1,29 @@
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import { cn } from '../lib/cn';
 import { Spinner } from './Spinner';
-import { accentTile, statusSolidClass, tileToneClass } from './tones';
+import { statusSolidClass } from './tones';
 import type { StatusTone } from '@barff/shared';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'soft' | 'ghost' | 'danger' | 'success';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export const buttonVariantClass: Record<ButtonVariant, string> = {
-  // Yonib turgan 3D tugma: yorqin yashil gradient, ichki aks, yashil nur; bosilganda "botadi".
+  // Dizayn v5: tekis ko'k, yengil soya; hover — #1166D5.
   primary:
-    'border-transparent bg-primary bg-grad-primary text-on-primary shadow-primary text-shadow-tile ' +
-    'hover:-translate-y-px hover:brightness-[1.05] active:translate-y-0 active:brightness-95 active:shadow-sm',
-  // Shaffof shisha tugma.
+    'border-transparent bg-primary text-on-primary shadow-primary hover:bg-primary-hover active:bg-primary-press',
   secondary:
-    'border-glass-border glass-soft bg-surface text-1 shadow-sm hover:-translate-y-px hover:shadow-md active:translate-y-0',
-  soft: 'border-primary/30 bg-primary-soft text-primary hover:border-primary/60 hover:glow-neon',
+    'border-border bg-surface text-1 shadow-xs hover:border-border-strong hover:bg-surface-2',
+  soft: 'border-transparent bg-primary-soft text-primary hover:brightness-[0.97]',
   ghost: 'border-transparent bg-transparent text-2 hover:bg-surface-2 hover:text-1',
-  danger: 'border-transparent bg-danger-soft text-danger hover:brightness-95',
-  success:
-    'border-transparent bg-success bg-grad-green text-fg-inverse shadow-glow-green hover:brightness-[1.06]',
+  danger: 'border-transparent bg-danger-soft text-danger hover:brightness-[0.97]',
+  success: 'border-transparent bg-success text-fg-inverse shadow-sm hover:brightness-110',
 };
 
+// v5: tugma 42px / radius 11 / padding 18 (sensorli ekranda ≥ 44px — CLAUDE.md 12).
 const sizeClass: Record<ButtonSize, string> = {
   sm: 'h-9 min-w-9 px-3.5 gap-1.5 text-sm rounded-sm',
-  md: 'h-11 min-w-11 px-5 gap-2 text-[15px] rounded-md',
-  lg: 'h-14 min-w-14 px-6 gap-2.5 text-[17px] font-bold rounded-lg [&_svg]:size-5.5',
+  md: 'h-11 min-w-11 pointer-fine:h-10.5 px-4.5 gap-2 text-sm rounded-md',
+  lg: 'h-13 min-w-13 px-6 gap-2.5 text-md rounded-md [&_svg]:size-5.5',
 };
 
 const iconSize: Record<ButtonSize, number> = { sm: 16, md: 18, lg: 20 };
@@ -33,7 +31,7 @@ const iconSize: Record<ButtonSize, number> = { sm: 16, md: 18, lg: 20 };
 export const buttonBaseClass =
   'inline-flex select-none items-center justify-center whitespace-nowrap border font-semibold ' +
   'transition-[background-color,color,box-shadow,transform,opacity,filter] duration-(--dur) ease-out ' +
-  'tracking-[-0.01em] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 cursor-pointer ' +
+  'active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 cursor-pointer ' +
   '[&_svg]:shrink-0';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -67,14 +65,11 @@ export function buttonClass(
   );
 }
 
-/** Holat rangidagi tugma: yaltiroq gradient + rangli nur (namuna dizayn: "Yig'ishni boshlash"). */
+/** Holat rangidagi tugma (masalan "Yig'ishni boshlash"): tekis holat rangi, yengil soya. */
 function toneButtonClass(tone: StatusTone): string {
-  const tile = accentTile[tone];
   return cn(
-    'border-transparent font-bold hover:brightness-[1.06] active:brightness-95',
-    tile
-      ? cn(statusSolidClass[tone].split(' ')[0], tileToneClass[tile])
-      : cn('bg-[image:var(--sheen)] shadow-sm', statusSolidClass[tone]),
+    'border-transparent shadow-sm hover:brightness-110 active:brightness-95',
+    statusSolidClass[tone],
   );
 }
 

@@ -91,13 +91,13 @@ test.describe('Diler tezligi · CPU ×4', () => {
     await report(page, 'katalog-savat');
   });
 
-  test('tab almashish: Bosh → Buyurtmalar → Magazinlar → Bosh', async ({ page }) => {
+  test('tab almashish: Bosh → Buyurtmalar → Mijozlar → Bosh', async ({ page }) => {
     await mockDiler(page);
     await slowDown(page);
     await page.goto('/diler/');
     await expect(page.locator('[data-smy-mark]').first()).toBeAttached();
     const nav = page.getByRole('navigation').last();
-    for (const name of [/Buyurtma/, /Magazin/, /Bosh/]) {
+    for (const name of [/Buyurtma/, /Mijoz/, /Bosh/]) {
       await nav.getByRole('link', { name }).first().click();
       await page.waitForLoadState('networkidle');
     }

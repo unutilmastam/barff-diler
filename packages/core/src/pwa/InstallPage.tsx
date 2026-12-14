@@ -141,7 +141,7 @@ export function InstallPage() {
 
 function Step({ n, text, children }: { n: number; text: string; children: ReactNode }) {
   return (
-    <li className="flex items-center gap-3 rounded-lg border border-border/60 bg-surface card-glass p-2.5 shadow-sm">
+    <li className="flex items-center gap-3 rounded-lg border border-border/60 bg-surface p-2.5 shadow-sm">
       {/* Kichik telefon ekrani — qadam rasmi. */}
       <span
         aria-hidden
@@ -150,7 +150,7 @@ function Step({ n, text, children }: { n: number; text: string; children: ReactN
         {children}
       </span>
       <span className="flex min-w-0 items-start gap-2 text-[14px] leading-snug">
-        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-grad-primary bg-primary text-xs font-bold text-on-primary">
+        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-on-primary">
           {n}
         </span>
         {text}

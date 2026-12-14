@@ -117,7 +117,7 @@ export function AuthLayout({
       <Collage className="-z-10 lg:hidden" />
       <Showcase appName={appName} {...(tagline ? { tagline } : {})} />
       <main className="mx-auto flex w-full max-w-md flex-col justify-center gap-5 pt-[14vh] lg:pt-0">
-        <div className="glass rounded-xl border border-border p-6 shadow-lg sm:p-8">
+        <div className="rounded-xl border border-border bg-surface p-6 shadow-lg sm:p-8">
           <div className="mb-6 flex items-center justify-between gap-3">
             <Logo className="h-14" />
             <div className="flex min-w-0 items-center gap-2.5 rounded-full border border-border bg-surface py-1 pr-3.5 pl-1 shadow-xs">

@@ -265,7 +265,7 @@ export function ShopsPage() {
   return (
     <>
       <PageHeader
-        title={t('nav.shops')}
+        title={t('nav.clients')}
         actions={
           <Button
             size="sm"

@@ -40,6 +40,27 @@
   --color-accent-orange: var(--accent-orange);
   --color-accent-blue: var(--accent-blue);
   --color-accent-purple: var(--accent-purple);
+  --color-accent-cyan: var(--accent-cyan);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-input-border: var(--input-border);
+  --color-divider: var(--divider);
+  --color-fg-muted: var(--text-muted);
+  --color-success-fill: var(--success-fill);
+  --color-warning-fill: var(--warning-fill);
+  --color-danger-fill: var(--danger-fill);
+  --color-purple: var(--purple);
+  --color-purple-soft: var(--purple-soft);
+  --color-purple-fill: var(--purple-fill);
+  --color-cyan: var(--cyan);
+  --color-cyan-soft: var(--cyan-soft);
+  --color-cyan-fill: var(--cyan-fill);
+  --color-courier-card: var(--courier-card);
+  --color-courier-card-fg: var(--courier-card-fg);
   --color-glass-border: var(--glass-border);
   --color-surface-solid: var(--surface-solid);
 
@@ -325,10 +346,9 @@
 @utility bg-sidebar-active {
   background-image: var(--sidebar-active-bg);
 }
-/* Rangli plitka ustidagi matn — kontrastni oshiruvchi yengil soya. */
+/* Rangli plitka ustidagi matn. */
 @utility text-on-tile {
   color: var(--text-inverse);
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
 }
 @utility bg-grad-fresh {
   background-image: var(--grad-fresh);
@@ -337,19 +357,14 @@
   background-image: var(--grad-mesh);
 }
 /*
- * Shisha — 3 daraja (docs/05, v4): muhim yuzalar kuchliroq.
- *   glass-soft — ro'yxat qatori, kichik blok: shaffof oq, blur YO'Q (uzun ro'yxatda tez).
- *   card-glass — karta: shaffof oq + blur(24px) saturate(180%).
- *   glass      — suzuvchi (menyu, sarlavha, oyna, Sheet): zichroq + kuchli blur.
- * Chegara `--glass-border`, soya `shadow-md` (ichki oq aks) — komponentda.
+ * Eski "shisha" utilitalari (v4) — dizayn v5 da shisha yo'q (docs/17): endi tekis sirt,
+ * blur va shaffoflik yo'q. Nomlar komponentlar bilan moslik uchun saqlangan.
  */
 @utility glass-soft {
-  background-image: var(--glass-1);
+  background-color: var(--surface);
 }
 @utility glass {
-  background-image: var(--glass-3);
-  -webkit-backdrop-filter: var(--glass-blur-strong);
-  backdrop-filter: var(--glass-blur-strong);
+  background-color: var(--bg-elevated);
 }
 
 /* Skeleton "porlashi". */
@@ -363,11 +378,11 @@
   background-size: 200% 100%;
 }
 
-/* Sarlavha tipografiyasi: Inter 800 (SF Pro Display uslubi), qisiq harf oralig'i. */
+/* Sarlavha tipografiyasi: Inter 700 (docs/17 §1). */
 @utility font-heading {
   font-family: var(--font-display);
-  font-weight: 800;
-  letter-spacing: -0.028em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 /* iPhone safe-area (docs/08). */
@@ -382,45 +397,36 @@
   padding-right: env(safe-area-inset-right, 0px);
 }
 
-/* Shisha karta foni (yuqori chetida oq yaltiroq). */
+/* Karta foni — tekis oq sirt (v5). */
 @utility card-glass {
-  background-image: var(--glass-2);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  background-color: var(--surface);
 }
-/* Shisha chetidagi yorug'lik: yuqori chegarasi oq, qolgani nozik. */
 @utility glass-rim {
-  border-color: var(--glass-border);
-  border-bottom-color: var(--border);
+  border-color: var(--border);
 }
-/* Neon yashil yumshoq nur (faol element, muhim raqam). */
+/* Faol element: yumshoq ko'k halqa (nur emas). */
 @utility glow-neon {
-  box-shadow:
-    0 0 0 1px rgb(57 255 114 / 0.28),
-    0 8px 28px -6px rgb(0 200 83 / 0.45);
+  box-shadow: 0 0 0 3px var(--primary-ring);
 }
-/* Yorug' gradient ustidagi matn o'qilishi uchun nozik soya (SAVOLLAR #127). */
 @utility text-shadow-tile {
-  text-shadow: 0 1px 1px rgb(0 60 25 / 0.35);
+  text-shadow: none;
 }
-/* Katta moliyaviy raqamlar: bir xil kenglikdagi raqamlar, qisiq harf oralig'i. */
+/* Katta moliyaviy raqamlar: bir xil kenglikdagi raqamlar. */
 @utility figure {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.025em;
 }
-/* Ikki tonli ikonka: kontur + ichi yarim shaffof to'ldirilgan (namuna dizayn). */
+/* v5: ikonkalar faqat kontur (outline) — eski utilitalar ta'sirsiz. */
 @utility icon-duo {
   & svg {
-    fill: currentColor;
-    fill-opacity: 0.22;
+    fill: none;
   }
 }
-/* Faol ikonka "nuri" (pastki menyu, tanlangan bandlar). */
 @utility icon-glow {
   & svg {
-    filter: drop-shadow(0 0 6px var(--primary-ring)) drop-shadow(0 2px 3px var(--primary-ring));
+    filter: none;
   }
 }
 

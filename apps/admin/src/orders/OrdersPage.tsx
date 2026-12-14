@@ -333,7 +333,7 @@ function Board({ items, fresh }: { items: readonly AdminOrderCard[]; fresh: Read
   const { t } = useTranslation();
   const cols = group(items);
   return (
-    <div className="-mx-4 overflow-x-auto px-4 pb-2 md:-mx-8 md:px-8">
+    <div className="-mx-4 overflow-x-auto px-4 pb-2 md:-mx-6 md:px-6">
       <div className="grid min-w-[880px] grid-cols-5 gap-3">
         {KANBAN_COLUMNS.map((c) => (
           <section

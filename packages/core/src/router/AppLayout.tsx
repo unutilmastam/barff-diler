@@ -27,8 +27,14 @@ const InstallBanner = lazy(() =>
     default: m.InstallBanner,
   })),
 );
+const HeaderThemeButton = lazy(() =>
+  Promise.all([import('./HeaderThemeButton'), pageMessagesReady()]).then(([m]) => ({
+    default: m.HeaderThemeButton,
+  })),
+);
 const bell = (
   <Suspense fallback={null}>
+    <HeaderThemeButton />
     <NotificationBell />
   </Suspense>
 );
@@ -101,9 +107,7 @@ export function AppLayout() {
     >
       <UserAvatar name={user.fullName} src={user.avatarUrl} className="size-9 text-sm" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium text-sidebar-active-fg">
-          {user.fullName}
-        </span>
+        <span className="block truncate text-sm font-medium text-sidebar-fg">{user.fullName}</span>
         <span className="block truncate text-xs text-sidebar-muted">{t(`roles.${user.role}`)}</span>
       </span>
       <Settings aria-hidden className="size-4 text-sidebar-muted" />
@@ -140,11 +144,9 @@ export function AppLayout() {
       moreLabel={t('common.more')}
       sidebarHeader={
         <div className="flex items-center gap-3">
-          <Logo variant="onDark" className="h-11" />
+          <Logo className="h-11" />
           <span className="min-w-0">
-            <span className="block font-heading text-[15px] font-bold tracking-tight text-sidebar-active-fg">
-              BARFF
-            </span>
+            <span className="block font-heading text-[15px] text-sidebar-fg">BARFF</span>
             <span className="block truncate text-xs text-sidebar-muted">{app.name}</span>
           </span>
         </div>
@@ -152,7 +154,7 @@ export function AppLayout() {
       railHeader={
         <span
           title={app.name}
-          className="grid size-11 place-items-center rounded-md bg-grad-green text-on-tile shadow-glow-green [&_svg]:size-5.5"
+          className="grid size-11 place-items-center rounded-md bg-primary text-on-primary [&_svg]:size-5.5"
         >
           {def.icon}
           <span className="sr-only">{app.name}</span>

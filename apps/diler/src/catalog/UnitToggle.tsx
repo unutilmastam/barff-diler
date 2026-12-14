@@ -18,7 +18,7 @@ export function UnitToggle({ className }: { className?: string }) {
       role="radiogroup"
       aria-label={t('catalog.unitMode')}
       className={cn(
-        'glass relative grid shrink-0 grid-cols-2 rounded-full border border-glass-border p-1 shadow-sm',
+        'bg-surface relative grid shrink-0 grid-cols-2 rounded-full border border-border p-1 shadow-sm',
         className,
       )}
     >
@@ -26,7 +26,7 @@ export function UnitToggle({ className }: { className?: string }) {
       <span
         aria-hidden
         className={cn(
-          'pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-primary bg-grad-primary shadow-primary',
+          'pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-primary shadow-primary',
           'transition-transform duration-(--dur) ease-(--ease-out) motion-reduce:transition-none',
           unit === 'PACK' && 'translate-x-full',
         )}

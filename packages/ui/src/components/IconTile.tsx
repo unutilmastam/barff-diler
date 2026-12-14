@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '../lib/cn';
-import { tileToneClass, type TileTone } from './tones';
+import { tileSoftClass, type TileTone } from './tones';
 
 export interface IconTileProps {
   tone: TileTone;
@@ -18,7 +18,7 @@ const sizeClass = {
   lg: 'size-13 [&_svg]:size-6.5',
 } as const;
 
-/** Rangli gradient fon ustida oq ikonka (namuna dizayn: KPI, bildirishnoma, menyu). */
+/** Dizayn v5: och rangli fon ustida rangli kontur ikonka (KPI, bildirishnoma, menyu). */
 export function IconTile({
   tone,
   children,
@@ -30,10 +30,10 @@ export function IconTile({
     <span
       aria-hidden
       className={cn(
-        'icon-duo grid shrink-0 place-items-center [&_svg]:stroke-[2.2]',
+        'grid shrink-0 place-items-center',
         shape === 'circle' ? 'rounded-full' : size === 'sm' ? 'rounded-sm' : 'rounded-md',
         sizeClass[size],
-        tileToneClass[tone],
+        tileSoftClass[tone],
         className,
       )}
     >
@@ -48,10 +48,21 @@ export function IconTile({
  */
 export function actionTileClass(tone: TileTone): string {
   return cn(
-    'icon-duo relative flex min-h-[104px] flex-col items-center justify-center gap-2 overflow-hidden rounded-lg px-3 py-4 text-center',
-    'text-[17px] leading-tight font-bold tracking-[-0.01em] [&_svg]:size-8 [&_svg]:stroke-[2]',
-    'transition-[transform,filter] duration-(--dur) ease-out hover:brightness-[1.06] active:scale-[0.97]',
+    'relative flex min-h-[104px] flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border border-border bg-surface px-3 py-4 text-center text-1 shadow-sm',
+    'text-[15px] leading-tight font-semibold [&_svg]:size-6',
+    '[&>svg]:box-content [&>svg]:rounded-full [&>svg]:p-2.5',
+    'transition-[box-shadow,transform] duration-(--dur) ease-out hover:shadow-md active:scale-[0.98]',
     'focus-visible:shadow-ring focus-visible:outline-none',
-    tileToneClass[tone],
+    actionIconClass[tone],
   );
 }
+
+/** Plitka ichidagi ikonka doirasi (v5): och fon + rangli kontur. */
+const actionIconClass: Record<TileTone, string> = {
+  green: '[&>svg]:bg-success-soft [&>svg]:text-success',
+  blue: '[&>svg]:bg-primary-soft [&>svg]:text-primary',
+  purple: '[&>svg]:bg-purple-soft [&>svg]:text-purple',
+  orange: '[&>svg]:bg-warning-soft [&>svg]:text-warning',
+  red: '[&>svg]:bg-danger-soft [&>svg]:text-danger',
+  teal: '[&>svg]:bg-cyan-soft [&>svg]:text-cyan',
+};

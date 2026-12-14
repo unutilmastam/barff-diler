@@ -89,7 +89,7 @@ describe('BARFF Agent', () => {
           .queryAllByRole('button')
           .map((el) => el.textContent),
       );
-    expect(labels).toEqual(['Bosh', 'Katalog', 'Magazinlar', 'Buyurtmalar', 'Profil']);
+    expect(labels).toEqual(['Bosh', 'Katalog', 'Mijozlar', 'Buyurtmalar', 'Profil']);
   });
 
   it('VENDOR (SMY) — diler ilovasiga kira olmaydi', async () => {

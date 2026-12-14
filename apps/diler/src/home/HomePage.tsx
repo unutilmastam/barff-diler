@@ -180,7 +180,7 @@ export function HomePage() {
       >
         <span
           aria-hidden
-          className="grid size-14 shrink-0 place-items-center rounded-full bg-grad-green font-heading text-lg text-on-tile ring-4 ring-primary-soft"
+          className="grid size-14 shrink-0 place-items-center rounded-full bg-grad-blue font-heading text-lg text-on-tile ring-4 ring-primary-soft"
         >
           {initials(user?.fullName ?? '')}
         </span>
@@ -295,7 +295,7 @@ export function HomePage() {
 const OPTION =
   'flex min-h-18 w-full items-center gap-3 rounded-lg border border-border bg-surface p-4 text-left transition-colors duration-(--dur) hover:bg-surface-2 focus-visible:shadow-ring focus-visible:outline-none';
 const OPTION_ICON =
-  'grid size-12 shrink-0 place-items-center rounded-md bg-grad-green text-on-tile shadow-glow-green [&_svg]:size-6';
+  'grid size-12 shrink-0 place-items-center rounded-full bg-primary-soft text-primary [&_svg]:size-6';
 
 function initials(name: string): string {
   const parts = name

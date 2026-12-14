@@ -352,7 +352,7 @@ function DeliverForm({
             }}
           />
 
-          <div className="sticky bottom-[calc(var(--tabbar-h)+var(--safe-bottom))] [html[data-keyboard]_&]:bottom-0 z-20 -mx-4 border-t border-border bg-bg-elevated/95 px-4 py-3 backdrop-blur-md md:bottom-0 md:mx-0 md:rounded-t-xl md:border-x">
+          <div className="sticky bottom-[calc(var(--tabbar-h)+var(--safe-bottom))] [html[data-keyboard]_&]:bottom-0 z-20 -mx-4 border-t border-border bg-bg-elevated px-4 py-3 md:bottom-0 md:mx-0 md:rounded-t-xl md:border-x">
             <SwipeToConfirm
               label={t('courier.deliverPage.confirm')}
               {...(isCash && cashValue !== null ? { hint: formatMoney(cashValue) } : {})}

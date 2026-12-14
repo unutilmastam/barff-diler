@@ -21,11 +21,11 @@ export function InstallBanner() {
     <div
       role="region"
       aria-label={t('pwa.bannerTitle')}
-      className="fixed inset-x-3 bottom-[calc(var(--tabbar-h)+var(--safe-bottom)+10px)] z-30 flex items-center gap-3 rounded-lg border border-border/60 bg-surface card-glass p-3 shadow-xl motion-safe:animate-rise md:inset-x-auto md:right-6 md:bottom-6 md:w-96"
+      className="fixed inset-x-3 bottom-[calc(var(--tabbar-h)+var(--safe-bottom)+10px)] z-30 flex items-center gap-3 rounded-lg border border-border/60 bg-surface p-3 shadow-xl motion-safe:animate-rise md:inset-x-auto md:right-6 md:bottom-6 md:w-96"
     >
       <span
         aria-hidden
-        className="icon-duo grid size-11 shrink-0 place-items-center rounded-md bg-grad-green text-on-tile shadow-glow-green [&_svg]:size-5.5"
+        className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-soft text-primary [&_svg]:size-5.5"
       >
         <Share />
       </span>

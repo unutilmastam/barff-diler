@@ -13,7 +13,7 @@ export interface CardProps extends ComponentProps<'div'> {
 }
 
 const padClass = { none: '', sm: 'p-3', md: 'p-4', lg: 'p-5' } as const;
-const shadowClass = { sm: 'shadow-sm', md: 'shadow-md', lg: 'shadow-lg' } as const;
+const shadowClass = { sm: 'shadow-xs', md: 'shadow-sm', lg: 'shadow-md' } as const;
 
 export function Card({
   padding = 'lg',
@@ -28,12 +28,12 @@ export function Card({
     <div
       className={cn(
         appear && 'motion-safe:animate-rise',
-        // Shisha 2-daraja: shaffof oq + blur, oq chegara, ichki yorug'lik aksi (shadow-md).
-        'rounded-lg border border-glass-border card-glass',
+        // v5: oq sirt, 1px chegara, radius 17, juda yengil soya.
+        'rounded-lg border border-border bg-surface',
         shadowClass[elevation],
         padClass[padding],
         interactive &&
-          'cursor-pointer transition-[box-shadow,transform] duration-(--dur) ease-out hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[0.99]',
+          'cursor-pointer transition-[box-shadow,transform] duration-(--dur) ease-out hover:shadow-md active:scale-[0.99]',
         className,
       )}
       {...props}

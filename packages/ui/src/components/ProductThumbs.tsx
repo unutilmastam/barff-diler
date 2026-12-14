@@ -36,7 +36,7 @@ export function ProductThumbs({
     'relative shrink-0 overflow-hidden border border-border/70 shadow-sm ring-2 ring-surface',
     box[size],
   );
-  const tile = cn(base, 'bg-surface card-glass');
+  const tile = cn(base, 'bg-surface');
   return (
     <span aria-hidden className={cn('flex items-center', className)}>
       {shown.length === 0 ? (
@@ -61,7 +61,7 @@ export function ProductThumbs({
         ))
       )}
       {layout === 'single' && more > 0 ? (
-        <span className="relative z-10 -ml-3.5 grid h-5 min-w-5 place-items-center self-end rounded-full bg-grad-primary bg-primary px-1 text-[10.5px] leading-none font-bold text-on-primary tabular-nums shadow-primary ring-2 ring-surface">
+        <span className="relative z-10 -ml-3.5 grid h-5 min-w-5 place-items-center self-end rounded-full bg-primary px-1 text-[10.5px] leading-none font-bold text-on-primary tabular-nums shadow-primary ring-2 ring-surface">
           +{more}
         </span>
       ) : null}

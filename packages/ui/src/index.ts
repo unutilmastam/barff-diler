@@ -93,6 +93,7 @@ export {
   type ErrorStateProps,
 } from './components/States';
 export { StatCard, type StatCardProps } from './components/StatCard';
+export { Sparkline, type SparklineProps } from './components/Sparkline';
 export {
   DutyDot,
   StatusBadge,
@@ -114,6 +115,7 @@ export {
   statusToneClass,
   accentTile,
   tileToneClass,
+  tileSoftClass,
   type AccentTone,
   type TileTone,
 } from './components/tones';

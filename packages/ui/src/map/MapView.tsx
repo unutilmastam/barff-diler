@@ -194,7 +194,7 @@ type LoadState =
   { status: 'loading' } | { status: 'ready'; y: Ymaps } | { status: 'error'; noKey: boolean };
 
 const glassButton =
-  'flex size-11 items-center justify-center rounded-full border border-border bg-bg-elevated/85 text-1 shadow-md backdrop-blur-md transition-colors duration-(--dur) hover:bg-bg-elevated focus-visible:shadow-ring focus-visible:outline-none [&_svg]:size-5';
+  'flex size-11 items-center justify-center rounded-full border border-border bg-bg-elevated text-1 shadow-md transition-colors duration-(--dur) hover:bg-bg-elevated focus-visible:shadow-ring focus-visible:outline-none [&_svg]:size-5';
 
 /** Magazin markeri: soyali pin, tanlanganda kattalashadi (docs/13 §7). */
 const TONE_BG: Record<MarkerTone, string> = {
@@ -869,7 +869,7 @@ export function MapView({
         <div
           role="radiogroup"
           aria-label={labels.layers}
-          className="absolute left-3 top-3 z-10 flex rounded-full border border-border bg-bg-elevated/85 p-0.5 shadow-md backdrop-blur-md"
+          className="absolute left-3 top-3 z-10 flex rounded-full border border-border bg-bg-elevated p-0.5 shadow-md"
         >
           {MODES.map((m) => (
             <button

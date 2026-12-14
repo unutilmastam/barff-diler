@@ -47,8 +47,8 @@ export function Chip({
         // ≥ 44px bosish maydoni (ko'rinishi 36px)
         'after:absolute after:inset-x-0 after:-inset-y-1 after:content-[""]',
         selected
-          ? 'border-transparent bg-primary bg-grad-primary font-semibold text-on-primary shadow-primary text-shadow-tile'
-          : 'border-glass-border glass-soft bg-surface text-2 shadow-xs hover:text-1 hover:shadow-sm',
+          ? 'border-transparent bg-primary font-semibold text-on-primary shadow-primary'
+          : 'border-border bg-surface text-2 shadow-xs hover:text-1 hover:shadow-sm',
         className,
       )}
       {...props}

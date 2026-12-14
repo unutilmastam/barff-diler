@@ -79,23 +79,33 @@ export const accentToneClass: Record<AccentTone, string> = {
 export type TileTone = 'green' | 'blue' | 'purple' | 'orange' | 'red' | 'teal';
 
 export const tileToneClass: Record<TileTone, string> = {
-  green: 'bg-grad-green shadow-glow-green text-on-tile',
-  blue: 'bg-grad-blue shadow-glow-blue text-on-tile',
-  purple: 'bg-grad-purple shadow-glow-purple text-on-tile',
-  orange: 'bg-grad-orange shadow-glow-orange text-on-tile',
-  red: 'bg-grad-red shadow-glow-red text-on-tile',
-  teal: 'bg-grad-teal shadow-glow-teal text-on-tile',
+  green: 'bg-grad-green shadow-sm text-on-tile',
+  blue: 'bg-grad-blue shadow-sm text-on-tile',
+  purple: 'bg-grad-purple shadow-sm text-on-tile',
+  orange: 'bg-grad-orange shadow-sm text-on-tile',
+  red: 'bg-grad-red shadow-sm text-on-tile',
+  teal: 'bg-grad-teal shadow-sm text-on-tile',
+};
+
+/** Dizayn v5: och fon + rangli kontur ikonka (KPI doirasi, bildirishnoma, menyu plitkasi). */
+export const tileSoftClass: Record<TileTone, string> = {
+  green: 'bg-success-soft text-success',
+  blue: 'bg-primary-soft text-primary',
+  purple: 'bg-purple-soft text-purple',
+  orange: 'bg-warning-soft text-warning',
+  red: 'bg-danger-soft text-danger',
+  teal: 'bg-cyan-soft text-cyan',
 };
 
 /** Ma'no tonini plitka rangiga o'girish (KPI kartalari uchun). */
 export const accentTile: Record<AccentTone, TileTone | null> = {
-  primary: 'green',
+  primary: 'blue',
   done: 'green',
-  way: 'green',
+  way: 'blue',
   new: 'blue',
   info: 'blue',
-  accepted: 'blue',
-  confirmed: 'teal',
+  accepted: 'teal',
+  confirmed: 'purple',
   ready: 'purple',
   assigned: 'blue',
   picking: 'orange',

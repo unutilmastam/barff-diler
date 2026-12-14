@@ -814,3 +814,20 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Haqiqiy Telegram'da sinov (request_contact tugmasi Telegram Desktop'da ishlamaydi — telefondan).
 
 **Ochiq savollar:** `docs/SAVOLLAR.md` #149–153 (qarorlar bilan).
+
+## B22 — Dizayn v5 (docs/17, mijoz master dizayni)
+
+**Qilindi**
+- **Tokenlar:** `design/tokens.css` to'liq v5 — asosiy ko'k #1877F2, yorug' (fon #F5F7FC, karta oq, chegara #E8EDF5) va qorong'u (fon #0B1120, karta #172235, ko'k #4D9BFF) palitra mijoz hujjatidan. Eski o'zgaruvchi nomlari saqlandi (komponentlar buzilmadi), shisha/gradient/porlash tekis qiymatga aylandi. Radius: tugma 11, karta 17; shrift shkalasi, soyalar, sidebar 250 / topbar 72.
+- **Komponentlar (`packages/ui`):** Button (tekis ko'k, 42–44 px), IconButton, Card (oq, ingichka chegara, yengil soya), StatCard (yumshoq doira ikonka + ixtiyoriy `Sparkline` trend), IconTile/amal plitkalari (oq karta + rangli doira), maydonlar (r10, #E3E9F2), BottomTabBar (pastga yopishgan, faol — yumshoq ko'k), Sidebar (oq, faol — #E8F1FF), PageHeader (mobil — oq yopishqoq, desktop — fon ustida).
+- **Shisha effekti olib tashlandi:** `backdrop-blur`, glass/glow/sheen sinflari barcha ilovalarda tozalandi; sahifa porlashi yo'q.
+- **Yuqori panel:** desktopda yorug'/qorong'u almashtirgich (qo'ng'iroqcha yonida).
+- **Nomlar:** "Bosh sahifa" → "Boshqaruv paneli" (admin), Diler "Magazinlar" tabi → "Mijozlar" (uz/ru/kirill).
+- Kontrast AA (#154), qilinmaganlar (#155).
+- Tekshiruv: lint, typecheck, test, build, size (diler 174,6 / admin 174,5 KB), e2e (93) — yashil; 5 ilova 390/768/1440 px, yorug' va qorong'u skrinshot bilan ko'zdan kechirildi.
+
+**Qoldi / diqqat**
+- Ishlab chiqarish/xomashyo bo'limlari (#142), chegirma (#143) — mijoz tasdig'iga bog'liq.
+- Sparkline boshqaruv paneli ma'lumotiga hali ulanmagan.
+
+**Ochiq savollar:** `docs/SAVOLLAR.md` #154–155.

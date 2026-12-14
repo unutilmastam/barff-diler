@@ -125,7 +125,7 @@ export function Stepper({
       className={cn(
         'inline-flex items-center rounded-full',
         solid
-          ? 'bg-primary bg-grad-primary text-on-primary shadow-primary'
+          ? 'bg-primary text-on-primary shadow-primary'
           : 'border border-border/70 bg-surface-2',
         disabled && 'opacity-60',
         className,

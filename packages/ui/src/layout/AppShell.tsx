@@ -206,17 +206,16 @@ export function PageHeader({ title, subtitle, actions, leading, className }: Pag
   return (
     <header
       className={cn(
-        'glass sticky top-0 z-30 border-b border-border/60 px-4 pt-[max(var(--safe-top),12px)] pb-3',
-        'md:static md:border-0 md:bg-none md:px-8 md:pt-8 md:pb-2 md:backdrop-blur-none',
+        // v5 (R7): telefonda to'liq rangli (shaffof emas) yopishqoq sarlavha, safe-area bilan.
+        'sticky top-0 z-30 border-b border-border bg-surface px-4 pt-[max(var(--safe-top),12px)] pb-3',
+        'md:static md:border-0 md:bg-transparent md:px-6 md:pt-6 md:pb-2',
         className,
       )}
     >
       <div className="mx-auto flex max-w-(--content-max) items-center gap-3">
         {leading}
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-heading text-[22px] leading-7 font-extrabold tracking-tight md:text-[28px] md:leading-9">
-            {title}
-          </h1>
+          <h1 className="truncate font-heading text-xl md:text-2xl">{title}</h1>
           {subtitle ? <p className="truncate text-sm text-3">{subtitle}</p> : null}
         </div>
         {actions || extra ? (
@@ -234,7 +233,7 @@ export function PageHeader({ title, subtitle, actions, leading, className }: Pag
 export function PageBody({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div
-      className={cn('mx-auto w-full max-w-(--content-max) px-4 py-4 md:px-8 md:py-6', className)}
+      className={cn('mx-auto w-full max-w-(--content-max) px-4 py-4 md:px-6 md:py-6', className)}
     >
       {children}
     </div>
