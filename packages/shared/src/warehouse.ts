@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { lastEventSchema } from './admin-orders';
-import { listResponseSchema, localizedNameSchema, measureUnitSchema } from './catalog';
+import { listResponseSchema, localizedNameSchema, measureUnitSchema, moneySchema } from './catalog';
 import { COURIER_STATUSES, ORDER_STATUS_VALUES, PAYMENT_METHODS } from './enums';
 import { OrderStatus } from './order-status';
 
@@ -41,6 +41,26 @@ export function warehouseTabOf(status: OrderStatus): WarehouseTab | null {
   }
   return null;
 }
+
+/* ------------------------------------------------------------------ B51: yuborilganlar */
+
+/** Ombordan chiqqan (kuryerga berilgan) buyurtmalar — "Yuborilganlar" tarixi. */
+export const WAREHOUSE_SENT_TABS = ['active', 'delivered', 'problem'] as const;
+export type WarehouseSentTab = (typeof WAREHOUSE_SENT_TABS)[number];
+
+export const WAREHOUSE_SENT_TAB_STATUSES: Record<WarehouseSentTab, readonly OrderStatus[]> = {
+  /** Kuryerda: berildi, qabul qildi, yo'lda. */
+  active: [OrderStatus.ASSIGNED, OrderStatus.ACCEPTED, OrderStatus.ON_THE_WAY],
+  delivered: [OrderStatus.DELIVERED],
+  /** Yetkazilmadi / magazin rad etdi. */
+  problem: [OrderStatus.FAILED, OrderStatus.REJECTED],
+};
+
+export const WAREHOUSE_SENT_STATUSES: readonly OrderStatus[] = [
+  ...WAREHOUSE_SENT_TAB_STATUSES.active,
+  ...WAREHOUSE_SENT_TAB_STATUSES.delivered,
+  ...WAREHOUSE_SENT_TAB_STATUSES.problem,
+];
 
 /**
  * Kechikish: yetkazish oynasi boshlanishiga `LATE_MINUTES` dan kam qolgan (yoki o'tgan) va hali
@@ -281,6 +301,43 @@ export const stockMovementSchema = z.object({
 export type StockMovement = z.infer<typeof stockMovementSchema>;
 export const stockMovementListSchema = listResponseSchema(stockMovementSchema);
 export type StockMovementList = z.infer<typeof stockMovementListSchema>;
+
+/* ------------------------------------------------------------------ B51: yuborilganlar */
+
+export const warehouseSentQuerySchema = z.object({
+  tab: z.enum(WAREHOUSE_SENT_TABS).default('active'),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+});
+export type WarehouseSentQuery = z.input<typeof warehouseSentQuerySchema>;
+
+export const warehouseSentCourierSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  phone: z.string().nullable(),
+  vehicle: z.string().nullable(),
+  avatarUrl: z.string().nullable(),
+});
+
+export const warehouseSentCardSchema = z.object({
+  id: z.string(),
+  number: z.string(),
+  status: z.enum(ORDER_STATUS_VALUES),
+  shopName: z.string(),
+  addressText: z.string(),
+  total: moneySchema,
+  totalPacks: z.number().int(),
+  courier: warehouseSentCourierSchema.nullable(),
+  /** Kuryerga berilgan / yo'lga chiqqan / yetkazilgan vaqt (ISO, UTC). */
+  assignedAt: z.string().nullable(),
+  departedAt: z.string().nullable(),
+  deliveredAt: z.string().nullable(),
+  /** Yetkazishda rasm yoki imzo olingan. */
+  hasProof: z.boolean(),
+});
+export type WarehouseSentCard = z.infer<typeof warehouseSentCardSchema>;
+export const warehouseSentListSchema = listResponseSchema(warehouseSentCardSchema);
+export type WarehouseSentList = z.infer<typeof warehouseSentListSchema>;
 
 /* ------------------------------------------------------------------ rekvizitlar (nakladnoy) */
 

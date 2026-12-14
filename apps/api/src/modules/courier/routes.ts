@@ -166,7 +166,16 @@ export const courierRoutes: FastifyPluginCallbackZod<CourierRoutesOptions> = (ap
       path,
       {
         // B39: agent ham o'z buyurtmasi tafsilotida ko'radi (nom — taxmin qilib bo'lmaydigan ULID).
-        preHandler: requireRole('COURIER', 'ADMIN', 'MANAGER', 'OWNER', 'ACCOUNTANT', 'AGENT'),
+        // B51: omborchi — "Yuborilganlar" da.
+        preHandler: requireRole(
+          'COURIER',
+          'ADMIN',
+          'MANAGER',
+          'OWNER',
+          'ACCOUNTANT',
+          'AGENT',
+          'WAREHOUSE',
+        ),
         schema: { tags: ['courier'], summary, params: nameParams },
       },
       async (req, reply) => {

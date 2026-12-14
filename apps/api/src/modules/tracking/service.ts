@@ -710,7 +710,7 @@ async function trackingOf(
   };
 }
 
-/** `GET /orders/:id/tracking`: buyurtma egasi (AGENT) yoki admin; faqat ON_THE_WAY. */
+/** `GET /orders/:id/tracking`: buyurtma egasi (AGENT), ombor yoki admin; faqat ON_THE_WAY. */
 export function orderTracking(
   db: Db,
   auth: AuthContext,
@@ -718,7 +718,10 @@ export function orderTracking(
   now = new Date(),
 ): Promise<OrderTracking> {
   return trackingOf(db, eq(s.orders.publicId, orderPublicId), now, (o) =>
-    ADMIN_ROLES.has(auth.role) ? true : auth.role === 'AGENT' && o.agentId === auth.userId,
+    // B51: omborchi — yuborilgan buyurtma kuryeri qayerda.
+    ADMIN_ROLES.has(auth.role) || auth.role === 'WAREHOUSE'
+      ? true
+      : auth.role === 'AGENT' && o.agentId === auth.userId,
   );
 }
 

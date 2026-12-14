@@ -30,7 +30,7 @@ describe('BARFF Ombor', () => {
           .queryAllByRole('button')
           .map((el) => el.textContent),
       );
-    expect(labels).toEqual(['Navbat', 'Qoldiq', 'Sozlamalar']);
+    expect(labels).toEqual(['Navbat', 'Yuborilganlar', 'Qoldiq', 'Sozlamalar']);
   });
 
   it('boshqa rol (ADMIN) — "Bu ilova ... uchun"', async () => {

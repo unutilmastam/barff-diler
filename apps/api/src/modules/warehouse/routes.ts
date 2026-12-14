@@ -15,6 +15,8 @@ import {
   warehouseOrderDetailSchema,
   warehouseQueueQuerySchema,
   warehouseQueueSchema,
+  warehouseSentListSchema,
+  warehouseSentQuerySchema,
 } from '@barff/shared';
 import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginCallbackZod, ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -80,6 +82,21 @@ export const warehouseRoutes: FastifyPluginCallbackZod<WarehouseRoutesOptions> =
       },
     },
     async (req) => svc.warehouseOrder(db(req), authOf(req), req.params.id),
+  );
+
+  app.get(
+    '/warehouse/sent',
+    {
+      preHandler: requireRole(...WH_VIEW),
+      schema: {
+        tags: ['warehouse'],
+        summary:
+          'B51: yuborilganlar — kuryerdagi (berildi, qabul, yo‘lda), yetkazilgan, muammoli; kuryer va dalil belgisi',
+        querystring: warehouseSentQuerySchema,
+        response: { 200: warehouseSentListSchema },
+      },
+    },
+    async (req) => svc.warehouseSent(db(req), req.query),
   );
 
   app.get(

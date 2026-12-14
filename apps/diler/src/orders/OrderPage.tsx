@@ -1,5 +1,6 @@
 import {
   DeliveryProofCard,
+  LazyLiveTracking,
   OrderDocuments,
   errorMessage,
   isApiError,
@@ -36,18 +37,14 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { AlertTriangle, Pencil, Phone, XCircle } from 'lucide-react';
-import { lazy, Suspense, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCartStore } from '../cart/store';
 import { agentConfigQuery, orderQuery, routeParam, transitionOrder } from './api';
+import { MAPS_KEY } from '../shops/api';
 import { BackButton } from './BackButton';
 import { formatDateTime, formatShortDay } from './format';
 import { ReceiptButton } from './receipt/ReceiptButton';
-
-// Jonli xarita — alohida chunk, faqat yo'ldagi buyurtmada yuklanadi (docs/15 §C).
-const LiveTracking = lazy(() =>
-  import('./LiveTracking').then((m) => ({ default: m.LiveTracking })),
-);
 
 /** Odatiy yo'l — kelajak bosqichlar "kutilmoqda" sifatida ko'rsatiladi. */
 const HAPPY_PATH: OrderStatus[] = [
@@ -313,9 +310,7 @@ function OrderDetails({ order }: { order: OrderDetail }) {
       ) : null}
 
       {order.status === 'ON_THE_WAY' ? (
-        <Suspense fallback={null}>
-          <LiveTracking orderId={order.id} />
-        </Suspense>
+        <LazyLiveTracking orderId={order.id} mapsKey={MAPS_KEY} />
       ) : null}
 
       <DeliveryProofCard proof={order.deliveryProof} />

@@ -1105,3 +1105,14 @@ Test: `core/src/orders/proof.test.tsx`.
 - SMY → Boshqaruv: "Ilova haqida matni" kartasi — sarlavha, matn, Telegram nomi (`@` bilan ham bo'ladi), jonli ko'rinishi. Bo'sh maydon — standart matn.
 - Barcha ilovalar Sozlamalar → "Ilova haqida": serverdagi matn; javob kelmaguncha yoki xato bo'lsa — standart matn va yaratuvchi Telegrami (bo'lim bo'sh qolmaydi).
 - Tekshiruv: lint, typecheck, test (API ham), build yashil; size ≤ 178.33 KB; e2e 56 passed.
+
+## B51 — Ombor: yuborilganlar tarixi, kuryer holati va dalillar
+
+- API: `GET /warehouse/sent?tab=active|delivered|problem` (AMWO) — kuryerga berilgan buyurtmalar: kuryer (ism, telefon, mashina raqami, rasmi), berilgan / yo'lga chiqqan / yetkazilgan vaqt, rasm yoki imzo bormi.
+- Omborchi doirasi (`WAREHOUSE_VISIBLE_STATUSES`) ga ACCEPTED, ON_THE_WAY, DELIVERED, REJECTED qo'shildi — buyurtma tafsiloti, cheklar ro'yxati va nakladnoy ochiladi. O'tishlar order-machine bo'yicha (omborchi uchun bo'sh).
+- Omborchiga `GET /orders/:id/tracking` (kuryer qayerda) va `/files/proofs`, `/files/signatures` ochildi. Xavfsizlik matritsasi yangilandi.
+- `GET /orders/:id` → `courier.vehicle`, `courier.avatarUrl`.
+- Ombor ilovasi: yangi "Yuborilganlar" bo'limi — Kuryerda / Yetkazildi / Muammoli (20 s da yangilanadi). Tafsilotda kuryer kartasi, jonli xarita (yo'lda bo'lsa), yetkazish dalili (rasm/imzo), hujjatlar (nakladnoy, cheklar) va holatlar tarixi.
+- `LiveTracking` diler ilovasidan `packages/core` ga ko'chirildi (`LazyLiveTracking`, lazy chunk).
+- Rasm: `docs/screens/b51-ombor-yuborilganlar.png`.
+- Tekshiruv: lint, typecheck, test (API ham), build yashil; size ≤ 178.35 KB; e2e 56 passed.

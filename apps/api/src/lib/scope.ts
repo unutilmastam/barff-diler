@@ -13,7 +13,9 @@ import { AppError } from './errors';
 
 /**
  * Omborchi ko'radigan holatlar (v2): NEW ham — admin kutmasdan qabul qiladi;
- * READY/ASSIGNED/FAILED — kuryerga berish va qaytarish.
+ * READY/ASSIGNED/FAILED — kuryerga berish va qaytarish. B51: ombordan chiqqanlari ham
+ * (ACCEPTED, ON_THE_WAY, DELIVERED, REJECTED) — "Yuborilganlar" tarixi, faqat ko'rish
+ * (o'tishlarni order-machine rol bo'yicha cheklaydi).
  */
 export const WAREHOUSE_VISIBLE_STATUSES = [
   'NEW',
@@ -23,6 +25,10 @@ export const WAREHOUSE_VISIBLE_STATUSES = [
   'READY',
   'ASSIGNED',
   'FAILED',
+  'ACCEPTED',
+  'ON_THE_WAY',
+  'DELIVERED',
+  'REJECTED',
 ] as const satisfies readonly OrderStatus[];
 
 /** `orders` jadvali uchun WHERE sharti. `undefined` — cheklovsiz (ADMIN, MANAGER, ACCOUNTANT, OWNER). */

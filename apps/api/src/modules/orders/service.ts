@@ -646,6 +646,8 @@ export async function getOrder(db: Db, auth: AuthContext, publicId: string): Pro
         agentName: agentUser.fullName,
         courierName: courierUser.fullName,
         courierPhone: courierUser.phone,
+        courierVehicle: courierUser.vehicle,
+        courierAvatar: courierUser.avatarUrl,
       })
       .from(s.orders)
       .leftJoin(agentUser, eq(agentUser.id, s.orders.agentId))
@@ -724,7 +726,12 @@ export async function getOrder(db: Db, auth: AuthContext, publicId: string): Pro
     agentName: people?.agentName ?? null,
     courier:
       people?.courierName && people.courierPhone
-        ? { name: people.courierName, phone: people.courierPhone }
+        ? {
+            name: people.courierName,
+            phone: people.courierPhone,
+            vehicle: people.courierVehicle,
+            avatarUrl: people.courierAvatar,
+          }
         : null,
     offlineCreatedAt: order.offlineCreatedAt?.toISOString() ?? null,
     receiptCode: order.receiptCode,

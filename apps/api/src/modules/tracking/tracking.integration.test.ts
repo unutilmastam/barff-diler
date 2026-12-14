@@ -272,10 +272,10 @@ describe.skipIf(!url)('Jonli kuzatuv (B15, MySQL)', () => {
     const pos = await database.db.select().from(s.positions);
     expect(pos.length).toBe(4);
 
-    // Faqat o'z buyurtmasi: boshqa agent — 404; kuryer/ombor — 403; admin — 200.
+    // Faqat o'z buyurtmasi: boshqa agent — 404; kuryer — 403; ombor (B51) va admin — 200.
     expect((await as(AGENT2, 'GET', `/orders/${o.id}/tracking`)).statusCode).toBe(404);
     expect((await as(COURIER1, 'GET', `/orders/${o.id}/tracking`)).statusCode).toBe(403);
-    expect((await as(WAREHOUSE, 'GET', `/orders/${o.id}/tracking`)).statusCode).toBe(403);
+    expect((await as(WAREHOUSE, 'GET', `/orders/${o.id}/tracking`)).statusCode).toBe(200);
     expect((await as(OWNER, 'GET', `/orders/${o.id}/tracking`)).statusCode).toBe(200);
 
     // Chek havolasi: faqat shu buyurtma.

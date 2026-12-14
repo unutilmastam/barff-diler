@@ -1,6 +1,8 @@
 import {
   DEFAULT_COMPANY_REQUISITES,
   WAREHOUSE_QUEUE_STATUSES,
+  WAREHOUSE_SENT_STATUSES,
+  WAREHOUSE_SENT_TAB_STATUSES,
   WAREHOUSE_TAB_STATUSES,
   allowedTransitions,
   companyRequisitesSchema,
@@ -13,11 +15,13 @@ import {
   type WarehouseOrderCard,
   type WarehouseOrderDetail,
   type WarehouseQueue,
+  type WarehouseSentList,
   type pickListQuerySchema,
   type stockMovementInputSchema,
   type stockMovementsQuerySchema,
   type stockQuerySchema,
   type warehouseQueueQuerySchema,
+  type warehouseSentQuerySchema,
 } from '@barff/shared';
 import {
   and,
@@ -512,6 +516,80 @@ export async function stockMovements(
   };
 }
 
+/* ------------------------------------------------------------------ B51: yuborilganlar */
+
+const hasProofSql =
+  sql<number>`EXISTS (SELECT 1 FROM ${s.orderEvents} WHERE ${s.orderEvents.orderId} = ${s.orders.id} AND ${s.orderEvents.toStatus} = 'DELIVERED' AND (JSON_EXTRACT(${s.orderEvents.meta}, '$.proofPhoto') IS NOT NULL OR JSON_EXTRACT(${s.orderEvents.meta}, '$.signature') IS NOT NULL))`.mapWith(
+    Number,
+  );
+
+/**
+ * Ombordan chiqqan buyurtmalar: eng yangisi tepada (yetkazilgan — yetkazish vaqti bo'yicha,
+ * qolganlari — kuryerga berilgan vaqt bo'yicha). Kuryer rasmi, mashina raqami, telefoni bilan.
+ */
+export async function warehouseSent(
+  db: Db,
+  q: z.output<typeof warehouseSentQuerySchema>,
+): Promise<WarehouseSentList> {
+  const where = and(
+    inArray(s.orders.status, [...WAREHOUSE_SENT_TAB_STATUSES[q.tab]]),
+    isNull(s.orders.deletedAt),
+  );
+  const order =
+    q.tab === 'delivered'
+      ? [desc(s.orders.deliveredAt), desc(s.orders.id)]
+      : [desc(s.orders.assignedAt), desc(s.orders.id)];
+  const [rows, [total]] = await Promise.all([
+    db
+      .select({
+        order: s.orders,
+        shopName: s.shops.name,
+        packs: packsSql,
+        hasProof: hasProofSql,
+        courierId: courierU.publicId,
+        courierName: courierU.fullName,
+        courierPhone: courierU.phone,
+        courierVehicle: courierU.vehicle,
+        courierAvatar: courierU.avatarUrl,
+      })
+      .from(s.orders)
+      .innerJoin(s.shops, eq(s.shops.id, s.orders.shopId))
+      .leftJoin(courierU, eq(courierU.id, s.orders.courierId))
+      .where(where)
+      .orderBy(...order)
+      .limit(q.limit)
+      .offset((q.page - 1) * q.limit),
+    db.select({ n: count() }).from(s.orders).where(where),
+  ]);
+  return {
+    items: rows.map((r) => ({
+      id: r.order.publicId,
+      number: r.order.number,
+      status: r.order.status,
+      shopName: r.shopName,
+      addressText: r.order.addressSnapshot.addressText,
+      total: r.order.total,
+      totalPacks: r.packs,
+      courier:
+        r.courierId && r.courierName
+          ? {
+              id: r.courierId,
+              name: r.courierName,
+              phone: r.courierPhone,
+              vehicle: r.courierVehicle,
+              avatarUrl: r.courierAvatar,
+            }
+          : null,
+      assignedAt: r.order.assignedAt?.toISOString() ?? null,
+      departedAt: r.order.departedAt?.toISOString() ?? null,
+      deliveredAt: r.order.deliveredAt?.toISOString() ?? null,
+      hasProof: r.hasProof === 1,
+    })),
+    total: total?.n ?? 0,
+    page: q.page,
+  };
+}
+
 /* ------------------------------------------------------------------ rekvizitlar */
 
 const REQUISITES_KEY = 'company_requisites';
@@ -544,7 +622,10 @@ export async function invoiceData(
   // B44: kuryer — faqat o'ziga biriktirilgan, agent — faqat o'z buyurtmasi nakladnoyi.
   const statusCond =
     auth.role === 'WAREHOUSE'
-      ? inArray(s.orders.status, queueStatuses(adminGate))
+      ? // B51: yuborilganlar tarixidan ham (nakladnoy arxivi).
+        inArray(s.orders.status, [
+          ...new Set([...queueStatuses(adminGate), ...WAREHOUSE_SENT_STATUSES]),
+        ])
       : auth.role === 'COURIER'
         ? eq(s.orders.courierId, auth.userId)
         : auth.role === 'AGENT'

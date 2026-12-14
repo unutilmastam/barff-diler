@@ -81,7 +81,7 @@ export const trackingRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
   app.get(
     '/orders/:id/tracking',
     {
-      preHandler: requireRole('AGENT', 'ADMIN', 'MANAGER', 'OWNER'),
+      preHandler: requireRole('AGENT', 'WAREHOUSE', 'ADMIN', 'MANAGER', 'OWNER'),
       schema: {
         tags: ['tracking'],
         summary: 'Buyurtma kuzatuvi: faqat o‘z buyurtmasi (agent) va faqat yo‘lda — aks holda 404',

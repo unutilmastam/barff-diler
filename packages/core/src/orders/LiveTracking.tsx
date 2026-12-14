@@ -1,4 +1,6 @@
-import { errorMessage, isApiError, useSession } from '@barff/core';
+import { useSession } from '../auth/context';
+import { isApiError } from '../api/errors';
+import { errorMessage } from '../api/messages';
 import {
   formatUzPhone,
   orderTrackingSchema,
@@ -24,10 +26,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
-const MAPS_KEY: string | undefined = import.meta.env.VITE_YANDEX_MAPS_KEY?.trim()
-  ? import.meta.env.VITE_YANDEX_MAPS_KEY
-  : undefined;
-
 /** Yo'ldagi buyurtma kuzatuvi: har 10 s (docs/11 §7). Yo'lda bo'lmasa server 404 beradi. */
 const trackingQuery = (session: ReturnType<typeof useSession>, id: string) =>
   queryOptions({
@@ -41,8 +39,11 @@ const trackingQuery = (session: ReturnType<typeof useSession>, id: string) =>
     retry: (n, e) => !isApiError(e, 'NOT_FOUND') && n < 2,
   });
 
-/** Agent → buyurtma (ON_THE_WAY): "Kuryer qayerda" — xarita, masofa, taxminiy vaqt, bosqich. */
-export function LiveTracking({ orderId }: { orderId: string }) {
+/**
+ * Buyurtma (ON_THE_WAY): "Kuryer qayerda" — xarita, masofa, taxminiy vaqt, bosqich.
+ * Agent (B15) va ombor (B51). `mapsKey` — ilovaning Yandex kaliti.
+ */
+export function LiveTracking({ orderId, mapsKey }: { orderId: string; mapsKey?: string }) {
   const { t } = useTranslation();
   const session = useSession();
   const q = useQuery(trackingQuery(session, orderId));
@@ -62,7 +63,7 @@ export function LiveTracking({ orderId }: { orderId: string }) {
       />
     );
   }
-  return <TrackingCard data={q.data} />;
+  return <TrackingCard data={q.data} mapsKey={mapsKey} />;
 }
 
 function minutes(sec: number): number {
@@ -73,7 +74,7 @@ function agoMin(iso: string): number {
   return Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 60_000));
 }
 
-function TrackingCard({ data }: { data: OrderTracking }) {
+function TrackingCard({ data, mapsKey }: { data: OrderTracking; mapsKey: string | undefined }) {
   const { t } = useTranslation();
   const [full, setFull] = useState(false);
   const stageIndex = TRACKING_STAGES.indexOf(data.stage);
@@ -148,7 +149,7 @@ function TrackingCard({ data }: { data: OrderTracking }) {
         ))}
       </ol>
 
-      <TrackingMap data={data} className="h-56" />
+      <TrackingMap data={data} mapsKey={mapsKey} className="h-56" />
       {facts}
       {data.before > 0 ? (
         <p className="text-sm text-2">{t('liveTrack.before', { count: data.before })}</p>
@@ -199,7 +200,7 @@ function TrackingCard({ data }: { data: OrderTracking }) {
                   {t('liveTrack.close')}
                 </Button>
               </div>
-              <TrackingMap data={data} className="min-h-0 flex-1 rounded-none" />
+              <TrackingMap data={data} mapsKey={mapsKey} className="min-h-0 flex-1 rounded-none" />
               <div className="p-4">{facts}</div>
             </div>,
             document.body,
@@ -209,7 +210,15 @@ function TrackingCard({ data }: { data: OrderTracking }) {
   );
 }
 
-function TrackingMap({ data, className }: { data: OrderTracking; className?: string }) {
+function TrackingMap({
+  data,
+  mapsKey,
+  className,
+}: {
+  data: OrderTracking;
+  mapsKey: string | undefined;
+  className?: string;
+}) {
   const { t } = useTranslation();
   const mapRef = useRef<MapViewHandle>(null);
   const c = data.courier;
@@ -273,7 +282,7 @@ function TrackingMap({ data, className }: { data: OrderTracking; className?: str
 
   return (
     <MapView
-      apiKey={MAPS_KEY}
+      apiKey={mapsKey}
       center={c ? { lat: c.lat, lng: c.lng } : data.destination}
       zoom={14}
       vehicles={vehicles}

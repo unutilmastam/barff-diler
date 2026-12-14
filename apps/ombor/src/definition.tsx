@@ -1,13 +1,15 @@
 import { lazyPage, type AppDefinition } from '@barff/core';
 import { Icon } from '@barff/ui';
-import { Settings } from 'lucide-react';
+import { Send, Settings } from 'lucide-react';
 
 // Marshrut bo'yicha kod bo'lish (docs/15 §C.1).
 const QueuePage = lazyPage(() => import('./queue/QueuePage'), 'QueuePage');
 const PickPage = lazyPage(() => import('./queue/PickPage'), 'PickPage');
 const StockPage = lazyPage(() => import('./StockPage'), 'StockPage');
+const SentPage = lazyPage(() => import('./sent/SentPage'), 'SentPage');
+const SentOrderPage = lazyPage(() => import('./sent/SentOrderPage'), 'SentOrderPage');
 
-/** BARFF Ombor — planshet birinchi: Navbat · Qoldiq · Sozlamalar (docs/06 §3). */
+/** BARFF Ombor — planshet birinchi: Navbat · Yuborilganlar · Qoldiq · Sozlamalar (docs/06 §3). */
 export const definition: AppDefinition = {
   id: 'ombor',
   icon: <Icon.Warehouse aria-hidden />,
@@ -23,6 +25,14 @@ export const definition: AppDefinition = {
           component: QueuePage,
         },
         {
+          // B51: kuryerga berilganlar tarixi va kuryer holati.
+          key: 'sent',
+          to: '/sent',
+          label: 'nav.sent',
+          icon: <Send aria-hidden />,
+          component: SentPage,
+        },
+        {
           key: 'stock',
           to: '/stock',
           label: 'nav.stock',
@@ -33,5 +43,8 @@ export const definition: AppDefinition = {
       ],
     },
   ],
-  routes: [{ path: '/pick/$id', component: PickPage, navKey: 'queue' }],
+  routes: [
+    { path: '/pick/$id', component: PickPage, navKey: 'queue' },
+    { path: '/sent/$id', component: SentOrderPage, navKey: 'sent' },
+  ],
 };

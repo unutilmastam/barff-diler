@@ -572,6 +572,12 @@ B50: talab (2026-12-14): barcha ilovalardagi "Ilova haqida" matnini faqat obunan
 Faqat B50.
 ```
 ## B51 — Ombor: yuborilgan buyurtmalar tarixi, kuryer holati va dalillar
+```
+B51: talab (2026-12-14): ombor yuborilgan buyurtmalar tarixini, kuryer qayerda, yetkazdimi, kuryer yuborgan rasm, chek, imzoni ko'rsin.
+- GET /warehouse/sent (kuryerda / yetkazildi / muammoli); omborchi doirasi ombordan chiqqan holatlarni ham ko'radi (faqat ko'rish).
+- Ombor → Yuborilganlar va tafsilot: kuryer (rasm, raqam, qo'ng'iroq), jonli xarita (yo'lda), yetkazish dalili, hujjatlar, holatlar tarixi.
+Faqat B51.
+```
 ## B52 — Ombor: kamomad xabari adminga
 ## B53 — Xodimlar surati barcha ilovalarda
 ## B54 — Ichki chat (barchaga / tanlangan xodimga), sarlavhada ikonka va qizil hisoblagich

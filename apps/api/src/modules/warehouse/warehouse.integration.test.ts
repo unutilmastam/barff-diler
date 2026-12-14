@@ -13,12 +13,13 @@ import {
   warehouseCourierListSchema,
   warehouseOrderDetailSchema,
   warehouseQueueSchema,
+  warehouseSentListSchema,
   type AgentConfig,
   type CatalogProduct,
   type OrderCreate,
   type OrderDetail,
 } from '@barff/shared';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -456,5 +457,84 @@ describe.skipIf(!url)('Ombor (B12, MySQL)', () => {
       companyRequisitesSchema.parse((await as(ADMIN, 'GET', '/admin/settings/requisites')).json())
         .inn,
     ).toBe('123456789');
+  });
+
+  it('B51: yuborilganlar — kuryer, dalil, kuzatuv; buyurtma tafsiloti omborchiga ochiq', async () => {
+    const a = await create([{ productId: pid(0), qtyPacks: enough(0) }]);
+    const b = await create([{ productId: pid(1), qtyPacks: enough(1) }]);
+    const [c1] = await database.db
+      .select({ id: s.users.id })
+      .from(s.users)
+      .where(eq(s.users.phone, phone('courier1')));
+    const courierDbId = c1?.id ?? 0;
+    await database.db
+      .update(s.users)
+      .set({ vehicle: '01 A 123 EA' })
+      .where(eq(s.users.id, courierDbId));
+    const now = new Date();
+    const [ra, rb] = await Promise.all(
+      [a.id, b.id].map(async (id) => {
+        const [r] = await database.db
+          .select({ id: s.orders.id })
+          .from(s.orders)
+          .where(eq(s.orders.publicId, id));
+        return r?.id ?? 0;
+      }),
+    );
+    // Test uchun to'g'ridan holat: a — yetkazilgan (rasm + imzo), b — yo'lda.
+    await database.db
+      .update(s.orders)
+      .set({ status: 'DELIVERED', courierId: courierDbId, assignedAt: now, deliveredAt: now })
+      .where(eq(s.orders.id, ra ?? 0));
+    await database.db
+      .update(s.orders)
+      .set({ status: 'ON_THE_WAY', courierId: courierDbId, assignedAt: now, departedAt: now })
+      .where(eq(s.orders.id, rb ?? 0));
+    await database.db.insert(s.orderEvents).values({
+      orderId: ra ?? 0,
+      fromStatus: 'ON_THE_WAY',
+      toStatus: 'DELIVERED',
+      actorId: courierDbId,
+      actorRole: 'COURIER',
+      meta: { proofPhoto: 'proofs/01TESTPROOF0000000000000000.webp', signature: null },
+    });
+
+    const delivered = warehouseSentListSchema.parse(
+      (await as(WAREHOUSE, 'GET', '/warehouse/sent?tab=delivered')).json(),
+    );
+    const da = delivered.items.find((i) => i.id === a.id);
+    expect(da).toMatchObject({ status: 'DELIVERED', hasProof: true });
+    expect(da?.courier).toMatchObject({
+      name: staff('courier1')?.fullName,
+      vehicle: '01 A 123 EA',
+    });
+
+    const active = warehouseSentListSchema.parse(
+      (await as(WAREHOUSE, 'GET', '/warehouse/sent')).json(),
+    );
+    expect(active.items.find((i) => i.id === b.id)).toMatchObject({
+      status: 'ON_THE_WAY',
+      hasProof: false,
+    });
+    expect(active.items.some((i) => i.id === a.id)).toBe(false);
+
+    // Tafsilot: omborchi ochadi (yetkazish dalili, kuryer mashinasi).
+    const det = await as(WAREHOUSE, 'GET', `/orders/${a.id}`);
+    expect(det.statusCode, det.body).toBe(200);
+    const detail = orderDetailSchema.parse(det.json());
+    expect(detail.deliveryProof?.photoUrl).toContain('/files/proofs/');
+    expect(detail.courier?.vehicle).toBe('01 A 123 EA');
+    expect(detail.allowedTransitions).toEqual([]);
+    expect((await as(WAREHOUSE, 'GET', `/orders/${a.id}/receipts`)).statusCode).toBe(200);
+    expect((await as(WAREHOUSE, 'GET', `/orders/${a.id}/invoice.pdf`)).statusCode).toBe(200);
+
+    // Kuzatuv: yo'ldagisi — 200, yetkazilgani — 404.
+    expect((await as(WAREHOUSE, 'GET', `/orders/${b.id}/tracking`)).statusCode).toBe(200);
+    expect((await as(WAREHOUSE, 'GET', `/orders/${a.id}/tracking`)).statusCode).toBe(404);
+
+    // Diler — yuborilganlar ro'yxati yopiq.
+    expect((await as(AGENT1, 'GET', '/warehouse/sent')).statusCode).toBe(403);
+
+    await database.db.delete(s.orderEvents).where(inArray(s.orderEvents.orderId, [ra ?? 0]));
   });
 });
