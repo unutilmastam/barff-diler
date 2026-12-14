@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { SmyMark } from '../brand/SmyMark';
 import { Logo } from '../components/Logo';
 import { cn } from '../lib/cn';
-import { StatusBarScrim } from './StatusBarScrim';
 import { PRODUCT_IMAGES } from './products';
 
 export interface AuthLayoutProps {
@@ -113,7 +112,6 @@ export function AuthLayout({
         className,
       )}
     >
-      <StatusBarScrim />
       <Collage className="-z-10 lg:hidden" />
       <Showcase appName={appName} {...(tagline ? { tagline } : {})} />
       <main className="mx-auto flex w-full max-w-md flex-col justify-center gap-5 pt-[14vh] lg:pt-0">

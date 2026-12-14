@@ -60,6 +60,7 @@ export function NotificationBell() {
       to="/notifications"
       aria-label={label}
       title={label}
+      data-header-chip
       className={cn(
         'relative grid size-11 shrink-0 place-items-center rounded-full text-2',
         'transition-colors duration-(--dur-fast) hover:bg-surface-2 hover:text-1 active:bg-surface-3',

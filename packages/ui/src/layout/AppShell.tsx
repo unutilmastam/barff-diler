@@ -14,7 +14,6 @@ import { Sidebar, type SidebarGroup } from '../components/Sidebar';
 import { cn } from '../lib/cn';
 import { MQ_DESKTOP, useMediaQuery } from '../lib/useMediaQuery';
 import { useUiStrings } from '../lib/ui-strings';
-import { StatusBarScrim } from './StatusBarScrim';
 
 // "Ko'proq" paneli (Sheet + motion + radix Dialog) — birinchi ochilishda yuklanadi (docs/15 §C).
 const Sheet = lazy(() => import('../components/Sheet').then((m) => ({ default: m.Sheet })));
@@ -46,6 +45,8 @@ export interface AppShellProps {
    * planshet/kompyuterda markazda va "telefon uchun" eslatmasi bilan.
    */
   phoneOnly?: boolean;
+  /** B33: pastki panel ko'rinishi (`BottomTabBar` `variant`). */
+  tabBarVariant?: 'plain' | 'accent';
   /** `phoneOnly` da planshet/kompyuterda ko'rinadigan eslatma. */
   phoneOnlyNote?: ReactNode;
 }
@@ -81,6 +82,7 @@ export function AppShell({
   smyVariant = 'mark',
   phoneOnly = false,
   phoneOnlyNote,
+  tabBarVariant = 'plain',
 }: AppShellProps) {
   const ui = useUiStrings();
   moreLabel ??= ui.more;
@@ -120,7 +122,6 @@ export function AppShell({
               className,
             )}
           >
-            <StatusBarScrim />
             <a
               href="#main"
               className="sr-only z-50 rounded-md bg-surface px-4 py-2 shadow-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -146,6 +147,7 @@ export function AppShell({
               className="mx-auto max-w-(--phone-max) md:border-x md:border-border"
               items={tabItems}
               smyVariant={smyVariant}
+              variant={tabBarVariant}
               activeKey={activeKey}
               onSelect={select}
             />
@@ -157,7 +159,6 @@ export function AppShell({
 
   return (
     <div className={cn('flex min-h-dvh', className)}>
-      <StatusBarScrim />
       <a
         href="#main"
         className="sr-only z-50 rounded-md bg-surface px-4 py-2 shadow-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -198,6 +199,7 @@ export function AppShell({
         className="md:hidden"
         items={phoneTabs}
         smyVariant={smyVariant}
+        variant={tabBarVariant}
         activeKey={overflowActive ? MORE_KEY : activeKey}
         onSelect={(key, e) => {
           if (key === MORE_KEY) {

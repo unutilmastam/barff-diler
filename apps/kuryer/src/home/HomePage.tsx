@@ -54,12 +54,12 @@ const pointOf = (t: CourierTask): LatLng | null =>
   t.lat !== null && t.lng !== null ? { lat: t.lat, lng: t.lng } : null;
 
 const HALO: Record<TileTone, string> = {
-  blue: 'ring-4 ring-primary-soft',
-  green: 'ring-4 ring-success-soft',
-  purple: 'ring-4 ring-purple-soft',
-  orange: 'ring-4 ring-warning-soft',
-  red: 'ring-4 ring-danger-soft',
-  teal: 'ring-4 ring-cyan-soft',
+  blue: 'ring-3 ring-primary-soft',
+  green: 'ring-3 ring-success-soft',
+  purple: 'ring-3 ring-purple-soft',
+  orange: 'ring-3 ring-warning-soft',
+  red: 'ring-3 ring-danger-soft',
+  teal: 'ring-3 ring-cyan-soft',
 };
 
 function StatTile({
@@ -73,19 +73,22 @@ function StatTile({
   value: number;
   label: string;
 }) {
+  // B33: ixcham — ikonka va son bir qatorda, nom ostida (balandligi ~80px).
   return (
-    <div className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border border-border/70 bg-surface px-2 pt-4 pb-3 text-center shadow-sm">
-      <span
-        className={cn(
-          'mb-1 grid size-10 place-items-center rounded-full [&_svg]:size-5',
-          tileToneClass[tone],
-          HALO[tone],
-        )}
-      >
-        {icon}
-      </span>
-      <span className="figure text-2xl leading-none text-1">{value}</span>
-      <span className="line-clamp-2 text-[13px] leading-tight text-2">{label}</span>
+    <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border/70 bg-surface p-3 shadow-sm">
+      <div className="flex items-center gap-2">
+        <span
+          className={cn(
+            'grid size-8 shrink-0 place-items-center rounded-full [&_svg]:size-4',
+            tileToneClass[tone],
+            HALO[tone],
+          )}
+        >
+          {icon}
+        </span>
+        <span className="figure text-xl leading-none text-1">{value}</span>
+      </div>
+      <span className="line-clamp-2 text-xs leading-tight text-2">{label}</span>
     </div>
   );
 }
@@ -95,25 +98,26 @@ function GoalCard({ delivered, goal }: { delivered: number; goal: number }) {
   const { t } = useTranslation();
   const pct = goal > 0 ? Math.min(100, Math.round((delivered / goal) * 100)) : 0;
   const done = goal > 0 && delivered >= goal;
+  // B33: ixcham — sarlavha va kubok bir qatorda, progress va "Batafsil" bir qatorda.
   return (
     <section
       aria-label={t('courier.app.goal')}
-      className="relative overflow-hidden rounded-3xl bg-goal-card p-5 text-goal-card-fg shadow-primary"
+      className="relative overflow-hidden rounded-3xl bg-goal-card px-4 pt-3.5 pb-3 text-goal-card-fg shadow-primary"
       data-testid="goal-card"
     >
-      <Trophy className="pointer-events-none absolute top-3 right-2 h-32 w-28" />
-      <p className="text-[15px] text-goal-card-muted">{t('courier.app.goal')}</p>
-      <p className="mt-1 font-heading text-2xl font-bold">
+      <Trophy className="pointer-events-none absolute top-1.5 right-2 h-18 w-16" />
+      <p className="text-[13px] text-goal-card-muted">{t('courier.app.goal')}</p>
+      <p className="font-heading text-lg leading-snug font-bold">
         {t('courier.app.goalCount', { count: goal })}
       </p>
-      <div className="mt-4 flex items-center gap-3 pe-24">
+      <div className="mt-1.5 flex items-center gap-3">
         <div
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={goal}
           aria-valuenow={Math.min(delivered, goal)}
           aria-label={t('courier.app.goal')}
-          className="h-2.5 flex-1 overflow-hidden rounded-full bg-goal-track"
+          className="h-2 flex-1 overflow-hidden rounded-full bg-goal-track"
         >
           <div
             className="h-full rounded-full bg-goal-bar transition-[width] duration-(--dur)"
@@ -123,16 +127,17 @@ function GoalCard({ delivered, goal }: { delivered: number; goal: number }) {
         <span className="figure shrink-0 text-sm">
           {delivered} / {goal}
         </span>
+        <Link
+          to="/stats"
+          aria-label={done ? t('courier.app.goalDone') : t('courier.app.details')}
+          title={done ? t('courier.app.goalDone') : t('courier.app.details')}
+          className="grid size-11 shrink-0 place-items-center rounded-full focus-visible:shadow-ring focus-visible:outline-none"
+        >
+          <span className="grid size-8 place-items-center rounded-full bg-goal-track">
+            <ChevronRight aria-hidden className="size-4.5" />
+          </span>
+        </Link>
       </div>
-      <Link
-        to="/stats"
-        className="mt-4 inline-flex min-h-11 items-center gap-2.5 rounded-full font-medium focus-visible:shadow-ring focus-visible:outline-none"
-      >
-        <span className="grid size-8 place-items-center rounded-full bg-goal-track">
-          <ChevronRight aria-hidden className="size-4.5" />
-        </span>
-        {done ? t('courier.app.goalDone') : t('courier.app.details')}
-      </Link>
     </section>
   );
 }
@@ -349,11 +354,11 @@ function HomeSkeleton() {
   return (
     <SkeletonGroup className="flex flex-col gap-4">
       <div className="grid grid-cols-3 gap-3">
-        <Skeleton className="h-32 rounded-2xl" />
-        <Skeleton className="h-32 rounded-2xl" />
-        <Skeleton className="h-32 rounded-2xl" />
+        <Skeleton className="h-20 rounded-2xl" />
+        <Skeleton className="h-20 rounded-2xl" />
+        <Skeleton className="h-20 rounded-2xl" />
       </div>
-      <Skeleton className="h-44 rounded-3xl" />
+      <Skeleton className="h-28 rounded-3xl" />
       <Skeleton className="h-52 rounded-3xl" />
       <Skeleton className="h-44 rounded-3xl" />
     </SkeletonGroup>
@@ -391,7 +396,11 @@ export function HomePage() {
       <PageHeader
         title={<Logo className="h-11" />}
         subtitle={t('courier.app.name')}
-        className="border-b-0 bg-bg"
+        className={cn(
+          // B33: xira binafsha fon, pastki burchaklar yumaloq; tugmalar oq "chip" ichida.
+          'rounded-b-3xl border-b-0 bg-header-soft pb-4 shadow-sm',
+          '[&_[data-header-chip]]:bg-header-chip [&_[data-header-chip]]:shadow-xs',
+        )}
       />
       <PageBody className="pb-6">
         <div className="flex flex-col gap-4" onPointerDown={unlockSound}>

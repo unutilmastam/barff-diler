@@ -13,6 +13,11 @@ export interface BottomTabBarProps {
   'aria-label'?: string;
   /** SMY belgisi turi (docs/15 §B). Belgi har doim bor — olib tashlab bo'lmaydi. */
   smyVariant?: 'mark' | 'full';
+  /**
+   * B33: `accent` — yumaloq burchakli panel, faol bo'lim to'liq rangli kapsulada (Kuryer).
+   * `plain` — oddiy v5 panel (och kapsula).
+   */
+  variant?: 'plain' | 'accent';
 }
 
 /**
@@ -26,14 +31,17 @@ export function BottomTabBar({
   className,
   'aria-label': ariaLabel,
   smyVariant = 'mark',
+  variant = 'plain',
 }: BottomTabBarProps) {
   const ui = useUiStrings();
+  const accent = variant === 'accent';
   return (
     <nav
       aria-label={ariaLabel ?? ui.mainMenu}
       className={cn(
         'fixed inset-x-0 bottom-0 z-40 flex [html[data-keyboard]_&]:hidden justify-around',
-        'border-t border-border bg-surface px-1.5 pt-1.5 pb-[calc(var(--safe-bottom)+var(--smy-strip))] shadow-tabbar',
+        'bg-surface px-1.5 pt-1.5 pb-[calc(var(--safe-bottom)+var(--smy-strip))]',
+        accent ? 'rounded-t-3xl pt-2 shadow-lg' : 'border-t border-border shadow-tabbar',
         className,
       )}
     >
@@ -53,7 +61,10 @@ export function BottomTabBar({
             <span
               className={cn(
                 'relative grid h-7.5 w-12 place-items-center rounded-full transition-[background-color,box-shadow,color] duration-(--dur)',
-                active && 'bg-primary-soft text-primary',
+                active &&
+                  (accent
+                    ? 'w-14 bg-grad-primary text-on-primary shadow-primary'
+                    : 'bg-primary-soft text-primary'),
               )}
             >
               {it.icon}

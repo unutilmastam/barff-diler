@@ -66,6 +66,8 @@ export interface AppDefinition {
   themeButton?: boolean;
   /** B31: Sozlamalar sahifasidagi ilovaga xos bo'lim (Kuryer: ovoz, kunlik maqsad). */
   settingsExtra?: ComponentType;
+  /** B33: pastki panel ko'rinishi — `accent` (Kuryer): to'liq rangli faol kapsula. */
+  tabBar?: 'plain' | 'accent';
 }
 
 export interface AppProfileLink {

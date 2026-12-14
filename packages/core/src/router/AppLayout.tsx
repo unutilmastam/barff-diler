@@ -138,6 +138,7 @@ export function AppLayout() {
       smyVariant={smyVariantFor(app.id)}
       groups={groups}
       {...(tabs ? { tabs } : {})}
+      {...(def.tabBar ? { tabBarVariant: def.tabBar } : {})}
       activeKey={activeNavKey(pathname, [
         ...flat,
         ...(def.routes ?? []).flatMap((r) =>

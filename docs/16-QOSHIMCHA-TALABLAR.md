@@ -32,7 +32,7 @@ Quyidagilar allaqachon bajarilgan yoki qisman bajarilgan. Qayta qilinmaydi, faqa
 - **Telegram:** bot alohida menyu bandi sifatida qo'shilgan. Rol kalitlari (R23–R27) hali yo'q.
 - **Push:** VAPID kalitlari avtomatik (bazada, shifrlangan).
 - **Geokoder:** OSM Nominatim zaxira qilingan. "Pin turgan joy manzilini olish" bor.
-- **Admin chap menyu** fixed; iPhone status bar ostida yashil chiziq.
+- **Admin chap menyu** fixed; iPhone status bar ostida yashil chiziq. **B33: bekor qilindi** (mijoz: tepadagi parda olib tashlansin, SAVOLLAR 170).
 
 ## 1. Dizayn (R1–R5)
 

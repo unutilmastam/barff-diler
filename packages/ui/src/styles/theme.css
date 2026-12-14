@@ -67,6 +67,7 @@
   --color-goal-card-muted: var(--goal-card-muted);
   --color-goal-track: var(--goal-track);
   --color-goal-bar: var(--goal-bar);
+  --color-header-chip: var(--header-chip);
   --color-glass-border: var(--glass-border);
   --color-surface-solid: var(--surface-solid);
 
@@ -468,6 +469,9 @@
 }
 
 /* B31: kuryer "Bugungi maqsad" kartasi foni (binafsha gradient + yorug' dog'). */
+@utility bg-header-soft {
+  background-image: var(--header-soft);
+}
 @utility bg-goal-card {
   background-image: var(--goal-card-glow), var(--goal-card);
 }

@@ -422,3 +422,14 @@ B32: mijoz talabi (2026-12-14): "mana bu bildirishnoma ovozi" — BARFF_Variant_
 - iOS: birinchi bosishda ovoz ochiladi va fayl yuklanadi. 60 s takrorlanmaslik saqlanadi.
 Faqat B32. Commit: "B32: bildirishnoma ovozi".
 ```
+
+## B33 — Kuryer bezagi, tepadagi pardani olib tashlash
+```
+B33: mijoz talabi (2026-12-14): kartalar va "Bugungi maqsad" ixcham; sarlavhaga xira fon; pastki menyu chiroyli;
+barcha ilovalarda tepadagi oq xira parda olib tashlansin.
+- `StatusBarScrim` o'chirildi (barcha ilovalar, kirish sahifasi ham).
+- Kuryer: 3 ko'rsatkich ~80px, maqsad kartasi ~120px; sarlavha `bg-header-soft` + oq chip tugmalar.
+- `BottomTabBar variant="accent"` (kuryer): yumaloq panel, faol bo'lim to'liq rangli kapsula.
+Faqat B33. Commit: "B33: kuryer bezagi, tepadagi parda olib tashlandi".
+```
+

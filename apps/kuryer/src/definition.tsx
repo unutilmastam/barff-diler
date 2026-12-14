@@ -60,5 +60,6 @@ export const definition: AppDefinition = {
   headerStart: HeaderStart,
   headerEnd: HeaderEnd,
   themeButton: false,
+  tabBar: 'accent',
   settingsExtra: KuryerSettings,
 };

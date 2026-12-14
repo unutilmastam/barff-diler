@@ -948,3 +948,14 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 **Qoldi / ochiq savollar**
 - Ilova yopiq bo'lsa push bildirishnomasi telefon tizimi ovozi bilan keladi — veb maxsus ovozga ruxsat bermaydi (SAVOLLAR 169).
 
+## B33 — Kuryer bezagi, tepadagi pardani olib tashlash
+
+**Qilindi**
+- Barcha ilovalar: iPhone soat qatori ostidagi oq "parda" (`StatusBarScrim`, v5 da oq bo'lib qolgan) olib tashlandi (SAVOLLAR 170).
+- Kuryer → Asosiy: ko'rsatkich kartalari ixcham (ikonka + son bir qatorda), "Bugungi maqsad" kichraytirildi (kubok kichik, progress va "Batafsil" bir qatorda).
+- Kuryer sarlavhasi: xira binafsha fon (`--header-soft`), pastki burchaklar yumaloq; qo'ng'iroqcha oq chip ichida (`--header-chip`). Yorug' va qorong'i tokenlar.
+- Pastki menyu: `BottomTabBar` `variant="accent"` (ilova ta'rifi `tabBar: 'accent'`) — yumaloq panel, soya, faol bo'lim gradient kapsulada. Boshqa ilovalar o'zgarmadi.
+
+**Qoldi / ochiq savollar**
+- Yorug' rejimda iPhone soati (oq) o'qilishi — SAVOLLAR 170.
+
