@@ -41,3 +41,11 @@ describe('B35: Ilova haqida', () => {
     expect(telegramUrl('@abc_1')).toBe('https://t.me/abc_1');
   });
 });
+
+describe('B35: yaratuvchi Telegrami', () => {
+  it('standart — @ITcoDe_Uz', async () => {
+    const { CREATOR_TELEGRAM } = await import('../about');
+    expect(CREATOR_TELEGRAM).toBe('ITcoDe_Uz');
+    expect(telegramUrl(CREATOR_TELEGRAM ?? '')).toBe('https://t.me/ITcoDe_Uz');
+  });
+});

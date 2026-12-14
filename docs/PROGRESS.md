@@ -978,5 +978,5 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Testlar: API (kategoriya), admin (formadan kategoriya), core (Ilova haqida).
 
 **Qoldi / ochiq savollar**
-- Yaratuvchining Telegram manzili (SAVOLLAR 172).
+- Yaratuvchining Telegram manzili — @ITcoDe_Uz qo'shildi (SAVOLLAR 172 hal qilindi).
 
