@@ -987,3 +987,12 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Haqiqiy serverda tekshirildi: kalit bosiladi → Saqlash → sahifa yangilanganda saqlangan.
 - Test: `settings/telegram.test.tsx`.
 
+
+## B37 — Agent: xaritani kattalashtirish va X tugmasi
+
+**Qilindi**
+- `packages/ui/src/map/AddressPicker.tsx`: xarita chap-tepasida kattalashtirish tugmasi; bosilganda xarita butun ekran (safe-area hisobga olingan). Tepa-chapda mayda (36px, bosish maydoni 48px) dumaloq ko'k gradientli X — xaritani kichraytiradi. Pastda "Shu yerni tanlash" — manzilni aniqlab, oddiy ko'rinishga qaytadi. Esc ham yopadi, magazin formasi (Sheet) esa ochiq qoladi.
+- Xarita yuklanmasa (kalit yo'q / tarmoq) tugmalar ko'rinmaydi.
+- i18n: uz / ru / uz-Cyrl. Test: `AddressPicker.test.tsx` (kattalashtirish → X → Esc).
+
+**Qoldi**: haqiqiy Yandex xaritasi bilan skrinshot lokal muhitda olinmadi (kalit yo'q) — serverda tekshiriladi.

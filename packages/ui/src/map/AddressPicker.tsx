@@ -6,7 +6,7 @@ import {
   type GeoSuggestItem,
   type GeoSuggestResponse,
 } from '@barff/shared';
-import { AlertTriangle, MapPin, MapPinned, Search } from 'lucide-react';
+import { AlertTriangle, MapPin, MapPinned, Maximize2, Search, X } from 'lucide-react';
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Button } from '../components/Button';
 import { Input } from '../components/Input';
@@ -50,6 +50,9 @@ export interface AddressPickerLabels {
   confirm: string;
   pickHere: string;
   noResults: string;
+  /** B37: xaritani butun ekranga ochish / yopish. */
+  expand?: string;
+  close?: string;
   map?: Partial<MapViewLabels>;
 }
 
@@ -70,6 +73,8 @@ const DEFAULT_LABELS: AddressPickerLabels = {
   confirm: 'Shu manzilni tanlash',
   pickHere: 'Pin turgan joy manzilini olish',
   noResults: 'Hech narsa topilmadi',
+  expand: 'Xaritani kattalashtirish',
+  close: 'Xaritani yopish',
 };
 
 /** ~10 m aniqlikdagi kesh kaliti (docs/13 §7 p.2). */
@@ -123,6 +128,7 @@ export function AddressPicker({
   const [addressText, setAddressText] = useState(initial.addressText ?? '');
   const [house, setHouse] = useState('');
   const [mapDown, setMapDown] = useState(false);
+  const [full, setFull] = useState(false);
   const [gps, setGps] = useState<
     | { status: 'idle' | 'locating' | 'denied' }
     | { status: 'ok'; lat: number; lng: number; accuracy: number }
@@ -283,6 +289,21 @@ export function AddressPicker({
     });
   };
 
+  // B37: Esc — butun ekrandan chiqish.
+  useEffect(() => {
+    if (!full) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      // Sheet (Radix) ham Esc da yopilmasin — faqat xarita kichrayadi.
+      e.stopPropagation();
+      setFull(false);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+    };
+  }, [full]);
+
   const me = gps.status === 'ok' ? { lat: gps.lat, lng: gps.lng, accuracy: gps.accuracy } : null;
 
   return (
@@ -336,46 +357,93 @@ export function AddressPicker({
         </div>
       )}
 
-      {/* Xarita + markaz pini */}
-      <MapView
-        apiKey={apiKey}
-        center={point}
-        zoom={initial.addressText ? 17 : 16}
-        mapRef={mapRef}
-        me={me}
-        onLocate={locate}
-        labels={{ locate: labels.locate, ...labels.map }}
-        className="h-72 sm:h-80"
-        onUnavailable={() => {
-          setMapDown(true);
-        }}
-        onMove={({ lat, lng, moving: m }) => {
-          setMoving(m);
-          if (!m) setPoint({ lat, lng });
-        }}
+      {/* Xarita + markaz pini. B37: kattalashtirilsa — butun ekran (shu element, xarita qayta yaratilmaydi). */}
+      <div
+        className={cn('relative', full && 'fixed inset-0 z-50 bg-bg')}
+        {...(full ? { role: 'dialog', 'aria-modal': true, 'aria-label': labels.expand } : {})}
       >
-        {mapDown ? null : (
-          <div
-            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
-            aria-hidden
-          >
-            <div className="relative -translate-y-1/2">
-              <MapPin
-                className={cn(
-                  'size-11 fill-primary text-on-primary drop-shadow-lg transition-transform duration-(--dur) ease-(--ease-out)',
-                  moving && '-translate-y-3 scale-110',
-                )}
-              />
-              <span
-                className={cn(
-                  'absolute left-1/2 top-full h-1.5 w-4 -translate-x-1/2 rounded-full bg-fg/30 transition-all duration-(--dur)',
-                  moving && 'w-6 opacity-50',
-                )}
-              />
+        <MapView
+          apiKey={apiKey}
+          center={point}
+          zoom={initial.addressText ? 17 : 16}
+          mapRef={mapRef}
+          me={me}
+          onLocate={locate}
+          labels={{ locate: labels.locate, ...labels.map }}
+          className={full ? 'h-dvh rounded-none border-0' : 'h-72 sm:h-80'}
+          onUnavailable={() => {
+            setMapDown(true);
+          }}
+          onMove={({ lat, lng, moving: m }) => {
+            setMoving(m);
+            if (!m) setPoint({ lat, lng });
+          }}
+        >
+          {mapDown ? null : (
+            <div
+              className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
+              aria-hidden
+            >
+              <div className="relative -translate-y-1/2">
+                <MapPin
+                  className={cn(
+                    'size-11 fill-primary text-on-primary drop-shadow-lg transition-transform duration-(--dur) ease-(--ease-out)',
+                    moving && '-translate-y-3 scale-110',
+                  )}
+                />
+                <span
+                  className={cn(
+                    'absolute left-1/2 top-full h-1.5 w-4 -translate-x-1/2 rounded-full bg-fg/30 transition-all duration-(--dur)',
+                    moving && 'w-6 opacity-50',
+                  )}
+                />
+              </div>
             </div>
-          </div>
+          )}
+        </MapView>
+        {mapDown ? null : full ? (
+          <>
+            {/* B37: chap yuqorida kichik dumaloq rangli X — orqaga (bosish maydoni ≥ 44px). */}
+            <button
+              type="button"
+              aria-label={labels.close}
+              className="absolute top-[calc(var(--safe-top)+12px)] left-3 z-30 grid size-9 cursor-pointer place-items-center rounded-full bg-grad-primary text-on-primary shadow-lg ring-2 ring-surface after:absolute after:-inset-1.5 after:content-[''] focus-visible:shadow-ring focus-visible:outline-none active:scale-95 [&_svg]:size-4.5"
+              onClick={() => {
+                setFull(false);
+              }}
+            >
+              <X aria-hidden strokeWidth={2.5} />
+            </button>
+            <div className="absolute inset-x-4 bottom-[calc(var(--safe-bottom)+16px)] z-30">
+              <Button
+                fullWidth
+                size="lg"
+                className="shadow-lg"
+                iconLeft={<MapPinned aria-hidden />}
+                disabled={moving || resolve.status === 'loading'}
+                onClick={() => {
+                  setRetry((n) => n + 1);
+                  setFull(false);
+                }}
+              >
+                {labels.pickHere}
+              </Button>
+            </div>
+          </>
+        ) : (
+          <button
+            type="button"
+            aria-label={labels.expand}
+            title={labels.expand}
+            className="absolute top-3 left-3 z-20 grid size-11 cursor-pointer place-items-center rounded-full bg-surface text-1 shadow-md focus-visible:shadow-ring focus-visible:outline-none active:scale-95 [&_svg]:size-5"
+            onClick={() => {
+              setFull(true);
+            }}
+          >
+            <Maximize2 aria-hidden />
+          </button>
         )}
-      </MapView>
+      </div>
 
       {mapDown ? null : (
         <Button

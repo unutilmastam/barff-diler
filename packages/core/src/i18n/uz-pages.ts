@@ -505,6 +505,8 @@ export const uzPages = {
       manualMode:
         "Manzil topilmadi — pinni boshqa joyga suring yoki «Pin turgan joy manzilini olish» ni bosing. Kerak bo'lsa qo'lda yozing.",
       pickHere: 'Pin turgan joy manzilini olish',
+      expand: 'Xaritani kattalashtirish',
+      close: 'Xaritani yopish',
       confirm: 'Shu manzilni tanlash',
       noResults: 'Hech narsa topilmadi',
     },

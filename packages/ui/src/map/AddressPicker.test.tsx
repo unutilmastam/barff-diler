@@ -76,6 +76,18 @@ describe('AddressPicker', () => {
     vi.useRealTimers();
   });
 
+  it('xaritani kattalashtirish va X bilan yopish (B37)', () => {
+    const g = geocoder(reverseOk('exact', '11-uy'));
+    wrap(<AddressPicker apiKey={undefined} geocoder={g} initial={DENOV} onConfirm={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Xaritani kattalashtirish' }));
+    expect(screen.getByRole('dialog', { name: 'Xaritani kattalashtirish' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Xaritani yopish' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Xaritani kattalashtirish' }));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('xarita yo‘q bo‘lsa ham manzil aniqlanadi (500 ms dan keyin) va tanlanadi', async () => {
     const g = geocoder(reverseOk('exact', '11-uy'));
     const onConfirm = vi.fn();

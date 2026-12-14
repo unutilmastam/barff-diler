@@ -459,3 +459,11 @@ B36: talab (2026-12-14): "telegram sozlamalari dabdala, yoqib-o'chirish tugmalar
 Faqat B36. Commit: "B36: Telegram sozlamalari telefonda".
 ```
 
+
+## B37 — Agent: xaritani kattalashtirish va X tugmasi
+```
+B37: talab (2026-12-14): magazin qo'shishda xaritani kattalashtirish, tepa-chapda mayda dumaloq rangli X bilan qaytish.
+- `AddressPicker`: chap-tepada "kattalashtirish" tugmasi → xarita butun ekranga; tepa-chapda kichik dumaloq
+  ko'k (grad-primary) X — kichraytiradi; pastda "Shu yerni tanlash". Esc ham yopadi (Sheet yopilmaydi).
+Faqat B37. Commit: "B37: xaritani kattalashtirish va X tugmasi".
+```

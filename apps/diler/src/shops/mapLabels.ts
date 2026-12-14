@@ -38,6 +38,8 @@ export function useMapLabels(): { map: MapViewLabels; picker: AddressPickerLabel
       confirm: t('shops.picker.confirm'),
       pickHere: t('shops.picker.pickHere'),
       noResults: t('shops.picker.noResults'),
+      expand: t('shops.picker.expand'),
+      close: t('shops.picker.close'),
       map,
     };
     return { map, picker };
