@@ -1,6 +1,6 @@
 # 14 — Cheklar (ixtiyoriy): Diler va Kuryer
 
-Magazin egasi qancha mahsulot buyurtma qilgani va nima olganini eslab qolishi uchun beriladi. **Ixtiyoriy:** admin sozlamada yoqadi yoki o'chiradi (`receipt_enabled_agent`, `receipt_enabled_courier`). Yoqilgan bo'lsa ham har safar majburiy emas, tugma bilan beriladi.
+Magazin egasi qancha mahsulot buyurtma qilgani va nima olganini eslab qolishi uchun beriladi. **B43 (2026-12-14) dan standart yoqiq** (migratsiya 0018); admin sozlamada o'chira oladi (`receipt_enabled_agent`, `receipt_enabled_courier`). Yoqilgan bo'lsa ham har safar majburiy emas, tugma bilan beriladi.
 
 > Bu **fiskal (soliq) chek emas**. Chek pastida "Fiskal chek emas · Ma'lumot uchun" yozuvi bo'ladi. Soliq cheki (onlayn-KKM / OFD) kerak bo'lsa, alohida integratsiya B21+.
 

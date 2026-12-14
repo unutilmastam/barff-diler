@@ -127,6 +127,13 @@
       "when": 1797248701006,
       "tag": "0017_b30_measure_unit",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "5",
+      "when": 1797277518770,
+      "tag": "0018_b43_receipts_on",
+      "breakpoints": true
     }
   ]
 }

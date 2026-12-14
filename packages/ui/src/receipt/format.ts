@@ -57,9 +57,13 @@ function dateTime(iso: string): string {
   return `${p(d.getUTCDate())}.${p(d.getUTCMonth() + 1)}.${String(d.getUTCFullYear())}  ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
 }
 
-function shortDay(ymd: string): string {
-  const [, m, d] = ymd.split('-');
-  return `${d ?? ''}.${m ?? ''}`;
+const WEEKDAYS = ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'];
+
+/** "2026-12-09" → "09.12.2026, chorshanba" (B43: magazin egasi yetkazish kunini aniq bilsin). */
+function deliveryDay(ymd: string): string {
+  const [y, m, d] = ymd.split('-');
+  const wd = WEEKDAYS[new Date(`${ymd}T12:00:00Z`).getUTCDay()];
+  return `${d ?? ''}.${m ?? ''}.${y ?? ''}${wd ? `, ${wd}` : ''}`;
 }
 
 /** Chek qatorlari. `url` — QR ostidagi onlayn nusxa havolasi. */
@@ -122,10 +126,8 @@ export function receiptLines(s: ReceiptSnapshot, width: ReceiptWidth = 58): Rece
     })),
   );
   lines.push({ kind: 'text', text: `To'lov: ${RECEIPT_PAYMENT_LABEL[s.paymentMethod]}` });
-  lines.push({
-    kind: 'text',
-    text: `Yetkazish: ${shortDay(s.deliveryDate)} · ${s.deliverySlot.replace('-', '–')}`,
-  });
+  lines.push(...labelled('Yetkazish kuni:', deliveryDay(s.deliveryDate)));
+  lines.push(...labelled('Vaqti:', s.deliverySlot.replace('-', '–')));
   if (s.kind === 'DELIVERY') {
     lines.push(rule);
     if (s.cashCollected !== null) {

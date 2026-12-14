@@ -67,7 +67,10 @@ describe('chek matni (docs/14 §2)', () => {
     expect(text).toContain('JAMI: 10 blok / 120 dona');
     expect(text).toContain("504 000 so'm");
     expect(text).toContain("To'lov: Naqd (kuryerga)");
-    expect(text).toContain('Yetkazish: 09.12 · 09:00–12:00');
+    // B43: to'liq sana va hafta kuni.
+    expect(text).toContain('Yetkazish kuni: 09.12.2026,');
+    expect(text).toContain('chorshanba');
+    expect(text).toContain('Vaqti: 09:00–12:00');
     expect(text).toContain('Fiskal chek emas');
     expect(text).toContain('Rahmat!');
   });

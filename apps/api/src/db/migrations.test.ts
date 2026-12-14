@@ -9,8 +9,14 @@ describe('v2 sozlamalari', () => {
       fileURLToPath(new URL('../../migrations/0002_v2_shops.sql', import.meta.url)),
       'utf8',
     );
+    // B43: cheklar keyinroq 0018 da yoqildi — ular shu migratsiyadan tekshiriladi.
+    const later = readFileSync(
+      fileURLToPath(new URL('../../migrations/0018_b43_receipts_on.sql', import.meta.url)),
+      'utf8',
+    );
     for (const [key, value] of Object.entries(V2_SETTING_DEFAULTS)) {
-      expect(sql).toContain(`('${key}', CAST('${JSON.stringify(value)}' AS JSON))`);
+      const row = `('${key}', CAST('${JSON.stringify(value)}' AS JSON))`;
+      expect(sql.includes(row) || later.includes(row), key).toBe(true);
     }
   });
 

@@ -11,9 +11,9 @@ export const V2_SETTING_DEFAULTS = {
   agent_can_see_all_shops: true,
   /** Buyurtma magazindan shuncha metrdan uzoqda rasmiylashtirilsa — "magazindan uzoqda" belgisi. */
   order_far_from_shop_m: 300,
-  /** Cheklar ixtiyoriy — admin yoqadi (docs/14). */
-  receipt_enabled_agent: false,
-  receipt_enabled_courier: false,
+  /** Cheklar (docs/14): B43 dan standart yoqiq (migratsiya 0018), admin o'chira oladi. */
+  receipt_enabled_agent: true,
+  receipt_enabled_courier: true,
   receipt_footer_text: 'Rahmat!',
 } as const;
 

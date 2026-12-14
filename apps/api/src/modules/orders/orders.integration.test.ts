@@ -484,6 +484,10 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
 
   it('chek: o‘chirilgan bo‘lsa 403; yoqilganda snapshot, havola, ommaviy sahifa', async () => {
     const o = await create();
+    // B43: standart yoqiq — admin o'chirsa 403.
+    expect(
+      (await as(ADMIN, 'PATCH', '/admin/settings/receipts', { enabledAgent: false })).statusCode,
+    ).toBe(200);
     const off = await as(AGENT1, 'POST', `/orders/${o.id}/receipts`, { kind: 'ORDER' });
     expect(off.statusCode).toBe(403);
 
@@ -499,7 +503,7 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
     expect(set.statusCode, set.body).toBe(200);
     expect(receiptSettingsSchema.parse(set.json())).toEqual({
       enabledAgent: true,
-      enabledCourier: false,
+      enabledCourier: true,
       phone: '+998 90 123 45 67',
       footerText: 'Rahmat!',
       defaultWidth: 80,
