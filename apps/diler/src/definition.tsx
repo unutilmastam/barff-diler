@@ -1,11 +1,13 @@
 import { ProfilePage, type AppDefinition, lazyPage } from '@barff/core';
 import { OfflineLayer, OutboxBadge } from './orders/OfflineLazy';
+import { AgentSettings } from './settings/AgentSettings';
 import { Icon } from '@barff/ui';
 import {
   BarChart3,
   ChartNoAxesColumn,
   CloudUpload,
   House,
+  Package,
   Plus,
   Settings,
   UserRound,
@@ -28,7 +30,7 @@ const StatsPage = lazyPage(() => import('./orders/StatsPage'), 'StatsPage');
 
 /**
  * BARFF Agent (v2, docs/13 §1) — savdo agenti ilovasi. Pastki tab bar:
- * Bosh sahifa · Statistika · (+) Yangi buyurtma · Mijozlar · Sozlamalar (B41, mijoz namunasi).
+ * Bosh sahifa · Mahsulotlar · (+) Yangi buyurtma · Mijozlar · Sozlamalar (B42).
  */
 export const definition: AppDefinition = {
   id: 'diler',
@@ -45,11 +47,12 @@ export const definition: AppDefinition = {
           component: HomePage,
         },
         {
-          key: 'stats',
-          to: '/stats',
-          label: 'nav.stats',
-          icon: <ChartNoAxesColumn aria-hidden />,
-          component: StatsPage,
+          // B42: Statistika o'rniga — mahsulotlar katalogi (ko'rish va buyurtma).
+          key: 'products',
+          to: '/products',
+          label: 'nav.products',
+          icon: <Package aria-hidden />,
+          component: CatalogPage,
         },
         {
           // B41: o'rtadagi "+" — buyurtma katalogdan boshlanadi (savat, rasmiylashtirish shu bo'limda).
@@ -68,7 +71,15 @@ export const definition: AppDefinition = {
           component: ShopsPage,
         },
         { key: 'settings', to: '/settings', label: 'nav.settings', icon: <Settings aria-hidden /> },
-        // Pastki panelda yo'q (kompyuter menyusida bor): bosh sahifa "Barchasi" va avatar orqali.
+        // Pastki panelda yo'q (kompyuter menyusida bor): bosh sahifa "Barchasi", avatar va
+        // Sozlamalar → Statistika (B42) orqali.
+        {
+          key: 'stats',
+          to: '/stats',
+          label: 'nav.stats',
+          icon: <ChartNoAxesColumn aria-hidden />,
+          component: StatsPage,
+        },
         {
           key: 'orders',
           to: '/orders',
@@ -86,8 +97,9 @@ export const definition: AppDefinition = {
       ],
     },
   ],
-  // B41 (namuna 06/07): Bosh sahifa · Statistika · (+) Yangi buyurtma · Mijozlar · Sozlamalar.
-  tabs: ['home', 'stats', 'catalog', 'shops', 'settings'],
+  // B42: Bosh sahifa · Mahsulotlar · (+) Yangi buyurtma · Mijozlar · Sozlamalar.
+  // Statistika — Sozlamalar ichida (settingsExtra).
+  tabs: ['home', 'products', 'catalog', 'shops', 'settings'],
   tabBar: 'accent',
   tabletTabs: true,
   // Namunada sarlavhada mavzu tugmasi yo'q — Sozlamalarda.
@@ -105,6 +117,7 @@ export const definition: AppDefinition = {
     { to: '/stats', label: 'nav.myStats', icon: <BarChart3 aria-hidden /> },
     { to: '/outbox', label: 'nav.outbox', icon: <CloudUpload aria-hidden />, badge: OutboxBadge },
   ],
+  settingsExtra: AgentSettings,
   // Offline banner va navbatni avtomatik yuborish (docs/13 §9) — har sahifada.
   layoutExtra: OfflineLayer,
 };

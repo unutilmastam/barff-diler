@@ -90,14 +90,24 @@ describe('BARFF Agent', () => {
           .queryAllByRole('button')
           .map((el) => el.textContent),
       );
-    // B41 (namuna 06): o'rtada "+ Yangi buyurtma".
+    // B41 (namuna 06): o'rtada "+ Yangi buyurtma"; B42: Statistika → Mahsulotlar.
     expect(labels).toEqual([
       'Bosh sahifa',
-      'Statistika',
+      'Mahsulotlar',
       'Yangi buyurtma',
       'Mijozlar',
       'Sozlamalar',
     ]);
+  });
+
+  it('B42: Sozlamalar → Statistika', async () => {
+    mockApi(signedInRoutes(AGENT));
+    start('/settings');
+    const row = await screen.findByRole('button', { name: /Mening statistikam/ });
+    fireEvent.click(row);
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/stats');
+    });
   });
 
   it('VENDOR (SMY) — diler ilovasiga kira olmaydi', async () => {
