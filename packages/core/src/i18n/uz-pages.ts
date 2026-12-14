@@ -654,6 +654,12 @@ export const uzPages = {
     courier: 'Kuryer',
     reason: 'Sabab',
     timeline: 'Bosqichlar',
+    proof: {
+      title: 'Yetkazish dalili',
+      photo: 'Yuk rasmi',
+      signature: 'Imzo',
+      receivedBy: 'Qabul qildi',
+    },
     items: 'Tarkib',
     edit: 'Tahrirlash',
     editedEvent: 'Tahrirlandi',

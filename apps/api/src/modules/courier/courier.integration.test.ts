@@ -337,6 +337,16 @@ describe.skipIf(!url)('Kuryer (B14, MySQL)', () => {
     expect(ev?.meta?.distanceM).toBeUndefined();
     const adminView = orderDetailSchema.parse((await as(ADMIN, 'GET', `/orders/${o.id}`)).json());
     expect(typeof adminView.events.at(-1)?.meta?.distanceM).toBe('number');
+    // B39: yuk rasmi va imzo — admin va agent buyurtma tafsilotida.
+    expect(adminView.deliveryProof).toMatchObject({
+      photoUrl: `/api/v1/files/${proof.key}`,
+      signatureUrl: `/api/v1/files/${signature.key}`,
+      receivedBy: 'MOCK Sotuvchi',
+    });
+    const agentView = orderDetailSchema.parse((await as(AGENT1, 'GET', `/orders/${o.id}`)).json());
+    expect(agentView.deliveryProof?.photoUrl).toBe(adminView.deliveryProof?.photoUrl);
+    expect((await as(AGENT1, 'GET', `/files/${proof.key}`)).statusCode).toBe(200);
+    expect((await as(AGENT1, 'GET', `/files/${signature.key}`)).statusCode).toBe(200);
 
     const after = await stockOf(pid(1));
     expect(after.onHand).toBe(before.onHand - enough(1) * (products[1]?.packSize ?? 1));

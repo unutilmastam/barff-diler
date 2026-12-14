@@ -165,7 +165,8 @@ export const courierRoutes: FastifyPluginCallbackZod<CourierRoutesOptions> = (ap
     app.get(
       path,
       {
-        preHandler: requireRole('COURIER', 'ADMIN', 'MANAGER', 'OWNER', 'ACCOUNTANT'),
+        // B39: agent ham o'z buyurtmasi tafsilotida ko'radi (nom — taxmin qilib bo'lmaydigan ULID).
+        preHandler: requireRole('COURIER', 'ADMIN', 'MANAGER', 'OWNER', 'ACCOUNTANT', 'AGENT'),
         schema: { tags: ['courier'], summary, params: nameParams },
       },
       async (req, reply) => {

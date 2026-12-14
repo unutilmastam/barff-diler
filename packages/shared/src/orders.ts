@@ -317,6 +317,14 @@ export const orderSummarySchema = z.object({
 });
 export type OrderSummary = z.infer<typeof orderSummarySchema>;
 
+export const deliveryProofSchema = z.object({
+  photoUrl: z.string().nullable(),
+  signatureUrl: z.string().nullable(),
+  receivedBy: z.string().nullable(),
+  at: z.string(),
+});
+export type DeliveryProof = z.infer<typeof deliveryProofSchema>;
+
 export const orderDetailSchema = orderSummarySchema.extend({
   shop: orderShopRefSchema,
   items: z.array(orderItemSchema),
@@ -339,6 +347,8 @@ export const orderDetailSchema = orderSummarySchema.extend({
   priceChanges: z.array(
     z.object({ productId: z.string(), expected: moneySchema, actual: moneySchema }),
   ),
+  /** B39: kuryer topshirganda olgan yuk rasmi va qabul qiluvchi imzosi (DELIVERED). */
+  deliveryProof: deliveryProofSchema.nullable().optional(),
 });
 export type OrderDetail = z.infer<typeof orderDetailSchema>;
 

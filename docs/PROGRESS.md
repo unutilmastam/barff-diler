@@ -1003,3 +1003,12 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - `apps/ombor/src/queue/PickPage.tsx`: "Tayyor" bosilgach sahifa navbatga qaytmaydi — buyurtma yangilanib READY bo'lishi bilan kuryer tanlash oynasi (`CourierSheet`) o'zi ochiladi (yangi versiya bilan, If-Match to'qnashuvi yo'q). Kuryer tanlansa → navbatga qaytadi. Oyna yopilsa — sahifada "Kuryerga berish" tugmasi turadi.
 - Omborchida READY → ASSIGNED ruxsati bo'lmasa oyna ochilmaydi (ruxsat serverdan, `allowedTransitions`).
 - Test: `ombor.test.tsx` (Tayyor → kuryer → ASSIGNED, If-Match 4 → navbat).
+
+## B39 — Yetkazish dalili (rasm + imzo) admin va agentda
+
+**Qilindi**
+- `packages/shared/src/orders.ts`: `deliveryProofSchema`, `OrderDetail.deliveryProof` (ixtiyoriy — eski oflayn keshlar buzilmaydi).
+- `apps/api/src/modules/orders/service.ts`: `deliveryProofOf` — oxirgi DELIVERED hodisasining `proofPhoto` / `signature` / `receivedBy` qiymatlaridan URL'lar.
+- `GET /files/proofs/:name`, `GET /files/signatures/:name` — endi AGENT ham (fayl nomi ULID, taxmin qilib bo'lmaydi). Xavfsizlik matritsasi yangilandi.
+- `packages/core/src/orders/DeliveryProofCard.tsx`: "Yetkazish dalili" kartasi — yuk rasmi, imzo (oq fonda, qorong'i rejimda ham o'qiladi), "Qabul qildi". Bosilsa — to'liq o'lchamda ochiladi. Admin buyurtma sahifasida va agent buyurtma sahifasida (Bosqichlar ustida).
+- Testlar: `courier.integration.test.ts` (admin + agent ko'radi, fayl 200), `core/src/orders/proof.test.tsx`.

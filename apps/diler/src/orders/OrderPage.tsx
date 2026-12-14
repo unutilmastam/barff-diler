@@ -1,4 +1,10 @@
-import { errorMessage, isApiError, useCatalogFormat, useSession } from '@barff/core';
+import {
+  DeliveryProofCard,
+  errorMessage,
+  isApiError,
+  useCatalogFormat,
+  useSession,
+} from '@barff/core';
 import {
   ORDER_STATUS_META,
   formatMoney,
@@ -301,6 +307,8 @@ function OrderDetails({ order }: { order: OrderDetail }) {
           <LiveTracking orderId={order.id} />
         </Suspense>
       ) : null}
+
+      <DeliveryProofCard proof={order.deliveryProof} />
 
       <Card className="flex flex-col gap-3">
         <h2 className="font-heading text-md font-bold">{t('orders.timeline')}</h2>

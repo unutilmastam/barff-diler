@@ -23,6 +23,7 @@ import {
   toIsoDay,
   transitionSteps,
   type AgentConfig,
+  type DeliveryProof,
   type OrderDetail,
   type OrderEvent,
   type OrderStatus,
@@ -558,6 +559,24 @@ export function canEditOrder(order: OrderRow, auth: AuthContext): boolean {
   return order.status === 'NEW' && auth.role === 'AGENT' && order.agentId === auth.userId;
 }
 
+/** B39: oxirgi DELIVERED hodisasidagi yuk rasmi / imzo kalitlari → URL. */
+export function deliveryProofOf(
+  events: readonly { toStatus: string; meta: Record<string, unknown> | null; createdAt: Date }[],
+): DeliveryProof | null {
+  const ev = events.findLast((e) => e.toStatus === 'DELIVERED');
+  if (!ev?.meta) return null;
+  const str = (v: unknown) => (typeof v === 'string' && v.length > 0 ? v : null);
+  const photo = str(ev.meta.proofPhoto);
+  const signature = str(ev.meta.signature);
+  if (!photo && !signature) return null;
+  return {
+    photoUrl: photo ? imageUrl(photo) : null,
+    signatureUrl: signature ? imageUrl(signature) : null,
+    receivedBy: str(ev.meta.receivedBy),
+    at: ev.createdAt.toISOString(),
+  };
+}
+
 export async function getOrder(db: Db, auth: AuthContext, publicId: string): Promise<OrderDetail> {
   const order = await findOrder(db, auth, publicId);
   const [[shop], items, events, [people], adminGate, courierCfg] = await Promise.all([
@@ -667,6 +686,7 @@ export async function getOrder(db: Db, auth: AuthContext, publicId: string): Pro
     }),
     canEdit: canEditOrder(order, auth),
     priceChanges,
+    deliveryProof: deliveryProofOf(events.map(({ ev }) => ev)),
   };
 }
 

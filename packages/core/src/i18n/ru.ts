@@ -839,6 +839,12 @@ export const ru: Messages = {
     courier: 'Курьер',
     reason: 'Причина',
     timeline: 'Этапы',
+    proof: {
+      title: 'Подтверждение доставки',
+      photo: 'Фото груза',
+      signature: 'Подпись',
+      receivedBy: 'Принял',
+    },
     items: 'Состав',
     edit: 'Изменить',
     editedEvent: 'Изменён',

@@ -838,6 +838,12 @@ export const uzCyrl: Messages = {
     courier: 'Курьер',
     reason: 'Сабаб',
     timeline: 'Босқичлар',
+    proof: {
+      title: 'Етказиш далили',
+      photo: 'Юк расми',
+      signature: 'Имзо',
+      receivedBy: 'Қабул қилди',
+    },
     items: 'Таркиб',
     edit: 'Таҳрирлаш',
     editedEvent: 'Таҳрирланди',

@@ -122,3 +122,4 @@ export { pickName, pickUzRuName, useCatalogFormat, volumeParts } from './catalog
 // Qoldiq (B12): Ombor ilovasi va Admin → Ombor.
 export { STOCK_KEY } from './stock/api';
 export { StockScreen } from './stock/StockScreen';
+export { DeliveryProofCard } from './orders/DeliveryProofCard';

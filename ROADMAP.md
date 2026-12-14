@@ -475,3 +475,12 @@ B38: talab (2026-12-14): ombor yig'ib "Tayyor" bosganda avtomatik "kuryerga yubo
 - Kuryer biriktirilsa → navbatga qaytadi; oyna yopilsa — sahifada "Kuryerga berish" tugmasi qoladi.
 Faqat B38. Commit: "B38: Tayyor dan keyin kuryer tanlash".
 ```
+
+## B39 — Yetkazish dalili (rasm + imzo) admin va agentda
+```
+B39: talab (2026-12-14): kuryer topshirganda olgan yuk rasmi va imzo admin va agentning yetkazilgan buyurtmasida ko'rinsin.
+- API: `OrderDetail.deliveryProof` (oxirgi DELIVERED hodisasidan: photoUrl, signatureUrl, receivedBy, at).
+- `/files/proofs|signatures/:name` — AGENT ham o'qiydi.
+- core `DeliveryProofCard` → admin `OrderDetailPage` va diler `OrderPage`.
+Faqat B39. Commit: "B39: yetkazish rasmi va imzosi admin va agentda".
+```
