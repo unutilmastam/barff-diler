@@ -19,7 +19,8 @@ describe('B35: Ilova haqida', () => {
       </I18nextProvider>,
     );
     expect(screen.getByRole('heading', { name: 'Ilova haqida' })).toBeTruthy();
-    expect(screen.getByText(/ilova yaratuvchiga ma'lumot yuboring/)).toBeTruthy();
+    expect(screen.getByText('Fikringiz biz uchun muhim!')).toBeTruthy();
+    expect(screen.getByText(/Biz bilan bog‘laning!/)).toBeTruthy();
     const link = screen.getByRole('link', { name: /Telegram orqali yozish/ });
     expect(link.getAttribute('href')).toBe('https://t.me/barff_yordam');
     expect(link.getAttribute('target')).toBe('_blank');
@@ -33,7 +34,7 @@ describe('B35: Ilova haqida', () => {
       </I18nextProvider>,
     );
     expect(screen.queryByRole('link')).toBeNull();
-    expect(screen.getByText(/bartaraf qilamiz/)).toBeTruthy();
+    expect(screen.getByText(/yanada yaxshilashga yordam beradi/)).toBeTruthy();
   });
 
   it('telegramUrl: @ olib tashlanadi', () => {

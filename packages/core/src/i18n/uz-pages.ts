@@ -113,8 +113,9 @@ export const uzPages = {
     logout: 'Chiqish',
     logoutConfirm: 'Hisobdan chiqasizmi?',
     about: 'Ilova haqida',
+    aboutTitle: 'Fikringiz biz uchun muhim!',
     aboutText:
-      "Ilovada biron xatolik yoki kamchilik bo'lsa, ilova yaratuvchiga ma'lumot yuboring — biz bu muammoni bartaraf qilamiz.",
+      'Ilovada xato yoki kamchilikka duch keldingizmi? Taklif va fikrlaringiz bormi? Biz bilan bog‘laning! Har bir murojaatingiz ilovamizni yanada yaxshilashga yordam beradi.',
     aboutTelegram: 'Telegram orqali yozish',
     version: 'Versiya',
     languageSaved: 'Til saqlandi',

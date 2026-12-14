@@ -1,5 +1,5 @@
 import { ListGroup, ListRow } from '@barff/ui';
-import { ExternalLink, Info, Send, Smartphone } from 'lucide-react';
+import { ExternalLink, MessageCircle, Send, Smartphone } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CREATOR_TELEGRAM, telegramUrl } from '../about';
 import { APP_VERSION } from '../version';
@@ -14,9 +14,12 @@ export function AboutSection({ telegram = CREATOR_TELEGRAM }: { telegram?: strin
           aria-hidden
           className="grid size-8 shrink-0 place-items-center rounded-sm bg-primary-soft text-primary [&_svg]:size-4.5"
         >
-          <Info />
+          <MessageCircle />
         </span>
-        <p className="text-[15px] leading-snug text-1">{t('settings.aboutText')}</p>
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-semibold text-1">{t('settings.aboutTitle')}</p>
+          <p className="mt-1 text-sm leading-snug text-2">{t('settings.aboutText')}</p>
+        </div>
       </div>
       {telegram ? (
         <a
