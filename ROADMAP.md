@@ -505,3 +505,33 @@ B41: talab (2026-12-14): agent ilovasi telefon va planshet namunasi bo'yicha 1:1
 - API: /agent/home `yesterday`, `days` (7 kun: savdo, buyurtma, yangi mijoz, yetkazilgan).
 Faqat B41. Commit: "B41: agent ilovasi namuna bo'yicha".
 ```
+
+## B42 — Agent pastki menyusi: Mahsulotlar
+```
+B42: talab (2026-12-14): pastki menyuda Statistika o'rniga Mahsulotlar (katalog); Statistika — Sozlamalar ichida.
+Faqat B42. Commit: "B42: agent pastki menyusi — Statistika o'rniga Mahsulotlar, Statistika Sozlamalarda".
+```
+
+## B43 — Agent buyurtma cheki
+```
+B43: talab (2026-12-14): agent buyurtma olganda — nimalar va qaysi kunga yetkaziladi — chek, magazin egasiga.
+- Cheklar (agent + kuryer) standart yoqiq: migratsiya 0018; admin o'chira oladi.
+- Chekda "Yetkazish kuni: 09.12.2026, chorshanba" va "Vaqti: 09:00–12:00".
+Faqat B43.
+```
+
+## B44 — Nakladnoy kuryer ilovasida
+```
+B44: talab (2026-12-14): ombor nakladnoyni qog'ozda kuryerga beradi, nakladnoy kuryer ilovasiga ham boradi.
+- GET /orders/:id/invoice.pdf — kuryer (o'ziga biriktirilgan) va agent (o'z buyurtmasi) ham.
+- Nakladnoy oynasi (core InvoiceSheet): oldindan ko'rish, printerdan, rasm, PDF; ombor tugmalari shu oynani ochadi.
+Faqat B44.
+```
+
+## B45 — Hujjatlar arxivi
+```
+B45: talab (2026-12-14): cheklar va nakladnoylar ilovada saqlanadi, istalgan vaqt PDF, printer, rasm.
+- core OrderDocuments ("Hujjatlar"): nakladnoy + berilgan cheklar (GET /orders/:id/receipts) — kuryer, agent, admin buyurtma sahifalarida.
+- pdf.js (lazy) — nakladnoy rasm va chop etish uchun; chek rasmi ulashib bo'lmasa yuklab olinadi.
+Faqat B45.
+```

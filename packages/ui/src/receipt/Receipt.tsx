@@ -74,9 +74,6 @@ export function Receipt({ snapshot, width = 58, url, className }: ReceiptProps) 
       {footer.map((l, i) => (
         <Line key={`f${String(i)}`} l={l} />
       ))}
-      <span aria-hidden className="absolute right-2 bottom-1.5 text-[8px] font-bold text-[#9aa39d]">
-        SMY
-      </span>
     </div>
   );
 }

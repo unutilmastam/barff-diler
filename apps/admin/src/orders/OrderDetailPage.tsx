@@ -1,5 +1,6 @@
 import {
   DeliveryProofCard,
+  OrderDocuments,
   errorMessage,
   isApiError,
   openPdf,
@@ -641,6 +642,9 @@ function Detail({ detail }: { detail: AdminOrderDetail }) {
         ) : null}
 
         <DeliveryProofCard proof={o.deliveryProof} />
+
+        {/* B45: nakladnoy va cheklar arxivi — PDF, printer, rasm. */}
+        <OrderDocuments orderId={o.id} number={o.number} phone={o.shop.ownerPhone} />
 
         <Card className="flex flex-col gap-3">
           <h2 className="font-heading text-md font-bold">{t('adminOrders.detail.timeline')}</h2>

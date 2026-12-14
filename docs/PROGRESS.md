@@ -1037,3 +1037,35 @@ Hosting SSH'ni tashqi IP'lardan bloklaydi (SAVOLLAR #28) — GitHub serverga ula
 - Testlar: `home/format.test.ts`, `App.test.tsx` (yangi menyu), integratsiya (`days`, `yesterday`), e2e diler oqimlari yangilandi. Skrinshotlar: `docs/screens/b41-agent-*.png`.
 
 **Farq (namunadan)**: telefon namunasidagi "Qolgan maqsad 7 500 000 so'm 63%" plitkasi uchun tizimda kunlik reja (maqsad) summasi yo'q — o'rniga planshet namunasidagi "O'rtacha buyurtma" (SAVOLLAR #177). Logo — BARFF'ning haqiqiy logosi (namunadagi barg-logo emas).
+
+## B42 — Agent pastki menyusi: Mahsulotlar
+
+**Qilindi**
+- Pastki panel: Bosh sahifa · **Mahsulotlar** (`/products`, katalog) · (+) Yangi buyurtma · Mijozlar · Sozlamalar.
+- Statistika — Sozlamalar → "Statistika → Mening statistikam" (`apps/diler/src/settings/AgentSettings.tsx`, `settingsExtra`). Kompyuter menyusida ham bor.
+- Testlar: `App.test.tsx` (menyu, Sozlamalar → /stats), e2e perf tab almashish.
+
+## B43 — Agent buyurtma cheki
+
+**Qilindi**
+- Cheklar standart yoqiq: `V2_SETTING_DEFAULTS.receipt_enabled_agent|courier = true`, migratsiya `0018_b43_receipts_on.sql` (serverdagi `false` qiymatlarini `true` qiladi). Admin Sozlamalar → Cheklar'da o'chira oladi.
+- Agent buyurtma yuborgach "Chek berish" (muvaffaqiyat ekrani va buyurtma sahifasi): mahsulotlar, blok/dona, summa, to'lov, **"Yetkazish kuni: 09.12.2026, chorshanba"** va **"Vaqti: 09:00–12:00"**. Rasm (Telegram/WhatsApp), havola/QR, Bluetooth printer (Android), PDF/chop etish.
+- Chekdagi kichik "SMY" belgisi olib tashlandi (17-qoida; B35 dan qolib ketgan edi).
+
+## B44 — Nakladnoy kuryer ilovasida
+
+**Qilindi**
+- API: `GET /orders/:id/invoice.pdf` — COURIER (faqat o'ziga biriktirilgan) va AGENT (faqat o'z buyurtmasi) ham; boshqalarniki 404. Xavfsizlik matritsasi yangilandi.
+- `packages/core/src/receipt/InvoiceSheet.tsx`: nakladnoy oynasi — A4 ko'rinishi (pdf.js bilan rasmga), **Printerdan chiqarish** (tizim chop etish oynasi, PWA'da ham), **Rasm sifatida** (ulashish yoki yuklab olish), **PDF**.
+- Ombor: navbat kartasidagi va yig'ish sahifasidagi "Nakladnoy" shu oynani ochadi; endi ASSIGNED (kuryerga berilgan) holatda ham — qog'oz nakladnoy kuryerga beriladi.
+- Kuryer: buyurtma sahifasida "Hujjatlar" bloki → Nakladnoy.
+- pdf.js faqat bosilganda yuklanadi (boshlang'ich JS o'zgarmadi); worker `.js` qilib chiqariladi (`?worker&url`) — hostingdagi MIME muammosisiz. `.htaccess` ga `.mjs` turi ham qo'shildi.
+- Skrinshot: `docs/screens/b44-kuryer-nakladnoy.png`.
+
+## B45 — Hujjatlar arxivi
+
+**Qilindi**
+- `packages/core/src/orders/OrderDocuments.tsx` ("Hujjatlar"): nakladnoy + shu buyurtma bo'yicha berilgan barcha cheklar (buyurtma cheki, yetkazish (sotuv) cheki — vaqti bilan). Hammasi serverda saqlanadi, istalgan vaqt qayta ochiladi: PDF, printer, rasm. Kuryer, agent va admin buyurtma sahifalarida. 4 holat: yuklanmoqda, bo'sh ("Cheklar hali berilmagan"), xato (qayta urinish), ma'lumot.
+- Chek berilgach ro'yxat o'zi yangilanadi. Chek rasmini ulashib bo'lmaydigan qurilmada (kompyuter) — rasm yuklab olinadi.
+- Tezlik: menyu o'tishlari tezlashtirildi — sahifa avval skeleton bilan, keyin keyingi renderda (`lazyPage`, `useDeferredValue`); "Magazin tanlang" oynasi `startTransition` bilan. Diler CPU×4: o'tish ~200 ms → ~80 ms, picker ~310 ms → ~30 ms.
+- Testlar: `kuryer.test.tsx` (Hujjatlar: xato → qayta urinish → chek), integratsiya (kuryer/agent nakladnoy ruxsati), to'liq oqim e2e (kuryer: yetkazish cheki Hujjatlarda, nakladnoy rasmi chiziladi).

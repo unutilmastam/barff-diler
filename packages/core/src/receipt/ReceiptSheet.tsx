@@ -17,6 +17,7 @@ import { Bluetooth, Copy, Printer, Share2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { markPrinted, publicReceiptUrl } from './api';
+import { shareOrDownload } from './share';
 
 const WIDTH_KEY = 'barff-receipt-width';
 
@@ -59,19 +60,11 @@ export function ReceiptSheet({
   const shareImage = () =>
     run('share', async () => {
       const blob = await receiptPng(lines(), { width, qr: qrMatrix(url), footer: footer() });
-      const file = new File([blob], `${snap.orderNumber}.png`, { type: 'image/png' });
-      const data: ShareData = { files: [file], title: snap.orderNumber, text: url };
-      if (typeof navigator.canShare === 'function' && navigator.canShare(data)) {
-        try {
-          await navigator.share(data);
-          void markPrinted(session, receipt.id, 'SHARE_IMAGE');
-          toast.success(t('receipt.shared'));
-        } catch {
-          // foydalanuvchi bekor qildi
-        }
-        return;
-      }
-      toast.info(t('receipt.shareUnsupported'));
+      // B45: ulashib bo'lmasa (kompyuter) — rasm yuklab olinadi.
+      const r = await shareOrDownload(blob, `${snap.orderNumber}.png`, snap.orderNumber);
+      if (r === 'cancelled') return;
+      void markPrinted(session, receipt.id, 'SHARE_IMAGE');
+      toast.success(t(r === 'shared' ? 'receipt.shared' : 'docs.imageSaved'));
     });
 
   const copyLink = () =>

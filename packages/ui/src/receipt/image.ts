@@ -63,11 +63,6 @@ export function receiptCanvas(
     y += qrSize + LINE_H - 6;
   }
   footer.forEach(draw);
-  // SMY belgisi (docs/15 §B): kichik, xira.
-  ctx.font = `700 8px ${MONO}`;
-  ctx.fillStyle = '#9aa39d';
-  ctx.textAlign = 'right';
-  ctx.fillText('SMY', w - 6, h - 12);
   return canvas;
 }
 

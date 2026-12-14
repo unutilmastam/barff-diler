@@ -240,6 +240,10 @@ export async function mockDiler(page: Page): Promise<FakeApi> {
         ? send(route, 200, s)
         : send(route, 404, { error: { code: 'NOT_FOUND', message: 'x' } });
     }
+    // B45: buyurtma hujjatlari (cheklar) — bo'sh ro'yxat.
+    if (req.method() === 'GET' && /^\/orders\/[^/]+\/receipts$/.test(path)) {
+      return send(route, 200, []);
+    }
     if (/^\/shops\/[^/]+\/frequent-products$/.test(path)) {
       return send(route, 200, { productIds: [], lastOrder: null });
     }

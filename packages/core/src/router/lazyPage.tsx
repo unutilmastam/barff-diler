@@ -1,6 +1,12 @@
 import { Skeleton, SkeletonGroup } from '@barff/ui';
 import { pageMessagesReady } from '../i18n';
-import { lazy, Suspense, type ComponentType, type FunctionComponent } from 'react';
+import {
+  lazy,
+  Suspense,
+  useDeferredValue,
+  type ComponentType,
+  type FunctionComponent,
+} from 'react';
 
 /** Sahifa chunki yuklanguncha — umumiy skeleton (docs/06: har ekran yuklanish holatiga ega). */
 export function PageFallback() {
@@ -30,6 +36,11 @@ export function lazyPage<K extends string, M extends Record<K, ComponentType>>(
     default: (await loadOnce())[name],
   }));
   function LazyPage() {
+    // Tezlik (INP, docs/15 §C): router holati sinxron yangilanadi — sahifa bosilgan kadrning
+    // o'zida chizilsa, tugma javobi sekinlashadi. Avval skeleton, sahifa — keyingi (to'xtatib
+    // bo'ladigan) renderda (React 19 `useDeferredValue(value, initial)`).
+    const ready = useDeferredValue(true, false);
+    if (!ready) return <PageFallback />;
     return (
       <Suspense fallback={<PageFallback />}>
         <Lazy />

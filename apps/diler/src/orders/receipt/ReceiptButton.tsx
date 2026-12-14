@@ -1,5 +1,5 @@
-import { errorMessage, useSession } from '@barff/core';
-import { useQuery } from '@tanstack/react-query';
+import { errorMessage, orderReceiptsKey, useSession } from '@barff/core';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { agentConfigQuery } from '../api';
 import type { OrderDetail, Receipt } from '@barff/shared';
 import { Button, toast } from '@barff/ui';
@@ -16,6 +16,7 @@ const ReceiptSheet = lazy(() =>
 export function ReceiptButton({ order, className }: { order: OrderDetail; className?: string }) {
   const { t } = useTranslation();
   const session = useSession();
+  const qc = useQueryClient();
   const config = useQuery(agentConfigQuery(session));
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [busy, setBusy] = useState(false);
@@ -25,6 +26,8 @@ export function ReceiptButton({ order, className }: { order: OrderDetail; classN
     try {
       const { createReceipt } = await import('@barff/core/receipt');
       setReceipt(await createReceipt(session, order.id, 'ORDER'));
+      // B45: Hujjatlar ro'yxati yangilansin.
+      void qc.invalidateQueries({ queryKey: orderReceiptsKey(order.id) });
     } catch (e) {
       toast.error(errorMessage(t, e));
     } finally {

@@ -298,6 +298,10 @@ describe('BARFF Agent', () => {
     });
     start('/catalog');
     expect(await screen.findByText('olma sharbati')).toBeTruthy();
-    expect(calls.some((c) => c.path === '/products?shopId=01SHOP0000000000000000000A')).toBe(true);
+    await waitFor(() => {
+      expect(calls.some((c) => c.path === '/products?shopId=01SHOP0000000000000000000A')).toBe(
+        true,
+      );
+    });
   });
 });

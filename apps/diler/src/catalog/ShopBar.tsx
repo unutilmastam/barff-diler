@@ -1,6 +1,6 @@
 import { cn } from '@barff/ui';
 import { ChevronRight, Store } from 'lucide-react';
-import { useState } from 'react';
+import { startTransition, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCart } from '../cart/store';
 import { ShopPickerSheet } from '../orders/ShopPickerSheet';
@@ -23,7 +23,10 @@ export function ShopBar() {
       <button
         type="button"
         onClick={() => {
-          setOpen(true);
+          // INP (docs/15 §C): bosish darhol javob beradi, oyna — keyingi kadrda.
+          startTransition(() => {
+            setOpen(true);
+          });
         }}
         className={cn(
           'mb-3 flex min-h-14 w-full items-center gap-3 rounded-xl border px-3 py-2 text-left shadow-sm transition-colors duration-(--dur) focus-visible:shadow-ring focus-visible:outline-none',

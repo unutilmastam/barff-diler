@@ -33,6 +33,8 @@ export function ShopPickerSheet({
 }) {
   const { t } = useTranslation();
   const [creating, setCreating] = useState(false);
+  // Tezlik (docs/15 §C, INP): bosilganda avval oyna chiziladi, ro'yxat — keyingi kadrda.
+  const bodyOpen = useDeferredValue(open);
   return (
     <>
       <Sheet
@@ -42,7 +44,7 @@ export function ShopPickerSheet({
         title={t('orders.checkout.pickShop')}
         className="h-[85dvh]"
       >
-        {open ? (
+        {open && bodyOpen ? (
           <PickerBody
             here={here}
             onPick={onPick}

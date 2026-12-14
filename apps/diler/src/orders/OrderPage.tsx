@@ -1,5 +1,6 @@
 import {
   DeliveryProofCard,
+  OrderDocuments,
   errorMessage,
   isApiError,
   useCatalogFormat,
@@ -318,6 +319,14 @@ function OrderDetails({ order }: { order: OrderDetail }) {
       ) : null}
 
       <DeliveryProofCard proof={order.deliveryProof} />
+
+      {/* B45: nakladnoy va cheklar arxivi — PDF, printer, rasm. */}
+      <OrderDocuments
+        orderId={order.id}
+        number={order.number}
+        phone={order.shop.ownerPhone}
+        receiptWidth={config.data?.receiptWidth ?? 58}
+      />
 
       <Card className="flex flex-col gap-3">
         <h2 className="font-heading text-md font-bold">{t('orders.timeline')}</h2>
