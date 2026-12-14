@@ -123,4 +123,6 @@ export { pickName, pickUzRuName, useCatalogFormat, volumeParts } from './catalog
 export { STOCK_KEY } from './stock/api';
 export { StockScreen } from './stock/StockScreen';
 export { DeliveryProofCard } from './orders/DeliveryProofCard';
+export { AuthImage } from './files/AuthImage';
+export { useAuthImage } from './files/useAuthImage';
 export { OrderDocuments, orderReceiptsKey } from './orders/OrderDocuments';

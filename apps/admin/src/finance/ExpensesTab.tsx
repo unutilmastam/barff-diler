@@ -1,4 +1,4 @@
-import { errorMessage, useSession } from '@barff/core';
+import { AuthImage, errorMessage, useSession } from '@barff/core';
 import { formatMoney, type Expense, type ExpenseIcon } from '@barff/shared';
 import {
   Button,
@@ -220,8 +220,8 @@ export function ExpensesTab({ period }: { period: Period }) {
         size="lg"
       >
         {photo?.receiptUrl ? (
-          <img
-            src={photo.receiptUrl}
+          <AuthImage
+            url={photo.receiptUrl}
             alt={t('finance.exp.receipt')}
             className="max-h-[70dvh] w-full rounded-md object-contain"
           />

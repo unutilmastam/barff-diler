@@ -1,7 +1,8 @@
 import type { DeliveryProof } from '@barff/shared';
-import { Card, cn } from '@barff/ui';
+import { Card, Sheet, Skeleton, cn } from '@barff/ui';
+import { useAuthImage } from '../files/useAuthImage';
 import { Camera, PenLine } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /**
@@ -53,25 +54,53 @@ function ProofTile({
   icon: ReactNode;
   className: string;
 }) {
+  const { t } = useTranslation();
+  // B47: fayl sessiya bilan yuklanadi (to'g'ridan-to'g'ri havola 401 beradi).
+  const img = useAuthImage(href);
+  const [big, setBig] = useState(false);
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group flex flex-col gap-1.5 rounded-md focus-visible:shadow-ring focus-visible:outline-none"
-      aria-label={label}
-    >
-      <img
-        src={href}
-        alt={label}
-        loading="lazy"
-        decoding="async"
-        className={cn('aspect-4/3 w-full rounded-md border border-border', className)}
-      />
-      <span className="flex items-center gap-1.5 text-sm font-medium text-2 [&_svg]:size-4">
-        {icon}
-        {label}
-      </span>
-    </a>
+    <>
+      <button
+        type="button"
+        disabled={!img.src && !img.error}
+        onClick={() => {
+          if (img.error) {
+            void img.retry();
+            return;
+          }
+          if (img.src) setBig(true);
+        }}
+        className="group flex cursor-pointer flex-col gap-1.5 rounded-md text-left focus-visible:shadow-ring focus-visible:outline-none disabled:cursor-default"
+        aria-label={label}
+      >
+        {img.src ? (
+          <img
+            src={img.src}
+            alt={label}
+            decoding="async"
+            className={cn('aspect-4/3 w-full rounded-md border border-border', className)}
+          />
+        ) : img.error ? (
+          <span className="grid aspect-4/3 w-full place-items-center rounded-md border border-border bg-surface-2 p-2 text-center text-sm text-danger">
+            {t('common.retry')}
+          </span>
+        ) : (
+          <Skeleton className="aspect-4/3 w-full rounded-md" />
+        )}
+        <span className="flex items-center gap-1.5 text-sm font-medium text-2 [&_svg]:size-4">
+          {icon}
+          {label}
+        </span>
+      </button>
+      {big && img.src ? (
+        <Sheet open onOpenChange={setBig} side="bottom" title={label} className="max-h-[92dvh]">
+          <img
+            src={img.src}
+            alt={label}
+            className={cn('mx-auto max-h-[75dvh] w-auto max-w-full rounded-md pb-4', className)}
+          />
+        </Sheet>
+      ) : null}
+    </>
   );
 }
