@@ -23,6 +23,13 @@ export const securityPlugin = fp(
       crossOriginResourcePolicy: { policy: 'same-origin' },
     });
 
+    // B58: API javoblari qidiruv/AI indeksiga tushmaydi.
+    app.addHook('onSend', async (_req, reply) => {
+      if (!reply.hasHeader('X-Robots-Tag')) {
+        void reply.header('X-Robots-Tag', 'noindex, nofollow, noarchive');
+      }
+    });
+
     // Umumiy: 120/daq (docs/04). Login uchun 5/daq — B04 da route darajasida.
     await app.register(rateLimit, {
       global: true,

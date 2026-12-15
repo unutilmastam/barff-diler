@@ -629,3 +629,13 @@ B57: talab (2026-12-15): qarzdorlar ro'yxati va har birining to'liq tarixi.
   "Yangi mijozlar" o'rniga "Qarzlar" kartasi; yangi mijozlar — Mijozlar bo'limida.
 Faqat B57.
 ```
+## B58 — AI va bot himoyasi (SMY AI GUARD)
+```
+B58: talab (2026-12-15, mijoz matni "SMY AI GUARD"): ilovaning ichki texnik ma'lumotlarini AI
+kraulerlar va avtomatik yig'uvchilardan himoya qilish — ilova ishiga xalal bermasdan.
+- robots.txt (hamma uchun yopiq), ai.txt, /.well-known/ai-policy.json: faqat nom, vazifa, dasturchi.
+- .htaccess: AI kraulerlar va SEO yig'uvchilar → 403 (toifalar alohida bloklarda); siyosat
+  fayllari, /api, Telegram va havola ko'rinishi botlari ochiq. X-Robots-Tag: noindex (veb + API).
+- Maxfiy fayllar ro'yxati kengaytirildi: zaxira, arxiv, baza nusxasi, sozlama fayllari.
+Faqat B58.
+```

@@ -91,6 +91,7 @@ describe('API asos', () => {
     expect(res.headers['x-frame-options']).toBe('DENY');
     expect(res.headers['content-security-policy']).toContain("default-src 'none'");
     expect(res.headers['strict-transport-security']).toBeDefined();
+    expect(res.headers['x-robots-tag']).toBe('noindex, nofollow, noarchive');
   });
 
   it('Swagger: /api/docs/json — OpenAPI 3.1, health yo‘li bor', async () => {

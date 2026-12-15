@@ -17,6 +17,10 @@ fail() {
 
 [[ -f apps/portal/dist/index.html ]] || fail "apps/portal/dist yo'q — avval pnpm build"
 [[ -f apps/portal/dist/.htaccess ]] || fail ".htaccess portal dist'ida yo'q (apps/portal/public/.htaccess)"
+# B58: AI/bot siyosati fayllari (apps/portal/public).
+for f in robots.txt ai.txt ai-policy.json; do
+  [[ -f "apps/portal/dist/$f" ]] || fail "$f portal dist'ida yo'q (apps/portal/public/$f)"
+done
 
 rm -rf "$OUT"
 mkdir -p "$OUT"

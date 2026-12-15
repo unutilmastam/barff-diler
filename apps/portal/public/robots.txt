@@ -1,0 +1,7 @@
+# BARFF Diler — ichki xodimlar ilovasi (login ortida). Qidiruv tizimlarida ko'rinmaydi.
+# B58: bu — iltimos, majburlash emas. Haqiqiy himoya: login, server tomonda rol tekshiruvi,
+# .htaccess dagi AI bot to'sig'i va X-Robots-Tag sarlavhasi.
+# AI siyosati: /ai.txt, /.well-known/ai-policy.json
+
+User-agent: *
+Disallow: /

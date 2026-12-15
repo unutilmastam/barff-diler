@@ -1170,3 +1170,15 @@ Test: `core/src/orders/proof.test.tsx`.
 - UI (`packages/core/src/debts`, lazy): ro'yxat (jami / muddati o'tgan, qidiruv, filtr), magazin sahifasi (qo'ng'iroq, ochiq qarzlar, "Pul qabul qilish" — To'liq/Yarmi, "Qoladi: …"; "Muddatni uzaytirish" — +3/+7/+14 kun yoki sana; tarix).
 - Ombor: menyu Navbat · Yuborilganlar · **Qarzlar** · Qoldiq · Sozlamalar. Admin: Boshqaruv · Buyurtmalar · **Qarzlar** · Yetkazish · Ko'proq (yon menyuda — Asosiy guruhida). Agent: bosh sahifada "Qarzlar" kartasi (jami qarz, qarzdorlar soni) → /debts; "Yangi mijozlar" (bugun, 7 kunda) — Mijozlar bo'limi tepasida.
 - Rasmlar: `docs/screens/b57-qarzlar-royxat.png`, `b57-qarzlar-magazin.png`. e2e: `e2e/tests/debts.spec.ts` (390 va 1024 px).
+
+## B58 — AI va bot himoyasi (SMY AI GUARD)
+
+- Mijoz matni tahlil qilindi: ko'p talablar allaqachon bajarilgan (B04/B20, docs/07): login va server tomonda rol tekshiruvi (har endpoint × rol test), Zod, so'rovlar cheklovi, helmet (CSP, HSTS), productionda xato tafsiloti yo'q, `.env`/`.map`/`.sql` yopiq, papka ro'yxati yopiq, source map serverga chiqmaydi. Qayta yozilmadi.
+- Qo'shildi (`apps/portal/public`):
+  - `robots.txt` — `Disallow: /` (ichki ilova, qidiruvda ko'rinmaydi); `ai.txt` va `ai-policy.json` — faqat ilova nomi, vazifasi, dasturchi (SMY TECHNOLOGY); texnik tahlil, kod olish, ma'lumot yig'ish, AI o'qitish taqiqlangan.
+  - `/.well-known/ai-policy.json` — `.htaccess` qayta yo'naltiradi (serverdagi `.well-known` papkasiga, AutoSSL'ga tegilmaydi; deploy uni o'zgartirmaydi).
+  - `.htaccess`: AI kraulerlar (GPTBot, ChatGPT-User, OAI-SearchBot, ClaudeBot, Claude-User, CCBot, Bytespider, Meta-ExternalAgent, Amazonbot, cohere-ai, PerplexityBot va b.) va SEO yig'uvchilar (AhrefsBot, SemrushBot, MJ12bot …) → 403. Har toifa alohida blok — `#` bilan o'chirsa bo'ladi. Siyosat fayllari va `/api` ochiq (API baribir login so'raydi, Telegram webhook). TelegramBot, facebookexternalhit, WhatsApp (chek havolalari ko'rinishi) to'silmaydi.
+  - `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noai, noimageai` — barcha sahifalarda; API javoblarida `noindex, nofollow, noarchive`.
+  - Maxfiy fayllar: `.bak`, `.zip`, `.tar.gz`, `.sqlite`, `.db`, `.ini`, `.conf`, `.sh`, `~` va h.k. ham yopiq (`.well-known` bundan mustasno).
+- Tekshiruv: `apps/portal/src/ai-guard.test.ts` (qoidalar JS bilan); qo'shimcha ravishda lokal **haqiqiy Apache 2.4** da sinaldi: 5 ilova, chek, manifest, sw.js — 200; GPTBot/ClaudeBot/CCBot/Bytespider/AhrefsBot — 403; TelegramBot, facebookexternalhit — 200; robots.txt, ai.txt, ai-policy.json, acme-challenge — 200; `.env`, `.git`, `.zip`, `.sql`, `.bak`, `.map`, `.htaccess` — 403. Apache sinovi `.well-known` ning maxfiy fayl qoidasiga tushib qolishini topdi — tuzatildi.
+- Cheklovlar (halol): User-Agent'ni soxtalashtirish mumkin; `robots.txt`/`ai.txt` — iltimos, majburlash emas; brauzerga yuklanadigan JS fayllarni hech bir sayt yashira olmaydi (ular siqilgan, izohsiz). Haqiqiy himoya — login va server tomondagi ruxsatlar. Bot urinishlari cPanel'ning Apache access log'ida ko'rinadi (bazaga alohida jurnal yozilmadi — ortiqcha shaxsiy ma'lumot).
