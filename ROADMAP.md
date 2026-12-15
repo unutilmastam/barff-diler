@@ -656,3 +656,12 @@ ekrani (rang + SVG); admin Sozlamalar / Ko'proq yonga surilmasin; bosh sahifa xa
 ham sahifa surilsin; kuryer xaritasida chiziq yo'l bo'ylab (bo'lmasa egri).
 Faqat B60.
 ```
+## B61 — Admin profili: pochta va parolni pochta orqali tiklash
+```
+B61: talab (2026-12-15): admin o'z ismi, telefoni, parolini o'zgartiradi (B25 da bor) va profiliga
+elektron pochta qo'shadi; parolni unutsa — pochta orqali tiklaydi.
+- users.email (unique), password_resets (token xeshi, 30 daqiqa, bir marta).
+- POST /auth/password/forgot, /auth/password/reset; admin pochta (SMTP) sozlamasi — shifrlangan.
+- Admin kirish oynasida "Parolni unutdingizmi?", /forgot-password, /reset-password.
+Faqat B61.
+```

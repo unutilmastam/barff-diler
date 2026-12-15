@@ -24,6 +24,7 @@ export function fakeUser(role: Role, over: Partial<AuthUser> = {}): AuthUser {
     locale: 'uz',
     mustChangePassword: false,
     avatarUrl: null,
+    email: null,
     ...over,
   };
 }

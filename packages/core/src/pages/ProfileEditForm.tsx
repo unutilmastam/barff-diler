@@ -1,4 +1,4 @@
-import { formatUzPhone, toE164UzPhone, type AuthUser } from '@barff/shared';
+import { emailSchema, formatUzPhone, toE164UzPhone, type AuthUser } from '@barff/shared';
 import { Button, Input, PhoneInput, UserAvatar, compressImage, toast } from '@barff/ui';
 import { useMutation } from '@tanstack/react-query';
 import { Camera, Trash2 } from 'lucide-react';
@@ -9,6 +9,12 @@ import { useAuth } from '../auth/context';
 
 /** O'z rasmini o'zi qo'yadiganlar (server bilan bir xil, auth/routes SELF_AVATAR_ROLES). */
 export const SELF_PROFILE_ROLES = ['ADMIN', 'MANAGER', 'OWNER', 'ACCOUNTANT'] as const;
+
+interface ProfileBody {
+  fullName?: string;
+  phone?: string;
+  email?: string | null;
+}
 
 /**
  * B25 (R16): admin o'z profilini o'zgartiradi — rasm, ism, telefon. Parol — alohida
@@ -21,7 +27,13 @@ export function ProfileEditForm({ user, onDone }: { user: AuthUser; onDone: () =
   const input = useRef<HTMLInputElement>(null);
   const [fullName, setFullName] = useState(user.fullName);
   const [phone, setPhone] = useState(user.phone ? formatUzPhone(user.phone) : '');
-  const [errors, setErrors] = useState<{ fullName?: string; phone?: string; form?: string }>({});
+  const [email, setEmail] = useState(user.email ?? '');
+  const [errors, setErrors] = useState<{
+    fullName?: string;
+    phone?: string;
+    email?: string;
+    form?: string;
+  }>({});
 
   const avatar = useMutation({
     mutationFn: async (file: File | null) =>
@@ -45,7 +57,7 @@ export function ProfileEditForm({ user, onDone }: { user: AuthUser; onDone: () =
   });
 
   const save = useMutation({
-    mutationFn: (body: { fullName?: string; phone?: string }) => session.updateProfile(body),
+    mutationFn: (body: ProfileBody) => session.updateProfile(body),
     onSuccess: () => {
       toast.success(t('profile.saved'));
       onDone();
@@ -62,11 +74,16 @@ export function ProfileEditForm({ user, onDone }: { user: AuthUser; onDone: () =
     const e164 = phone.trim() ? toE164UzPhone(phone) : null;
     if (name.length < 2) next.fullName = t('profile.nameRequired');
     if (phone.trim() && !e164) next.phone = t('auth.phoneRequired');
+    // B61: pochta — parolni tiklash uchun; bo'sh qoldirsa olib tashlanadi.
+    const mail = email.trim() ? emailSchema.safeParse(email) : null;
+    if (mail && !mail.success) next.email = t('profile.emailInvalid');
     setErrors(next);
     if (Object.keys(next).length > 0) return;
-    const body: { fullName?: string; phone?: string } = {};
+    const body: ProfileBody = {};
     if (name !== user.fullName) body.fullName = name;
     if (e164 && e164 !== user.phone) body.phone = e164;
+    const nextEmail = mail?.success ? mail.data : null;
+    if (nextEmail !== (user.email ?? null)) body.email = nextEmail;
     if (Object.keys(body).length === 0) {
       onDone();
       return;
@@ -140,6 +157,22 @@ export function ProfileEditForm({ user, onDone }: { user: AuthUser; onDone: () =
             onValueChange={setPhone}
             autoComplete="tel"
             error={errors.phone}
+          />
+          <Input
+            label={t('profile.email')}
+            hint={t('profile.emailHint')}
+            type="email"
+            inputMode="email"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+            }}
+            autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={254}
+            error={errors.email}
           />
           {errors.form ? (
             <p role="alert" className="text-sm font-medium text-danger">

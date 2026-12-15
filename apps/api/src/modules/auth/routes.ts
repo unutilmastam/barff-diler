@@ -373,9 +373,10 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
     },
     async (req) => {
       const userId = req.auth?.userId ?? 0;
-      const { locale, fullName, phone } = req.body;
-      // Ism va telefon — faqat ADMIN o'zi (R16). Xodimlarnikini admin Xodimlar sahifasida.
-      if ((fullName !== undefined || phone !== undefined) && req.auth?.role !== 'ADMIN') {
+      const { locale, fullName, phone, email } = req.body;
+      const personal = fullName !== undefined || phone !== undefined || email !== undefined;
+      // Ism, telefon, pochta — faqat ADMIN o'zi (R16, B61). Xodimlarnikini admin Xodimlar sahifasida.
+      if (personal && req.auth?.role !== 'ADMIN') {
         throw AppError.forbidden('Ism va telefonni admin o‘zgartiradi');
       }
       const d = db(req);
@@ -389,22 +390,33 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
           throw AppError.conflict('Bu telefon raqami band', { field: 'phone' });
         }
       }
+      if (email) {
+        const [taken] = await d
+          .select({ id: s.users.id })
+          .from(s.users)
+          .where(eq(s.users.email, email))
+          .limit(1);
+        if (taken && taken.id !== userId) {
+          throw AppError.conflict('Bu elektron pochta band', { field: 'email' });
+        }
+      }
       await d
         .update(s.users)
         .set({
           ...(locale !== undefined ? { locale } : {}),
           ...(fullName !== undefined ? { fullName } : {}),
           ...(phone !== undefined ? { phone } : {}),
+          ...(email !== undefined ? { email } : {}),
         })
         .where(eq(s.users.id, userId));
-      if (fullName !== undefined || phone !== undefined) {
+      if (personal) {
         await d.insert(s.auditLogs).values({
           userId,
           action: 'user.profile',
           entity: 'user',
           entityId: req.auth?.publicId ?? null,
           before: null,
-          after: { fullName: fullName ?? null, phone: phone ?? null },
+          after: { fullName: fullName ?? null, phone: phone ?? null, email: email ?? null },
           ip: clientIp(req).slice(0, 45),
         });
       }

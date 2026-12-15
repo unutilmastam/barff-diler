@@ -1226,3 +1226,25 @@ Emulyatorda endi ilova Chrome'ni ochadi, yiqilish yo'q (`0.0.0+3d8eee3`).
   Hajm: 179.32 / 178.09 / 177.3 / 178.26 / 176.24 KB.
 
 **Ochiq:** SAVOLLAR #188 (Yandex marshrut ruxsati), #189 (Android tizim ikonkasi).
+
+## B61 — Admin profili: pochta va parolni pochta orqali tiklash
+
+**Qilindi:**
+- **Profil:** ism, telefon, parol (B25 da bor edi) + **elektron pochta** (faqat ADMIN; band — 409;
+  bo'sh qoldirsa olib tashlanadi). Profil sahifasida pochta ko'rinadi.
+- **Baza:** `users.email` (unique), `password_resets` (token SHA-256 xeshi, 30 daqiqa, bir marta,
+  IP). Migratsiya `0022_b61_password_reset`.
+- **API:** `POST /auth/password/forgot` (javob doim bir xil; IP/pochta cheklovi; eski havolalar
+  bekor), `POST /auth/password/reset` (bir marta — atomik belgilash; barcha sessiyalar yopiladi;
+  audit `user.password_reset`). `GET/PUT/DELETE /admin/mail`, `POST /admin/mail/test` (ADMIN).
+- **Pochta:** `nodemailer` (sof JS, bog'liqliksiz). SMTP paroli `settings` jadvalida AES-256-GCM
+  bilan (Telegram tokeni kabi), qaytarilmaydi. Xat o'zbek/rus tilida (foydalanuvchi tiliga qarab).
+- **Ilovalar:** Admin kirish oynasida "Parolni unutdingizmi?" → `/forgot-password` →
+  "Pochtangizni tekshiring"; xatdagi havola → `/reset-password` (yangi parol / "Havola eskirgan").
+  Admin → Tizim sozlamalari → **Elektron pochta**: Sayt pochtasi (cPanel) / Gmail / Boshqa,
+  saqlash, sinov xati, o'chirish. 3 tilda.
+- Testlar: API (7 ta: pochta, 409, SMTP shifrlash va RBAC, tiklash oqimi, bir martalik, muddat,
+  oshkor qilmaslik), core (6 ta), admin (1 ta); xavfsizlik jadvali yangilandi. e2e 59 + fullstack 2
+  yashil. Hajm: 179.76 / 178.55 / 177.71 / 178.68 / 176.7 KB.
+
+**Ochiq:** SAVOLLAR #190 (qaysi pochtadan yuboriladi), #191 (faqat admin uchun).

@@ -149,6 +149,16 @@ export class AuthSession {
     return res.user;
   }
 
+  /** B61: pochtaga tiklash havolasi. Javob doim bir xil (pochta borligi oshkor qilinmaydi). */
+  async forgotPassword(email: string): Promise<void> {
+    await http('/auth/password/forgot', okSchema, { method: 'POST', body: { email } });
+  }
+
+  /** B61: havoladagi token bilan yangi parol. Keyin odatdagidek kiriladi. */
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    await http('/auth/password/reset', okSchema, { method: 'POST', body: { token, newPassword } });
+  }
+
   async logout(): Promise<void> {
     try {
       await http('/auth/logout', okSchema, { method: 'POST' });
@@ -253,7 +263,11 @@ export class AuthSession {
   }
 
   /** R16: ADMIN o'z ismi va telefoni. */
-  async updateProfile(body: { fullName?: string; phone?: string }): Promise<AuthUser> {
+  async updateProfile(body: {
+    fullName?: string;
+    phone?: string;
+    email?: string | null;
+  }): Promise<AuthUser> {
     const user = await this.request('/auth/me', authUserSchema, { method: 'PATCH', body });
     this.set({ status: 'authenticated', user });
     return user;

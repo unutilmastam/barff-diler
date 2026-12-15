@@ -18,9 +18,11 @@ import { lazy, Suspense } from 'react';
 import {
   ChangePasswordPage,
   ChatPage,
+  ForgotPasswordPage,
   InstallPage,
   LoginPage,
   NotificationsPage,
+  ResetPasswordPage,
   SettingsPage,
 } from './lazyCorePages';
 import { lazyPage, PageFallback } from './lazyPage';
@@ -37,6 +39,7 @@ export interface RouterContext {
 }
 
 const loginSearch = z.object({ redirect: z.string().max(500).optional().catch(undefined) });
+const resetSearch = z.object({ token: z.string().max(100).optional().catch(undefined) });
 
 function NavPage({ item }: { item: AppNavItem }) {
   const { t } = useTranslation();
@@ -76,6 +79,20 @@ export function buildRouteTree(def: AppDefinition) {
     beforeLoad: () => {
       throw redirect({ to: '/login' });
     },
+  });
+
+  // B61: parolni pochta orqali tiklash (ochiq sahifalar).
+  const forgotPasswordRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/forgot-password',
+    beforeLoad: ({ context }) => redirectIfAuthenticated(context.session, context.app, undefined),
+    component: ForgotPasswordPage,
+  });
+  const resetPasswordRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/reset-password',
+    validateSearch: resetSearch,
+    component: ResetPasswordPage,
   });
 
   const changePasswordRoute = createRoute({
@@ -160,6 +177,8 @@ export function buildRouteTree(def: AppDefinition) {
     loginRoute,
     wrongAppRoute,
     changePasswordRoute,
+    forgotPasswordRoute,
+    resetPasswordRoute,
     installRoute,
     appRoute.addChildren([
       settingsRoute,

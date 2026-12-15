@@ -31,7 +31,10 @@ import {
 import { normalizeApiUrl } from './lib/runtime';
 import { TokenService } from './lib/tokens';
 import type { Throttle } from './lib/throttle';
+import { passwordResetRoutes } from './modules/auth/password-reset';
 import { authRoutes } from './modules/auth/routes';
+import { mailRoutes } from './modules/mail/routes';
+import { MailService, type MailSend } from './modules/mail/service';
 import { catalogRoutes } from './modules/catalog/routes';
 import { GeoService } from './modules/geo/service';
 import { boardRoutes } from './modules/board/routes';
@@ -87,6 +90,10 @@ export interface BuildAppOptions {
   dispatchSleep?: (ms: number) => Promise<void>;
   /** Testlar (B20 xavfsizlik): har bir marshrut ro'yxatga olinganda chaqiriladi. */
   onRoute?: (route: { method: string | string[]; url: string }) => void;
+  /** Testlar (B61): soxta SMTP — yuborilgan xatlar ushlab qolinadi. */
+  mailSend?: MailSend;
+  /** Testlar (B61): parol tiklash cheklovi. */
+  resetThrottle?: Throttle;
 }
 
 declare module 'fastify' {
@@ -174,6 +181,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   setNotifyAppUrl(env.APP_URL);
   const secretKey = settingsKey(env);
   const box = secretKey ? new SecretBox(secretKey) : null;
+  const mail = database ? new MailService(database.db, box, options.mailSend) : null;
   const call = options.telegramCall ?? httpTelegram(env.TELEGRAM_API_URL);
   let vapid =
     env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY
@@ -263,6 +271,12 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         avatars: new AvatarStore(uploads.dir),
         ...(options.loginThrottle ? { loginThrottle: options.loginThrottle } : {}),
       });
+      await api.register(passwordResetRoutes, {
+        mail,
+        appUrl: env.APP_URL,
+        ...(options.resetThrottle ? { throttle: options.resetThrottle } : {}),
+      });
+      await api.register(mailRoutes, { mail });
       await api.register(licenseRoutes);
       await api.register(catalogRoutes, {
         images:

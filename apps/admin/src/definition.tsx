@@ -47,6 +47,7 @@ const AuditPage = lazyPage(board, 'AuditPage');
 
 const StaffPage = lazyPage(() => import('./users/StaffPage'), 'StaffPage');
 const TelegramPage = lazyPage(() => import('./settings/TelegramPage'), 'TelegramPage');
+const MailPage = lazyPage(() => import('./settings/MailPage'), 'MailPage');
 const DataSetupPage = lazyPage(() => import('./settings/DataSetupPage'), 'DataSetupPage');
 const SystemSettingsPage = lazyPage(
   () => import('./settings/SystemSettingsPage'),
@@ -263,6 +264,12 @@ export const definition: AppDefinition = {
   ],
   routes: [
     { path: '/orders/$id', component: OrderDetailPage, navKey: 'orders' },
+    {
+      path: '/system-settings/mail',
+      component: MailPage,
+      navKey: 'systemSettings',
+      roles: [ADMIN],
+    },
     {
       path: '/system-settings/data',
       component: DataSetupPage,

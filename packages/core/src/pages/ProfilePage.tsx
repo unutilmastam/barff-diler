@@ -36,6 +36,7 @@ export function ProfilePage() {
                 .filter(Boolean)
                 .join(' · ')}
             </p>
+            {user.email ? <p className="truncate text-sm text-3">{user.email}</p> : null}
           </div>
         </Card>
         <nav className="divide-y divide-border/70 overflow-hidden rounded-lg border border-border/70 bg-surface shadow-xs">

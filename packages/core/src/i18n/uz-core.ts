@@ -51,6 +51,7 @@ export const uzCore = {
     disabled: "Hisobingiz bloklangan. Admin bilan bog'laning.",
     tooMany: "Juda ko'p urinish. {{minutes}} daqiqadan keyin qayta urinib ko'ring.",
     forgot: "Parolni unutdingizmi? Admin bilan bog'laning.",
+    forgotLink: 'Parolni unutdingizmi?',
     install: "Ilovani o'rnatish",
     sessionExpired: 'Sessiya tugadi. Qayta kiring.',
   },

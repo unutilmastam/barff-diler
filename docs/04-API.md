@@ -18,7 +18,11 @@
 | POST | `/auth/logout` | hamma | |
 | GET | `/auth/me` | hamma | |
 | POST | `/auth/change-password` | hamma | |
-| PATCH | `/auth/me` | hamma | `{locale?, fullName?, phone?}` — til hamma uchun; ism va telefon faqat ADMIN (B25, R16), boshqalar — 403. Band telefon — 409 |
+| PATCH | `/auth/me` | hamma | `{locale?, fullName?, phone?, email?}` — til hamma uchun; ism, telefon va pochta faqat ADMIN (B25, R16, B61), boshqalar — 403. Band telefon/pochta — 409. `email: null` — olib tashlash |
+| POST | `/auth/password/forgot` | — | B61: `{email}` → doim `{ok:true}` (pochta borligi oshkor qilinmaydi). Faol foydalanuvchi va SMTP sozlangan bo'lsa — `<APP_URL><ilova>/reset-password?token=…` havolali xat. Token 32 bayt, bazada SHA-256, 30 daqiqa, bir marta; yangi so'rov eskisini bekor qiladi. IP va pochta bo'yicha 5 ta / 15 daq |
+| POST | `/auth/password/reset` | — | B61: `{token, newPassword}` → `{ok:true}`; barcha sessiyalar yopiladi, `mustChangePassword` o'chadi. Eskirgan/ishlatilgan — 400 |
+| GET / PUT / DELETE | `/admin/mail` | ADMIN | B61: SMTP sozlamasi `{host, port, secure, user, password?, fromName}`. Parol `SETTINGS_ENCRYPTION_KEY` bilan shifrlanadi, qaytarilmaydi (`hasPassword`) |
+| POST | `/admin/mail/test` | ADMIN | B61: `{to}` — sinov xati; SMTP xatosi — 400 (sabab matnda) |
 | POST / DELETE | `/auth/me/avatar` | ADMIN, MANAGER, OWNER, ACCOUNTANT | O'z rasmi (WebP/JPEG/PNG ≤ 2 MB). Hodimlar rasmini admin `/admin/users/:id/avatar` bilan qo'yadi; `user.avatarUrl` hamma joyda |
 | POST | `/auth/device/start` | — | B25: `{app: diler\|ombor\|kuryer}` → `{deviceToken}` (32 bayt; bazada HMAC xeshi). 10/daq |
 | POST | `/auth/device/status` | — | `{deviceToken}` → `{required, status: PENDING\|ACTIVE\|BLOCKED\|REVOKED, attemptsLeft, appealSent}` |

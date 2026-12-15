@@ -54,7 +54,17 @@ export function LoginPage() {
       subtitle={t('auth.subtitle')}
       footer={
         <div className="flex flex-col items-center gap-2 text-center text-3">
-          <p>{t('auth.forgot')}</p>
+          {appId === 'admin' ? (
+            // B61: admin parolini pochta orqali tiklaydi; xodimlarnikini admin tiklaydi.
+            <Link
+              to="/forgot-password"
+              className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-2 hover:underline"
+            >
+              {t('auth.forgotLink')}
+            </Link>
+          ) : (
+            <p>{t('auth.forgot')}</p>
+          )}
           {isStandalone() ? null : (
             <Link
               to="/install"

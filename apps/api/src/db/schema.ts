@@ -93,6 +93,8 @@ export const users = mysqlTable(
     phone: varchar('phone', { length: 16 }).unique(),
     /** Admin bergan login (kichik harf, `LOGIN_NAME_RE`). */
     login: varchar('login', { length: 32 }).unique(),
+    /** B61: parolni tiklash uchun elektron pochta (kichik harf). Admin o'zi qo'yadi. */
+    email: varchar('email', { length: 254 }).unique(),
     passwordHash: varchar('password_hash', { length: 72 }).notNull(),
     fullName: varchar('full_name', { length: 120 }).notNull(),
     role: mysqlEnum('role', ROLE_VALUES).notNull(),
@@ -122,6 +124,26 @@ export const users = mysqlTable(
     ...softDelete,
   },
   (t) => [index('users_role_idx').on(t.role)],
+);
+
+/**
+ * B61: parolni pochta orqali tiklash havolalari. Xom token saqlanmaydi — faqat SHA-256.
+ * Bir marta ishlatiladi, 30 daqiqa amal qiladi; yangisi so'ralsa eskilari bekor bo'ladi.
+ */
+export const passwordResets = mysqlTable(
+  'password_resets',
+  {
+    id: id(),
+    userId: fk('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: char('token_hash', { length: 64 }).notNull().unique(),
+    ip: varchar('ip', { length: 45 }),
+    expiresAt: utc('expires_at').notNull(),
+    usedAt: utc('used_at'),
+    ...timestamps,
+  },
+  (t) => [index('password_resets_user_idx').on(t.userId)],
 );
 
 export const refreshTokens = mysqlTable(

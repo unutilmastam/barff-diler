@@ -15,7 +15,7 @@ import {
 } from '@barff/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ChevronRight, FileSpreadsheet, Send } from 'lucide-react';
+import { ChevronRight, FileSpreadsheet, Mail, Send } from 'lucide-react';
 import { useState, type ReactNode, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { OrderFlowCard } from './OrderFlowCard';
@@ -66,6 +66,13 @@ export function SystemSettingsPage() {
           hint={t('tg.subtitle')}
         />
         <SettingsLink
+          to="/system-settings/mail"
+          icon={<Mail />}
+          tone="bg-primary-soft text-primary"
+          title={t('mail.title')}
+          hint={t('mail.subtitle')}
+        />
+        <SettingsLink
           to="/system-settings/data"
           icon={<FileSpreadsheet />}
           tone="bg-success-soft text-success"
@@ -87,7 +94,7 @@ function SettingsLink({
   title,
   hint,
 }: {
-  to: '/system-settings/telegram' | '/system-settings/data';
+  to: '/system-settings/telegram' | '/system-settings/mail' | '/system-settings/data';
   icon: ReactNode;
   tone: string;
   title: string;
