@@ -107,18 +107,26 @@ describe('BarffApp: marshrut himoyasi', () => {
       expect(calls.find((c) => c.path === '/auth/login')?.body).toEqual({
         login: 'Kuryer7',
         password: 'Kuryer-777',
+        app: 'admin',
       });
     });
     expect(localStorage.getItem('barff.loginMode')).toBe('login');
     localStorage.removeItem('barff.loginMode');
   });
 
-  it("boshqa rol (AGENT) admin ilovasiga → /wrong-app + to'g'ri ilovaga havola", async () => {
+  it('boshqa rol (AGENT) admin ilovasida — alohida oyna yo‘q, kirish oynasi (B60)', async () => {
     mockApi(signedInRoutes(fakeUser('AGENT')));
     start('/');
-    expect(await screen.findByRole('heading', { name: /Bu ilova/ })).toBeTruthy();
-    const link = screen.getByRole('link', { name: /BARFF Agent/ });
-    expect(link.getAttribute('href')).toBe('/diler/');
+    expect(await screen.findByRole('heading', { name: 'Kirish' })).toBeTruthy();
+    expect(window.location.pathname).toBe('/login');
+    expect(screen.queryByText(/Bu ilova/)).toBeNull();
+  });
+
+  it('eski /wrong-app havolasi → /login', async () => {
+    mockApi(anonymousRoutes());
+    start('/wrong-app');
+    expect(await screen.findByRole('heading', { name: 'Kirish' })).toBeTruthy();
+    expect(window.location.pathname).toBe('/login');
   });
 
   it('parol almashtirish majburiy → /change-password', async () => {

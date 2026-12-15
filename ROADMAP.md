@@ -648,3 +648,11 @@ o'zi yangilansin — APK qayta yig'ilmasin va qayta o'rnatilmasin.
 - APK saytdan yuklanadi (/apk/…), O'rnatish sahifasida tugma. Yo'riqnoma: docs/ANDROID.md.
 Faqat B59.
 ```
+## B60 — Kirish, yuklanish ekrani va sensor tuzatishlari
+```
+B60: talab (2026-12-15): boshqa ilova paroli terilsa — "Bu ilova ... uchun" oynasi emas, oddiy
+"login yoki parol xato"; kirish oynasi animatsiyali; ikonka o'rniga har ilovaga o'z yuklanish
+ekrani (rang + SVG); admin Sozlamalar / Ko'proq yonga surilmasin; bosh sahifa xaritasi ustida
+ham sahifa surilsin; kuryer xaritasida chiziq yo'l bo'ylab (bo'lmasa egri).
+Faqat B60.
+```

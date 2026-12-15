@@ -113,13 +113,21 @@ describe('BARFF Agent', () => {
   it('VENDOR (SMY) — diler ilovasiga kira olmaydi', async () => {
     mockApi(signedInRoutes(fakeUser('VENDOR')));
     start();
-    expect(await screen.findByRole('heading', { name: /Bu ilova/ })).toBeTruthy();
+    // B60: alohida "boshqa ilova" oynasi yo'q — kirish oynasi.
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/login');
+    });
+    expect(screen.queryByText(/Bu ilova/)).toBeNull();
   });
 
-  it('boshqa rol (COURIER) — "Bu ilova ... uchun"', async () => {
+  it('boshqa rol (COURIER) — kirish oynasi (B60)', async () => {
     mockApi(signedInRoutes(fakeUser('COURIER')));
     start();
-    expect(await screen.findByRole('heading', { name: /Bu ilova/ })).toBeTruthy();
+    // B60: alohida "boshqa ilova" oynasi yo'q — kirish oynasi.
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/login');
+    });
+    expect(screen.queryByText(/Bu ilova/)).toBeNull();
   });
 
   it('katalog: kartalar, qidiruv, bo‘sh holat va filtrni tozalash', async () => {

@@ -115,6 +115,26 @@ describe.skipIf(!url)('Auth API (MySQL)', () => {
     await app.close();
   });
 
+  it("B60: boshqa ilova hisobi — noto'g'ri parol bilan bir xil 401, cookie berilmaydi", async () => {
+    const send = (app_: string) =>
+      app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/login',
+        payload: { phone: phoneOf('ADMIN'), password: DEFAULT_SEED_PASSWORD, app: app_ },
+        remoteAddress: '10.0.0.7',
+      });
+    const wrong = await send('kuryer');
+    expect(wrong.statusCode).toBe(401);
+    expect(refreshCookie(wrong)).toBeUndefined();
+    const bad = await login(phoneOf('ADMIN'), 'noto‘g‘ri-parol', '10.0.0.8');
+    const w = apiErrorSchema.parse(wrong.json()).error;
+    const b = apiErrorSchema.parse(bad.json()).error;
+    expect([w.code, w.message]).toEqual([b.code, b.message]);
+    const ok = await send('admin');
+    expect(ok.statusCode, ok.body).toBe(200);
+    await app.close();
+  });
+
   it('login: 5 xato urinish → 429, to‘g‘ri parol ham bloklanadi; boshqa IP — ishlaydi', async () => {
     for (let i = 0; i < 5; i++) {
       expect((await login(phoneOf('MANAGER'), 'xato-parol-123')).statusCode).toBe(401);

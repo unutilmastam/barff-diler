@@ -64,7 +64,7 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader title={t('settings.title')} />
-      <PageBody className="mx-auto grid w-full max-w-2xl gap-6">
+      <PageBody className="mx-auto grid w-full max-w-2xl grid-cols-[minmax(0,1fr)] gap-6">
         {user ? (
           <section
             aria-label={t('settings.account')}

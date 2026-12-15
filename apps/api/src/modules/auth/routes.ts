@@ -8,6 +8,7 @@ import {
   roleNeedsAccessCode,
   authTokenResponseSchema,
   authUserSchema,
+  canUseApp,
   changePasswordRequestSchema,
   ErrorCode,
   loginRequestSchema,
@@ -159,7 +160,9 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
         : [];
 
       const ok = await verifyPassword(password, user?.passwordHash ?? null);
-      if (!user || !ok) {
+      // B60: boshqa ilovaning hisobi — xuddi noto'g'ri parol kabi javob (va throttle hisobiga).
+      const wrongApp = Boolean(user && req.body.app && !canUseApp(req.body.app, user.role));
+      if (!user || !ok || wrongApp) {
         const after = throttle.fail(key);
         req.log.warn({ identTail: raw.slice(-4), blocked: !after.allowed }, 'login: xato urinish');
         throw new AppError(

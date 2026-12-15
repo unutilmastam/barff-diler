@@ -1200,3 +1200,29 @@ Emulyatorda endi ilova Chrome'ni ochadi, yiqilish yo'q (`0.0.0+3d8eee3`).
 - Sayt: `/.well-known/assetlinks.json` → `/assetlinks.json` (`.htaccess`; AI bot to'sig'idan mustasno), `.apk` MIME va `Content-Disposition: attachment`; Release APK'larni "android" release'idan `web/apk/` ga qo'yadi. O'rnatish sahifasida (Android bo'limi) "Android ilovasini yuklab olish (APK)" — server APK bersa ko'rinadi.
 - Tekshiruv: Gradle loyihalari lokal yaratildi (5 ta, Bubblewrap 1.28.1, compileSdk 36, minSdk 24, Kuryer/Agent — portrait + locationDelegation). APK'ni lokal yig'ib bo'lmaydi (Android SDK serveri bu muhitdan yopiq) — yig'ish GitHub Actions'da. Testlar: `apps/portal/src/android.test.ts`, `packages/core/src/pwa/install.test.tsx`.
 - **Kutilmoqda (mijoz):** `ANDROID_KEYSTORE_PASSWORD` secret'ini qo'shish va bir marta "Imzo kalitini yaratish" bilan ishga tushirish (docs/ANDROID.md). Shundan keyin APK telefonda tekshiriladi.
+
+## B60 — Kirish, yuklanish ekrani, surilish va xarita tuzatishlari
+
+**Qilindi:**
+- **Boshqa ilova paroli:** `POST /auth/login` ga ixtiyoriy `app` (Zod). Rol shu ilovaga tegishli
+  bo'lmasa — noto'g'ri parol bilan aynan bir xil 401 (cookie berilmaydi, throttle hisoblanadi).
+  `/wrong-app` sahifasi olib tashlandi (eski havola → `/login`); boshqa rol sessiyasi bilan ochilsa
+  — kirish oynasi.
+- **Yuklanish ekrani (splash):** `packages/core/vite/splash-screen.ts` — har ilovaga o'z rang
+  (design/tokens.css `--splash-*`) va animatsiyali SVG: Agent — do'kon, Kuryer — mashina, Ombor —
+  qutilar, Admin — grafik, SMY — qalqon. HTML'ga build paytida yoziladi (JS bundle'ga kirmaydi),
+  `hideSplash()` (kamida 0,9 s) / `showSplash()` — login'dan keyin ilova ochilguncha (kamida 1,4 s).
+  12 s xavfsizlik taymeri. iOS splash rasmlari shu dizaynda qayta yaratildi (JPEG, mavzudan qat'i
+  nazar bitta — 36 o'rniga 18+ fayl, hajm ~2 barobar kichik). Manifest va APK fon rangi — splash rangi.
+- **Kirish oynasi:** karta va qismlari navbat bilan chiqadi, fonda suzuvchi nurlar va kollaj,
+  xato xabari silkinadi (`prefers-reduced-motion` da yo'q).
+- **Yonga surilish:** Sozlamalar/Profil/Ombor yuborilgan sahifalari `grid` min-content kengayishi
+  tuzatildi (`grid-cols-[minmax(0,1fr)]`); "Ko'proq" paneli ichi faqat tik aylanadi; `body`
+  `overflow-x: clip` — umumiy himoya.
+- **Xarita sensori:** bosh sahifa mini-xaritalari (kuryer, admin) barmoqni ushlamaydi — ustidan
+  surilganda ham sahifa suriladi (`pointer-events: none`, marker bosish kerak bo'lmasa).
+- **Kuryer chizig'i:** `MapLine.road` — Yandex marshruti (keshlanadi, ~100 m), bo'lmasa egri yoy.
+- Testlar: login `app` (API), splash, egri chiziq, ilova testlari; e2e 59 + fullstack 2 yashil.
+  Hajm: 179.32 / 178.09 / 177.3 / 178.26 / 176.24 KB.
+
+**Ochiq:** SAVOLLAR #188 (Yandex marshrut ruxsati), #189 (Android tizim ikonkasi).

@@ -20,7 +20,7 @@ export function ProfilePage() {
   return (
     <>
       <PageHeader title={t('nav.profile')} />
-      <PageBody className="mx-auto grid w-full max-w-2xl gap-6">
+      <PageBody className="mx-auto grid w-full max-w-2xl grid-cols-[minmax(0,1fr)] gap-6">
         <Card padding="md" elevation="sm" className="flex items-center gap-4">
           <UserAvatar
             name={user.fullName}

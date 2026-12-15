@@ -11,6 +11,10 @@ import { useAppInfo, useSession } from '../auth/context';
 import { safeRedirect } from '../router/guards';
 import { useAppDefinition } from '../router/definition';
 import { isStandalone } from '../pwa/env';
+import { hideSplash, showSplash } from '../pwa/splash';
+
+/** B60: login'dan keyin yuklanish ekrani kamida shuncha (bosh sahifa ma'lumoti ham ulguradi). */
+const AFTER_LOGIN_SPLASH_MS = 1400;
 
 /**
  * Avtomatik fokus faqat sichqoncha/trackpad'da: telefonda klaviatura darhol ochilib sahifani
@@ -94,6 +98,8 @@ function LoginForm({
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<{ ident?: string; password?: string }>({});
   const [formError, setFormError] = useState<string | null>(null);
+  // B60: har bir xatoda xabar qayta "silkinadi" (key o'zgaradi).
+  const [errorTick, setErrorTick] = useState(0);
   const [deviceDenied, setDeviceDenied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -113,16 +119,30 @@ function LoginForm({
       const user = await session.login({
         login: ident,
         password,
+        app: app.id,
         ...(deviceToken ? { deviceToken } : {}),
       });
-      if (!canUseApp(app.id, user.role)) await navigate({ to: '/wrong-app' });
-      else if (user.mustChangePassword) await navigate({ to: '/change-password' });
-      else await navigate({ href: safeRedirect(search.redirect), replace: true });
+      // B60: server rad etadi; eski server bo'lsa ham — boshqa ilova hisobi oshkor qilinmaydi.
+      if (!canUseApp(app.id, user.role)) {
+        await session.logout();
+        setFormError(t('auth.invalid'));
+        setErrorTick((n) => n + 1);
+        return;
+      }
+      // B60: ilova oynasi ochilguncha — ilovaning o'z yuklanish ekrani.
+      showSplash();
+      try {
+        if (user.mustChangePassword) await navigate({ to: '/change-password' });
+        else await navigate({ href: safeRedirect(search.redirect), replace: true });
+      } finally {
+        hideSplash(AFTER_LOGIN_SPLASH_MS);
+      }
     } catch (err) {
       if (err instanceof ApiRequestError && err.code === ErrorCode.DEVICE_NOT_VERIFIED) {
         setDeviceDenied(true);
       }
       setFormError(errorMessage(t, err));
+      setErrorTick((n) => n + 1);
     } finally {
       setSubmitting(false);
     }
@@ -197,8 +217,9 @@ function LoginForm({
       />
       {formError ? (
         <p
+          key={errorTick}
           role="alert"
-          className="rounded-md border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger"
+          className="rounded-md border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger motion-safe:animate-shake"
         >
           {formError}
         </p>

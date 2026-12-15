@@ -36,7 +36,7 @@ export default defineConfig({
       }),
     ),
     iosSplashLinks({ base: BASE, id: 'ombor' }),
-    bootShell({ base: BASE, name: 'BARFF Ombor' }),
+    bootShell({ base: BASE, id: 'ombor', name: 'BARFF Ombor' }),
   ],
   server: {
     port: 5175,

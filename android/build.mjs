@@ -28,6 +28,12 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
 const CONFIG = JSON.parse(readFileSync(join(HERE, 'apps.json'), 'utf8'));
+const TOKENS = readFileSync(join(HERE, '..', 'design', 'tokens.css'), 'utf8');
+/** `--splash-<id>-from` (packages/core/vite/splash-screen.ts bilan bir xil qoida). */
+function splashColor(id) {
+  const m = new RegExp(`--splash-${id}-from:\\s*(#[0-9A-Fa-f]{6})`).exec(TOKENS);
+  return m ? m[1] : CONFIG.backgroundColor;
+}
 const MODE = process.argv[2] ?? 'generate';
 const VERSION_CODE = Number(process.env.ANDROID_VERSION_CODE ?? 1);
 const KEYSTORE = process.env.ANDROID_KEYSTORE ?? join(HERE, 'keystore.p12');
@@ -71,7 +77,8 @@ function manifestFor(app, iconBase) {
     navigationColorDark: CONFIG.themeColorDark,
     navigationDividerColor: CONFIG.themeColor,
     navigationDividerColorDark: CONFIG.themeColorDark,
-    backgroundColor: CONFIG.backgroundColor,
+    // B60: ochilish foni — ilovaning yuklanish ekrani rangi (design/tokens.css), sayt splash'i bilan uzviy.
+    backgroundColor: splashColor(app.id),
     // Bildirishnomalar (veb push) ilova nomidan chiqadi.
     enableNotifications: true,
     startUrl: `/${app.id}/?source=twa`,

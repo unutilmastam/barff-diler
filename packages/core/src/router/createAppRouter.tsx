@@ -22,7 +22,6 @@ import {
   LoginPage,
   NotificationsPage,
   SettingsPage,
-  WrongAppPage,
 } from './lazyCorePages';
 import { lazyPage, PageFallback } from './lazyPage';
 
@@ -52,7 +51,7 @@ function NavPage({ item }: { item: AppNavItem }) {
 
 /**
  * Har bir ilova uchun bir xil marshrut skeleti (docs/06 "Umumiy"):
- *   /login, /wrong-app, /change-password — ochiq maket (AuthLayout)
+ *   /login, /change-password — ochiq maket (AuthLayout)
  *   /_app → menyu bandlari + /settings — himoyalangan (AppShell)
  */
 export function buildRouteTree(def: AppDefinition) {
@@ -70,16 +69,13 @@ export function buildRouteTree(def: AppDefinition) {
     component: LoginPage,
   });
 
+  // B60: eski havolalar uchun — "boshqa ilova" oynasi olib tashlandi, kirish oynasiga.
   const wrongAppRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/wrong-app',
-    beforeLoad: async ({ context }) => {
-      await context.session.bootstrap();
-      const user = context.session.user;
-      if (!user) throw redirect({ to: '/login' });
-      if (context.app.roles.includes(user.role)) throw redirect({ to: '/' });
+    beforeLoad: () => {
+      throw redirect({ to: '/login' });
     },
-    component: WrongAppPage,
   });
 
   const changePasswordRoute = createRoute({

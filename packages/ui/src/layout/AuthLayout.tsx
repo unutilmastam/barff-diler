@@ -35,6 +35,8 @@ function Collage({ className }: { className?: string }) {
         {tiles.map((p, i) => (
           <img
             key={`${p.flavor}-${String(i)}`}
+            // B60: kollaj sekin "suzadi" — har bir rasm o'z vaqtida.
+            style={{ animationDelay: `${String(-(i % 5) * 1.4)}s` }}
             src={p.small}
             alt=""
             loading={i < 6 ? 'eager' : 'lazy'}
@@ -42,7 +44,7 @@ function Collage({ className }: { className?: string }) {
             decoding="async"
             draggable={false}
             className={cn(
-              'aspect-square w-full rounded-xl object-cover shadow-md',
+              'aspect-square w-full rounded-xl object-cover shadow-md motion-safe:animate-float',
               i % 2 === 1 && 'translate-y-8',
             )}
           />
@@ -109,11 +111,16 @@ export function AuthLayout({
         className,
       )}
     >
+      {/* B60: fonda sekin suzuvchi ikki yumshoq nur (ilova rangida). */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <span className="absolute -top-28 -left-28 size-80 rounded-full bg-primary/25 blur-3xl motion-safe:animate-orb" />
+        <span className="absolute top-1/2 -right-32 size-96 rounded-full bg-primary/15 blur-3xl motion-safe:animate-orb [animation-delay:-7s]" />
+      </div>
       <Collage className="-z-10 lg:hidden" />
       <Showcase appName={appName} {...(tagline ? { tagline } : {})} />
       <main className="mx-auto flex w-full max-w-md flex-col justify-center gap-5 pt-[14vh] lg:pt-0">
-        <div className="rounded-xl border border-border bg-surface p-6 shadow-lg sm:p-8">
-          <div className="mb-6 flex items-center justify-between gap-3">
+        <div className="rounded-xl border border-border bg-surface p-6 shadow-lg motion-safe:animate-auth-in sm:p-8">
+          <div className="mb-6 flex items-center justify-between gap-3 motion-safe:animate-auth-item motion-safe:[animation-delay:120ms]">
             <Logo className="h-14" />
             <div className="flex min-w-0 items-center gap-2.5 rounded-full border border-border bg-surface py-1 pr-3.5 pl-1 shadow-xs">
               {appIcon ? (
@@ -127,12 +134,29 @@ export function AuthLayout({
             </div>
           </div>
           {title ? (
-            <h1 className="font-heading text-2xl font-bold tracking-tight">{title}</h1>
+            <h1 className="font-heading text-2xl font-bold tracking-tight motion-safe:animate-auth-item motion-safe:[animation-delay:200ms]">
+              {title}
+            </h1>
           ) : null}
-          {subtitle ? <p className="mt-1 text-sm text-2">{subtitle}</p> : null}
-          <div className={cn(title || subtitle ? 'mt-6' : undefined)}>{children}</div>
+          {subtitle ? (
+            <p className="mt-1 text-sm text-2 motion-safe:animate-auth-item motion-safe:[animation-delay:260ms]">
+              {subtitle}
+            </p>
+          ) : null}
+          <div
+            className={cn(
+              'motion-safe:animate-auth-item motion-safe:[animation-delay:320ms]',
+              (title ?? subtitle) ? 'mt-6' : undefined,
+            )}
+          >
+            {children}
+          </div>
         </div>
-        {footer ? <div className="flex flex-col items-center gap-2 text-sm">{footer}</div> : null}
+        {footer ? (
+          <div className="flex flex-col items-center gap-2 text-sm motion-safe:animate-auth-item motion-safe:[animation-delay:440ms]">
+            {footer}
+          </div>
+        ) : null}
       </main>
     </div>
   );

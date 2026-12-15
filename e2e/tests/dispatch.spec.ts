@@ -144,6 +144,8 @@ test.describe('Dispetcher — kompyuter 1280px', () => {
     await expect(page.locator('[data-order]')).toHaveCount(3);
     await expect(page.locator('[data-order][data-late]')).toHaveCount(1);
     expect(await noHorizontalScroll(page)).toBeLessThanOrEqual(0);
+    // B60: yuklanish ekrani yo'qolguncha sichqoncha unga tegadi.
+    await expect(page.locator('#barff-splash')).toBeHidden();
 
     const handle = page.getByRole('button', { name: 'BRF-261209-0003 — kuryerga sudrash' });
     const target = page.locator('[data-courier="MOCK Sardor"]');

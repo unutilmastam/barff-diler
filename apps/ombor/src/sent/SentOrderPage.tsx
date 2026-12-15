@@ -77,7 +77,9 @@ export function SentOrderPage() {
   return (
     <>
       <PageHeader title={q.data?.number ?? t('ombor.sent.title')} leading={back} />
-      <PageBody className="mx-auto grid max-w-3xl gap-4">{body}</PageBody>
+      <PageBody className="mx-auto grid w-full max-w-3xl grid-cols-[minmax(0,1fr)] gap-4">
+        {body}
+      </PageBody>
     </>
   );
 }

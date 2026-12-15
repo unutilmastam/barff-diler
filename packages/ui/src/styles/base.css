@@ -23,6 +23,9 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overscroll-behavior: none;
+    /* B60: biror element 1–3px kengayib ketsa ham sahifa yonga surilmasin (iPhone). clip —
+       aylantiriladigan konteyner yaratmaydi, sticky sarlavhalar buzilmaydi. */
+    overflow-x: clip;
     transition:
       background-color var(--dur-slow) var(--ease-out),
       color var(--dur) var(--ease-out);

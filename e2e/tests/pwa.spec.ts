@@ -50,16 +50,17 @@ test.describe('manifest, ikonkalar, splash', () => {
       expect(html).toContain('rel="manifest"');
       expect(html).toContain('apple-mobile-web-app-capable');
       expect(html).toContain('viewport-fit=cover');
-      expect(html).toContain('class="barff-boot"');
+      // B60: ilovaning o'z yuklanish ekrani (ikonka emas).
+      expect(html).toContain(`id="barff-splash" data-app="${app}"`);
       expect(html).toContain('apple-touch-icon');
       const splash = [...html.matchAll(/rel="apple-touch-startup-image"[^>]*href="([^"]+)"/g)];
-      // 12 iPhone + 6 iPad × (yorug' + qorong'i); admin/ombor — gorizontal ham.
-      expect(splash.length).toBeGreaterThanOrEqual(36);
+      // 12 iPhone + 6 iPad (B60: mavzudan qat'i nazar bitta rasm); admin/ombor — gorizontal ham.
+      expect(splash.length).toBeGreaterThanOrEqual(18);
       for (const s of [splash[0], splash.at(-1)]) {
         const href = s?.[1] ?? '';
         const r = await request.get(href);
         expect(r.ok(), href).toBe(true);
-        expect(r.headers()['content-type']).toBe('image/png');
+        expect(r.headers()['content-type']).toBe('image/jpeg');
       }
     });
   }

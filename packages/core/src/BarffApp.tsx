@@ -10,6 +10,7 @@ import { AuthSession } from './auth/session';
 import { initI18n } from './i18n';
 import { createAppRouter, type AppRouter } from './router/createAppRouter';
 import { preloadPagesWhenIdle } from './router/lazyPage';
+import { hideSplash } from './pwa/splash';
 import { DefinitionProvider, type AppDefinition } from './router/definition';
 import { startPwaRuntime } from './pwa/runtime';
 import { persistQueries, queryCacheKey, restoreQueries } from './offline/queryPersist';
@@ -58,10 +59,26 @@ export function createBarffApp(def: AppDefinition, basepath: string): BarffAppCo
   return { def, session, queryClient, i18n: i18nInstance, router };
 }
 
+/** B60: ilk ochilishda yuklanish ekrani kamida shuncha ko'rinadi (animatsiya ulgursin). */
+const BOOT_SPLASH_MS = 900;
+
 export function BarffApp({ ctx }: { ctx: BarffAppContext }) {
   useEffect(() => {
     preloadPagesWhenIdle();
   }, []);
+  // B60: birinchi sahifa (login yoki bosh sahifa) tayyor bo'lgach — splash silliq yo'qoladi.
+  useEffect(() => {
+    if (ctx.router.state.status === 'idle' && ctx.router.state.resolvedLocation) {
+      hideSplash(BOOT_SPLASH_MS);
+      return;
+    }
+    // Faqat bir marta: keyingi o'tishlar (login'dan keyingi splash) o'z vaqtida yopiladi.
+    const off = ctx.router.subscribe('onResolved', () => {
+      off();
+      hideSplash(BOOT_SPLASH_MS);
+    });
+    return off;
+  }, [ctx.router]);
   return (
     <I18nextProvider i18n={ctx.i18n}>
       <UIProvider>

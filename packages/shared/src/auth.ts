@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LOCALES, ROLE_VALUES } from './enums';
+import { APP_IDS } from './apps';
 import { toE164UzPhone } from './phone';
 
 /** Parol qoidasi (docs/07 §1): kamida 8 belgi. bcrypt 72 baytdan uzunini kesadi. */
@@ -64,6 +65,11 @@ export const loginRequestSchema = z
       .trim()
       .regex(/^[\w-]{43}$/)
       .optional(),
+    /**
+     * B60: qaysi ilovadan kirilyapti. Berilsa va rol shu ilovaga tegishli bo'lmasa — oddiy
+     * "login yoki parol xato" (boshqa ilova hisobi borligi oshkor qilinmaydi).
+     */
+    app: z.enum(APP_IDS).optional(),
   })
   .refine((v) => Boolean(v.login ?? v.phone), {
     path: ['login'],

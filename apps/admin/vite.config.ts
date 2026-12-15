@@ -37,7 +37,7 @@ export default defineConfig({
       }),
     ),
     iosSplashLinks({ base: BASE, id: 'admin' }),
-    bootShell({ base: BASE, name: 'BARFF Admin' }),
+    bootShell({ base: BASE, id: 'admin', name: 'BARFF Admin' }),
   ],
   build: {
     // Barcha chunklar service worker'da oldindan keshlangan (workbox precache) — modulepreload

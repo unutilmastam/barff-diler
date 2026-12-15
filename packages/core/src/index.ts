@@ -102,7 +102,6 @@ export { LoginPage } from './router/lazyCorePages';
 export { NotFoundPage } from './pages/NotFoundPage';
 export { ProfilePage } from './router/lazyCorePages';
 export { SettingsPage } from './router/lazyCorePages';
-export { WrongAppPage } from './router/lazyCorePages';
 export { APP_VERSION } from './version';
 // PWA (docs/08)
 export { isIOS, isStandalone, setAppBadge } from './pwa/env';

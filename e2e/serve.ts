@@ -26,6 +26,7 @@ const TYPES: Record<string, string> = {
   '.woff': 'font/woff',
   '.webp': 'image/webp',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
 };
 
 const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.svg', '.webmanifest', '.json']);

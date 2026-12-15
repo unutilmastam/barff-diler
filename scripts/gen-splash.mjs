@@ -1,70 +1,65 @@
 #!/usr/bin/env node
 /**
- * iOS splash ekranlari (docs/08 §3): markazda ilova ikonkasi + nomi, fon `--bg`.
+ * iOS splash ekranlari (docs/08 §3, B60): ilovaning yuklanish ekrani (rang + SVG rasm) —
+ * HTML splash bilan bir xil (packages/core/vite/splash-screen.ts), faqat animatsiyasiz.
  *
  *   node --experimental-strip-types scripts/gen-splash.mjs          # barcha ilovalar
  *   node --experimental-strip-types scripts/gen-splash.mjs diler    # bitta ilova
  *
- * Natija: `apps/<ilova>/public/splash/*.png` (repoga qo'shiladi, CI'da qayta yaratilmaydi).
- * Avval `node scripts/gen-app-icons.mjs` (ikonka shu yerdan olinadi). Faqat Playwright —
+ * Natija: `apps/<ilova>/public/splash/*.jpg` (repoga qo'shiladi, CI'da qayta yaratilmaydi).
+ * Ranglar — design/tokens.css. Faqat Playwright —
  * native modul yo'q (CLAUDE.md §14).
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SPLASH_BG, splashEntries } from '../packages/core/vite/splash.ts';
+import { splashEntries } from '../packages/core/vite/splash.ts';
+import { splashCss, splashMarkup } from '../packages/core/vite/splash-screen.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(join(root, 'package.json'));
 const { chromium } = require('playwright');
-// Sof JS PNG siqish (palitra, 64 rang): fayl ~10 marta kichik — bir xil fon + ikonka.
-const UPNG = require('upng-js');
 
-const NAMES = {
-  diler: 'BARFF Agent',
-  admin: 'BARFF Admin',
-  ombor: 'BARFF Ombor',
-  kuryer: 'BARFF Kuryer',
-  smy: 'SMY Control',
-};
+const APPS = ['diler', 'admin', 'ombor', 'kuryer', 'smy'];
 const only = process.argv[2];
-const apps = Object.keys(NAMES).filter((a) => !only || a === only);
+const apps = APPS.filter((a) => !only || a === only);
 
-const font = readFileSync(
-  require.resolve('@fontsource/manrope/files/manrope-latin-800-normal.woff2', {
-    paths: [join(root, 'packages/ui')],
-  }),
-).toString('base64');
+const fontFile = (w) =>
+  readFileSync(
+    require.resolve(`@fontsource/inter/files/inter-latin-${String(w)}-normal.woff2`, {
+      paths: [join(root, 'packages/ui')],
+    }),
+  ).toString('base64');
+const fonts = [600, 800]
+  .map(
+    (w) =>
+      `@font-face{font-family:Inter;font-weight:${String(w)};src:url(data:font/woff2;base64,${fontFile(w)}) format('woff2')}`,
+  )
+  .join('');
+const tokens = readFileSync(join(root, 'design', 'tokens.css'), 'utf8');
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ deviceScaleFactor: 1 });
 
 for (const app of apps) {
   const dir = join(root, 'apps', app, 'public', 'splash');
   mkdirSync(dir, { recursive: true });
-  const icon = readFileSync(join(root, 'apps', app, 'public', 'icons', 'icon-512.png')).toString(
-    'base64',
-  );
   for (const e of splashEntries(app)) {
     const land = e.orientation === 'landscape';
-    const w = (land ? e.device.h : e.device.w) * e.device.dpr;
-    const h = (land ? e.device.w : e.device.h) * e.device.dpr;
-    const unit = Math.min(w, h) / 100; // o'lchamlar qisqa tomonga nisbatan
-    const dark = e.theme === 'dark';
-    await page.setViewportSize({ width: w, height: h });
-    await page.setContent(`<!doctype html><style>
-@font-face{font-family:M;font-weight:800;src:url(data:font/woff2;base64,${font}) format('woff2')}
-html,body{margin:0;height:100%}
-body{background:${SPLASH_BG[e.theme]};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${String(unit * 5)}px;font-family:M}
-img{position:relative;width:${String(unit * 30)}px;height:${String(unit * 30)}px;border-radius:${String(unit * 6.8)}px}
-p{position:relative;margin:0;font-weight:800;font-size:${String(unit * 6.4)}px;letter-spacing:-.02em;color:${dark ? '#F1F7F2' : '#0F1A13'}}
-</style><img src="data:image/png;base64,${icon}"><p>${NAMES[app]}</p>`);
+    const w = land ? e.device.h : e.device.w;
+    const h = land ? e.device.w : e.device.h;
+    const page = await browser.newPage({
+      viewport: { width: w, height: h },
+      deviceScaleFactor: e.device.dpr,
+    });
+    await page.setContent(
+      `<!doctype html><html><style>${fonts}${tokens}html,body{margin:0;height:100%}${splashCss(app)}</style>` +
+        `<body>${splashMarkup(app, { still: true })}</body></html>`,
+    );
     await page.evaluate('document.fonts.ready');
-    const shot = await page.screenshot({ clip: { x: 0, y: 0, width: w, height: h } });
-    const img = UPNG.decode(shot);
-    const png = UPNG.encode(UPNG.toRGBA8(img), w, h, 64);
-    writeFileSync(join(dir, e.file), Buffer.from(png));
+    const shot = await page.screenshot({ type: 'jpeg', quality: 82 });
+    await page.close();
+    writeFileSync(join(dir, e.file), shot);
   }
   console.log(`✓ ${app}`);
 }

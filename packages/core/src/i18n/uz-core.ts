@@ -54,12 +54,6 @@ export const uzCore = {
     install: "Ilovani o'rnatish",
     sessionExpired: 'Sessiya tugadi. Qayta kiring.',
   },
-  wrongApp: {
-    title: 'Bu ilova {{roles}} uchun',
-    text: 'Siz {{role}} sifatida kirdingiz. Sizning ilovangiz — {{app}}.',
-    open: '{{app}} ni ochish',
-    logout: 'Boshqa hisob bilan kirish',
-  },
   offline: {
     banner: "Internet yo'q — buyurtmalar saqlanadi",
     waiting: '{{count}} ta yozuv yuborilishini kutmoqda',

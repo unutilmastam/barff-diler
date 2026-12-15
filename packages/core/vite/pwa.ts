@@ -1,5 +1,14 @@
+import { readFileSync } from 'node:fs';
 import type { HtmlTagDescriptor, Plugin } from 'vite';
-import { SPLASH_BG, splashEntries, splashMedia } from './splash.ts';
+import { splashEntries, splashMedia } from './splash.ts';
+import {
+  SPLASH_FAILSAFE_SCRIPT,
+  splashColorFromTokens,
+  splashCss,
+  splashMarkup,
+} from './splash-screen.ts';
+
+const TOKENS_CSS = readFileSync(new URL('../../../design/tokens.css', import.meta.url), 'utf8');
 import { PUSH_SW_FILE } from './push-sw.ts';
 
 export interface BarffPwaInput {
@@ -38,7 +47,8 @@ export function barffPwaOptions(p: BarffPwaInput) {
       scope: p.base,
       display: 'standalone' as const,
       orientation: p.orientation,
-      background_color: SPLASH_BG.light,
+      // B60: Android splash foni — ilovaning yuklanish ekrani rangi (HTML splash bilan uzviy).
+      background_color: splashColorFromTokens(TOKENS_CSS, p.id),
       theme_color: '#178236',
       lang: 'uz',
       dir: 'ltr' as const,
@@ -118,7 +128,7 @@ export function iosSplashLinks(p: Pick<BarffPwaInput, 'base' | 'id'>): Plugin {
     tag: 'link',
     attrs: {
       rel: 'apple-touch-startup-image',
-      media: splashMedia(e.device, e.orientation, e.theme),
+      media: splashMedia(e.device, e.orientation),
       href: `${p.base}splash/${e.file}`,
     },
     injectTo: 'head',
@@ -130,33 +140,26 @@ export function iosSplashLinks(p: Pick<BarffPwaInput, 'base' | 'id'>): Plugin {
 }
 
 /**
- * Boshlang'ich ekran (docs/15 §C.1): JS yuklanguncha `#root` ichida ilova ikonkasi ko'rinadi —
- * sekin internetda oq ekran bo'lmaydi; React birinchi chizishda uni almashtiradi.
- * Inline skript tema'ni CSS'dan oldin qo'yadi (qorong'i rejimda oq chaqnash yo'q) —
- * packages/ui theme.ts bilan bir xil kalit va qoida.
+ * Boshlang'ich ekran (docs/15 §C.1, B60): JS yuklanguncha ilovaning o'z yuklanish ekrani
+ * (rang + animatsiyali SVG) — `#root` dan tashqarida, ustida. React tayyor bo'lgach
+ * `hideSplash()` uni silliq yashiradi. Inline skript tema'ni CSS'dan oldin qo'yadi
+ * (qorong'i rejimda oq chaqnash yo'q) — packages/ui theme.ts bilan bir xil kalit va qoida.
  */
-export function bootShell(p: Pick<BarffPwaInput, 'base' | 'name'>): Plugin {
+export function bootShell(p: Pick<BarffPwaInput, 'base' | 'name' | 'id'>): Plugin {
   const themeScript =
     "try{var m=localStorage.getItem('barff-theme');var d=m==='dark'||(m!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light'}catch(e){}";
-  const css =
-    '.barff-boot{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:16px;background:var(--bg)}' +
-    '.barff-boot img{width:192px;height:192px;border-radius:22%;box-shadow:var(--shadow-lg)}' +
-    '.barff-boot span{width:28px;height:28px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--primary);animation:barff-boot-spin .8s linear infinite}' +
-    '@keyframes barff-boot-spin{to{transform:rotate(1turn)}}' +
-    '@media (prefers-reduced-motion:reduce){.barff-boot span{animation:none}}';
-  const shell =
-    `<div class="barff-boot" role="status" aria-label="${p.name}">` +
-    `<img src="${p.base}icons/boot.webp" alt="" width="192" height="192" fetchpriority="high" />` +
-    '<span aria-hidden="true"></span></div>';
   return {
     name: 'barff-boot-shell',
     transformIndexHtml: {
       order: 'pre',
       handler: (html) => ({
-        html: html.replace('<div id="root"></div>', `<div id="root">${shell}</div>`),
+        html: html.replace(
+          '<div id="root"></div>',
+          `<div id="root"></div>${splashMarkup(p.id)}<script>${SPLASH_FAILSAFE_SCRIPT}</script>`,
+        ),
         tags: [
           { tag: 'script', children: themeScript, injectTo: 'head-prepend' },
-          { tag: 'style', children: css, injectTo: 'head' },
+          { tag: 'style', children: splashCss(p.id), injectTo: 'head' },
         ],
       }),
     },

@@ -191,6 +191,8 @@ function RouteMap({ task, me }: { task: CourierTask | null; me: LatLng | null })
                   ],
                   tone: 'primary',
                   width: 5,
+                  // B60: yo'l bo'ylab; bo'lmasa — yumshoq yoy.
+                  road: true,
                 },
               ]
             : undefined

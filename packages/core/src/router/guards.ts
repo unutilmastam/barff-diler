@@ -12,7 +12,10 @@ export function safeRedirect(target: unknown, fallback = '/'): string {
   return target;
 }
 
-/** Himoyalangan bo'limlar: kirmagan — /login, boshqa rol — /wrong-app, parol majburiy — /change-password. */
+/**
+ * Himoyalangan bo'limlar: kirmagan yoki boshqa ilova hodimi — /login (B60: alohida "boshqa ilova"
+ * oynasi yo'q), parol majburiy — /change-password.
+ */
 export async function requireAppUser(
   session: AuthSession,
   app: AppInfo,
@@ -20,10 +23,9 @@ export async function requireAppUser(
 ): Promise<void> {
   await session.bootstrap();
   const user = session.user;
-  if (!user) {
+  if (!user || !canUseApp(app.id, user.role)) {
     throw redirect({ to: '/login', search: { redirect: location.href } });
   }
-  if (!canUseApp(app.id, user.role)) throw redirect({ to: '/wrong-app' });
   if (user.mustChangePassword) throw redirect({ to: '/change-password' });
 }
 
@@ -35,8 +37,8 @@ export async function redirectIfAuthenticated(
 ): Promise<void> {
   await session.bootstrap();
   const user = session.user;
-  if (!user) return;
-  if (!canUseApp(app.id, user.role)) throw redirect({ to: '/wrong-app' });
+  // Boshqa ilova hodimi — shu ilova uchun kirmagan hisoblanadi: kirish oynasi ko'rsatiladi.
+  if (!user || !canUseApp(app.id, user.role)) return;
   if (user.mustChangePassword) throw redirect({ to: '/change-password' });
   throw redirect({ href: safeRedirect(target) });
 }

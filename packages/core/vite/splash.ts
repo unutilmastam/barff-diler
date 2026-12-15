@@ -11,12 +11,10 @@ export interface SplashDevice {
   dpr: number;
   tablet?: boolean;
 }
-export type SplashTheme = 'light' | 'dark';
 export type SplashOrientation = 'portrait' | 'landscape';
 export interface SplashEntry {
   device: SplashDevice;
   orientation: SplashOrientation;
-  theme: SplashTheme;
   file: string;
 }
 
@@ -46,14 +44,14 @@ export const SPLASH_DEVICES: readonly SplashDevice[] = [
 /** Albom rejimi ham kerak bo'lgan ilovalar (manifest `orientation: any`, docs/08 §2). */
 export const LANDSCAPE_APPS: readonly string[] = ['admin', 'ombor'];
 
-/** Splash ranglari — design/tokens.css `--bg` (yorug') va qorong'i `--bg`. */
-export const SPLASH_BG: Record<SplashTheme, string> = { light: '#F3F6F3', dark: '#06100A' };
-
-/** Fayl nomi: `<pikselW>x<pikselH>-<light|dark>.png`. */
-export function splashFile(d: SplashDevice, theme: SplashTheme, landscape = false): string {
+/**
+ * Fayl nomi: `<pikselW>x<pikselH>.jpg`. B60: splash ilova rangida — yorug'/qorong'i mavzu uchun
+ * bir xil, shuning uchun bitta rasm; gradient fon — JPEG (PNG'dan bir necha barobar kichik).
+ */
+export function splashFile(d: SplashDevice, landscape = false): string {
   const pw = d.w * d.dpr;
   const ph = d.h * d.dpr;
-  return landscape ? `${ph}x${pw}-${theme}.png` : `${pw}x${ph}-${theme}.png`;
+  return landscape ? `${ph}x${pw}.jpg` : `${pw}x${ph}.jpg`;
 }
 
 /** Barcha (qurilma, yo'nalish, tema) kombinatsiyalari — ilova uchun. */
@@ -63,28 +61,16 @@ export function splashEntries(appId: string): SplashEntry[] {
     const orientations: SplashOrientation[] =
       d.tablet && LANDSCAPE_APPS.includes(appId) ? ['portrait', 'landscape'] : ['portrait'];
     for (const o of orientations) {
-      for (const theme of ['light', 'dark'] as const) {
-        out.push({
-          device: d,
-          orientation: o,
-          theme,
-          file: splashFile(d, theme, o === 'landscape'),
-        });
-      }
+      out.push({ device: d, orientation: o, file: splashFile(d, o === 'landscape') });
     }
   }
   return out;
 }
 
 /** `<link media>` — iOS aynan shu ko'rinishni taniydi. */
-export function splashMedia(
-  d: SplashDevice,
-  orientation: SplashOrientation,
-  theme: SplashTheme,
-): string {
+export function splashMedia(d: SplashDevice, orientation: SplashOrientation): string {
   return (
     `(device-width: ${d.w}px) and (device-height: ${d.h}px) and ` +
-    `(-webkit-device-pixel-ratio: ${d.dpr}) and (orientation: ${orientation}) and ` +
-    `(prefers-color-scheme: ${theme})`
+    `(-webkit-device-pixel-ratio: ${d.dpr}) and (orientation: ${orientation})`
   );
 }

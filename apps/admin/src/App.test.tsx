@@ -40,16 +40,24 @@ describe('BARFF Admin', () => {
     expect(labels).toEqual(['Boshqaruv paneli', 'Buyurtmalar', 'Qarzlar', 'Yetkazish', "Ko'proq"]);
   });
 
-  it('boshqa rol (AGENT) — "Bu ilova ... uchun"', async () => {
+  it('boshqa rol (AGENT) — kirish oynasi (B60)', async () => {
     mockApi(signedInRoutes(fakeUser('AGENT')));
     start();
-    expect(await screen.findByRole('heading', { name: /Bu ilova/ })).toBeTruthy();
+    // B60: alohida "boshqa ilova" oynasi yo'q — kirish oynasi.
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/login');
+    });
+    expect(screen.queryByText(/Bu ilova/)).toBeNull();
   });
 
   it('VENDOR (SMY) — admin ilovasiga kira olmaydi', async () => {
     mockApi(signedInRoutes(fakeUser('VENDOR')));
     start();
-    expect(await screen.findByRole('heading', { name: /Bu ilova/ })).toBeTruthy();
+    // B60: alohida "boshqa ilova" oynasi yo'q — kirish oynasi.
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/login');
+    });
+    expect(screen.queryByText(/Bu ilova/)).toBeNull();
   });
 
   it('Obuna sahifasi: holat, aloqa, to‘lovlar (faqat ko‘rish)', async () => {

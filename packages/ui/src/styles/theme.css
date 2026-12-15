@@ -220,6 +220,45 @@
   --animate-bump: barff-bump var(--dur-slow) var(--ease-spring);
   /* Sahifa o'tishi: faqat transform + opacity (docs/15 §C.4). */
   --animate-page: barff-page var(--dur-slow) var(--ease-out);
+  /* B60: kirish oynasi — karta va uning qismlari navbat bilan, fon "suzadi", xato — silkinish. */
+  --animate-auth-in: barff-auth-in 0.7s var(--ease-spring) both;
+  --animate-auth-item: barff-auth-item 0.6s var(--ease-out) both;
+  --animate-float: barff-float 7s ease-in-out infinite alternate;
+  --animate-orb: barff-orb 14s ease-in-out infinite alternate;
+  --animate-shake: barff-shake 0.45s var(--ease-out);
+}
+
+@keyframes barff-auth-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.96);
+  }
+}
+@keyframes barff-auth-item {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes barff-float {
+  to {
+    transform: translateY(-14px);
+  }
+}
+@keyframes barff-orb {
+  to {
+    transform: translate(48px, 36px) scale(1.2);
+  }
+}
+@keyframes barff-shake {
+  20%,
+  60% {
+    transform: translateX(-8px);
+  }
+  40%,
+  80% {
+    transform: translateX(8px);
+  }
 }
 
 @keyframes barff-page {

@@ -94,7 +94,11 @@ describe('SMY Control', () => {
     async (role) => {
       mockApi(signedInRoutes(fakeUser(role)));
       start();
-      expect(await screen.findByRole('heading', { name: /Bu ilova/ })).toBeTruthy();
+      // B60: alohida "boshqa ilova" oynasi yo'q — kirish oynasi.
+      await waitFor(() => {
+        expect(window.location.pathname).toBe('/login');
+      });
+      expect(screen.queryByText(/Bu ilova/)).toBeNull();
     },
   );
 

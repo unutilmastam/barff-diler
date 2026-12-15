@@ -405,3 +405,33 @@
 @media (prefers-reduced-motion: reduce) {
   :root { --dur-fast: 0ms; --dur: 0ms; --dur-slow: 0ms; }
 }
+
+/* ===================== B60: yuklanish ekrani (splash) =====================
+   Har bir ilovaning o'z rangi; mavzudan (yorug'/qorong'i) qat'i nazar bir xil.
+   Manifest/APK fon rangi ham shu yerdan o'qiladi (packages/core/vite/splash-screen.ts). */
+:root {
+  --splash-fg:     #FFFFFF;
+  --splash-veil:   rgb(255 255 255 / 0.12);
+  --splash-line:   rgb(255 255 255 / 0.26);
+  --splash-shadow: 0 24px 60px rgb(0 0 0 / 0.28);
+
+  --splash-diler-from:  #6A4BFF;
+  --splash-diler-to:    #2A1690;
+  --splash-diler-glow:  #A894FF;
+
+  --splash-kuryer-from: #7B3FF2;
+  --splash-kuryer-to:   #34108A;
+  --splash-kuryer-glow: #F5A524;
+
+  --splash-admin-from:  #1877F2;
+  --splash-admin-to:    #0A2A6B;
+  --splash-admin-glow:  #5AA9FF;
+
+  --splash-ombor-from:  #0E9B86;
+  --splash-ombor-to:    #054D45;
+  --splash-ombor-glow:  #3DDCBE;
+
+  --splash-smy-from:    #1D2A44;
+  --splash-smy-to:      #050A18;
+  --splash-smy-glow:    #22C55E;
+}

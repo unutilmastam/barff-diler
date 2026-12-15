@@ -32,7 +32,7 @@ export default defineConfig({
       }),
     ),
     iosSplashLinks({ base: BASE, id: 'smy' }),
-    bootShell({ base: BASE, name: 'SMY Control' }),
+    bootShell({ base: BASE, id: 'smy', name: 'SMY Control' }),
   ],
   server: {
     port: 5177,

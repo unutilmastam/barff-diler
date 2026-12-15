@@ -111,7 +111,9 @@ export function Sheet({
                   />
                 </RDialog.Close>
               </div>
-              <div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-5">{children}</div>
+              <div className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pb-5">
+                {children}
+              </div>
               {footer ? (
                 <div className="flex gap-2 border-t border-border px-5 py-4 [&>*]:flex-1">
                   {footer}

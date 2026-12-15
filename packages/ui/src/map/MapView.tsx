@@ -86,6 +86,11 @@ export interface MapLine {
   tone?: 'primary' | 'success' | 'info' | 'muted';
   width?: number;
   dashed?: boolean;
+  /**
+   * B60: ikki nuqta orasidagi chiziq yo'l bo'ylab (Yandex marshruti). Marshrut olinmasa —
+   * to'g'ri emas, yumshoq egri chiziq.
+   */
+  road?: boolean;
 }
 
 export interface MapViewHandle {
@@ -158,6 +163,54 @@ function savedMode(): MapMode {
   } catch {
     return 'scheme';
   }
+}
+
+type LngLat = [number, number];
+
+/** B60: marshrutlar keshi (~100 m aniqlikda): har GPS yangilanishida Yandex'ga so'rov ketmasin. */
+const routeCache = new Map<string, LngLat[] | 'fail'>();
+const routeKey = (p: readonly LngLat[]) =>
+  p.map(([a, b]) => `${a.toFixed(3)},${b.toFixed(3)}`).join('|');
+
+/** Yo'l bo'ylab marshrut (avtomobil). Kalitda marshrut ruxsati bo'lmasa yoki xato — null. */
+async function roadRoute(y: Ymaps, pair: readonly LngLat[]): Promise<LngLat[] | null> {
+  const key = routeKey(pair);
+  const hit = routeCache.get(key);
+  if (hit) return hit === 'fail' ? null : hit;
+  try {
+    const timeout = new Promise<null>((resolve) => {
+      setTimeout(() => {
+        resolve(null);
+      }, 8000);
+    });
+    const res = await Promise.race([y.route({ points: [...pair], type: 'driving' }), timeout]);
+    const coords = res?.[0]?.toRoute().geometry.coordinates;
+    if (!coords || coords.length < 2) throw new Error('route');
+    const road = coords.map(([a, b]): LngLat => [a, b]);
+    routeCache.set(key, road);
+    return road;
+  } catch {
+    routeCache.set(key, 'fail');
+    return null;
+  }
+}
+
+/** To'g'ri chiziq o'rniga yumshoq yoy (kvadratik Bezye), 24 nuqta. */
+export function curveBetween(pair: readonly LngLat[]): LngLat[] {
+  const [a, b] = pair as [LngLat, LngLat];
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  // Yoy balandligi — masofaning ~18 %i, chiziqqa perpendikulyar.
+  const c: LngLat = [(a[0] + b[0]) / 2 - dy * 0.18, (a[1] + b[1]) / 2 + dx * 0.18];
+  const out: LngLat[] = [];
+  for (let i = 0; i <= 24; i++) {
+    const t = i / 24;
+    const u = 1 - t;
+    out.push([
+      u * u * a[0] + 2 * u * t * c[0] + t * t * b[0],
+      u * u * a[1] + 2 * u * t * c[1] + t * t * b[1],
+    ]);
+  }
+  return out;
 }
 
 export interface MapViewProps {
@@ -811,20 +864,34 @@ export function MapView({
     if (!y || !map || !host) return;
     for (const f of features.current) map.removeChild(f);
     features.current = [];
+    let alive = true;
     const css = getComputedStyle(host);
     for (const l of lines ?? []) {
       if (l.points.length < 2) continue;
       const color = css.getPropertyValue(LINE_COLOR[l.tone ?? 'primary']).trim();
+      const straight = l.points.map(([lat, lng]): LngLat => [lng, lat]);
+      const pair = l.road && straight.length === 2 ? straight : null;
+      const cached = pair ? routeCache.get(routeKey(pair)) : undefined;
+      const coordinates = pair ? (Array.isArray(cached) ? cached : curveBetween(pair)) : straight;
       const feature = new y.YMapFeature({
         id: l.id,
-        geometry: { type: 'LineString', coordinates: l.points.map(([lat, lng]) => [lng, lat]) },
+        geometry: { type: 'LineString', coordinates },
         style: {
           stroke: [{ color, width: l.width ?? 5, ...(l.dashed ? { dash: [8, 8] } : {}) }],
         },
       });
       map.addChild(feature);
       features.current.push(feature);
+      if (pair && cached === undefined) {
+        void roadRoute(y, pair).then((road) => {
+          if (alive && road)
+            feature.update({ geometry: { type: 'LineString', coordinates: road } });
+        });
+      }
     }
+    return () => {
+      alive = false;
+    };
   }, [y, lines]);
 
   const zoomBy = (d: number) => {
@@ -873,7 +940,15 @@ export function MapView({
         className,
       )}
     >
-      <div ref={containerRef} className="absolute inset-0" />
+      <div
+        ref={containerRef}
+        className={cn(
+          'absolute inset-0',
+          // B60: mini-xarita (bosh sahifa) barmoqni ushlab qolmasin — ustidan surilganda ham
+          // sahifa tepaga/pastga suriladi. Marker bosilishi kerak bo'lsa — teginish qoladi.
+          !interactive && !onMarkerClick && !onVehicleClick && 'pointer-events-none',
+        )}
+      />
       {state.status === 'loading' ? <Skeleton className="absolute inset-0 rounded-none" /> : null}
       {children}
       {interactive && state.status === 'ready' ? (

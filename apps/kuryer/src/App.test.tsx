@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { BarffApp, createBarffApp } from '@barff/core';
 import { anonymousRoutes, fakeUser, mockApi, signedInRoutes } from '@barff/core/test';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { definition } from './definition';
 
@@ -33,9 +33,13 @@ describe('BARFF Kuryer', () => {
     expect(labels).toEqual(['Asosiy', 'Buyurtmalar', 'Statistika', 'Sozlamalar']);
   });
 
-  it('boshqa rol (WAREHOUSE) — "Bu ilova ... uchun"', async () => {
+  it('boshqa rol (WAREHOUSE) — kirish oynasi (B60)', async () => {
     mockApi(signedInRoutes(fakeUser('WAREHOUSE')));
     start();
-    expect(await screen.findByRole('heading', { name: /Bu ilova/ })).toBeTruthy();
+    // B60: alohida "boshqa ilova" oynasi yo'q — kirish oynasi.
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/login');
+    });
+    expect(screen.queryByText(/Bu ilova/)).toBeNull();
   });
 });
