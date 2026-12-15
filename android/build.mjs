@@ -20,7 +20,6 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
-  writeFileSync,
 } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
@@ -88,7 +87,8 @@ function manifestFor(app, iconBase) {
     // Chrome yo'q telefonda — boshqa brauzerning Custom Tab'i.
     fallbackType: 'customtabs',
     orientation: app.orientation,
-    enableSiteSettingsShortcut: false,
+    // false bo'lsa ilova ochilishi bilan yiqiladi (ManageDataLauncherActivity manifestda bo'lmaydi).
+    enableSiteSettingsShortcut: true,
     features: app.location ? { locationDelegation: { enabled: true } } : {},
   });
 }
@@ -113,18 +113,6 @@ const icons = await serveIcons();
 const log = new ConsoleLog('barff-android');
 const out = join(HERE, 'build');
 const dist = join(HERE, 'dist');
-/**
- * Shablonda `minifyEnabled true` bor, lekin keep-qoidalar yo'q: R8 android-browser-helper ichidagi
- * komponent nomini o'zgartirib yuboradi va ilova ochilishi bilan yiqiladi
- * ("Component class r0.u does not exist"). Shuning uchun siqish o'chiriladi (APK biroz kattaroq).
- */
-function disableMinify(dir) {
-  const file = join(dir, 'app', 'build.gradle');
-  const src = readFileSync(file, 'utf8');
-  if (!src.includes('minifyEnabled true')) throw new Error(`minifyEnabled topilmadi: ${file}`);
-  writeFileSync(file, src.replace('minifyEnabled true', 'minifyEnabled false'));
-}
-
 rmSync(out, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 try {
@@ -135,7 +123,6 @@ try {
     const err = manifest.validate();
     if (err) throw new Error(`${app.id}: ${err}`);
     await new TwaGenerator().createTwaProject(dir, manifest, log);
-    disableMinify(dir);
     console.log(`✓ ${app.id}: loyiha tayyor (${app.packageId})`);
 
     if (MODE !== 'build') continue;
