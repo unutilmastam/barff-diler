@@ -1,5 +1,6 @@
 import { useSession } from '../auth/context';
 import type { AuthSession } from '../auth/session';
+import { ApiRequestError } from '../api/errors';
 import { receiptSchema, type Receipt, type ReceiptWidth } from '@barff/shared';
 import { Button, Card, Skeleton } from '@barff/ui';
 import { queryOptions, useQuery } from '@tanstack/react-query';
@@ -21,10 +22,23 @@ export const orderReceiptsKey = (orderId: string) => ['order-receipts', orderId]
 function receiptsQuery(session: AuthSession, orderId: string) {
   return queryOptions({
     queryKey: orderReceiptsKey(orderId),
-    queryFn: ({ signal }) =>
-      session.request(`/orders/${encodeURIComponent(orderId)}/receipts`, z.array(receiptSchema), {
-        signal,
-      }),
+    queryFn: async ({ signal }) => {
+      try {
+        return await session.request(
+          `/orders/${encodeURIComponent(orderId)}/receipts`,
+          z.array(receiptSchema),
+          { signal },
+        );
+      } catch (e) {
+        // B63: oflayn — qurilmada saqlangan cheklar.
+        if (!(e instanceof ApiRequestError) || !e.isNetwork) throw e;
+        const saved = await import('../archive/store')
+          .then((m) => m.archivedReceipts(orderId))
+          .catch(() => null);
+        if (saved) return saved;
+        throw e;
+      }
+    },
     staleTime: 30_000,
   });
 }

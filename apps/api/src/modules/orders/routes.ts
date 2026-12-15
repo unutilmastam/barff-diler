@@ -1,6 +1,8 @@
 import {
   STATS_PERIODS,
   adminOrderDetailSchema,
+  docManifestQuerySchema,
+  docManifestSchema,
   adminOrderListSchema,
   adminOrderNoteSchema,
   adminOrdersQuerySchema,
@@ -35,6 +37,7 @@ import type { PackedPhotoStore, ProofPhotoStore, SignatureStore } from '../../li
 import { requireRole } from '../../plugins/auth';
 import * as admin from './admin';
 import * as agent from './agent';
+import * as documents from './documents';
 import * as receipts from './receipts';
 import * as svc from './service';
 
@@ -378,6 +381,21 @@ export const orderRoutes: FastifyPluginCallbackZod<OrderRoutesOptions> = (app, o
       },
     },
     async (req) => receipts.listReceipts(db(req), authOf(req), req.params.id),
+  );
+
+  app.get(
+    '/documents/manifest',
+    {
+      preHandler: requireRole(...ORDER_VIEW),
+      schema: {
+        tags: ['receipts'],
+        summary: 'B63: hujjatlar arxivi manifesti (kompyuterda avtomatik saqlash)',
+        querystring: docManifestQuerySchema,
+        response: { 200: docManifestSchema },
+      },
+      config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
+    },
+    async (req) => documents.documentManifest(db(req), authOf(req), req.query),
   );
 
   app.post(

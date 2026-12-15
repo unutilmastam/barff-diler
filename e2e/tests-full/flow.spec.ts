@@ -194,7 +194,7 @@ test('agent → ombor → kuryer → yetkazildi: balans, chek va faoliyat hisobo
   const docs = courier.getByRole('heading', { name: 'Hujjatlar' });
   await docs.scrollIntoViewIfNeeded();
   await expect(courier.getByRole('button', { name: /Yetkazish \(sotuv\) cheki/ })).toBeVisible();
-  await courier.getByRole('button', { name: /Nakladnoy/ }).click();
+  await courier.getByRole('button', { name: /^Nakladnoy Ombor/ }).click();
   const inv = courier.getByRole('dialog');
   await expect(inv.getByRole('img', { name: /Nakladnoy ko'rinishi/ }).first()).toBeVisible({
     timeout: 20_000,
@@ -270,4 +270,41 @@ test("admin tasdig'i yoqilgan: ombor faqat tasdiqlangandan keyin oladi", async (
     admin.getByRole('switch', { name: "Admin tasdig'i majburiy" }).click(),
   ]);
   await expect(admin.getByRole('switch', { name: "Admin tasdig'i majburiy" })).not.toBeChecked();
+});
+
+test('B63: kompyuterda hujjatlar qurilmaga saqlanadi va internetsiz ochiladi', async ({
+  browser,
+}) => {
+  const admin = await open(browser, 'admin', PHONE.admin, 1280);
+  await admin.goto('/admin/settings');
+  await admin.getByRole('button', { name: /Hujjatlarni qurilmada saqlash/ }).click();
+  const dialog = admin.getByRole('dialog');
+  await expect(dialog.getByRole('switch', { name: 'Avtomatik saqlash' })).toBeChecked();
+  // Fon sinxroni yoki "Hozir yangilash" — birinchi buyurtmadagi hujjatlar yuklanadi.
+  const stats = dialog.getByText(/\d+ ta buyurtma · \d+ ta fayl/);
+  if (!(await stats.isVisible().catch(() => false))) {
+    await dialog.getByRole('button', { name: 'Hozir yangilash' }).first().click();
+  }
+  await expect(stats).toBeVisible({ timeout: 30_000 });
+  await expect(dialog.getByText(/Oxirgi yangilash/)).toBeVisible({ timeout: 30_000 });
+  const saved = await admin.evaluate(async () => {
+    const c = await caches.open('barff-docs-v1');
+    return (await c.keys()).map((r) => new URL(r.url).pathname);
+  });
+  expect(
+    saved.some((p) => p.endsWith('/invoice.pdf')),
+    saved.join(', '),
+  ).toBe(true);
+  const invoice = saved.find((p) => p.endsWith('/invoice.pdf')) ?? '';
+
+  // Internet yo'q — saqlangan nakladnoy qurilmada butun (PDF).
+  await admin.context().setOffline(true);
+  const head = await admin.evaluate(async (key) => {
+    const c = await caches.open('barff-docs-v1');
+    const res = await c.match(`${location.origin}${key}`);
+    return res ? (await res.text()).slice(0, 4) : null;
+  }, invoice);
+  expect(head).toBe('%PDF');
+  await admin.context().setOffline(false);
+  await admin.context().close();
 });

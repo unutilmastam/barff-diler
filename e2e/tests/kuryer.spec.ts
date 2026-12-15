@@ -127,6 +127,25 @@ async function mockCourier(page: Page) {
       return send(route, 200, {});
     }
     if (key === 'POST /courier/location') return send(route, 200, { saved: true });
+    if (key === 'GET /courier/cash') {
+      return send(route, 200, {
+        date: '2026-12-09',
+        total: 11_144_000,
+        onHand: 11_144_000,
+        handedOver: false,
+        orders: [
+          {
+            id: ID,
+            number: 'BRF-261209-0001',
+            shopName: 'MOCK Baraka market',
+            amount: 11_144_000,
+            expected: 11_144_000,
+            deliveredAt: '2026-12-09T05:00:00.000Z',
+            handedOver: false,
+          },
+        ],
+      });
+    }
     return send(route, 404, { error: { code: 'NOT_FOUND', message: 'e2e' } });
   });
   return { transitions };
@@ -138,6 +157,23 @@ const noHorizontalScroll = (page: Page) =>
 for (const width of [360, 390]) {
   test.describe(`Kuryer — ${String(width)}px`, () => {
     test.use({ viewport: { width, height: 780 }, hasTouch: true });
+
+    test('Kassa: katta summa kartadan chiqib ketmaydi', async ({ page }) => {
+      await mockCourier(page);
+      await page.goto('/kuryer/cash');
+      const cards = page.locator('p:has(> span.tabular-nums)');
+      await expect(cards).toHaveCount(2);
+      for (const p of await cards.all()) {
+        await expect(p).toContainText('11 144 000');
+        const fits = await p.evaluate((el) => {
+          const card = el.parentElement?.getBoundingClientRect();
+          const r = el.getBoundingClientRect();
+          return card !== undefined && r.right <= card.right && el.scrollWidth <= el.clientWidth;
+        });
+        expect(fits).toBe(true);
+      }
+      expect(await noHorizontalScroll(page)).toBe(0);
+    });
 
     test('qabul → yo‘lga chiqdim → topshirdim (naqd)', async ({ page }) => {
       const api = await mockCourier(page);

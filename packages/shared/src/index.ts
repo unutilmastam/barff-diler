@@ -34,3 +34,4 @@ export * from './debts';
 export * from './board';
 export * from './setup';
 export * from './plate';
+export * from './documents';

@@ -10,7 +10,7 @@ import {
   Skeleton,
   cn,
 } from '@barff/ui';
-import { formatMoney } from '@barff/shared';
+import { CURRENCY_SUFFIX, formatMoney } from '@barff/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Info } from 'lucide-react';
@@ -51,18 +51,32 @@ export function CashPage() {
           ) : (
             <>
               <div className="grid grid-cols-2 gap-3">
-                <Card className="flex flex-col gap-1">
+                <Card className="flex min-w-0 flex-col gap-1">
                   <span className="text-[13px] font-medium text-3">{t('courier.cash.total')}</span>
-                  <Money value={q.data.total} className="font-heading text-2xl font-bold" />
+                  <p className="flex min-w-0 flex-wrap items-baseline gap-x-1">
+                    <Money
+                      value={q.data.total}
+                      suffix={false}
+                      className="font-heading text-lg font-bold min-[390px]:text-xl sm:text-2xl"
+                    />
+                    <span className="text-sm font-semibold">{CURRENCY_SUFFIX}</span>
+                  </p>
                 </Card>
                 <Card
                   className={cn(
-                    'flex flex-col gap-1',
+                    'flex min-w-0 flex-col gap-1',
                     q.data.onHand > 0 && 'border border-pay-cash/30 bg-pay-cash-bg text-pay-cash',
                   )}
                 >
                   <span className="text-[13px] font-medium">{t('courier.cash.onHand')}</span>
-                  <Money value={q.data.onHand} className="font-heading text-2xl font-bold" />
+                  <p className="flex min-w-0 flex-wrap items-baseline gap-x-1">
+                    <Money
+                      value={q.data.onHand}
+                      suffix={false}
+                      className="font-heading text-lg font-bold min-[390px]:text-xl sm:text-2xl"
+                    />
+                    <span className="text-sm font-semibold">{CURRENCY_SUFFIX}</span>
+                  </p>
                 </Card>
               </div>
               {q.data.onHand > 0 ? (

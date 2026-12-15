@@ -82,6 +82,7 @@ Olish: `AGENT, ADMIN, MANAGER`. Ko'rish: shu rollar + ombor/kuryer/moliya — ha
 | GET | `/sync` | AGENT | `?since=ISO` → `{shops, removedShops, orders, config, serverTime}` (offline kesh) |
 | POST | `/orders/:id/receipts` | olish | chek yaratish (docs/14): `{code, url, snapshot}`; buyurtma o'zgarmagan bo'lsa — o'sha chek qaytadi. Sozlamada o'chiq — 403; `DELIVERY` turi (kuryer) — keyingi bosqich |
 | GET | `/orders/:id/receipts` | ko'rish | buyurtma cheklari |
+| GET | `/documents/manifest` | ko'rish | B63: hujjatlar arxivi — `?since&after&limit` (kursor). Rol doirasidagi buyurtmalar: nakladnoy yo'li, yuk/yetkazish rasmi, imzo, cheklar; `next` — keyingi sahifa kursori |
 | POST | `/receipts/:id/printed` | olish | chop etildi/ulashildi belgisi (`RECEIPT_GIVEN` faoliyat). 204 |
 | GET | `/public/receipts/:code` | **ochiq** | portal `/c/<code>` sahifasi uchun snapshot. 30/daq, `no-store`, `x-robots-tag: noindex` |
 | GET | `/admin/settings/receipts` | ADMIN, MANAGER, OWNER | `{enabledAgent, enabledCourier, phone, footerText, defaultWidth: 58\|80}` |

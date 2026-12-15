@@ -8,6 +8,7 @@ import {
   PageBody,
   PageHeader,
   Sheet,
+  Skeleton,
   ThemeToggle,
   UserAvatar,
   toast,
@@ -17,13 +18,14 @@ import {
   ChevronRight,
   ChevronsUpDown,
   Download,
+  HardDriveDownload,
   KeyRound,
   Languages,
   LogOut,
   Pencil,
   SunMoon,
 } from 'lucide-react';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/context';
 import { useAppDefinition } from '../router/definition';
@@ -32,6 +34,12 @@ import { isStandalone } from '../pwa/env';
 import { NotificationSettings } from '../notifications/NotificationSettings';
 import { ColleaguesSection } from '../staff/StaffDirectory';
 import { AboutSection } from './AboutSection';
+import { canArchiveDocs, docsAutoEnabled } from '../archive/prefs';
+
+// B63: hujjatlar arxivi oynasi — faqat ochilganda yuklanadi.
+const DocArchivePanel = lazy(() =>
+  import('../archive/DocArchivePanel').then((m) => ({ default: m.DocArchivePanel })),
+);
 import { ChangePasswordForm } from './ChangePasswordForm';
 import { ProfileEditForm, SELF_PROFILE_ROLES } from './ProfileEditForm';
 
@@ -46,6 +54,8 @@ export function SettingsPage() {
   const [pwOpen, setPwOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [archiveOn, setArchiveOn] = useState(docsAutoEnabled);
   const SettingsExtra = useAppDefinition().settingsExtra;
   const canEditProfile =
     user !== null && (SELF_PROFILE_ROLES as readonly string[]).includes(user.role);
@@ -164,6 +174,21 @@ export function SettingsPage() {
           </ListGroup>
         )}
 
+        {canArchiveDocs(user?.role) ? (
+          <ListGroup>
+            <ListButtonRow
+              icon={<HardDriveDownload />}
+              iconTone="info"
+              title={t('archive.title')}
+              subtitle={archiveOn ? t('archive.rowOn') : t('archive.rowOff')}
+              trailing={<ChevronRight aria-hidden className="size-4.5" />}
+              onClick={() => {
+                setArchiveOpen(true);
+              }}
+            />
+          </ListGroup>
+        ) : null}
+
         {SettingsExtra ? <SettingsExtra /> : null}
 
         <ListGroup title={t('settings.security')}>
@@ -198,6 +223,14 @@ export function SettingsPage() {
             />
           </Sheet>
         ) : null}
+
+        <Sheet open={archiveOpen} onOpenChange={setArchiveOpen} title={t('archive.title')}>
+          {archiveOpen ? (
+            <Suspense fallback={<Skeleton className="h-40 w-full" />}>
+              <DocArchivePanel onAutoChange={setArchiveOn} />
+            </Suspense>
+          ) : null}
+        </Sheet>
 
         <Sheet open={pwOpen} onOpenChange={setPwOpen} title={t('password.title')}>
           <ChangePasswordForm

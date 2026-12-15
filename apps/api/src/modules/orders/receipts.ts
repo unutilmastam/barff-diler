@@ -39,7 +39,7 @@ export function receiptCode(): string {
 
 type ReceiptRow = typeof s.receipts.$inferSelect;
 
-function toReceipt(r: ReceiptRow): Receipt {
+export function toReceipt(r: ReceiptRow): Receipt {
   return {
     id: r.publicId,
     kind: r.kind,

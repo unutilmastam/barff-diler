@@ -8,6 +8,7 @@ import {
   courierHistorySchema,
   courierTaskDetailSchema,
   courierTasksSchema,
+  docManifestSchema,
   firstDeliveryDay,
   orderDetailSchema,
   receiptSchema,
@@ -402,6 +403,35 @@ describe.skipIf(!url)('Kuryer (B14, MySQL)', () => {
     expect(
       (await as(COURIER1, 'POST', `/orders/${o.id}/receipts`, { kind: 'ORDER' })).statusCode,
     ).toBe(403);
+
+    // B63: hujjatlar manifesti — rasm, imzo, nakladnoy, chek; boshqa kuryerga ko'rinmaydi.
+    const man = async (p: string, q = '') => {
+      const res = await as(p, 'GET', `/documents/manifest${q}`);
+      expect(res.statusCode, res.body).toBe(200);
+      return docManifestSchema.parse(res.json());
+    };
+    const mine = (await man(COURIER1)).items.find((x) => x.orderId === o.id);
+    expect(mine?.files.map((f) => f.kind).sort()).toEqual(['PROOF_PHOTO', 'SIGNATURE']);
+    expect(mine?.files.find((f) => f.kind === 'PROOF_PHOTO')?.url).toBe(
+      `/api/v1/files/${proof.key}`,
+    );
+    expect(mine?.invoicePath).toBe(`/orders/${o.id}/invoice.pdf`);
+    expect(mine?.receipts.map((x) => x.id)).toContain(receipt.id);
+    expect((await man(AGENT1)).items.some((x) => x.orderId === o.id)).toBe(true);
+    expect((await man(COURIER2)).items.some((x) => x.orderId === o.id)).toBe(false);
+    expect((await man(phone('agent2'))).items.some((x) => x.orderId === o.id)).toBe(false);
+    // Kursor: shu buyurtmadan keyingilar — o'zi qaytmaydi; limit=1 — keyingi sahifa bor.
+    const q = `?since=${encodeURIComponent(mine?.updatedAt ?? '')}&after=${o.id}`;
+    expect((await man(COURIER1, q)).items.some((x) => x.orderId === o.id)).toBe(false);
+    const page = await man(ADMIN, '?limit=1');
+    expect(page.items).toHaveLength(1);
+    expect(page.next).not.toBeNull();
+    const page2 = await man(
+      ADMIN,
+      `?limit=1&since=${encodeURIComponent(page.next?.since ?? '')}&after=${page.next?.after ?? ''}`,
+    );
+    expect(page2.items[0]?.orderId).not.toBe(page.items[0]?.orderId);
+    expect((await as(COURIER1, 'GET', '/documents/manifest?since=bad')).statusCode).toBe(400);
 
     // Tarix
     const hist = courierHistorySchema.parse((await as(COURIER1, 'GET', '/courier/history')).json());

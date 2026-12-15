@@ -675,3 +675,15 @@ kirilgach o'z-o'zidan chiqib ketmasin.
   gumonida faqat shu zanjir (shu qurilma) yopiladi.
 Faqat B62.
 ```
+## B63 — Hujjatlarni kompyuterda saqlash (avtomatik + ixtiyoriy papka)
+```
+B63: talab (2026-12-15): kompyuterda o'rnatilgan ilova yuk rasmlari, nakladnoy, cheklar va
+imzolarni internet bor paytda o'zi yuklab qo'ysin; internet bo'lmasa — qurilmadan ko'rsatsin.
+"Ham avtomatik ham ixtiyoriy papka bo'lsin".
+- GET /documents/manifest (kursor bilan, rol doirasida).
+- Avtomatik: brauzer xotirasi (Cache Storage + IndexedDB), har 10 daqiqada va internet qaytganda.
+- Ixtiyoriy papka (Chrome/Edge kompyuter): BARFF hujjatlar/<oy>/<kun raqam magazin>/.
+- Oflayn: nakladnoy, rasmlar, imzo, cheklar qurilmadan.
+- Qo'shimcha: kuryer Kassa tepasidagi summalar kartadan chiqib ketmasin.
+Faqat B63.
+```

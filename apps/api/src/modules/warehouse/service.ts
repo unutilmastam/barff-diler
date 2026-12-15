@@ -8,6 +8,7 @@ import {
   companyRequisitesSchema,
   isLate,
   type CompanyRequisites,
+  type OrderStatus,
   type PickList,
   type StockList,
   type StockMovementList,
@@ -60,6 +61,11 @@ const userU = alias(s.users, 'wh_user');
 /** Navbatdagi holatlar: `require_admin_confirmation` yoqilgan bo'lsa NEW ko'rinmaydi. */
 function queueStatuses(adminGate: boolean) {
   return WAREHOUSE_QUEUE_STATUSES.filter((st) => !(adminGate && st === 'NEW'));
+}
+
+/** B63: omborchi nakladnoyni ko'ra oladigan holatlar (`invoiceData` bilan bir xil). */
+export function warehouseInvoiceStatuses(adminGate: boolean): OrderStatus[] {
+  return [...new Set([...queueStatuses(adminGate), ...WAREHOUSE_SENT_STATUSES])];
 }
 
 const linesSql =
@@ -625,9 +631,7 @@ export async function invoiceData(
   const statusCond =
     auth.role === 'WAREHOUSE'
       ? // B51: yuborilganlar tarixidan ham (nakladnoy arxivi).
-        inArray(s.orders.status, [
-          ...new Set([...queueStatuses(adminGate), ...WAREHOUSE_SENT_STATUSES]),
-        ])
+        inArray(s.orders.status, warehouseInvoiceStatuses(adminGate))
       : auth.role === 'COURIER'
         ? eq(s.orders.courierId, auth.userId)
         : auth.role === 'AGENT'

@@ -116,6 +116,7 @@ const EXPECTED: Record<string, string> = {
   'GET /sync': 'G',
   'POST /orders/:id/receipts': 'AMCG',
   'GET /orders/:id/receipts': 'AMWCXOG',
+  'GET /documents/manifest': 'AMWCXOG',
   'POST /receipts/:id/printed': 'AMCG',
   'GET /public/receipts/:code': PUBLIC,
   'GET /admin/settings/receipts': 'AMO',

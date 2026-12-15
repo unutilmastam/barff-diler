@@ -1272,3 +1272,33 @@ ikkinchisi chiqib ketardi.
   yopiladi, boshqa qurilmalar ishlayveradi. Eski (zanjirsiz) yozuvlarda — faqat o'sha token.
 - Parol almashtirish/tiklash, bloklash — avvalgidek barcha sessiyalarni yopadi (xavfsizlik).
 - Testlar: yetib bormagan javob, o'g'irlik faqat bitta qurilmani yopishi, ko'p qurilmadan kirish.
+
+## B63 — Hujjatlarni kompyuterda saqlash (avtomatik + ixtiyoriy papka)
+
+**Qilindi:**
+- Server: `GET /documents/manifest?since&after&limit` — rol doirasidagi buyurtmalar
+  (`scopedOrders`): nakladnoy yo'li (omborchiga faqat ko'ra oladigan holatlarda), yuk rasmi,
+  yetkazish rasmi, imzo, cheklar. "O'zgargan vaqt" = buyurtma yoki oxirgi chek vaqti; kursor
+  (`since` + `after`) bilan sahifalanadi, kursorsiz — oxirgi 90 kun. Obuna middleware orqasida.
+- Ilova (`packages/core/src/archive`): fonda sinxron — kirgandan keyin, har 10 daqiqada,
+  internet qaytganda. Fayllar Cache Storage'ga (`barff-docs-v1`), buyurtma/cheklar IndexedDB'ga.
+  Fayl bir marta yuklanadi; buyurtma o'zgarsa — nakladnoy qayta. Boshqa xodim kirsa — avvalgi
+  arxiv tozalanadi. `navigator.storage.persist()` so'raladi.
+- Ixtiyoriy papka (File System Access API, kompyuterdagi Chrome/Edge): foydalanuvchi papka
+  tanlaydi → `BARFF hujjatlar/2026-12/2026-12-15 <raqam> <magazin>/nakladnoy.pdf, yuk-rasmi,
+  yetkazish-rasmi, imzo.png, chek-*.png`. Brauzer qayta ochilganda ruxsat so'rasa — "Ruxsat
+  berish" tugmasi.
+- Oflayn: `session.download` tarmoq xatosida arxivdan (avval brauzer xotirasi, keyin papka) —
+  nakladnoy, rasmlar, imzo; buyurtma cheklari ham arxivdan.
+- Sozlamalar → "Hujjatlarni qurilmada saqlash": avtomatik saqlash tugmasi, holat (buyurtma va
+  fayl soni, oxirgi yangilash), "Hozir yangilash", papka tanlash/ruxsat/uzish, arxivni tozalash.
+  Standart: kompyuterda yoqilgan, telefonda o'chiq. Hammasi lazy (asosiy bundle o'smaydi).
+- Testlar: API manifest (rol doirasi, kursor, nakladnoy/rasm/imzo/chek), xavfsizlik xaritasi,
+  core arxiv (yuklash, qayta yuklamaslik, nakladnoy yangilanishi, oflayn o'qish, tozalash, papka nomlari).
+
+- **Kuryer Kassa tuzatishi (2026-12-15, foydalanuvchi skrinshoti):** tepadagi ikki kartadagi
+  summalar ("Jami olingan", "Adminga topshirilmagan") telefonda kartadan chiqib, kesilib qolardi.
+  Endi raqam alohida, "so'm" kichik yozuv bilan; joy yetmasa keyingi qatorga o'tadi; 360px da
+  shrift biroz kichikroq. E2E: 360/390px da 11 144 000 so'm kartaga sig'adi.
+
+**Ochiq:** SAVOLLAR #192 (telefonda standart o'chiq), #193 (Safari/Firefox — papka yo'q).

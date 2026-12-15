@@ -56,6 +56,12 @@ export function createBarffApp(def: AppDefinition, basepath: string): BarffAppCo
       void router.invalidate();
     }
   });
+  // B63: hujjatlarni qurilmada saqlash — alohida chunk, bo'sh vaqtda (asosiy bundle o'smaydi).
+  setTimeout(() => {
+    void import('./archive/boot').then((m) => {
+      m.bootDocArchive(session);
+    });
+  }, 4000);
   return { def, session, queryClient, i18n: i18nInstance, router };
 }
 
