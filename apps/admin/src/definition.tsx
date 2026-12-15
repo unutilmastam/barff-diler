@@ -1,10 +1,11 @@
-import { lazyPage, type AppDefinition } from '@barff/core';
+import { DebtPage, DebtsPage, lazyPage, type AppDefinition } from '@barff/core';
 import { Role } from '@barff/shared';
 import { Icon } from '@barff/ui';
 import {
   ChartColumn,
   Contact,
   FileClock,
+  HandCoins,
   LayoutDashboard,
   Settings,
   ShieldCheck,
@@ -81,6 +82,15 @@ export const definition: AppDefinition = {
           label: 'nav.orders',
           icon: <Icon.OrderNew aria-hidden />,
           component: OrdersPage,
+        },
+        {
+          // B57: qarzdorlar — telefonda pastki menyuda, planshet/kompyuterda yon menyuda.
+          key: 'debts',
+          to: '/debts',
+          label: 'nav.debts',
+          icon: <HandCoins aria-hidden />,
+          roles: [ADMIN, MANAGER, ACCOUNTANT, OWNER],
+          component: DebtsPage,
         },
         {
           key: 'dispatch',
@@ -261,6 +271,12 @@ export const definition: AppDefinition = {
     },
     { path: '/activity/$id', component: UserDayPage, navKey: 'activity', roles: VIEW },
     { path: '/shops/$id', component: ShopDetailPage, navKey: 'shops', roles: VIEW },
+    {
+      path: '/debts/$shopId',
+      component: DebtPage,
+      navKey: 'debts',
+      roles: [ADMIN, MANAGER, ACCOUNTANT, OWNER],
+    },
     { path: '/products/new', component: ProductFormPage, navKey: 'products', roles: STAFF },
     { path: '/products/$id', component: ProductFormPage, navKey: 'products', roles: STAFF },
   ],

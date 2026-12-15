@@ -37,7 +37,7 @@ describe('BARFF Admin', () => {
           .queryAllByRole('button')
           .map((el) => el.textContent),
       );
-    expect(labels).toEqual(['Boshqaruv paneli', 'Buyurtmalar', 'Yetkazish', 'Ombor', "Ko'proq"]);
+    expect(labels).toEqual(['Boshqaruv paneli', 'Buyurtmalar', 'Qarzlar', 'Yetkazish', "Ko'proq"]);
   });
 
   it('boshqa rol (AGENT) — "Bu ilova ... uchun"', async () => {

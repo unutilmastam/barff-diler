@@ -619,3 +619,13 @@ B56: talab (2026-12-15): bosh sahifadagi xaritada chiziq va ikki nuqta xaritadan
 Faqat B56.
 ```
 
+## B57 — Qarzlar bo'limi (Admin, Ombor, Agent)
+```
+B57: talab (2026-12-15): qarzdorlar ro'yxati va har birining to'liq tarixi.
+- Ro'yxat: magazin, egasi, qarz, to'lov muddati (o'tgan — qizil); filtr: hammasi / muddati o'tgan / yaqin.
+- Magazin: ochiq qarzlar (buyurtma, kim yozgan, kuryer, sana), pul qabul qilish (qisman — qolgani
+  qarz bo'lib qoladi), muddatni uzaytirish, o'zgarishlar tarixi (kim, qaysi xodim, qachon).
+- Ombor va Admin: pastki menyuda, planshet/kompyuterda yon menyuda. Agent: bosh sahifada
+  "Yangi mijozlar" o'rniga "Qarzlar" kartasi; yangi mijozlar — Mijozlar bo'limida.
+Faqat B57.
+```

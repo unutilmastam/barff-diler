@@ -117,6 +117,9 @@ export {
   unlockAudio,
 } from './notifications/sound';
 export { InstallPage } from './router/lazyCorePages';
+// B57: qarzlar bo'limi.
+export { DebtPage, DebtsPage } from './router/lazyCorePages';
+export { DEBTS_KEY, debtListQuery } from './debts/api';
 
 // Katalog formatlash
 export { pickName, pickUzRuName, useCatalogFormat, volumeParts } from './catalog';

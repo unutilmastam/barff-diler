@@ -16,3 +16,6 @@ export const NotificationsPage = lazyPage(
 export const InstallPage = lazyPage(() => import('../pwa/InstallPage'), 'InstallPage');
 // B54: ichki chat — alohida chunk.
 export const ChatPage = lazyPage(() => import('../chat/ChatPage'), 'ChatPage');
+// B57: qarzlar — admin, ombor, agent.
+export const DebtsPage = lazyPage(() => import('../debts/DebtsPage'), 'DebtsPage');
+export const DebtPage = lazyPage(() => import('../debts/DebtPage'), 'DebtPage');

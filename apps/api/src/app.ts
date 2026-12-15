@@ -43,6 +43,7 @@ import { trackingRoutes } from './modules/tracking/routes';
 import { dispatchRoutes } from './modules/dispatch/routes';
 import { staffRoutes } from './modules/staff/routes';
 import { chatRoutes } from './modules/chat/routes';
+import { debtRoutes } from './modules/debts/routes';
 import { orderRoutes } from './modules/orders/routes';
 import { shopRoutes } from './modules/shops/routes';
 import { LicenseService } from './modules/license/service';
@@ -299,6 +300,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       await api.register(financeRoutes, { receipts: new ExpenseReceiptStore(uploads.dir) });
       await api.register(boardRoutes);
       await api.register(chatRoutes);
+      await api.register(debtRoutes);
       await api.register(notifyRoutes, {
         bot: notify?.bot ?? null,
         dispatcher: notify?.dispatcher ?? null,

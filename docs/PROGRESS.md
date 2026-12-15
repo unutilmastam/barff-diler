@@ -1159,3 +1159,14 @@ Test: `core/src/orders/proof.test.tsx`.
 - Haqiqiy Yandex xaritasi (kalit bilan) telefonda tekshirilishi kerak — test muhitida xarita kaliti yo'q.
 - Tekshiruv: lint, typecheck, test, build yashil; e2e 57 passed.
 
+
+## B57 — Qarzlar bo'limi (Admin, Ombor, Agent)
+
+- Qarz = yetkazilgan, to'liq to'lanmagan buyurtma qoldig'i (mavjud moliya modeli: `shops.balance`, `ledger_entries`, `payment_allocations`). To'lov muddati: yetkazilgan kun + `creditTermDays` (standart 14), uzaytirilsa — `orders.debt_due_on`.
+- Yangi: `debt_events` jadvali (muddat uzaytirish tarixi), `orders.debt_due_on`, faoliyat turi `DEBT_EXTENDED` (migratsiya `0021_b57_debts`).
+- API: `GET /debts`, `GET /debts/:shopId`, `POST /debts/:shopId/pay`, `POST /debts/:shopId/extend` (docs/04). Ko'rish: admin, menejer, buxgalter, direktor, omborchi, agent; o'zgartirish — direktordan tashqari. Agent — `agent_can_see_all_shops` sozlamasiga qarab.
+- To'lov: summa qarzdan oshmaydi; avval tanlangan buyurtmaga, bo'lmasa eng eski qarzdan (FIFO); qolgani qarz bo'lib qoladi. Admin/menejer/buxgalter — kassa tanlaydi (kassaga kiradi); omborchi/agent — "xodim qo'lida" (jurnalga yoziladi, admin va menejerga `DEBT_COLLECTED` bildirishnomasi). Agentga `PAYMENT_RECEIVED`.
+- Tarix: qarzga berildi (buyurtma), to'lov (kim, rol, usul, kassa yoki qo'lida, qaysi buyurtma), bekor qilish, tuzatish, muddat uzaytirish (eski → yangi sana, izoh).
+- UI (`packages/core/src/debts`, lazy): ro'yxat (jami / muddati o'tgan, qidiruv, filtr), magazin sahifasi (qo'ng'iroq, ochiq qarzlar, "Pul qabul qilish" — To'liq/Yarmi, "Qoladi: …"; "Muddatni uzaytirish" — +3/+7/+14 kun yoki sana; tarix).
+- Ombor: menyu Navbat · Yuborilganlar · **Qarzlar** · Qoldiq · Sozlamalar. Admin: Boshqaruv · Buyurtmalar · **Qarzlar** · Yetkazish · Ko'proq (yon menyuda — Asosiy guruhida). Agent: bosh sahifada "Qarzlar" kartasi (jami qarz, qarzdorlar soni) → /debts; "Yangi mijozlar" (bugun, 7 kunda) — Mijozlar bo'limi tepasida.
+- Rasmlar: `docs/screens/b57-qarzlar-royxat.png`, `b57-qarzlar-magazin.png`. e2e: `e2e/tests/debts.spec.ts` (390 va 1024 px).

@@ -110,6 +110,10 @@ Kuryerga berish — `transition` (`to: ASSIGNED, courierId`, B12) yoki dispetche
 | GET | `/chat/messages?thread=&before=&after=&limit=` | hamma xodim (VENDOR emas) | B54: `{items, hasMore, thread}`; shaxsiy suhbat — faqat ikki kishi (403) |
 | POST | `/chat/messages` | hamma xodim (VENDOR emas) | B54: `{thread: 'all' \| 'role:COURIER' \| 'dm:<id>:<id>', body}` → 201 |
 | POST | `/chat/read` | hamma xodim (VENDOR emas) | B54: `{thread, upToId}` → 204 |
+| GET | `/debts?filter=all\|overdue\|soon&q=` | ADMIN, MANAGER, ACCOUNTANT, OWNER, WAREHOUSE, AGENT | B57: qarzdorlar `{items: [{shopId, shopName, ownerName, phone, agentName, debt, dueOn, daysLeft, overdue, openCount}], totalDebt, overdueDebt, count}` |
+| GET | `/debts/:shopId` | o'sha | B57: `{…magazin, debt, advance, dueOn, open: [buyurtma qarzlari], history: [kim, qachon, qancha], accounts}` |
+| POST | `/debts/:shopId/pay` | OWNER dan tashqari | B57: `{amount, method, orderId?, accountId?, note?}` — qisman bo'lishi mumkin; kassir rollari uchun `accountId` majburiy |
+| POST | `/debts/:shopId/extend` | OWNER dan tashqari | B57: `{dueOn: YYYY-MM-DD, orderId?, note?}` — o'tgan sana 400 |
 | GET | `/warehouse/sent?tab=` | WAREHOUSE, ADMIN, MANAGER, OWNER | B51: `active` (kuryerda) / `delivered` / `problem` — kuryer (raqam, rasm, telefon), berilgan/yo'lga chiqqan/yetkazilgan vaqt, `hasProof`. Omborchi bu buyurtmalarning `GET /orders/:id`, cheklar, nakladnoy, kuzatuvini ham ochadi |
 | POST | `/warehouse/packed-photos` | WAREHOUSE | tana — `image/webp` (≤ 2 MB) → 201 `{key, url}` |
 | GET | `/files/packed/:name` | ochiq | tayyor yuk rasmi (taxmin qilib bo'lmaydigan ULID nom) |

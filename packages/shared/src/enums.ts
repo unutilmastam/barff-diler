@@ -112,6 +112,8 @@ export const ACTIVITY_ACTIONS = [
   'DELIVERED',
   'FAILED',
   'PAYMENT_RECEIVED',
+  /** B57: qarz muddati uzaytirildi. */
+  'DEBT_EXTENDED',
   'RECEIPT_GIVEN',
   'LOGIN',
   'SHIFT_START',

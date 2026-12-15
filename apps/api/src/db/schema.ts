@@ -565,6 +565,8 @@ export const orders = mysqlTable(
     departedAt: utc('departed_at'),
     deliveredAt: utc('delivered_at'),
     cashCollected: money('cash_collected'),
+    /** B57: qarz to'lov muddati (uzaytirilgan bo'lsa); null — yetkazilgan + `creditTermDays`. */
+    debtDueOn: date('debt_due_on', { mode: 'string' }),
     /** Optimistik bloklash (If-Match). */
     version: int('version').notNull().default(1),
     ...timestamps,
@@ -729,6 +731,27 @@ export const chatReads = mysqlTable(
       .$onUpdateFn(() => new Date()),
   },
   (t) => [primaryKey({ columns: [t.userId, t.threadKey] })],
+);
+
+/** B57: qarz o'zgarishlari (to'lov — `ledger_entries` da; bu yerda muddat uzaytirish). */
+export const debtEvents = mysqlTable(
+  'debt_events',
+  {
+    id: id(),
+    shopId: fk('shop_id')
+      .notNull()
+      .references(() => shops.id),
+    orderId: fk('order_id').references(() => orders.id),
+    type: mysqlEnum('type', ['EXTEND']).notNull(),
+    dueFrom: date('due_from', { mode: 'string' }),
+    dueTo: date('due_to', { mode: 'string' }),
+    note: varchar('note', { length: 255 }),
+    createdBy: fk('created_by')
+      .notNull()
+      .references(() => users.id),
+    ...timestamps,
+  },
+  (t) => [index('debt_events_shop_created_idx').on(t.shopId, t.createdAt)],
 );
 
 /* ------------------------------------------------------------------ moliya */

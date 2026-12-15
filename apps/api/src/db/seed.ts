@@ -86,6 +86,7 @@ const ALL_TABLES = [
   'shortage_reports',
   'chat_reads',
   'chat_messages',
+  'debt_events',
   'users',
   'settings',
   'subscription_events',

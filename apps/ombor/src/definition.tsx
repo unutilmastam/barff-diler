@@ -1,6 +1,6 @@
-import { lazyPage, type AppDefinition } from '@barff/core';
+import { DebtPage, DebtsPage, lazyPage, type AppDefinition } from '@barff/core';
 import { Icon } from '@barff/ui';
-import { Send, Settings } from 'lucide-react';
+import { HandCoins, Send, Settings } from 'lucide-react';
 
 // Marshrut bo'yicha kod bo'lish (docs/15 §C.1).
 const QueuePage = lazyPage(() => import('./queue/QueuePage'), 'QueuePage');
@@ -9,7 +9,7 @@ const StockPage = lazyPage(() => import('./StockPage'), 'StockPage');
 const SentPage = lazyPage(() => import('./sent/SentPage'), 'SentPage');
 const SentOrderPage = lazyPage(() => import('./sent/SentOrderPage'), 'SentOrderPage');
 
-/** BARFF Ombor — planshet birinchi: Navbat · Yuborilganlar · Qoldiq · Sozlamalar (docs/06 §3). */
+/** BARFF Ombor — planshet birinchi: Navbat · Yuborilganlar · Qarzlar · Qoldiq · Sozlamalar (docs/06 §3). */
 export const definition: AppDefinition = {
   id: 'ombor',
   icon: <Icon.Warehouse aria-hidden />,
@@ -33,6 +33,14 @@ export const definition: AppDefinition = {
           component: SentPage,
         },
         {
+          // B57: qarzdorlar — pul olish, muddatni uzaytirish, kim nima qilgani.
+          key: 'debts',
+          to: '/debts',
+          label: 'nav.debts',
+          icon: <HandCoins aria-hidden />,
+          component: DebtsPage,
+        },
+        {
           key: 'stock',
           to: '/stock',
           label: 'nav.stock',
@@ -49,5 +57,6 @@ export const definition: AppDefinition = {
   routes: [
     { path: '/pick/$id', component: PickPage, navKey: 'queue' },
     { path: '/sent/$id', component: SentOrderPage, navKey: 'sent' },
+    { path: '/debts/$shopId', component: DebtPage, navKey: 'debts' },
   ],
 };

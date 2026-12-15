@@ -1,7 +1,7 @@
 // B48: xeshli fayl (assets/, 1 yil kesh) — bosh sahifaga qaytganda rasm darhol.
 import juiceA from './hero/juice-400.webp';
 import juiceB from './hero/juice2-400.webp';
-import { useAuth, useSession } from '@barff/core';
+import { debtListQuery, useAuth, useSession } from '@barff/core';
 import { formatMoney, type AgentHome, type OrderSummary } from '@barff/shared';
 import {
   EmptyState,
@@ -28,9 +28,9 @@ import {
   ChevronDown,
   ChevronRight,
   Clock3,
+  HandCoins,
   Search,
   Store,
-  UsersRound,
 } from 'lucide-react';
 import { useContext, useRef, useState, type ReactNode, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -349,14 +349,7 @@ function StatTiles({ data }: { data: AgentHome }) {
         delta={deltaPercent(data.today.amount, y?.amount ?? 0)}
         series={series((x) => x.amount)}
       />
-      <StatTile
-        tone="orange"
-        icon={<UsersRound aria-hidden />}
-        label={t('home.tileClients')}
-        value={String(data.today.newShops)}
-        delta={deltaPercent(data.today.newShops, y?.newShops ?? 0)}
-        series={series((x) => x.newShops)}
-      />
+      <DebtTile />
       <StatTile
         tone="green"
         icon={<Check aria-hidden />}
@@ -386,6 +379,8 @@ function StatTile({
   delta,
   series,
   small = false,
+  to,
+  hint,
 }: {
   tone: Tone;
   icon: ReactNode;
@@ -394,15 +389,17 @@ function StatTile({
   delta: number | null;
   series: readonly number[];
   small?: boolean;
+  /** B57: plitka havola bo'lsa (Qarzlar). */
+  to?: string;
+  hint?: string | undefined;
 }) {
   const c = TONE[tone];
-  return (
-    <li
-      className={cn(
-        'relative flex min-h-28 items-start gap-3 overflow-hidden rounded-xl border border-border/70 p-3.5 shadow-sm',
-        c.tile,
-      )}
-    >
+  const cls = cn(
+    'relative flex min-h-28 items-start gap-3 overflow-hidden rounded-xl border border-border/70 p-3.5 shadow-sm',
+    c.tile,
+  );
+  const content = (
+    <>
       <span
         aria-hidden
         className={cn(
@@ -423,6 +420,7 @@ function StatTile({
           {value}
         </p>
         <Delta value={delta} />
+        {hint ? <p className="mt-1 text-[13px] font-medium text-2">{hint}</p> : null}
       </div>
       <Sparkline
         values={series}
@@ -431,7 +429,41 @@ function StatTile({
           c.line,
         )}
       />
+    </>
+  );
+  return to ? (
+    <li className="flex">
+      <Link
+        to={to}
+        className={cn(
+          cls,
+          'flex-1 transition-transform focus-visible:shadow-ring focus-visible:outline-none active:scale-[0.98]',
+        )}
+      >
+        {content}
+      </Link>
     </li>
+  ) : (
+    <li className={cls}>{content}</li>
+  );
+}
+
+/** B57: "Yangi mijozlar" o'rniga — qarzlar (jami summa, qarzdorlar soni), bosilsa ro'yxat. */
+function DebtTile() {
+  const { t, i18n } = useTranslation();
+  const session = useSession();
+  const q = useQuery(debtListQuery(session, 'all', ''));
+  return (
+    <StatTile
+      tone="orange"
+      icon={<HandCoins aria-hidden />}
+      label={t('debts.tile')}
+      value={q.data ? compactMoney(q.data.totalDebt, i18n.language) : '—'}
+      delta={null}
+      series={[]}
+      to="/debts"
+      hint={q.data ? t('debts.tileHint', { count: q.data.count }) : undefined}
+    />
   );
 }
 

@@ -1,4 +1,4 @@
-import { ProfilePage, type AppDefinition, lazyPage } from '@barff/core';
+import { DebtPage, DebtsPage, ProfilePage, type AppDefinition, lazyPage } from '@barff/core';
 import { OfflineLayer, OutboxBadge } from './orders/OfflineLazy';
 import { AgentSettings } from './settings/AgentSettings';
 import { Icon } from '@barff/ui';
@@ -6,6 +6,7 @@ import {
   BarChart3,
   ChartNoAxesColumn,
   CloudUpload,
+  HandCoins,
   House,
   Package,
   Plus,
@@ -88,6 +89,14 @@ export const definition: AppDefinition = {
           component: OrdersPage,
         },
         {
+          // B57: bosh sahifadagi "Qarzlar" kartasi orqali (avval "Yangi mijozlar" edi).
+          key: 'debts',
+          to: '/debts',
+          label: 'nav.debts',
+          icon: <HandCoins aria-hidden />,
+          component: DebtsPage,
+        },
+        {
           key: 'profile',
           to: '/profile',
           label: 'nav.profile',
@@ -108,6 +117,7 @@ export const definition: AppDefinition = {
     { path: '/product/$id', component: ProductPage, navKey: 'catalog' },
     { path: '/cart', component: CartPage, navKey: 'catalog' },
     { path: '/shops/$id', component: ShopPage, navKey: 'shops' },
+    { path: '/debts/$shopId', component: DebtPage, navKey: 'debts' },
     { path: '/checkout', component: CheckoutPage, navKey: 'catalog' },
     { path: '/done/$kind/$id', component: SuccessPage, navKey: 'orders' },
     { path: '/orders/$id', component: OrderPage, navKey: 'orders' },

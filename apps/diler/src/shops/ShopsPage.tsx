@@ -18,9 +18,10 @@ import {
 } from '@barff/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { List, Map as MapIcon, Plus, Search, X } from 'lucide-react';
+import { List, Map as MapIcon, Plus, Search, UsersRound, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { agentHomeQuery } from '../orders/api';
 import { DEFAULT_CENTER, MAPS_KEY, SHOPS_CACHE_KEY, shopsQuery, type ShopFilters } from './api';
 import { useMapLabels } from './mapLabels';
 import { ShopFormSheet } from './ShopFormSheet';
@@ -279,6 +280,7 @@ export function ShopsPage() {
         }
       />
       <PageBody className="flex flex-col gap-3">
+        <NewClientsCard />
         <div className="flex flex-col gap-3 md:flex-row md:items-center">
           <Input
             type="search"
@@ -361,5 +363,37 @@ export function ShopsPage() {
         }}
       />
     </>
+  );
+}
+
+/** B57: bosh sahifadagi "Yangi mijozlar" ko'rsatkichi endi shu yerda (bosh sahifada — Qarzlar). */
+function NewClientsCard() {
+  const { t } = useTranslation();
+  const session = useSession();
+  const home = useQuery(agentHomeQuery(session, null));
+  if (!home.data) return null;
+  const today = home.data.today.newShops;
+  const week = home.data.days.reduce((sum, d) => sum + d.newShops, 0);
+  return (
+    <div
+      data-new-clients
+      className="flex items-center gap-3 rounded-xl border border-border/70 bg-tile-orange p-3 shadow-sm"
+    >
+      <span
+        aria-hidden
+        className="grid size-11 shrink-0 place-items-center rounded-full bg-grad-orange text-on-primary shadow-md [&_svg]:size-5"
+      >
+        <UsersRound />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[13px] font-medium text-2">{t('home.tileClients')}</p>
+        <p className="font-heading text-[17px] font-extrabold text-1">
+          {t('debts.newClientsToday', { count: today })}
+        </p>
+      </div>
+      {week > 0 ? (
+        <p className="shrink-0 text-right text-xs text-2">{t('shops.newWeek', { count: week })}</p>
+      ) : null}
+    </div>
   );
 }

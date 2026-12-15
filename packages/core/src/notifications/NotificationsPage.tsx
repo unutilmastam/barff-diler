@@ -23,6 +23,7 @@ import {
   CheckCheck,
   CircleCheck,
   ClipboardList,
+  HandCoins,
   MapPin,
   Package,
   PackageCheck,
@@ -59,6 +60,8 @@ const KIND: Record<string, { icon: ReactNode; tone: AccentTone }> = {
   ACCEPT_LATE: { icon: <AlarmClock />, tone: 'warning' },
   LOW_STOCK: { icon: <TriangleAlert />, tone: 'danger' },
   SHORTAGE_REPORT: { icon: <PackageX />, tone: 'warning' },
+  PAYMENT_RECEIVED: { icon: <HandCoins />, tone: 'done' },
+  DEBT_COLLECTED: { icon: <HandCoins />, tone: 'warning' },
 };
 const DEFAULT_KIND = { icon: <Bell />, tone: 'primary' as AccentTone };
 
