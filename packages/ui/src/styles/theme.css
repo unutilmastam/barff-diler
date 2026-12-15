@@ -228,15 +228,16 @@
   --animate-shake: barff-shake 0.45s var(--ease-out);
 }
 
+/* B61 (tezlik): kirish kartasi shaffof holatdan boshlanmaydi — opacity:0 birinchi ko'rinishni
+   (FCP/LCP) animatsiya tugaguncha kechiktirardi. Karta faqat siljiydi, bandlar 0.4 dan ochiladi. */
 @keyframes barff-auth-in {
   from {
-    opacity: 0;
     transform: translateY(28px) scale(0.96);
   }
 }
 @keyframes barff-auth-item {
   from {
-    opacity: 0;
+    opacity: 0.4;
     transform: translateY(12px);
   }
 }

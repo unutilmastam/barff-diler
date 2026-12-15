@@ -1247,4 +1247,10 @@ Emulyatorda endi ilova Chrome'ni ochadi, yiqilish yo'q (`0.0.0+3d8eee3`).
   oshkor qilmaslik), core (6 ta), admin (1 ta); xavfsizlik jadvali yangilandi. e2e 59 + fullstack 2
   yashil. Hajm: 179.76 / 178.55 / 177.71 / 178.68 / 176.7 KB.
 
+- **B60 tezlik tuzatishi (CI Lighthouse qizil edi: kirish sahifalari 0.87–0.89 < 0.9):** B60 da
+  HTML'dagi `boot.webp` o'rniga inline SVG splash qo'yilgach, sahifaning eng katta elementi (LCP)
+  JS'dan keyin chiziladigan kollaj rasmi bo'lib qoldi. Endi splash rasmi `<img>` (data URI SVG,
+  ranglar tokens.css'dan, animatsiyalar ichida) — HTML bilan darhol chiziladi; splash va kirish
+  kartasi animatsiyalari shaffof (opacity 0) holatdan boshlanmaydi; kollaj telefonda 4 ustun va
+  butun qatlam bilan suzadi. Mahalliy Lighthouse (admin/login): 0.71 → 0.94–0.96.
 **Ochiq:** SAVOLLAR #190 (qaysi pochtadan yuboriladi), #191 (faqat admin uchun).

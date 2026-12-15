@@ -31,12 +31,12 @@ function Collage({ className }: { className?: string }) {
         className,
       )}
     >
-      <div className="absolute -inset-x-10 -top-8 grid rotate-[-8deg] grid-cols-3 gap-4 opacity-30 blur-[1.5px] sm:grid-cols-4 lg:grid-cols-6 dark:opacity-20">
+      {/* B60: kollaj sekin "suzadi". B61: butun qatlam bilan (kompozitor) — har bir rasmni xira
+          (blur) ota ichida alohida siljitish har kadrda qayta chizishni talab qilardi. */}
+      <div className="absolute -inset-x-10 -top-8 grid rotate-[-8deg] grid-cols-4 gap-4 opacity-30 blur-[1.5px] motion-safe:animate-float lg:grid-cols-6 dark:opacity-20">
         {tiles.map((p, i) => (
           <img
             key={`${p.flavor}-${String(i)}`}
-            // B60: kollaj sekin "suzadi" — har bir rasm o'z vaqtida.
-            style={{ animationDelay: `${String(-(i % 5) * 1.4)}s` }}
             src={p.small}
             alt=""
             loading={i < 6 ? 'eager' : 'lazy'}
@@ -44,7 +44,7 @@ function Collage({ className }: { className?: string }) {
             decoding="async"
             draggable={false}
             className={cn(
-              'aspect-square w-full rounded-xl object-cover shadow-md motion-safe:animate-float',
+              'aspect-square w-full rounded-xl object-cover shadow-md',
               i % 2 === 1 && 'translate-y-8',
             )}
           />

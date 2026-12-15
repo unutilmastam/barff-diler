@@ -3,6 +3,7 @@ import type { HtmlTagDescriptor, Plugin } from 'vite';
 import { splashEntries, splashMedia } from './splash.ts';
 import {
   SPLASH_FAILSAFE_SCRIPT,
+  splashArtColors,
   splashColorFromTokens,
   splashCss,
   splashMarkup,
@@ -155,7 +156,7 @@ export function bootShell(p: Pick<BarffPwaInput, 'base' | 'name' | 'id'>): Plugi
       handler: (html) => ({
         html: html.replace(
           '<div id="root"></div>',
-          `<div id="root"></div>${splashMarkup(p.id)}<script>${SPLASH_FAILSAFE_SCRIPT}</script>`,
+          `<div id="root"></div>${splashMarkup(p.id, { art: splashArtColors(TOKENS_CSS, p.id) })}<script>${SPLASH_FAILSAFE_SCRIPT}</script>`,
         ),
         tags: [
           { tag: 'script', children: themeScript, injectTo: 'head-prepend' },

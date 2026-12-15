@@ -43,6 +43,38 @@ const ART: Record<SplashAppId, string> = {
     '<path class="bs-tick" pathLength="100" d="M35 47l9 9 17-19"/>',
 };
 
+/** Rasm ichidagi animatsiyalar (inline SVG va `<img>` SVG uchun bir xil). */
+const ART_CSS = [
+  // Agent: shisha tebranadi, belgi "tasdiq" bo'lib chiqadi.
+  '.bs-bottle{animation:bs-bob 1.8s ease-in-out infinite}',
+  '.bs-check{transform-box:fill-box;transform-origin:center;animation:bs-tick-pop 2.4s ease-in-out infinite}',
+  // Kuryer: g'ildiraklar aylanadi, yo'l oqadi, mashina silkinadi.
+  '.bs-truck{animation:bs-bump .5s ease-in-out infinite alternate}',
+  '.bs-wheel{transform-box:fill-box;transform-origin:center;animation:bs-spin .6s linear infinite}',
+  '.bs-road{animation:bs-road .6s linear infinite}',
+  '.bs-speed{animation:bs-fade 1.2s ease-in-out infinite}',
+  // Ombor: qutilar navbat bilan tushib taxlanadi.
+  '.bs-box{animation:bs-drop 3s cubic-bezier(.3,1.3,.5,1) infinite both}',
+  '.bs-box.b2{animation-delay:.25s}.bs-box.b3{animation-delay:.5s}',
+  // Admin: ustunlar o'sadi, trend chizig'i chiziladi.
+  '.bs-col{transform-box:fill-box;transform-origin:bottom;animation:bs-grow 2.8s ease-in-out infinite both}',
+  '.bs-col.c2{animation-delay:.12s}.bs-col.c3{animation-delay:.24s}.bs-col.c4{animation-delay:.36s}',
+  '.bs-trend{stroke-dasharray:100;animation:bs-draw 2.8s ease-in-out infinite both}',
+  // SMY: qalqon "nafas oladi", belgi chiziladi.
+  '.bs-shield{transform-box:fill-box;transform-origin:center;animation:bs-breathe 2.4s ease-in-out infinite}',
+  '.bs-tick{stroke-dasharray:100;animation:bs-draw 2.4s ease-in-out infinite both}',
+  '@keyframes bs-bob{50%{transform:translateY(-5px) rotate(4deg)}}',
+  '@keyframes bs-tick-pop{0%,20%{transform:scale(0);opacity:0}35%{transform:scale(1.2);opacity:1}45%,85%{transform:scale(1);opacity:1}100%{transform:scale(0);opacity:0}}',
+  '@keyframes bs-bump{to{transform:translateY(-1.5px)}}',
+  '@keyframes bs-spin{to{transform:rotate(1turn)}}',
+  '@keyframes bs-road{to{transform:translateX(-24px)}}',
+  '@keyframes bs-fade{50%{opacity:.25}}',
+  '@keyframes bs-drop{0%{opacity:0;transform:translateY(-46px)}18%{opacity:1;transform:none}80%{opacity:1;transform:none}100%{opacity:0;transform:none}}',
+  '@keyframes bs-grow{0%{transform:scaleY(.15)}45%,80%{transform:scaleY(1)}100%{transform:scaleY(.15)}}',
+  '@keyframes bs-draw{0%{stroke-dashoffset:100}45%,80%{stroke-dashoffset:0}100%{stroke-dashoffset:-100}}',
+  '@keyframes bs-breathe{50%{transform:scale(1.06)}}',
+].join('');
+
 /** Ilova nomi (splash ostida): "BARFF" so'zidan keyin. */
 const LABEL: Record<SplashAppId, string> = {
   diler: 'Agent',
@@ -52,12 +84,39 @@ const LABEL: Record<SplashAppId, string> = {
   smy: 'SMY Control',
 };
 
-/** Splash HTML'i (`#barff-splash`). `still` — iOS rasm generatori uchun (animatsiyasiz). */
-export function splashMarkup(id: SplashAppId, opts: { still?: boolean } = {}): string {
+/**
+ * Splash HTML'i (`#barff-splash`). `still` — iOS rasm generatori uchun (animatsiyasiz, inline SVG).
+ * `art` — B61: rasm `<img>` (data URI) bo'lib chiziladi: brauzer uni sahifaning birinchi katta
+ * elementi (LCP) deb hisoblaydi — JS kutilmaydi (Lighthouse tezligi).
+ */
+/** SVG rasmi — `<img>` uchun: ranglar tayyor qiymat (CSS o'zgaruvchilari rasm ichiga o'tmaydi). */
+export function splashArtDataUri(id: SplashAppId, colors: { fg: string; sf: string }): string {
+  // Nishon 150px, rasm 98px markazda: viewBox chetiga (150/98·96 − 96)/2 ≈ 25.5 qo'shiladi.
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" ${SVG_ATTRS.replace('viewBox="0 0 96 96"', 'viewBox="-25.5 -25.5 147 147"')}>` +
+    `<style>${ART_CSS}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>` +
+    `${ART[id]}</svg>`;
+  const resolved = svg.replaceAll('currentColor', colors.fg).replaceAll('var(--sf)', colors.sf);
+  return `data:image/svg+xml,${encodeURIComponent(resolved)}`;
+}
+
+/** design/tokens.css'dan splash rasmining ranglari. */
+export function splashArtColors(tokensCss: string, id: SplashAppId): { fg: string; sf: string } {
+  const fg = /--splash-fg:\s*(#[0-9A-Fa-f]{6})/.exec(tokensCss)?.[1];
+  if (!fg) throw new Error('design/tokens.css: --splash-fg topilmadi');
+  return { fg, sf: splashColorFromTokens(tokensCss, id) };
+}
+
+export function splashMarkup(
+  id: SplashAppId,
+  opts: { still?: boolean; art?: { fg: string; sf: string } } = {},
+): string {
   return (
     `<div id="barff-splash" data-app="${id}"${opts.still ? ' data-still=""' : ''} role="status" aria-live="polite" aria-label="BARFF ${LABEL[id]}">` +
     '<i class="bs-orb a"></i><i class="bs-orb b"></i>' +
-    `<div class="bs-badge"><svg ${SVG_ATTRS}>${ART[id]}</svg></div>` +
+    (opts.art && !opts.still
+      ? `<div class="bs-badge"><img alt="" width="150" height="150" decoding="sync" src="${splashArtDataUri(id, opts.art)}"></div>`
+      : `<div class="bs-badge"><svg ${SVG_ATTRS}>${ART[id]}</svg></div>`) +
     '<div class="bs-word">BARFF</div>' +
     `<div class="bs-app">${LABEL[id]}</div>` +
     '<div class="bs-bar"></div>' +
@@ -79,30 +138,15 @@ export function splashCss(id: SplashAppId): string {
     '.bs-badge{position:relative;width:150px;height:150px;border-radius:46px;display:grid;place-items:center;background:var(--splash-veil);box-shadow:inset 0 0 0 1px var(--splash-line),var(--splash-shadow);animation:bs-pop .8s cubic-bezier(.2,1.35,.4,1) both}',
     '.bs-badge::after{content:"";position:absolute;inset:-14px;border-radius:58px;border:1.5px solid var(--splash-line);animation:bs-ring 2.4s ease-out infinite}',
     '.bs-badge svg{width:98px;height:98px;overflow:visible}',
+    // B61: rasm `<img>` bo'lib, nishon (150px) to'liq — sahifaning birinchi katta elementi (LCP).
+    '.bs-badge img{position:absolute;inset:0;width:100%;height:100%}',
+    ART_CSS,
     '.bs-word{margin-top:10px;font:800 36px/1 var(--font-display);letter-spacing:.2em;padding-left:.2em;animation:bs-up .7s .15s both}',
     '.bs-app{font:600 16px/1.2 var(--font-body);letter-spacing:.06em;opacity:.86;margin-top:-10px;animation:bs-up .7s .28s both}',
     '.bs-bar{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 64px);width:132px;height:4px;border-radius:4px;background:var(--splash-line);overflow:hidden}',
     '.bs-bar::before{content:"";position:absolute;top:0;bottom:0;width:42%;border-radius:4px;background:var(--splash-fg);animation:bs-load 1.25s ease-in-out infinite}',
-    // Agent: shisha tebranadi, belgi "tasdiq" bo'lib chiqadi.
-    '.bs-bottle{animation:bs-bob 1.8s ease-in-out infinite}',
-    '.bs-check{transform-box:fill-box;transform-origin:center;animation:bs-tick-pop 2.4s ease-in-out infinite}',
-    // Kuryer: g'ildiraklar aylanadi, yo'l oqadi, mashina silkinadi.
-    '.bs-truck{animation:bs-bump .5s ease-in-out infinite alternate}',
-    '.bs-wheel{transform-box:fill-box;transform-origin:center;animation:bs-spin .6s linear infinite}',
-    '.bs-road{animation:bs-road .6s linear infinite}',
-    '.bs-speed{animation:bs-fade 1.2s ease-in-out infinite}',
-    // Ombor: qutilar navbat bilan tushib taxlanadi.
-    '.bs-box{animation:bs-drop 3s cubic-bezier(.3,1.3,.5,1) infinite both}',
-    '.bs-box.b2{animation-delay:.25s}.bs-box.b3{animation-delay:.5s}',
-    // Admin: ustunlar o'sadi, trend chizig'i chiziladi.
-    '.bs-col{transform-box:fill-box;transform-origin:bottom;animation:bs-grow 2.8s ease-in-out infinite both}',
-    '.bs-col.c2{animation-delay:.12s}.bs-col.c3{animation-delay:.24s}.bs-col.c4{animation-delay:.36s}',
-    '.bs-trend{stroke-dasharray:100;animation:bs-draw 2.8s ease-in-out infinite both}',
-    // SMY: qalqon "nafas oladi", belgi chiziladi.
-    '.bs-shield{transform-box:fill-box;transform-origin:center;animation:bs-breathe 2.4s ease-in-out infinite}',
-    '.bs-tick{stroke-dasharray:100;animation:bs-draw 2.4s ease-in-out infinite both}',
-    '@keyframes bs-pop{from{opacity:0;transform:scale(.6) rotate(-8deg)}to{opacity:1;transform:none}}',
-    '@keyframes bs-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}',
+    '@keyframes bs-pop{from{transform:scale(.9) rotate(-6deg)}to{transform:none}}',
+    '@keyframes bs-up{from{opacity:.4;transform:translateY(14px)}to{opacity:1;transform:none}}',
     '@keyframes bs-ring{0%{opacity:.9;transform:scale(.9)}100%{opacity:0;transform:scale(1.25)}}',
     '@keyframes bs-drift{to{transform:translate(40px,30px) scale(1.15)}}',
     '@keyframes bs-load{0%{left:-42%}100%{left:100%}}',
