@@ -605,3 +605,11 @@ yoki kerakli xodimga yozish.
 - /chat: suhbatlar, «Yozish» (Barchaga / guruh / xodim), yozishma.
 Faqat B54.
 ```
+## B55 — Kuryer: telefon yonga burilsa ham ilova tik qoladi
+```
+B55: talab (2026-12-15): kuryer ilovasi telefon yonga burilganda burilmasin.
+- Android (o'rnatilgan PWA): screen.orientation.lock('portrait'); manifest — portrait.
+- iPhone (lock yo'q): yotiq holatda body 90° aylantiriladi — ekran tik holicha qoladi.
+Faqat B55.
+```
+

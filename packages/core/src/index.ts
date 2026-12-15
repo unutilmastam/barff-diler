@@ -106,6 +106,7 @@ export { WrongAppPage } from './router/lazyCorePages';
 export { APP_VERSION } from './version';
 // PWA (docs/08)
 export { isIOS, isStandalone, setAppBadge } from './pwa/env';
+export { lockPortrait } from './pwa/portrait';
 export { checkForUpdatesHourly, showUpdateReady } from './pwa/update';
 // Ovozli signal (B28): umumiy AudioContext, takrorlanmaydi.
 export {

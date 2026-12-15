@@ -1,11 +1,19 @@
 import '@barff/ui/styles.css';
-import { BarffApp, checkForUpdatesHourly, createBarffApp, showUpdateReady } from '@barff/core';
+import {
+  BarffApp,
+  checkForUpdatesHourly,
+  createBarffApp,
+  lockPortrait,
+  showUpdateReady,
+} from '@barff/core';
 import { initTheme } from '@barff/ui';
 import { StrictMode, startTransition } from 'react';
 import { createRoot } from 'react-dom/client';
 import { definition } from './definition';
 
 initTheme();
+// B55: telefon yonga burilganda ilova burilmaydi.
+lockPortrait();
 const ctx = createBarffApp(definition, import.meta.env.BASE_URL);
 
 // Service worker (docs/08 §5): yangi versiya — "Yangilash" toast, avtomatik qayta yuklash yo'q.

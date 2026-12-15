@@ -1144,3 +1144,11 @@ Test: `core/src/orders/proof.test.tsx`.
 - Admin → Xodimlar: telefonda «Xodim qo'shish» — faqat ikonka (sarlavhaga chat sig'ishi uchun).
 - Rasm: `docs/screens/b54-chat.png`.
 - Tekshiruv: lint, typecheck, test (API ham), build yashil; size ≤ 178.63 KB; e2e 56 + fullstack 2 passed.
+
+## B55 — Kuryer: telefon yonga burilsa ham ilova tik qoladi
+
+- `packages/core/src/pwa/portrait.ts` → `lockPortrait()` (kuryer `main.tsx`): Android o'rnatilgan ilovada `screen.orientation.lock('portrait')`; iPhone Safari lock'ni qo'llamaydi — telefon yotiq bo'lsa (`landscape`, balandlik ≤ 540px, barmoq) `html[data-force-portrait=left|right]`: `body` 90° ga teskari aylantiriladi, safe-area (notch) to'g'ri tomondan olinadi. Pastki menyu, oynalar (Sheet), bildirishnomalar ham aylanadi.
+- `MQ_PHONE` (ui): yotiq telefon ham "telefon" (oynalar pastdan chiqadi); "faqat telefon uchun" eslatmasi yashirinadi.
+- e2e: 844×390 da `body` ichki o'lchami 390×844, pastki menyu ekranda. Rasm: `docs/screens/b55-kuryer-yotiq.png` (telefon qo'lda ushlangandek).
+- Tekshiruv: lint, typecheck, test (API ham), build yashil; size ≤ 178.69 KB; e2e 57 passed.
+

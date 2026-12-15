@@ -502,3 +502,42 @@
 @utility bg-tile-green {
   background-image: var(--tile-green);
 }
+
+/*
+ * B55: telefon yotiq holatda ham ilova tik qoladi (core pwa/portrait.ts `lockPortrait`).
+ * `body` 90° ga aylantiriladi; ichidagi `fixed` elementlar (menyu, oynalar) ham u bilan birga.
+ * Tik holatdagi tepa — qurilmaning chap (left) yoki o'ng (right) tomoni.
+ */
+html[data-force-portrait] {
+  overflow: hidden;
+}
+/* Ekran aslida telefon — "faqat telefon uchun" eslatmasi kerak emas. */
+html[data-force-portrait] [data-phone-note] {
+  display: none !important;
+}
+html[data-force-portrait] body {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vh;
+  height: 100vw;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+html[data-force-portrait='left'] {
+  --safe-top: env(safe-area-inset-left, 0px);
+  --safe-bottom: env(safe-area-inset-right, 0px);
+}
+html[data-force-portrait='left'] body {
+  transform-origin: top left;
+  transform: rotate(-90deg) translateX(-100%);
+}
+html[data-force-portrait='right'] {
+  --safe-top: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-left, 0px);
+}
+html[data-force-portrait='right'] body {
+  transform-origin: top left;
+  transform: rotate(90deg) translateY(-100%);
+}

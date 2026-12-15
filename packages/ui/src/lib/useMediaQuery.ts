@@ -20,8 +20,12 @@ export function useMediaQuery(query: string): boolean {
   );
 }
 
-/** docs/05 §5 — telefon < 640px. */
-export const MQ_PHONE = '(max-width: 639.98px)';
+/**
+ * docs/05 §5 — telefon < 640px. B55: yotiq telefon ham telefon (kuryer ilovasi tik qoladi,
+ * oynalar pastdan chiqadi).
+ */
+export const MQ_PHONE =
+  '(max-width: 639.98px), (orientation: landscape) and (max-height: 540px) and (pointer: coarse)';
 /** Kompyuter ≥ 1280px. */
 export const MQ_DESKTOP = '(min-width: 1280px)';
 

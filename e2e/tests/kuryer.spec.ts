@@ -179,3 +179,31 @@ for (const width of [360, 390]) {
     });
   });
 }
+
+// B55: telefon yonga burilsa ham ilova tik qoladi.
+test.describe('Kuryer — telefon yotiq (844×390)', () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+
+  test('ilova burilmaydi: tik ko‘rinish, pastki menyu ekranda', async ({ page }) => {
+    await mockCourier(page);
+    await page.goto('/kuryer/');
+    await expect(page.getByTestId('goal-card')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-force-portrait', 'left');
+    const body = await page.evaluate(() => {
+      const r = document.body.getBoundingClientRect();
+      return {
+        w: document.body.clientWidth,
+        h: document.body.clientHeight,
+        rw: r.width,
+        rh: r.height,
+      };
+    });
+    // Ichki o'lcham — tik (eni < bo'yi), ekrandagi joy — butun yotiq ekran.
+    expect(body.w).toBe(390);
+    expect(body.h).toBe(844);
+    expect(Math.round(body.rw)).toBe(844);
+    expect(Math.round(body.rh)).toBe(390);
+    await expect(page.getByRole('link', { name: 'Buyurtmalar' })).toBeInViewport();
+    await page.screenshot({ path: 'test-results/b55-landscape.png' });
+  });
+});

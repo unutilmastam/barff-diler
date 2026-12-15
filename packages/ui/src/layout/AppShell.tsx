@@ -135,6 +135,7 @@ export function AppShell({
             {phoneOnlyNote ? (
               <p
                 role="note"
+                data-phone-note
                 className="hidden items-center justify-center gap-2 bg-info-soft px-4 py-2 text-center text-xs font-medium text-info md:flex"
               >
                 {phoneOnlyNote}
