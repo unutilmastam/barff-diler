@@ -5,7 +5,7 @@
 | Soha | Choralar |
 |---|---|
 | Parol | `bcryptjs` cost 11; minimal 8 belgi; admin tiklaganda birinchi kirishda almashtirish majburiy |
-| Token | Access JWT 15 daq (xotirada, localStorage'da emas); refresh — `httpOnly; Secure; SameSite=Strict` cookie, 30 kun, har ishlatilganda almashadi (rotation), o'g'irlik aniqlansa — barcha sessiyalar bekor |
+| Token | Access JWT 15 daq (xotirada, localStorage'da emas); refresh — `httpOnly; Secure; SameSite=Strict` cookie, 30 kun, har ishlatilganda almashadi (rotation), o'g'irlik aniqlansa — shu qurilmadagi sessiya zanjiri bekor (B62: boshqa qurilmalar qoladi; javob yetib bormagan eski token — davom etadi) |
 | Brute-force | login: 5 urinish / daq / IP+telefon, keyin 15 daq blok |
 | RBAC | har bir route'da `requireRole(...)`; ma'lumot darajasida: diler faqat `dealer_id = o'ziniki`, kuryer faqat `courier_id = o'zi` |
 | Validatsiya | barcha kirish Zod bilan; SQL faqat Drizzle (parametrlangan) |

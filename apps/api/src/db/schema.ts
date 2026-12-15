@@ -160,11 +160,20 @@ export const refreshTokens = mysqlTable(
     revokedAt: utc('revoked_at'),
     /** B25: qaysi qurilmadan kirilgan — qurilma bekor qilinsa sessiya ham yopiladi. */
     deviceId: fk('device_id').references(() => staffDevices.id, { onDelete: 'cascade' }),
+    /**
+     * B62: bitta kirishdan (login) boshlangan zanjir — almashtirishlarda saqlanadi. O'g'irlik
+     * gumonida faqat shu zanjir (shu qurilma) yopiladi, foydalanuvchining boshqa qurilmalari emas.
+     */
+    familyId: char('family_id', { length: 32 }),
+    /** B62: qaysi tokendan almashtirilgan (javob yetib bormagan holatni tanish uchun). */
+    parentId: fk('parent_id'),
     ...timestamps,
   },
   (t) => [
     index('refresh_tokens_user_idx').on(t.userId),
     index('refresh_tokens_expires_idx').on(t.expiresAt),
+    index('refresh_tokens_family_idx').on(t.familyId),
+    index('refresh_tokens_parent_idx').on(t.parentId),
   ],
 );
 

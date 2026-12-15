@@ -180,32 +180,55 @@ describe.skipIf(!url)('Auth API (MySQL)', () => {
     await app.close();
   });
 
-  it('refresh: rotation — yangi cookie, eskisi qayta ishlatilsa barcha sessiyalar yopiladi', async () => {
-    const first = await loginOk(phoneOf('WAREHOUSE'));
-    const r1 = await app.inject({
+  const refreshWith = (cookie: string) =>
+    app.inject({
       method: 'POST',
       url: '/api/v1/auth/refresh',
-      cookies: { [REFRESH_COOKIE]: first.cookie },
+      cookies: { [REFRESH_COOKIE]: cookie },
     });
-    expect(r1.statusCode).toBe(200);
-    const newCookie = refreshCookie(r1)?.value;
-    expect(newCookie).toBeDefined();
-    expect(newCookie).not.toBe(first.cookie);
+  const nextCookie = (res: LightMyRequestResponse) => {
+    expect(res.statusCode, res.body).toBe(200);
+    const c = refreshCookie(res)?.value;
+    if (!c) throw new Error('cookie yo‘q');
+    return c;
+  };
+
+  it('refresh: rotation — yangi cookie; javob yetib bormasa eski token bilan davom etadi (B62)', async () => {
+    const first = await loginOk(phoneOf('WAREHOUSE'));
+    const r1 = await refreshWith(first.cookie);
+    const c1 = nextCookie(r1);
+    expect(c1).not.toBe(first.cookie);
     expect(authTokenResponseSchema.parse(r1.json()).user.role).toBe('WAREHOUSE');
 
-    // Eski (bekor qilingan) token — o'g'irlik: 401 va yangi token ham bekor bo'ladi.
-    const reuse = await app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/refresh',
-      cookies: { [REFRESH_COOKIE]: first.cookie },
-    });
-    expect(reuse.statusCode).toBe(401);
-    const afterTheft = await app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/refresh',
-      cookies: { [REFRESH_COOKIE]: newCookie ?? '' },
-    });
-    expect(afterTheft.statusCode).toBe(401);
+    // c1 qurilmaga yetib bormadi (internet uzildi) — eski token yana keladi: chiqarib yuborilmaydi.
+    const c2 = nextCookie(await refreshWith(first.cookie));
+    expect(c2).not.toBe(c1);
+    // Yetib bormagan c1 endi ishlamaydi, zanjir c2 bilan davom etadi.
+    const c3 = nextCookie(await refreshWith(c2));
+    expect(c3).not.toBe(c2);
+    await app.close();
+  });
+
+  it('B62: o‘g‘irlik gumoni faqat shu qurilmani yopadi — boshqa qurilmadagi sessiya qoladi', async () => {
+    const phone = await loginOk(phoneOf('ADMIN'));
+    const pc = await loginOk(phoneOf('ADMIN'));
+    const a1 = nextCookie(await refreshWith(phone.cookie));
+    const a2 = nextCookie(await refreshWith(a1));
+    const a3 = nextCookie(await refreshWith(a2));
+    // a1 dan keyingi token (a2) allaqachon ishlatilgan — a1 ni boshqa birov yuboryapti.
+    expect((await refreshWith(a1)).statusCode).toBe(401);
+    expect((await refreshWith(a3)).statusCode).toBe(401);
+    // Kompyuter sessiyasi joyida, ko‘p marta yangilanadi.
+    let c = pc.cookie;
+    for (let i = 0; i < 3; i += 1) c = nextCookie(await refreshWith(c));
+    await app.close();
+  });
+
+  it('B62: bir qurilmada kirish boshqa qurilmani chiqarmaydi', async () => {
+    const phone = await loginOk(phoneOf('ADMIN'));
+    await loginOk(phoneOf('ADMIN'));
+    await loginOk(phoneOf('ADMIN'));
+    nextCookie(await refreshWith(phone.cookie));
     await app.close();
   });
 

@@ -665,3 +665,13 @@ elektron pochta qo'shadi; parolni unutsa — pochta orqali tiklaydi.
 - Admin kirish oynasida "Parolni unutdingizmi?", /forgot-password, /reset-password.
 Faqat B61.
 ```
+## B62 — Bir qurilmada kirish boshqasini chiqarib yubormasin
+```
+B62: talab (2026-12-15): kompyuterdan kirsa telefondan chiqib ketyapti va aksincha — bir marta
+kirilgach o'z-o'zidan chiqib ketmasin.
+- Sabab: refresh token almashtirilganda javob qurilmaga yetib bormasa (internet, ilova fonga
+  o'tdi), eski token qayta kelardi → "o'g'irlik" deb foydalanuvchining BARCHA sessiyalari yopilardi.
+- refresh_tokens.family_id, parent_id; javob yetib bormagan holat tan olinadi; o'g'irlik
+  gumonida faqat shu zanjir (shu qurilma) yopiladi.
+Faqat B62.
+```

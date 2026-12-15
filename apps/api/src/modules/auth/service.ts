@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import type { AuthUser } from '@barff/shared';
 import { REFRESH_TOKEN_TTL_SEC } from '@barff/shared';
 import bcrypt from 'bcryptjs';
@@ -63,6 +64,8 @@ export async function issueRefreshToken(
   userId: number,
   client: ClientInfo,
   deviceId: number | null = null,
+  /** B62: almashtirishda — eski zanjir va ota token. Login'da — yangi zanjir. */
+  chain: { familyId: string; parentId: number } | null = null,
 ): Promise<string> {
   const { token, hash } = tokens.newRefresh();
   await db.insert(s.refreshTokens).values({
@@ -72,6 +75,8 @@ export async function issueRefreshToken(
     userAgent: client.userAgent?.slice(0, 255) ?? null,
     ip: client.ip.slice(0, 45),
     expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_SEC * 1000),
+    familyId: chain?.familyId ?? randomBytes(16).toString('hex'),
+    parentId: chain?.parentId ?? null,
   });
   return token;
 }
@@ -81,8 +86,15 @@ export type RotateResult =
   | { ok: false; reason: 'unknown' | 'expired' | 'reused' | 'inactive' };
 
 /**
- * Refresh rotation (docs/07): eski token `revoked_at` bilan belgilanadi, yangisi beriladi.
- * Almashtirilgan token qayta kelsa — o'g'irlik: foydalanuvchining barcha sessiyalari yopiladi.
+ * Refresh token almashtirish (rotation).
+ *
+ * B62: almashtirilgan (eski) token qayta kelsa:
+ * - uning o'rnini olgan token hali BIRORTA ham ishlatilmagan bo'lsa — bu o'g'irlik emas, javob
+ *   qurilmaga yetib bormagan (internet uzildi, ilova fonga o'tdi, ikki so'rov bir vaqtda):
+ *   ishlatilmagan token bekor qilinadi va zanjir davom etadi;
+ * - aks holda — o'g'irlik gumoni: faqat SHU zanjir (shu qurilmadagi sessiya) yopiladi.
+ *   Avval foydalanuvchining barcha qurilmalari chiqarib yuborilardi (kompyuterda kirsa telefon chiqib
+ *   ketardi).
  */
 export async function rotateRefreshToken(
   db: Db,
@@ -98,6 +110,7 @@ export async function rotateRefreshToken(
       expiresAt: s.refreshTokens.expiresAt,
       revokedAt: s.refreshTokens.revokedAt,
       deviceId: s.refreshTokens.deviceId,
+      familyId: s.refreshTokens.familyId,
       isActive: s.users.isActive,
     })
     .from(s.refreshTokens)
@@ -106,26 +119,67 @@ export async function rotateRefreshToken(
     .limit(1);
 
   if (!row) return { ok: false, reason: 'unknown' };
-  if (row.revokedAt) {
-    await revokeAllUserTokens(db, row.userId);
-    return { ok: false, reason: 'reused' };
-  }
   if (row.expiresAt.getTime() <= Date.now()) return { ok: false, reason: 'expired' };
   if (!row.isActive) {
     await revokeAllUserTokens(db, row.userId);
     return { ok: false, reason: 'inactive' };
   }
+  // Eski yozuvlar (B62 dan oldin) — zanjirsiz: o'z id'si zanjir bo'ladi.
+  const familyId = row.familyId ?? `legacy-${String(row.id)}`;
 
   return db.transaction(async (tx) => {
+    if (row.revokedAt) {
+      // Bu tokendan keyin berilgan, hali ishlatilmagan token — javob yetib bormagan.
+      const [child] = await tx
+        .select({ id: s.refreshTokens.id })
+        .from(s.refreshTokens)
+        .where(and(eq(s.refreshTokens.parentId, row.id), isNull(s.refreshTokens.revokedAt)))
+        .limit(1);
+      if (child) {
+        const [upd] = await tx
+          .update(s.refreshTokens)
+          .set({ revokedAt: new Date() })
+          .where(and(eq(s.refreshTokens.id, child.id), isNull(s.refreshTokens.revokedAt)));
+        if (upd.affectedRows === 1) {
+          const token = await issueRefreshToken(tx, tokens, row.userId, client, row.deviceId, {
+            familyId,
+            parentId: child.id,
+          });
+          return { ok: true as const, userId: row.userId, token };
+        }
+      }
+      await revokeFamily(tx, row.userId, row.familyId, row.id);
+      return { ok: false as const, reason: 'reused' as const };
+    }
     const [upd] = await tx
       .update(s.refreshTokens)
       .set({ revokedAt: new Date() })
       .where(and(eq(s.refreshTokens.id, row.id), isNull(s.refreshTokens.revokedAt)));
-    // Parallel so'rov allaqachon almashtirgan — bu so'rov rad etiladi (o'g'irlik emas).
+    // Parallel so'rov allaqachon almashtirgan — keyingi urinishda yuqoridagi yo'l bilan davom etadi.
     if (upd.affectedRows !== 1) return { ok: false as const, reason: 'unknown' as const };
-    const token = await issueRefreshToken(tx, tokens, row.userId, client, row.deviceId);
+    const token = await issueRefreshToken(tx, tokens, row.userId, client, row.deviceId, {
+      familyId,
+      parentId: row.id,
+    });
     return { ok: true as const, userId: row.userId, token };
   });
+}
+
+/** B62: bitta zanjirni (bitta qurilmadagi sessiyani) yopish. */
+async function revokeFamily(
+  db: DbExecutor,
+  userId: number,
+  familyId: string | null,
+  tokenId: number,
+) {
+  await db
+    .delete(s.refreshTokens)
+    .where(
+      and(
+        eq(s.refreshTokens.userId, userId),
+        familyId ? eq(s.refreshTokens.familyId, familyId) : eq(s.refreshTokens.id, tokenId),
+      ),
+    );
 }
 
 /**

@@ -1254,3 +1254,21 @@ Emulyatorda endi ilova Chrome'ni ochadi, yiqilish yo'q (`0.0.0+3d8eee3`).
   kartasi animatsiyalari shaffof (opacity 0) holatdan boshlanmaydi; kollaj telefonda 4 ustun va
   butun qatlam bilan suzadi. Mahalliy Lighthouse (admin/login): 0.71 → 0.94–0.96.
 **Ochiq:** SAVOLLAR #190 (qaysi pochtadan yuboriladi), #191 (faqat admin uchun).
+
+## B62 — Bir qurilmada kirish boshqasini chiqarib yubormasin
+
+**Sabab:** refresh token har yangilanishda almashadi (rotation). Telefon/kompyuter yangi tokenni
+olmay qolsa (internet uzildi, iPhone ilovani fonda to'xtatdi, javob yo'lda qoldi), keyingi safar
+eski token yuboriladi. Server buni o'g'irlik deb `revokeAllUserTokens` bilan foydalanuvchining
+**barcha qurilmalaridagi** sessiyalarni o'chirardi — shuning uchun bir qurilmada ishlansa,
+ikkinchisi chiqib ketardi.
+
+**Qilindi:**
+- `refresh_tokens.family_id` (bitta kirishdan boshlangan zanjir) va `parent_id` (migratsiya
+  `0023_b62_refresh_family`).
+- Eski token kelganda: undan keyin berilgan token hali ishlatilmagan bo'lsa — bu yetib bormagan
+  javob: o'sha token bekor qilinib, zanjir davom etadi (foydalanuvchi chiqmaydi).
+- Haqiqiy o'g'irlik gumoni (keyingi token ham ishlatilgan) — faqat shu zanjir (shu qurilma)
+  yopiladi, boshqa qurilmalar ishlayveradi. Eski (zanjirsiz) yozuvlarda — faqat o'sha token.
+- Parol almashtirish/tiklash, bloklash — avvalgidek barcha sessiyalarni yopadi (xavfsizlik).
+- Testlar: yetib bormagan javob, o'g'irlik faqat bitta qurilmani yopishi, ko'p qurilmadan kirish.
