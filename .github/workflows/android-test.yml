@@ -1,0 +1,40 @@
+name: Android (emulyatorda sinash)
+
+# Qo'lda ishga tushiriladi: release'dagi APK'larni emulyatorda ochib, skrinshot va logcat oladi.
+on:
+  workflow_dispatch:
+    inputs:
+      api:
+        description: Android API darajasi
+        default: '34'
+
+permissions:
+  contents: write
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: APK'larni yuklab olish
+        run: gh release download android -p 'barff-*.apk' -D apk
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ inputs.api }}
+          target: google_apis_playstore
+          arch: x86_64
+          disable-animations: true
+          script: bash android/emulator-test.sh
+      - name: Natijani release'ga yuklash
+        if: always()
+        run: |
+          gh release view android-test >/dev/null 2>&1 || gh release create android-test --prerelease --title "Android sinov natijasi" --notes "Diagnostika"
+          gh release upload android-test android/test-out/* --clobber
