@@ -612,4 +612,10 @@ B55: talab (2026-12-15): kuryer ilovasi telefon yonga burilganda burilmasin.
 - iPhone (lock yo'q): yotiq holatda body 90° aylantiriladi — ekran tik holicha qoladi.
 Faqat B55.
 ```
+## B56 — Kuryer xaritasi: men → manzil chizig'i to'liq ko'rinadi
+```
+B56: talab (2026-12-15): bosh sahifadagi xaritada chiziq va ikki nuqta xaritadan chiqib ketmasin.
+- MapView `fit` (nuqtalar + chekka joy): ikkala nuqta doim xarita ichida, GPS o'zgarsa qayta sig'diriladi.
+Faqat B56.
+```
 

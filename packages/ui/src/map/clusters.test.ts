@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boundsOf, clusterPoints, project } from './clusters';
+import { boundsOf, clusterPoints, paddedBounds, project } from './clusters';
 
 const pts = [
   { id: 'a', lat: 38.2672, lng: 67.8981 },
@@ -35,5 +35,31 @@ describe('klasterlash', () => {
       [67.8982, 38.2673],
     ]);
     expect(boundsOf([])).toBeNull();
+  });
+});
+
+describe('B56: paddedBounds', () => {
+  it('uzoq nuqtalar — aynan chegara', () => {
+    expect(
+      paddedBounds([
+        { lat: 41.2, lng: 69.1 },
+        { lat: 41.3, lng: 69.3 },
+      ]),
+    ).toEqual([
+      [69.1, 41.2],
+      [69.3, 41.3],
+    ]);
+  });
+  it('juda yaqin nuqtalar — kamida minSpan', () => {
+    const b = paddedBounds([
+      { lat: 41.3, lng: 69.2 },
+      { lat: 41.3001, lng: 69.2 },
+    ]);
+    if (!b) throw new Error('null');
+    expect(b[1][1] - b[0][1]).toBeCloseTo(0.003, 6);
+    expect(b[1][0] - b[0][0]).toBeCloseTo(0.003, 6);
+  });
+  it('bo‘sh — null', () => {
+    expect(paddedBounds([])).toBeNull();
   });
 });

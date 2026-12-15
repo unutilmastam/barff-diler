@@ -76,3 +76,22 @@ export function boundsOf(
     [maxLng, maxLat],
   ];
 }
+
+/**
+ * B56: juda yaqin nuqtalarda haddan tashqari kattalashmasin — chegara kamida `minSpan`
+ * (gradus, ~300 m) bo'ladi.
+ */
+export function paddedBounds(
+  points: readonly { lat: number; lng: number }[],
+  minSpan = 0.003,
+): [[number, number], [number, number]] | null {
+  const b = boundsOf(points);
+  if (!b) return null;
+  const [[minLng, minLat], [maxLng, maxLat]] = b;
+  const padLat = Math.max(0, (minSpan - (maxLat - minLat)) / 2);
+  const padLng = Math.max(0, (minSpan - (maxLng - minLng)) / 2);
+  return [
+    [minLng - padLng, minLat - padLat],
+    [maxLng + padLng, maxLat + padLat],
+  ];
+}

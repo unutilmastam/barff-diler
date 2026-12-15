@@ -19,7 +19,7 @@ import { Skeleton } from '../components/States';
 import { Icon } from '../icons';
 import { cn } from '../lib/cn';
 import type { ResolvedTheme } from '../theme/theme';
-import { boundsOf, clusterPoints, type GeoPoint } from './clusters';
+import { boundsOf, clusterPoints, paddedBounds, type GeoPoint } from './clusters';
 import { loadYmaps, type Ymaps } from './loadYmaps';
 import { hybridCustomization, mapCustomization } from './mapStyle';
 
@@ -171,6 +171,14 @@ export interface MapViewProps {
   cluster?: boolean;
   /** Ilk yuklanishda barcha markerlarni sig'dirish. */
   fitMarkers?: boolean;
+  /**
+   * B56: shu nuqtalar (masalan, men va manzil) doim to'liq ko'rinsin — nuqtalar o'zgarsa
+   * qayta sig'diriladi. `margin` — [tepa, o'ng, past, chap] px (marker va tugmalar uchun joy).
+   */
+  fit?: {
+    points: readonly { lat: number; lng: number }[];
+    margin?: readonly [number, number, number, number];
+  };
   me?: { lat: number; lng: number; accuracy?: number } | null;
   /** "Mening joyim" tugmasi bosilganda (berilmasa tugma yo'q). */
   onLocate?: () => void;
@@ -385,6 +393,7 @@ export function MapView({
   onMarkerClick,
   cluster = false,
   fitMarkers = false,
+  fit,
   me = null,
   onLocate,
   onMove,
@@ -579,6 +588,26 @@ export function MapView({
     const b = boundsOf(markers);
     if (b) mapInstance.current.setLocation({ bounds: b });
   }, [fitMarkers, y, markers]);
+
+  // B56: berilgan nuqtalar doim xarita ichida (marshrut chizig'i chetdan chiqmaydi).
+  const fitKey = fit
+    ? fit.points.map((p) => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`).join(';') +
+      `|${(fit.margin ?? []).join(',')}`
+    : '';
+  useEffect(() => {
+    const map = mapInstance.current;
+    if (!fit || !y || !map || fit.points.length === 0) return;
+    const margin = fit.margin ?? [24, 24, 24, 24];
+    map.update({ margin: [margin[0], margin[1], margin[2], margin[3]] });
+    const first = fit.points[0];
+    if (fit.points.length === 1 && first) {
+      map.setLocation({ center: [first.lng, first.lat], zoom: 15 });
+      return;
+    }
+    const b = paddedBounds(fit.points);
+    if (b) map.setLocation({ bounds: b });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fitKey yetarli
+  }, [fitKey, y, mapEpoch]);
 
   // 3) Markerlar (klaster + "men") → YMapMarker + portal.
   const items = useMemo(

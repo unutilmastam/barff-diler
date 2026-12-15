@@ -142,11 +142,7 @@ function GoalCard({ delivered, goal }: { delivered: number; goal: number }) {
   );
 }
 
-/** Masofaga qarab masshtab: men va manzil bir ekranga sig'adi. */
-function zoomFor(meters: number): number {
-  if (meters <= 0) return 15;
-  return Math.max(9, Math.min(16, Math.round(16 - Math.log2(meters / 600))));
-}
+const ROUTE_MARGIN = [72, 56, 44, 40] as const;
 
 /** Marshrut xaritasi: men → manzil (uzuq emas, to'q chiziq), masofa, navigator tugmasi. */
 function RouteMap({ task, me }: { task: CourierTask | null; me: LatLng | null }) {
@@ -173,7 +169,10 @@ function RouteMap({ task, me }: { task: CourierTask | null; me: LatLng | null })
       <MapView
         apiKey={MAPS_KEY}
         center={center}
-        zoom={dist === null ? 15 : zoomFor(dist)}
+        zoom={15}
+        // B56: men va manzil (butun chiziq) doim xarita ichida; tepada — masofa yorlig'i va
+        // marker pini, o'ngda pastda — navigator tugmasi uchun joy.
+        {...(point && me ? { fit: { points: [me, point], margin: ROUTE_MARGIN } } : {})}
         interactive={false}
         markers={
           point && task

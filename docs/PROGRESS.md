@@ -1152,3 +1152,10 @@ Test: `core/src/orders/proof.test.tsx`.
 - e2e: 844×390 da `body` ichki o'lchami 390×844, pastki menyu ekranda. Rasm: `docs/screens/b55-kuryer-yotiq.png` (telefon qo'lda ushlangandek).
 - Tekshiruv: lint, typecheck, test (API ham), build yashil; size ≤ 178.69 KB; e2e 57 passed.
 
+## B56 — Kuryer xaritasi: men → manzil chizig'i to'liq ko'rinadi
+
+- Avval masshtab masofadan taxminan hisoblanardi (`zoomFor`) — kichik xaritada (≈350×208 px) chiziq va nuqtalar chetdan chiqib ketardi.
+- `MapView` ga `fit` prop: berilgan nuqtalar xarita chegarasiga sig'diriladi (`setLocation({bounds})`), chekka joy (`margin`: tepada — masofa yorlig'i va pin, o'ng pastda — navigator tugmasi). Nuqtalar (GPS) o'zgarsa qayta sig'diriladi. Juda yaqin nuqtalarda haddan tashqari kattalashmaydi (`paddedBounds`, kamida ~300 m).
+- Haqiqiy Yandex xaritasi (kalit bilan) telefonda tekshirilishi kerak — test muhitida xarita kaliti yo'q.
+- Tekshiruv: lint, typecheck, test, build yashil; e2e 57 passed.
+
