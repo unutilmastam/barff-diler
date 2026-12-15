@@ -1189,6 +1189,11 @@ Test: `core/src/orders/proof.test.tsx`.
 (SHA-256 `C8:5D:DA:F5:…:E5:83:FC`). `setup-android` ning standart `tools` paketi endi yo'q — paketlar aniq ko'rsatildi.
 5 ta APK (2,2–3,6 MB) `android` release'ida va saytda `/apk/barff-<id>.apk`; Release health `0.0.0+897753c` ✓.
 
+**Tuzatish:** birinchi APK'lar telefonda ochilmadi (ikonka bosilsa hech narsa bo'lmasdi). Sabab: `enableSiteSettingsShortcut: false`
+— android-browser-helper baribir `ManageDataLauncherActivity` ni yoqmoqchi bo'ladi va yiqiladi. `true` qilindi.
+Diagnostika uchun `android-test.yml` (qo'lda): release APK'larini emulyatorda ochib, logcat va skrinshot oladi.
+Emulyatorda endi ilova Chrome'ni ochadi, yiqilish yo'q (`0.0.0+3d8eee3`).
+
 - Yondashuv: **TWA** (Bubblewrap, Google) — ilova ichida sayt ochiladi, shuning uchun sayt yangilansa ilova o'zi yangilanadi, APK qayta o'rnatilmaydi. Native qayta yozish yoki WebView emas: push, GPS, kamera, chop etish Chrome orqali ishlaydi.
 - `android/apps.json` (5 ilova: `uz.barff.agent|admin|ombor|kuryer|smy`), `android/build.mjs` (Bubblewrap core → Gradle → zipalign → apksigner; ikonkalar repodan), `.github/workflows/android.yml`.
 - Imzo kaliti: GitHub serverida yaratiladi (`init_keystore`), repoga faqat AES-256 (PBKDF2 600 000) bilan shifrlangan `android/keystore.p12.enc` va ochiq barmoq izi (`assetlinks.json`) yoziladi. Parol — faqat GitHub secret `ANDROID_KEYSTORE_PASSWORD` (≥ 16 belgi). Ochiq `keystore.p12` `.gitignore` da.
