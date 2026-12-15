@@ -73,6 +73,8 @@ jobs:
           VITE_YANDEX_MAPS_KEY: ${{ secrets.YANDEX_MAPS_KEY }}
 
       - name: Release papkasini yig'ish
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           rel=deploy/release
           rm -rf "$rel"
@@ -85,6 +87,13 @@ jobs:
           grep -q "+${BUILD_SHA:0:7}\"" "$rel/api/package.json" \
             || { echo "::error::API versiyasida commit yo'q"; exit 1; }
           install -m 755 scripts/server-pull.sh "$rel/server-pull.sh"
+          # B59: Android ilovalari (android.yml yig'adi, "android" release'ida) → web/apk/.
+          mkdir -p "$rel/web/apk"
+          if gh release download android -p 'barff-*.apk' -D "$rel/web/apk" --clobber 2>/dev/null; then
+            echo "APK: $(ls "$rel/web/apk" | tr '\n' ' ')"
+          else
+            echo "APK hali yo'q (Actions → Android (APK) → Run workflow)"
+          fi
           {
             echo "$BUILD_SHA"
             date -u '+%Y-%m-%dT%H:%M:%SZ'

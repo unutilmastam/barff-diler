@@ -16,6 +16,9 @@ export const uzPages = {
     pageTitle: "Ilovani o'rnatish",
     pageSubtitle: "{{name}} — telefoningizda alohida ilova bo'lib ishlaydi",
     android: 'Android (Chrome)',
+    apk: 'Android ilovasini yuklab olish (APK)',
+    apkHint:
+      "Yuklangan faylni oching → \"O'rnatish\". Telefon so'rasa, «Noma'lum manbalardan o'rnatish»ga ruxsat bering. Ilova keyin o'zi yangilanadi.",
     androidText: 'Tugmani bosing. Tugma bo\'lmasa: Chrome menyusi → "Ilovani o\'rnatish".',
     iphone: 'iPhone / iPad (Safari)',
     step1: 'Safari pastidagi "Ulashish" tugmasini bosing',

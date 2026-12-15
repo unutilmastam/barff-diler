@@ -1,6 +1,14 @@
-import { AuthLayout, Button, IconButton, cn } from '@barff/ui';
+import { AuthLayout, Button, IconButton, buttonClass, cn } from '@barff/ui';
 import { useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, CheckCircle2, Download, Info, Share, SquarePlus } from 'lucide-react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Download,
+  Info,
+  Share,
+  Smartphone,
+  SquarePlus,
+} from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppInfo } from '../auth/context';
@@ -29,6 +37,7 @@ export function InstallPage() {
   );
 
   const iconSrc = `${app.base}icons/apple-touch-icon-180.png`;
+  const apk = useApk(app.id, ios || installed);
   const back = () => {
     if (window.history.length > 1) window.history.back();
     else void navigate({ to: '/' });
@@ -128,6 +137,20 @@ export function InstallPage() {
           >
             {t('pwa.install')}
           </Button>
+          {apk ? (
+            <>
+              <a
+                href={apk}
+                download
+                className={buttonClass('secondary', 'lg', true)}
+                data-apk={app.id}
+              >
+                <Smartphone aria-hidden className="size-5" />
+                {t('pwa.apk')}
+              </a>
+              <p className="text-[13px] text-2">{t('pwa.apkHint')}</p>
+            </>
+          ) : null}
         </section>
 
         <p className="order-3 rounded-md bg-warning-soft p-3 text-[13px] font-medium text-warning">
@@ -136,6 +159,30 @@ export function InstallPage() {
       </div>
     </AuthLayout>
   );
+}
+
+/**
+ * B59: Android ilovasi (APK, TWA qobig'i) — serverda bo'lsa havola. Ichida sayt ochiladi:
+ * saytga yangi versiya chiqsa ilova o'zi yangilanadi, APK qayta o'rnatilmaydi.
+ */
+function useApk(id: string, skip: boolean): string | null {
+  const url = `/apk/barff-${id}.apk`;
+  const [ok, setOk] = useState(false);
+  useEffect(() => {
+    if (skip) return;
+    const ctrl = new AbortController();
+    fetch(url, { method: 'HEAD', signal: ctrl.signal })
+      .then((r) => {
+        setOk(r.ok);
+      })
+      .catch(() => {
+        setOk(false);
+      });
+    return () => {
+      ctrl.abort();
+    };
+  }, [url, skip]);
+  return ok && !skip ? url : null;
 }
 
 function Step({ n, text, children }: { n: number; text: string; children: ReactNode }) {

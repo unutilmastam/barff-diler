@@ -1,0 +1,163 @@
+# B59: Android ilovalari (TWA) — 5 ta APK: Agent, Admin, Ombor, Kuryer, SMY.
+#
+# Ilova — sayt qobig'i: ichida https://diler.barff.uz/<ilova>/ ochiladi. Saytga yangi versiya
+# chiqsa ilova o'zi yangilanadi; APK faqat qobiq (nom, ikonka, paket) o'zgarsa qayta yig'iladi.
+#
+# Bir martalik sozlash (docs/ANDROID.md):
+#   1) GitHub → Settings → Secrets and variables → Actions → New repository secret:
+#      ANDROID_KEYSTORE_PASSWORD — uzun parol (kamida 16 belgi). Uni yo'qotmang!
+#   2) Actions → "Android (APK)" → Run workflow → "Imzo kalitini yaratish" belgilab ishga tushiring.
+#      Kalit yaratiladi, faqat parol bilan shifrlangan nusxasi (android/keystore.p12.enc) va
+#      ochiq barmoq izi (assetlinks.json) main'ga yoziladi.
+# Keyin: android/ yoki ikonkalar o'zgarsa — o'zi; qo'lda — Run workflow.
+# Natija: "android" release'i (APK fayllar) → Release workflow ularni saytga qo'yadi:
+#   https://diler.barff.uz/apk/barff-<ilova>.apk
+name: Android (APK)
+
+on:
+  workflow_dispatch:
+    inputs:
+      init_keystore:
+        description: 'Imzo kalitini yaratish (faqat birinchi marta)'
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - 'android/apps.json'
+      - 'android/build.mjs'
+      - 'android/package.json'
+      - 'android/package-lock.json'
+      - 'apps/*/public/icons/icon-512.png'
+      - 'apps/*/public/icons/maskable-512.png'
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apk:
+    name: APK yig'ish
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEYSTORE: ${{ github.workspace }}/android/keystore.p12
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Parol (secret) bormi
+        run: |
+          if [[ ${#ANDROID_KEYSTORE_PASSWORD} -lt 16 ]]; then
+            echo "::error::ANDROID_KEYSTORE_PASSWORD secret yo'q yoki 16 belgidan qisqa (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+      - name: Imzo kaliti
+        env:
+          INIT: ${{ inputs.init_keystore }}
+        run: |
+          set -euo pipefail
+          enc=android/keystore.p12.enc
+          if [[ -f "$enc" ]]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$enc" -out "$ANDROID_KEYSTORE" \
+              -pass env:ANDROID_KEYSTORE_PASSWORD \
+              || { echo "::error::Kalitni ochib bo'lmadi — parol (secret) noto'g'ri."; exit 1; }
+          elif [[ "$INIT" == "true" ]]; then
+            keytool -genkeypair -keystore "$ANDROID_KEYSTORE" -storetype PKCS12 -alias barff \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=BARFF, O=SMY TECHNOLOGY, C=UZ" \
+              -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEYSTORE_PASSWORD
+            openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in "$ANDROID_KEYSTORE" -out "$enc" \
+              -pass env:ANDROID_KEYSTORE_PASSWORD
+            echo "NEW_KEY=1" >> "$GITHUB_ENV"
+          else
+            echo "::error::Imzo kaliti hali yo'q. Run workflow → 'Imzo kalitini yaratish' ni belgilang."
+            exit 1
+          fi
+          fp="$(keytool -list -v -keystore "$ANDROID_KEYSTORE" -alias barff \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD | sed -n 's/^.*SHA256: *//p' | head -1)"
+          [[ "$fp" =~ ^([0-9A-F]{2}:){31}[0-9A-F]{2}$ ]] || { echo "::error::Barmoq izi o'qilmadi"; exit 1; }
+          echo "FINGERPRINT=$fp" >> "$GITHUB_ENV"
+          echo "Barmoq izi (ochiq): $fp"
+
+      - name: assetlinks.json (sayt ↔ ilova ishonchi)
+        run: |
+          node -e '
+            const fs = require("fs");
+            const cfg = JSON.parse(fs.readFileSync("android/apps.json", "utf8"));
+            const links = cfg.apps.map((a) => ({
+              relation: ["delegate_permission/common.handle_all_urls"],
+              target: {
+                namespace: "android_app",
+                package_name: a.packageId,
+                sha256_cert_fingerprints: [process.env.FINGERPRINT],
+              },
+            }));
+            fs.writeFileSync("apps/portal/public/assetlinks.json", JSON.stringify(links, null, 2) + "\n");
+          '
+          npx --yes prettier@3 --write apps/portal/public/assetlinks.json >/dev/null
+          if [[ -n "$(git status --porcelain apps/portal/public/assetlinks.json android/keystore.p12.enc)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add apps/portal/public/assetlinks.json android/keystore.p12.enc
+            git commit -q -m "B59: Android imzo kaliti (shifrlangan) va assetlinks.json"
+            git push -q origin HEAD:main
+            echo "CHANGED=1" >> "$GITHUB_ENV"
+            echo "✓ main'ga yozildi"
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: APK yig'ish (Bubblewrap + Gradle)
+        working-directory: android
+        env:
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          npm ci --no-audit --no-fund
+          node build.mjs build
+          ls -la dist
+
+      - name: Android release'iga yuklash
+        run: |
+          if ! gh release view android >/dev/null 2>&1; then
+            gh release create android --title "BARFF Android ilovalari" --latest=false \
+              --notes "Avtomatik (android.yml). Saytda: https://diler.barff.uz/apk/barff-<ilova>.apk"
+          fi
+          gh release upload android android/dist/barff-*.apk --clobber
+          {
+            echo "### ✓ Android APK (versiya 1.0.${{ github.run_number }})"
+            echo
+            for f in android/dist/barff-*.apk; do echo "- \`$(basename "$f")\` — $(du -h "$f" | cut -f1)"; done
+            echo
+            echo "Barmoq izi: \`$FINGERPRINT\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: barff-android-apk
+          path: android/dist/*.apk
+          retention-days: 30
+
+      - name: Saytga chiqarish (Release workflow)
+        run: gh workflow run release.yml --ref main
+
+      - name: Kalitni o'chirish
+        if: always()
+        run: rm -f "$ANDROID_KEYSTORE"

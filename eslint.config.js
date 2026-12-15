@@ -12,6 +12,8 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/dist/**',
       'deploy/**',
+      // B59: Android qobig'i — Node skripti (TS loyihasidan tashqari).
+      'android/**',
       '**/dev-dist/**',
       '**/coverage/**',
       '**/.turbo/**',

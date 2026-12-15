@@ -639,3 +639,12 @@ kraulerlar va avtomatik yig'uvchilardan himoya qilish — ilova ishiga xalal ber
 - Maxfiy fayllar ro'yxati kengaytirildi: zaxira, arxiv, baza nusxasi, sozlama fayllari.
 Faqat B58.
 ```
+## B59 — Android ilovalari (TWA)
+```
+B59: talab (2026-12-15): barcha ilovalarning Android ilovasi; saytga yangi versiya chiqsa ilova
+o'zi yangilansin — APK qayta yig'ilmasin va qayta o'rnatilmasin.
+- 5 ta APK (TWA — sayt qobig'i): Agent, Admin, Ombor, Kuryer, SMY. GitHub Actions yig'adi.
+- Imzo kaliti repoga tushmaydi (faqat parol bilan shifrlangan nusxa); assetlinks.json.
+- APK saytdan yuklanadi (/apk/…), O'rnatish sahifasida tugma. Yo'riqnoma: docs/ANDROID.md.
+Faqat B59.
+```

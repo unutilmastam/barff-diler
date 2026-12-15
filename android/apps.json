@@ -1,0 +1,43 @@
+{
+  "host": "diler.barff.uz",
+  "themeColor": "#F3F6F3",
+  "themeColorDark": "#06100A",
+  "backgroundColor": "#F3F6F3",
+  "apps": [
+    {
+      "id": "diler",
+      "packageId": "uz.barff.agent",
+      "name": "BARFF Agent",
+      "orientation": "portrait",
+      "location": true
+    },
+    {
+      "id": "admin",
+      "packageId": "uz.barff.admin",
+      "name": "BARFF Admin",
+      "orientation": "default",
+      "location": false
+    },
+    {
+      "id": "ombor",
+      "packageId": "uz.barff.ombor",
+      "name": "BARFF Ombor",
+      "orientation": "default",
+      "location": false
+    },
+    {
+      "id": "kuryer",
+      "packageId": "uz.barff.kuryer",
+      "name": "BARFF Kuryer",
+      "orientation": "portrait",
+      "location": true
+    },
+    {
+      "id": "smy",
+      "packageId": "uz.barff.smy",
+      "name": "SMY Control",
+      "orientation": "portrait",
+      "location": false
+    }
+  ]
+}

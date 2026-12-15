@@ -1,0 +1,13 @@
+{
+  "name": "barff-android",
+  "private": true,
+  "description": "B59: Android ilovalari (TWA) — sayt qobig'i, GitHub Actions yig'adi",
+  "type": "module",
+  "scripts": {
+    "generate": "node build.mjs generate",
+    "build": "node build.mjs build"
+  },
+  "dependencies": {
+    "@bubblewrap/core": "1.28.1"
+  }
+}
