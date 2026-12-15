@@ -136,6 +136,10 @@ jobs:
 
       - uses: android-actions/setup-android@v3
         if: steps.ready.outputs.ok == '1'
+        with:
+          # Standart 'tools' paketi endi yo'q — kerakli paketlar aniq ko'rsatiladi.
+          packages: platform-tools build-tools;35.0.0 platforms;android-36
+          log-accepted-android-sdk-licenses: false
 
       - uses: actions/setup-node@v4
         if: steps.ready.outputs.ok == '1'
