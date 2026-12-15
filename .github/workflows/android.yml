@@ -53,14 +53,27 @@ jobs:
         with:
           ref: main
 
-      - name: Parol (secret) bormi
+      - name: Parol (secret) va kalit bormi
+        id: ready
+        env:
+          EVENT: ${{ github.event_name }}
         run: |
+          ok=1
           if [[ ${#ANDROID_KEYSTORE_PASSWORD} -lt 16 ]]; then
-            echo "::error::ANDROID_KEYSTORE_PASSWORD secret yo'q yoki 16 belgidan qisqa (Settings → Secrets and variables → Actions)."
-            exit 1
+            msg="ANDROID_KEYSTORE_PASSWORD secret yo'q yoki 16 belgidan qisqa (docs/ANDROID.md)."
+            ok=0
+          elif [[ ! -f android/keystore.p12.enc && "$EVENT" == "push" ]]; then
+            msg="Imzo kaliti hali yaratilmagan: Run workflow → 'Imzo kalitini yaratish' (docs/ANDROID.md)."
+            ok=0
           fi
+          if [[ $ok == 0 ]]; then
+            # Avtomatik (push) ishga tushganda — ogohlantirish; qo'lda — xato.
+            if [[ "$EVENT" == "push" ]]; then echo "::warning::$msg"; else echo "::error::$msg"; exit 1; fi
+          fi
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
 
       - name: Imzo kaliti
+        if: steps.ready.outputs.ok == '1'
         env:
           INIT: ${{ inputs.init_keystore }}
         run: |
@@ -89,6 +102,7 @@ jobs:
           echo "Barmoq izi (ochiq): $fp"
 
       - name: assetlinks.json (sayt ↔ ilova ishonchi)
+        if: steps.ready.outputs.ok == '1'
         run: |
           node -e '
             const fs = require("fs");
@@ -115,17 +129,21 @@ jobs:
           fi
 
       - uses: actions/setup-java@v4
+        if: steps.ready.outputs.ok == '1'
         with:
           distribution: temurin
           java-version: '17'
 
       - uses: android-actions/setup-android@v3
+        if: steps.ready.outputs.ok == '1'
 
       - uses: actions/setup-node@v4
+        if: steps.ready.outputs.ok == '1'
         with:
           node-version-file: .nvmrc
 
       - name: APK yig'ish (Bubblewrap + Gradle)
+        if: steps.ready.outputs.ok == '1'
         working-directory: android
         env:
           ANDROID_VERSION_CODE: ${{ github.run_number }}
@@ -135,6 +153,7 @@ jobs:
           ls -la dist
 
       - name: Android release'iga yuklash
+        if: steps.ready.outputs.ok == '1'
         run: |
           if ! gh release view android >/dev/null 2>&1; then
             gh release create android --title "BARFF Android ilovalari" --latest=false \
@@ -150,12 +169,14 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
+        if: steps.ready.outputs.ok == '1'
         with:
           name: barff-android-apk
           path: android/dist/*.apk
           retention-days: 30
 
       - name: Saytga chiqarish (Release workflow)
+        if: steps.ready.outputs.ok == '1'
         run: gh workflow run release.yml --ref main
 
       - name: Kalitni o'chirish
