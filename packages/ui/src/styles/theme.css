@@ -212,6 +212,7 @@
   --animate-zoom-out: barff-zoom-out var(--dur-fast) var(--ease-out);
   --animate-slide-up: barff-slide-up var(--dur-slow) var(--ease-out);
   --animate-slide-down-out: barff-slide-down-out var(--dur) var(--ease-out);
+  --animate-drop-in: barff-drop-in var(--dur-slow) var(--ease-spring);
   --animate-slide-left: barff-slide-left var(--dur-slow) var(--ease-out);
   --animate-slide-right-out: barff-slide-right-out var(--dur) var(--ease-out);
   --animate-pop-in: barff-pop-in var(--dur) var(--ease-out);
@@ -270,6 +271,12 @@
 @keyframes barff-slide-down-out {
   to {
     transform: translateY(100%);
+  }
+}
+@keyframes barff-drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-120%);
   }
 }
 @keyframes barff-slide-left {

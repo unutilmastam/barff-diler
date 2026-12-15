@@ -17,6 +17,7 @@ import { redirectIfAuthenticated, requireAppUser } from './guards';
 import { lazy, Suspense } from 'react';
 import {
   ChangePasswordPage,
+  ChatPage,
   InstallPage,
   LoginPage,
   NotificationsPage,
@@ -119,6 +120,18 @@ export function buildRouteTree(def: AppDefinition) {
     component: NotificationsPage,
   });
 
+  // B54: ichki chat — suhbatlar va yozishma (VENDOR uchun server rad etadi).
+  const chatRoute = createRoute({
+    getParentRoute: () => appRoute,
+    path: '/chat',
+    component: ChatPage,
+  });
+  const chatThreadRoute = createRoute({
+    getParentRoute: () => appRoute,
+    path: '/chat/$thread',
+    component: ChatPage,
+  });
+
   const navRoutes: AnyRoute[] = allNavItems(def)
     .filter((it) => it.to !== '/settings')
     .map((item) =>
@@ -152,7 +165,14 @@ export function buildRouteTree(def: AppDefinition) {
     wrongAppRoute,
     changePasswordRoute,
     installRoute,
-    appRoute.addChildren([settingsRoute, notificationsRoute, ...navRoutes, ...extraRoutes]),
+    appRoute.addChildren([
+      settingsRoute,
+      notificationsRoute,
+      chatRoute,
+      chatThreadRoute,
+      ...navRoutes,
+      ...extraRoutes,
+    ]),
   ]);
 }
 

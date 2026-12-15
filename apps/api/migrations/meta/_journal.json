@@ -141,6 +141,13 @@
       "when": 1797289602035,
       "tag": "0019_b52_shortage_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "5",
+      "when": 1797291738970,
+      "tag": "0020_b54_chat",
+      "breakpoints": true
     }
   ]
 }

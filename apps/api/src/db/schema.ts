@@ -693,6 +693,44 @@ export const shortageReports = mysqlTable(
   (t) => [index('shortage_reports_status_created_idx').on(t.status, t.createdAt)],
 );
 
+/**
+ * B54: ichki chat. `thread_key` — `all` | `role:<ROL>` | `dm:<publicIdA>:<publicIdB>`
+ * (packages/shared/src/chat.ts). Xabar o'zgarmaydi; o'qilganlik — `chat_reads` da.
+ */
+export const chatMessages = mysqlTable(
+  'chat_messages',
+  {
+    id: id(),
+    threadKey: varchar('thread_key', { length: 64 }).notNull(),
+    senderId: fk('sender_id')
+      .notNull()
+      .references(() => users.id),
+    body: varchar('body', { length: 1000 }).notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    index('chat_messages_thread_idx').on(t.threadKey, t.id),
+    index('chat_messages_sender_idx').on(t.senderId, t.threadKey),
+  ],
+);
+
+/** B54: har bir xodim har bir suhbatda qaysi xabargacha o'qigan. */
+export const chatReads = mysqlTable(
+  'chat_reads',
+  {
+    userId: fk('user_id')
+      .notNull()
+      .references(() => users.id),
+    threadKey: varchar('thread_key', { length: 64 }).notNull(),
+    lastReadId: bigint('last_read_id', { mode: 'number', unsigned: true }).notNull().default(0),
+    updatedAt: utc('updated_at')
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP(3)`)
+      .$onUpdateFn(() => new Date()),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.threadKey] })],
+);
+
 /* ------------------------------------------------------------------ moliya */
 
 export const ledgerEntries = mysqlTable(

@@ -289,7 +289,8 @@ export function StaffPage() {
                 setCreating(true);
               }}
             >
-              {t('staff.add')}
+              {/* B54: sarlavhada chat ham bor — telefonda faqat ikonka. */}
+              <span className="max-sm:sr-only">{t('staff.add')}</span>
             </Button>
           </div>
         }

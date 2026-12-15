@@ -594,3 +594,14 @@ B53: talab (2026-12-14): barcha xodimlar surati barcha ilovalarda bir-biriga ko'
 Faqat B53.
 ```
 ## B54 — Ichki chat (barchaga / tanlangan xodimga), sarlavhada ikonka va qizil hisoblagich
+```
+B54: talab (2026-12-14): ilovalarga ichki chat — barchaga, rolga (kuryerlar, omborchilar, agentlar…)
+yoki kerakli xodimga yozish.
+- chat_messages, chat_reads jadvallari; GET /chat/threads, GET/POST /chat/messages, POST /chat/read
+  (VENDOR dan tashqari hamma).
+- Sarlavhada chat belgisi: Kuryer — «Ish/Dam» va rasm orasida; Ombor — chat → qo'ng'iroqcha → rasm;
+  boshqa ilovalarda qo'ng'iroqcha oldida. O'qilmaganlar — qizil raqam.
+- Yangi xabar kelganda ekran tepasidan tushadigan oyna (har sahifada); yopilgach raqam qoladi.
+- /chat: suhbatlar, «Yozish» (Barchaga / guruh / xodim), yozishma.
+Faqat B54.
+```

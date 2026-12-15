@@ -66,6 +66,8 @@ export interface AppDefinition {
   headerStart?: ComponentType;
   headerEnd?: ComponentType;
   themeButton?: boolean;
+  /** B54: sarlavha oxirida aylana rasm (Sozlamalarga) — `headerEnd` bo'lmasa (Ombor). */
+  headerAvatar?: boolean;
   /** B31: Sozlamalar sahifasidagi ilovaga xos bo'lim (Kuryer: ovoz, kunlik maqsad). */
   settingsExtra?: ComponentType;
   /** B33: pastki panel ko'rinishi — `accent` (Kuryer): to'liq rangli faol kapsula. */

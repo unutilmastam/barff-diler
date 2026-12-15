@@ -106,6 +106,10 @@ Kuryerga berish — `transition` (`to: ASSIGNED, courierId`, B12) yoki dispetche
 | GET | `/warehouse/shortage-reports` | WAREHOUSE, ADMIN, MANAGER, OWNER | B52: `{items, total, page, unseen}` |
 | POST | `/warehouse/shortage-reports/:id/seen` | ADMIN, MANAGER | B52: ko'rildi |
 | GET | `/staff/directory` | hamma xodim (VENDOR emas) | B53: `{items: [{id, name, role, avatarUrl, phone, vehicle}]}` — faollar |
+| GET | `/chat/threads` | hamma xodim (VENDOR emas) | B54: suhbatlar `{items: [{key, kind, role, peer, last, unread}], unread}` |
+| GET | `/chat/messages?thread=&before=&after=&limit=` | hamma xodim (VENDOR emas) | B54: `{items, hasMore, thread}`; shaxsiy suhbat — faqat ikki kishi (403) |
+| POST | `/chat/messages` | hamma xodim (VENDOR emas) | B54: `{thread: 'all' \| 'role:COURIER' \| 'dm:<id>:<id>', body}` → 201 |
+| POST | `/chat/read` | hamma xodim (VENDOR emas) | B54: `{thread, upToId}` → 204 |
 | GET | `/warehouse/sent?tab=` | WAREHOUSE, ADMIN, MANAGER, OWNER | B51: `active` (kuryerda) / `delivered` / `problem` — kuryer (raqam, rasm, telefon), berilgan/yo'lga chiqqan/yetkazilgan vaqt, `hasProof`. Omborchi bu buyurtmalarning `GET /orders/:id`, cheklar, nakladnoy, kuzatuvini ham ochadi |
 | POST | `/warehouse/packed-photos` | WAREHOUSE | tana — `image/webp` (≤ 2 MB) → 201 `{key, url}` |
 | GET | `/files/packed/:name` | ochiq | tayyor yuk rasmi (taxmin qilib bo'lmaydigan ULID nom) |

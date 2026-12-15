@@ -1132,3 +1132,15 @@ Test: `core/src/orders/proof.test.tsx`.
 - Ombor → kuryer tanlash: kuryer surati va raqami (`warehouseCourier.avatarUrl`). Agent → buyurtma: kuryer surati.
 - B54 (chat) qabul qiluvchini shu ro'yxatdan tanlaydi.
 - Tekshiruv: lint, typecheck, test (API ham), build yashil; size ≤ 178.39 KB; e2e 56 passed.
+
+## B54 — Ichki chat
+
+- Yangi jadvallar `chat_messages`, `chat_reads` (migratsiya 0020). Suhbat kaliti: `all` (barchaga), `role:<ROL>` (guruh), `dm:<idA>:<idB>` (ikki kishi) — `packages/shared/src/chat.ts`.
+- API (VENDOR dan tashqari barcha rollar, obuna ortida): `GET /chat/threads` (oxirgi xabar + o'qilmaganlar), `GET /chat/messages?thread=&before=&after=`, `POST /chat/messages` (201, daqiqasiga 60 ta), `POST /chat/read` (faqat oldinga siljiydi). Ruxsat: barchaga — hamma; guruh — shu rol va unga yozganlar (begona rol suhbatni ochsa — bo'sh, lekin yoza oladi); shaxsiy — faqat ikki kishi (boshqasi 403).
+- Sarlavha: chat belgisi (qizil raqam — o'qilmaganlar). Kuryer — «Ish/Dam» va rasm orasida; Ombor — chat → qo'ng'iroqcha → rasm (mavzu tugmasi Sozlamalarga o'tdi); Admin/Agent — qo'ng'iroqcha oldida. SMY — yo'q.
+- Yangi xabar — har sahifada ekran tepasidan tushadigan oyna (rasm, ism, matn, ovoz), 6 soniyada yoki X bilan yopiladi, bosilsa suhbat ochiladi; yopilgach raqam belgida qoladi. Belgi 15 s da, ochiq suhbat 5 s da yangilanadi.
+- `/chat` sahifasi: suhbatlar ro'yxati; «Yozish» → Barchaga / guruhlar / xodimlar (qidiruv); yozishma — pufakchalar, kun ajratgichi, guruhda yuboruvchi ismi va roli; Enter — yuborish.
+- Sozlamalar → Hamkasblar ro'yxatida har xodim yonida «yozish» tugmasi.
+- Admin → Xodimlar: telefonda «Xodim qo'shish» — faqat ikonka (sarlavhaga chat sig'ishi uchun).
+- Rasm: `docs/screens/b54-chat.png`.
+- Tekshiruv: lint, typecheck, test (API ham), build yashil; size ≤ 178.63 KB; e2e 56 + fullstack 2 passed.

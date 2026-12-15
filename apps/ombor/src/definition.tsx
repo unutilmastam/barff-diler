@@ -43,6 +43,9 @@ export const definition: AppDefinition = {
       ],
     },
   ],
+  // B54: sarlavhada — chat, qo'ng'iroqcha, rasm (mijoz talabi); mavzu — Sozlamalarda.
+  themeButton: false,
+  headerAvatar: true,
   routes: [
     { path: '/pick/$id', component: PickPage, navKey: 'queue' },
     { path: '/sent/$id', component: SentOrderPage, navKey: 'sent' },

@@ -14,3 +14,5 @@ export const NotificationsPage = lazyPage(
   'NotificationsPage',
 );
 export const InstallPage = lazyPage(() => import('../pwa/InstallPage'), 'InstallPage');
+// B54: ichki chat — alohida chunk.
+export const ChatPage = lazyPage(() => import('../chat/ChatPage'), 'ChatPage');

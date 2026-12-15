@@ -1,5 +1,6 @@
 import {
   ROLE_VALUES,
+  dmThreadKey,
   formatUzPhone,
   staffDirectorySchema,
   type Role,
@@ -17,12 +18,14 @@ import {
   UserAvatar,
 } from '@barff/ui';
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import { ChevronRight, Phone, Search, Users } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { ChevronRight, MessageCircle, Phone, Search, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../api/messages';
 import { useAuth } from '../auth/context';
 import type { AuthSession } from '../auth/session';
+import { chatHref } from '../chat/api';
 
 /** B53: hamkasblar (rasm, ism, rol) — barcha ilovalarda; B54 chat ham shundan oladi. */
 export const staffDirectoryQuery = (session: AuthSession) =>
@@ -170,6 +173,7 @@ function DirectoryBody() {
 
 function ColleagueRow({ person }: { person: StaffDirectoryEntry }) {
   const { t } = useTranslation();
+  const { user } = useAuth();
   return (
     <li
       data-colleague={person.id}
@@ -181,6 +185,16 @@ function ColleagueRow({ person }: { person: StaffDirectoryEntry }) {
         <p className="truncate text-xs text-3">{t(`roles.${person.role}`)}</p>
         {person.vehicle ? <PlateBadge value={person.vehicle} className="mt-1 text-[10px]" /> : null}
       </div>
+      {user ? (
+        // B54: shu xodimga chatda yozish.
+        <Link
+          to={chatHref(dmThreadKey(user.id, person.id))}
+          aria-label={t('chat.writeTo', { name: person.name })}
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-soft text-primary focus-visible:shadow-ring focus-visible:outline-none"
+        >
+          <MessageCircle aria-hidden className="size-5" />
+        </Link>
+      ) : null}
       {person.phone ? (
         <a
           href={`tel:${person.phone}`}

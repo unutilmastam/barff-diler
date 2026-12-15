@@ -24,6 +24,7 @@ export * from './dispatch';
 export * from './courier';
 export * from './tracking';
 export * from './staff';
+export * from './chat';
 export * from './access';
 export * from './receipts';
 export * from './notifications';
