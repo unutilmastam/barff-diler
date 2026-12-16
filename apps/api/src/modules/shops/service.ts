@@ -83,6 +83,7 @@ export function toShop(
     region: row.region,
     district: row.district,
     photoUrl: row.photoKey ? imageUrl(row.photoKey) : null,
+    ownerPhotoUrl: row.ownerPhotoKey ? imageUrl(row.ownerPhotoKey) : null,
     status: row.status,
     debt: row.balance < 0 ? -row.balance : 0,
     creditLimit: row.creditLimit,
@@ -303,7 +304,10 @@ export async function createShop(
       return { shop: toShop(existing.shop, existing.creatorName, auth), created: false };
     }
   }
-  if (input.photoKey && !photoExists(input.photoKey)) {
+  if (
+    (input.photoKey && !photoExists(input.photoKey)) ||
+    (input.ownerPhotoKey && !photoExists(input.ownerPhotoKey))
+  ) {
     throw AppError.badRequest('Rasm topilmadi — qayta yuklang');
   }
   if (!input.force) {
@@ -332,6 +336,7 @@ export async function createShop(
       region,
       district,
       photoKey: input.photoKey ?? null,
+      ownerPhotoKey: input.ownerPhotoKey ?? null,
       priceListId: await defaultPriceListId(db),
       createdBy: auth.userId,
       assignedAgentId: auth.role === 'AGENT' ? auth.userId : null,
@@ -365,6 +370,7 @@ export function patchValues(p: ShopPatchInput): Partial<typeof s.shops.$inferIns
   if (p.lng !== undefined) v.lng = Number(p.lng.toFixed(6));
   if (p.geoPrecision !== undefined) v.geoPrecision = p.geoPrecision;
   if (p.photoKey !== undefined) v.photoKey = p.photoKey;
+  if (p.ownerPhotoKey !== undefined) v.ownerPhotoKey = p.ownerPhotoKey;
   if (p.region !== undefined || p.district !== undefined || p.addressComponents) {
     const rd = regionAndDistrict(p);
     if (p.region !== undefined || p.addressComponents) v.region = rd.region;
@@ -384,7 +390,10 @@ export async function patchShop(
   if ((patch.lat === undefined) !== (patch.lng === undefined)) {
     throw AppError.badRequest('lat va lng birga yuboriladi');
   }
-  if (patch.photoKey && !photoExists(patch.photoKey)) {
+  if (
+    (patch.photoKey && !photoExists(patch.photoKey)) ||
+    (patch.ownerPhotoKey && !photoExists(patch.ownerPhotoKey))
+  ) {
     throw AppError.badRequest('Rasm topilmadi — qayta yuklang');
   }
   const values = patchValues(patch);

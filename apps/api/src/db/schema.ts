@@ -269,6 +269,8 @@ export const shops = mysqlTable(
     district: varchar('district', { length: 60 }).notNull(),
     /** Fasad rasmi — fayl kaliti (`shops/<ulid>.webp`), B09. */
     photoKey: varchar('photo_key', { length: 100 }),
+    /** B67: magazin egasining rasmi. */
+    ownerPhotoKey: varchar('owner_photo_key', { length: 100 }),
     inn: varchar('inn', { length: 14 }),
     priceListId: fk('price_list_id')
       .notNull()

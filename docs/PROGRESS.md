@@ -1383,3 +1383,33 @@ tushmaydi), kutubxonalar (`pnpm audit --prod` — zaiflik yo'q), jonli saytda `.
 
 **Ochiq:** SAVOLLAR #196 (ilovalar uchun to'liq `script-src` CSP — Yandex xaritasi bilan jonli
 sinovdan keyin), #197 (dev-vositalardagi 8 ta o'rtacha zaiflik — faqat build, serverga tushmaydi).
+
+## B67 — Rasmiylashtirish: magazin ro'yxati, yaqin magazinlar, egasining rasmi, admin o'chirish
+
+**Sabab tekshirildi:** rasmiylashtirishda magazin "o'zi tanlanib" chiqishi — bitta magazin
+borligidan emas: katalog tepasidagi magazin paneli (ShopBar) tanlangan magazinni savatda eslab
+qoladi va rasmiylashtirish shu magazinni ko'rsatadi. Bu to'g'ri xulq — o'zgartirilmadi.
+
+**Qilindi:**
+- Diler → Rasmiylashtirish → "Magazin" bloki: xarita va mayda "Boshqa magazin" olib tashlandi.
+  Magazin tanlanmagan bo'lsa — shu yerning o'zida chiroyli ro'yxat: qidiruv, "Yangi magazin",
+  **"Yaqin atrofdagi magazinlar"** (GPS bo'yicha 5 km ichidagi eng yaqin 3 tasi, masofa bilan,
+  ko'k chegara), keyin "Barcha magazinlar". Har qatorda: egasining dumaloq surati (yo'q bo'lsa —
+  magazin rasmi yoki ismining bosh harflari), magazin nomi, egasining ismi, manzil, masofa, qarz.
+  Tanlangan bo'lsa — katta karta (surat, nom, egasi, manzil, qo'ng'iroq, qarz/limit) va katta
+  "Boshqa magazin tanlash" tugmasi (shu ro'yxat oynada, tanlangani belgilangan).
+- Katalogdagi "Magazin tanlang" oynasi ham shu yangi ro'yxatdan foydalanadi.
+- Magazinga **egasining rasmi**: `shops.owner_photo_key` (migratsiya `0026_b67_owner_photo`),
+  `ownerPhotoKey`/`ownerPhotoUrl`; diler magazin formasida "Egasining rasmi" maydoni (qo'shish va
+  tahrirlash; boshqa dilerning magazinida — admin so'rovi orqali, "Egasining rasmi" yorlig'i).
+- Admin → Magazin profili: magazin va egasining rasmlari; **"Magazinni o'chirish"** (ADMIN,
+  MANAGER; tasdiqlash oynasi). `DELETE /admin/shops/:id` — yumshoq o'chirish; faol buyurtmasi
+  yoki qarzi/oldindan to'lovi bor magazin o'chirilmaydi (409, sababi bilan). Eski buyurtmalar
+  va hisobotlar saqlanadi; agent ilovalarida magazin sinxronlashda yo'qoladi. Audit:
+  `shop.admin_delete`.
+- Testlar: API (o'chirish: 409 faol buyurtma, 409 qarz, 403 direktor/agent, 204, ro'yxatda
+  yo'q, audit; egasining rasmi — saqlash va noto'g'ri kalit 400), xavfsizlik xaritasi, diler
+  (rasmiylashtirish: yaqin magazinlar bo'limi, egasining surati/ismi, tanlash → "Boshqa magazin
+  tanlash"), admin (o'chirish oqimi; direktorda tugma yo'q).
+
+**Ochiq:** SAVOLLAR #200 (yaqinlik radiusi 5 km va 3 ta tavsiya).

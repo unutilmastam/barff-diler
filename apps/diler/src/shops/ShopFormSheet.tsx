@@ -125,6 +125,7 @@ function changedFields(shop: Shop, body: Required<Pick<ShopPatch, 'name'>> & Sho
     if (body.district) out.district = body.district;
   }
   if (body.photoKey) out.photoKey = body.photoKey;
+  if (body.ownerPhotoKey) out.ownerPhotoKey = body.ownerPhotoKey;
   return out;
 }
 
@@ -160,6 +161,7 @@ function ShopForm({
   );
   const [picking, setPicking] = useState(location === null);
   const [photo, setPhoto] = useState<Blob | null>(null);
+  const [ownerPhoto, setOwnerPhoto] = useState<Blob | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
   const [duplicates, setDuplicates] = useState<ShopDuplicateCandidate[] | null>(null);
@@ -186,15 +188,18 @@ function ShopForm({
     }
     setBusy(true);
     try {
-      let photoKey: string | undefined;
-      if (photo) {
+      // Rasmlar ixtiyoriy — yuklanmasa magazin rasmsiz saqlanadi.
+      const upload = async (blob: Blob | null): Promise<string | undefined> => {
+        if (!blob) return undefined;
         try {
-          photoKey = (await uploadShopPhoto(session, photo)).key;
+          return (await uploadShopPhoto(session, blob)).key;
         } catch {
-          // Rasm ixtiyoriy — magazin rasmsiz saqlanadi.
           toast.warning(t('shops.form.photoFailed'));
+          return undefined;
         }
-      }
+      };
+      const photoKey = await upload(photo);
+      const ownerPhotoKey = await upload(ownerPhoto);
       const extra = toE164UzPhone(extraPhone);
       const body = {
         name: name.trim(),
@@ -210,6 +215,7 @@ function ShopForm({
         ...(location.region ? { region: location.region } : {}),
         ...(location.district ? { district: location.district } : {}),
         ...(photoKey ? { photoKey } : {}),
+        ...(ownerPhotoKey ? { ownerPhotoKey } : {}),
       };
       if (editing) {
         const patch = changedFields(editing, body);
@@ -377,6 +383,12 @@ function ShopForm({
         value={photo}
         onChange={setPhoto}
         compress={{ type: 'image/webp', maxSize: 1280, quality: 0.8, maxBytes: 1_500_000 }}
+      />
+      <PhotoCapture
+        label={t('shops.form.ownerPhoto')}
+        value={ownerPhoto}
+        onChange={setOwnerPhoto}
+        compress={{ type: 'image/webp', maxSize: 800, quality: 0.8, maxBytes: 800_000 }}
       />
 
       <Button type="submit" size="lg" fullWidth loading={busy} disabled={busy || picking}>

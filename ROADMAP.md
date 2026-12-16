@@ -715,3 +715,12 @@ B66: talab (2026-12-16): "tuliq tekshruvdan sinchikovlik bilan otkaz, xafsizlik 
 jiddiy tekshir". Kod + ishlab turgan sayt (diler.barff.uz) tekshiriladi, topilganlar tuzatiladi.
 Faqat B66.
 ```
+
+## B67 — Rasmiylashtirish: magazin ro'yxati, yaqin magazinlar, egasining rasmi, admin o'chirish
+```
+B67: talab (2026-12-16): rasmiylashtirishda xarita va mayda "Boshqa magazin" o'rniga chiroyli
+magazinlar ro'yxati (egasining rasmi, magazin nomi, egasining ismi); agentga yaqin ro'yxatdagi
+magazinlar tavsiya sifatida tepada; magazinga egasining rasmini qo'yish; admin panelda magazinni
+o'chirish. Avtomatik tanlanish — katalog tepasida tanlangan magazin (o'zgarmaydi).
+Faqat B67.
+```

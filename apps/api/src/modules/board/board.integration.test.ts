@@ -90,7 +90,7 @@ describe.skipIf(!url)('Boshqaruv: dashboard, faoliyat, xarita, hisobotlar (B18, 
 
   const as = async (
     p: string,
-    method: 'GET' | 'POST' | 'PATCH',
+    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
     path: string,
     payload?: Record<string, unknown>,
   ) =>
@@ -360,5 +360,30 @@ describe.skipIf(!url)('Boshqaruv: dashboard, faoliyat, xarita, hisobotlar (B18, 
     const me = b.items.find((x) => x.id === agent1Id);
     expect(me?.todayOrders).toBe(1);
     expect(me?.monthAmount).toBeGreaterThanOrEqual(me?.todayAmount ?? 0);
+  });
+
+  it('B67: magazinni o‘chirish — faol buyurtma/qarz bo‘lsa 409, aks holda yumshoq o‘chadi', async () => {
+    // shopA da faol buyurtma bor → o'chmaydi.
+    expect((await as(ADMIN, 'DELETE', `/admin/shops/${shopA}`)).statusCode).toBe(409);
+    const shops = shopListSchema.parse((await as(AGENT1, 'GET', '/shops?sort=name')).json());
+    const target = shops.items.find((x) => x.id !== shopA);
+    expect(target).toBeDefined();
+    const id = target?.id ?? '';
+    // Direktor va diler o'chira olmaydi.
+    expect((await as(OWNER, 'DELETE', `/admin/shops/${id}`)).statusCode).toBe(403);
+    expect((await as(AGENT1, 'DELETE', `/admin/shops/${id}`)).statusCode).toBe(403);
+    // Qarzi bor → 409.
+    await database.db.update(s.shops).set({ balance: -5000 }).where(eq(s.shops.publicId, id));
+    expect((await as(ADMIN, 'DELETE', `/admin/shops/${id}`)).statusCode).toBe(409);
+    await database.db.update(s.shops).set({ balance: 0 }).where(eq(s.shops.publicId, id));
+    const res = await as(ADMIN, 'DELETE', `/admin/shops/${id}`);
+    expect(res.statusCode, res.body).toBe(204);
+    expect((await as(ADMIN, 'GET', `/admin/shops/${id}`)).statusCode).toBe(404);
+    const after = shopListSchema.parse((await as(AGENT1, 'GET', '/shops?sort=name')).json());
+    expect(after.items.some((x) => x.id === id)).toBe(false);
+    const audit = auditListSchema.parse(
+      (await as(ADMIN, 'GET', '/admin/audit?entity=shop&limit=5')).json(),
+    );
+    expect(audit.items[0]?.action).toBe('shop.admin_delete');
   });
 });

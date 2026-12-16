@@ -49,6 +49,48 @@ export function ShopAvatar({
   );
 }
 
+/** B67: ism-familiyadan 2 harf ("Akmal Karimov" → "AK"). */
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return parts
+    .slice(0, 2)
+    .map((p) => p.charAt(0).toUpperCase())
+    .join('');
+}
+
+/**
+ * B67: magazin egasining dumaloq surati. Surat bo'lmasa — magazin rasmi,
+ * u ham bo'lmasa — egasining bosh harflari.
+ */
+export function OwnerAvatar({
+  shop,
+  className,
+}: {
+  shop: Pick<Shop, 'ownerPhotoUrl' | 'photoUrl' | 'ownerFullName'>;
+  className?: string;
+}) {
+  const src = shop.ownerPhotoUrl ?? shop.photoUrl;
+  return src ? (
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      className={cn('size-12 shrink-0 rounded-full bg-surface-2 object-cover', className)}
+    />
+  ) : (
+    <span
+      aria-hidden
+      className={cn(
+        'flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-soft font-semibold text-primary',
+        className,
+      )}
+    >
+      {initials(shop.ownerFullName) || <Icon.DealerShop className="size-6" />}
+    </span>
+  );
+}
+
 /** Ro'yxat qatori: nom, egasi, manzil (1 qator), masofa, qarz badge (docs/13 §5.1 A). */
 export function ShopRow({ shop }: { shop: Shop }) {
   const { t } = useTranslation();

@@ -160,6 +160,10 @@ export const patchShop = (session: AuthSession, id: string, body: AdminShopPatch
     body,
   });
 
+/** B67: magazinni o'chirish (faol buyurtma va qarz bo'lmasa). */
+export const deleteShop = (session: AuthSession, id: string) =>
+  session.request(`/admin/shops/${encodeURIComponent(id)}`, null, { method: 'DELETE' });
+
 export const requestsQuery = (session: AuthSession) =>
   queryOptions({
     queryKey: [...BOARD_KEY, 'requests'],

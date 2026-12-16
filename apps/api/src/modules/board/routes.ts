@@ -356,6 +356,22 @@ export const boardRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
     async (req) => admin.adminPatchShop(db(req), authOf(req), req.params.id, req.body, req.ip),
   );
 
+  app.delete(
+    '/admin/shops/:id',
+    {
+      preHandler: EDIT,
+      schema: {
+        tags: ['shops'],
+        summary: 'B67: magazinni o‘chirish (faol buyurtma va qarz bo‘lmasa)',
+        params: idParams,
+      },
+    },
+    async (req, reply) => {
+      await admin.adminDeleteShop(db(req), authOf(req), req.params.id, req.ip);
+      return reply.status(204).send();
+    },
+  );
+
   /* ---------------------------------------------------------------- dilerlar */
 
   app.get(

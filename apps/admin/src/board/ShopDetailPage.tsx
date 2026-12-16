@@ -3,6 +3,7 @@ import type { AdminShopDetail, AdminShopPatch } from '@barff/shared';
 import {
   Button,
   Card,
+  ConfirmDialog,
   MapView,
   Money,
   MoneyInput,
@@ -19,14 +20,14 @@ import {
   toast,
 } from '@barff/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useParams } from '@tanstack/react-router';
-import { ArrowLeft, Phone, Receipt, ShoppingCart, TrendingUp, Wallet } from 'lucide-react';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
+import { ArrowLeft, Phone, Receipt, ShoppingCart, Trash2, TrendingUp, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QueryState } from '../finance/common';
 import { fmtDate } from '../finance/format';
 import { priceListsQuery } from '../products/api';
-import { BOARD_KEY, agentsQuery, patchShop, shopDetailQuery } from './api';
+import { BOARD_KEY, agentsQuery, deleteShop, patchShop, shopDetailQuery } from './api';
 import { MAPS_KEY, SHOP_TONE, SHOP_TONE_DOT, useBoardEdit, useMapLabels } from './format';
 
 function paramId(v: unknown): string {
@@ -99,6 +100,20 @@ export function ShopDetailPage() {
                     />
                   </div>
                   <Card padding="lg" className="flex flex-col gap-3">
+                    {shop.photoUrl || shop.ownerPhotoUrl ? (
+                      <div className="flex flex-wrap gap-3">
+                        {shop.ownerPhotoUrl ? (
+                          <Photo
+                            src={shop.ownerPhotoUrl}
+                            label={t('board.shop.ownerPhoto')}
+                            round
+                          />
+                        ) : null}
+                        {shop.photoUrl ? (
+                          <Photo src={shop.photoUrl} label={t('board.shop.shopPhoto')} />
+                        ) : null}
+                      </div>
+                    ) : null}
                     <div className="flex items-center gap-2">
                       <span
                         aria-hidden
@@ -203,6 +218,27 @@ export function ShopDetailPage() {
   );
 }
 
+/** B67: magazin yoki egasining rasmi (bosilsa — to'liq o'lchamda ochiladi). */
+function Photo({ src, label, round = false }: { src: string; label: string; round?: boolean }) {
+  return (
+    <a
+      href={src}
+      target="_blank"
+      rel="noreferrer"
+      className="flex flex-col items-center gap-1 rounded-lg focus-visible:shadow-ring focus-visible:outline-none"
+    >
+      <img
+        src={src}
+        alt={label}
+        loading="lazy"
+        decoding="async"
+        className={cn('size-20 bg-surface-2 object-cover', round ? 'rounded-full' : 'rounded-lg')}
+      />
+      <span className="text-xs text-3">{label}</span>
+    </a>
+  );
+}
+
 function Row({ k, v }: { k: string; v: string }) {
   return (
     <div className="flex flex-col">
@@ -227,6 +263,19 @@ function ManageCard({ detail }: { detail: AdminShopDetail }) {
     assignedAgentId: shop.assignedAgentId,
     minOrderAmount: shop.minOrderAmount,
     notes: shop.notes,
+  });
+  const navigate = useNavigate();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const remove = useMutation({
+    mutationFn: () => deleteShop(session, shop.id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: BOARD_KEY });
+      toast.success(t('board.shop.deleted'));
+      void navigate({ to: '/shops' });
+    },
+    onError: (e) => {
+      toast.error(errorMessage(t, e));
+    },
   });
   const save = useMutation({
     mutationFn: () => {
@@ -322,6 +371,29 @@ function ManageCard({ detail }: { detail: AdminShopDetail }) {
           {t('board.save')}
         </Button>
       </form>
+      <div className="mt-4 border-t border-border pt-4">
+        <Button
+          variant="danger"
+          iconLeft={<Trash2 aria-hidden />}
+          loading={remove.isPending}
+          onClick={() => {
+            setConfirmDelete(true);
+          }}
+        >
+          {t('board.shop.delete')}
+        </Button>
+      </div>
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        tone="danger"
+        title={t('board.shop.deleteTitle', { name: shop.name })}
+        description={t('board.shop.deleteText')}
+        confirmLabel={t('board.shop.delete')}
+        onConfirm={async () => {
+          await remove.mutateAsync().catch(() => undefined);
+        }}
+      />
     </Card>
   );
 }

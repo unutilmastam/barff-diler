@@ -3,7 +3,7 @@ import { BarffApp, createBarffApp } from '@barff/core';
 import { apiError, fakeUser, json, mockApi, signedInRoutes } from '@barff/core/test';
 import type { Shop } from '@barff/shared';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useCartStore } from '../cart/store';
 import { definition } from '../definition';
 
@@ -22,6 +22,7 @@ function shop(over: Partial<Shop> & Pick<Shop, 'id' | 'name'>): Shop {
     region: 'Surxondaryo viloyati',
     district: 'Denov tumani',
     photoUrl: null,
+    ownerPhotoUrl: null,
     status: 'ACTIVE',
     debt: 0,
     creditLimit: 5_000_000,
@@ -221,4 +222,104 @@ describe('Diler → Magazinlar (B09)', () => {
     // Qayta yuborishda bir xil clientId — idempotent.
     expect(second?.clientId).toBe(first?.clientId);
   }, 30_000);
+});
+
+describe('Diler → Rasmiylashtirish: magazin tanlash (B67)', () => {
+  const CONFIG = {
+    deliverySlots: ['09:00-13:00'],
+    orderCutoffTime: '23:59',
+    workingDays: [1, 2, 3, 4, 5, 6, 7],
+    minOrderAmount: null,
+    receiptEnabled: false,
+    receiptFooterText: '',
+    receiptWidth: 58,
+    offlinePricePolicy: 'current',
+    commentChips: [],
+  };
+  const NEAR = shop({
+    id: '01SHOPNEAR0000000000000000',
+    name: 'Yaqin market',
+    ownerFullName: 'Bobur Aliyev',
+    ownerPhotoUrl: '/api/v1/files/shops/owner.webp',
+    distanceM: 120,
+  });
+  const FAR = shop({
+    id: '01SHOPFAR00000000000000000',
+    name: 'Uzoq market',
+    ownerFullName: 'Dilshod Qodirov',
+    distanceM: 42_000,
+  });
+  const NEAR_PATH = 'GET /shops?sort=near&near=38.26720%2C67.89870&limit=200';
+
+  beforeEach(() => {
+    useCartStore.setState({
+      ownerId: AGENT.id,
+      lines: { '01AAAAAAAAAAAAAAAAAAAAAAAA': 12 },
+      shopId: null,
+    });
+    sessionStorage.clear();
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        getCurrentPosition: (ok: (p: { coords: Partial<GeolocationCoordinates> }) => void) => {
+          ok({ coords: { latitude: 38.2672, longitude: 67.8987, accuracy: 10 } });
+        },
+      },
+    });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'geolocation');
+  });
+
+  const routes = () => ({
+    ...signedInRoutes(AGENT),
+    'GET /agent/config': () => json(CONFIG),
+    'GET /products': () =>
+      json({
+        items: [
+          {
+            id: '01AAAAAAAAAAAAAAAAAAAAAAAA',
+            slug: 'olma',
+            flavor: 'olma',
+            category: 'klassik',
+            name: { uz: 'olma sharbati', uzCyrl: 'olma', ru: 'olma' },
+            volumeMl: 350,
+            measureUnit: 'ml',
+            packSize: 12,
+            packWeightG: null,
+            shelfLifeDays: null,
+            imageUrl: '/api/v1/files/products/mock-olma.webp',
+            barcode: null,
+            packPrice: 120_000,
+            availability: 'IN_STOCK',
+            isMock: true,
+          },
+        ],
+        total: 1,
+        page: 1,
+        minOrderAmount: null,
+      }),
+    [NEAR_PATH]: () => list([NEAR, FAR]),
+    [DEFAULT_PATH]: () => list([FAR, NEAR]),
+    [`GET /shops/${NEAR.id}`]: () => json(NEAR),
+  });
+
+  it('magazin tanlanmagan — xaritasiz ro‘yxat: yaqin magazinlar tavsiyasi, egasi surati va ismi', async () => {
+    mockApi(routes());
+    start('/checkout');
+    const near = await screen.findByRole('region', { name: 'Yaqin atrofdagi magazinlar' });
+    expect(within(near).getByText('Yaqin market')).toBeTruthy();
+    expect(within(near).getByText('Bobur Aliyev')).toBeTruthy();
+    expect(within(near).getByText('120 m')).toBeTruthy();
+    const all = screen.getByRole('region', { name: 'Barcha magazinlar' });
+    expect(within(all).getByText('Uzoq market')).toBeTruthy();
+    expect(within(all).getByText('DQ')).toBeTruthy();
+    expect(document.querySelector('img[src="/api/v1/files/shops/owner.webp"]')).toBeTruthy();
+    fireEvent.click(within(near).getByRole('button', { name: /Yaqin market/ }));
+    await waitFor(() => {
+      expect(useCartStore.getState().shopId).toBe(NEAR.id);
+    });
+    // Tanlangan magazin kartasi + aniq "Boshqa magazin tanlash" tugmasi.
+    expect(await screen.findByRole('button', { name: 'Boshqa magazin tanlash' })).toBeTruthy();
+  });
 });

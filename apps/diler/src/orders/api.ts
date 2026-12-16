@@ -222,6 +222,7 @@ export function pendingShop(entry: OutboxEntry): Shop {
     region: b.region ?? '',
     district: b.district ?? '',
     photoUrl: null,
+    ownerPhotoUrl: null,
     status: 'ACTIVE',
     debt: 0,
     creditLimit: 0,

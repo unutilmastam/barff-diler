@@ -183,6 +183,13 @@
       "when": 1797415588253,
       "tag": "0025_b66_auth_throttle",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "5",
+      "when": 1797445077907,
+      "tag": "0026_b67_owner_photo",
+      "breakpoints": true
     }
   ]
 }

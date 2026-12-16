@@ -537,6 +537,7 @@ export const adminShopDetailSchema = z.object({
     inn: z.string().nullable(),
     extraPhone: z.string().nullable(),
     photoUrl: z.string().nullable(),
+    ownerPhotoUrl: z.string().nullable(),
     minOrderAmount: moneySchema.nullable(),
     notes: z.string().nullable(),
     assignedAgentId: z.string().nullable(),

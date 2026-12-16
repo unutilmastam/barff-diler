@@ -477,10 +477,13 @@ describe.skipIf(!url)('Magazinlar va geo API (MySQL)', () => {
           lat: 38.31,
           lng: 67.96,
           photoKey: key,
+          ownerPhotoKey: key,
         }),
       );
       expect(created.statusCode, created.body).toBe(201);
       expect(shopSchema.parse(created.json()).photoUrl).toBe(photoUrl);
+      // B67: egasining rasmi ham shu yo'l bilan saqlanadi.
+      expect(shopSchema.parse(created.json()).ownerPhotoUrl).toBe(photoUrl);
       const img = await app.inject({ method: 'GET', url: photoUrl });
       expect(img.statusCode).toBe(200);
       expect(img.headers['content-type']).toBe('image/webp');
@@ -498,6 +501,19 @@ describe.skipIf(!url)('Magazinlar va geo API (MySQL)', () => {
         }),
       );
       expect(bad.statusCode).toBe(400);
+      const badOwner = await as(
+        AGENT1,
+        'POST',
+        '/shops',
+        newShop({
+          name: 'Egasi rasmsiz',
+          ownerPhone: '+998931117779',
+          lat: 38.33,
+          lng: 67.98,
+          ownerPhotoKey: `shops/${ulid()}.webp`,
+        }),
+      );
+      expect(badOwner.statusCode).toBe(400);
     });
   });
 

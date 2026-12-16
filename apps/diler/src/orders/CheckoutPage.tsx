@@ -20,7 +20,6 @@ import {
   EmptyState,
   ErrorState,
   Icon,
-  MapView,
   Money,
   MoneyInput,
   PageBody,
@@ -37,15 +36,13 @@ import {
 } from '@barff/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { CheckCircle2, Circle, Phone } from 'lucide-react';
+import { ArrowLeftRight, CheckCircle2, Circle, MapPin, Phone } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cartTotals, missingToMinimum, useCart } from '../cart/store';
 import { dayLabel as calendarDay } from '../home/date';
 import { catalogQuery } from '../catalog/api';
-import { MAPS_KEY } from '../shops/api';
-import { useMapLabels } from '../shops/mapLabels';
-import { DebtBadge } from '../shops/ShopRow';
+import { DebtBadge, OwnerAvatar } from '../shops/ShopRow';
 import { useHere } from '../shops/useHere';
 import {
   LOCAL_PREFIX,
@@ -56,7 +53,7 @@ import {
   submitOrder,
 } from './api';
 import { BackButton } from './BackButton';
-import { ShopPickerSheet } from './ShopPickerSheet';
+import { NewShopSheet, ShopChoiceList, ShopPickerSheet } from './ShopPickerSheet';
 import { useSelectedShop } from './useSelectedShop';
 
 /** Rasmiylashtirish — bitta ekran, 4 blok (docs/13 §5). */
@@ -175,9 +172,9 @@ function CheckoutForm({
   const navigate = useNavigate();
   const cart = useCart();
   const here = useHere();
-  const labels = useMapLabels();
   const { shop, loading: shopLoading } = useSelectedShop(cart.shopId);
   const [picking, setPicking] = useState(false);
+  const [creating, setCreating] = useState(false);
 
   const [now] = useState(() => new Date());
   const days = deliveryDays(now, config);
@@ -284,8 +281,6 @@ function CheckoutForm({
     }
   };
 
-  const point = shop?.lat != null && shop.lng != null ? { lat: shop.lat, lng: shop.lng } : null;
-
   return (
     <>
       <PageHeader
@@ -300,14 +295,18 @@ function CheckoutForm({
         {/* 1. Magazin */}
         <Block n={1} title={t('orders.checkout.shop')} done={shop !== null}>
           {shopLoading ? (
-            <Skeleton className="h-16" />
+            <Skeleton className="h-24" />
           ) : shop ? (
-            <div className="flex flex-col gap-2">
-              <div className="flex items-start gap-3">
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center gap-3 rounded-lg border border-primary bg-primary-soft p-3">
+                <OwnerAvatar shop={shop} className="size-14" />
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{shop.name}</p>
-                  <p className="text-sm text-2">{shop.ownerFullName}</p>
-                  <p className="text-sm text-2">{shop.addressText}</p>
+                  <p className="truncate text-base font-semibold">{shop.name}</p>
+                  <p className="truncate text-sm text-2">{shop.ownerFullName}</p>
+                  <p className="flex items-center gap-1 text-xs text-3">
+                    <MapPin aria-hidden className="size-3.5 shrink-0" />
+                    <span className="truncate">{shop.addressText}</span>
+                  </p>
                   {isLocalShop(shop.id) ? (
                     <p className="mt-1 text-xs font-semibold text-warning">
                       {t('orders.checkout.shopQueued')}
@@ -322,17 +321,6 @@ function CheckoutForm({
                   <Phone aria-hidden className="size-5" />
                 </a>
               </div>
-              {point && !isLocalShop(shop.id) ? (
-                <MapView
-                  apiKey={MAPS_KEY}
-                  center={point}
-                  zoom={16}
-                  interactive={false}
-                  markers={[{ id: shop.id, ...point, label: shop.name }]}
-                  labels={labels.map}
-                  className="h-32"
-                />
-              ) : null}
               {shop.creditLimit > 0 || shop.debt > 0 ? (
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <DebtBadge debt={shop.debt} />
@@ -343,7 +331,9 @@ function CheckoutForm({
               ) : null}
               {!cart.editing ? (
                 <Button
-                  variant="ghost"
+                  variant="secondary"
+                  size="lg"
+                  iconLeft={<ArrowLeftRight aria-hidden />}
                   onClick={() => {
                     setPicking(true);
                   }}
@@ -353,16 +343,15 @@ function CheckoutForm({
               ) : null}
             </div>
           ) : (
-            <Button
-              size="lg"
-              variant="secondary"
-              iconLeft={<Icon.DealerShop aria-hidden />}
-              onClick={() => {
-                setPicking(true);
+            <ShopChoiceList
+              here={here}
+              onPick={(s) => {
+                cart.setShop(s.id);
               }}
-            >
-              {t('orders.checkout.pickShop')}
-            </Button>
+              onCreate={() => {
+                setCreating(true);
+              }}
+            />
           )}
         </Block>
 
@@ -607,9 +596,17 @@ function CheckoutForm({
         open={picking}
         onOpenChange={setPicking}
         here={here}
+        selectedId={shop?.id ?? null}
         onPick={(s) => {
           cart.setShop(s.id);
           setPicking(false);
+        }}
+      />
+      <NewShopSheet
+        open={creating}
+        onOpenChange={setCreating}
+        onPick={(s) => {
+          cart.setShop(s.id);
         }}
       />
     </>

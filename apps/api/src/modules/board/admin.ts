@@ -4,6 +4,7 @@
  * Tahrir — ADMIN/MANAGER; direktor — faqat ko'rish (marshrutlarda tekshiriladi).
  */
 import {
+  FINAL_STATUSES,
   shopPatchSchema,
   tashkentDate,
   toIsoDay,
@@ -186,6 +187,7 @@ export async function adminShopDetail(db: Db, publicId: string): Promise<AdminSh
       inn: row.inn,
       extraPhone: row.extraPhone,
       photoUrl: row.photoKey ? imageUrl(row.photoKey) : null,
+      ownerPhotoUrl: row.ownerPhotoKey ? imageUrl(row.ownerPhotoKey) : null,
       minOrderAmount: row.minOrderAmount,
       notes: row.notes,
       assignedAgentId: agent[0]?.id ?? null,
@@ -244,6 +246,43 @@ export async function adminPatchShop(
   return adminShopDetail(db, publicId);
 }
 
+/**
+ * B67: magazinni o'chirish (yumshoq — `deleted_at`). Buyurtmalar tarixi va hisobotlar saqlanadi.
+ * Faol (yakunlanmagan) buyurtmasi yoki qarzi/haqi (balans ≠ 0) bor magazin o'chirilmaydi.
+ */
+export async function adminDeleteShop(
+  db: Db,
+  auth: AuthContext,
+  publicId: string,
+  ip: string | null,
+): Promise<void> {
+  const row = await shopIdOf(db, publicId);
+  const [active] = await db
+    .select({ n: count() })
+    .from(s.orders)
+    .where(and(eq(s.orders.shopId, row.id), notInArray(s.orders.status, [...FINAL_STATUSES])));
+  if ((active?.n ?? 0) > 0) {
+    throw AppError.conflict('Magazinda yakunlanmagan buyurtmalar bor — avval ularni yakunlang');
+  }
+  if (row.balance !== 0) {
+    throw AppError.conflict(
+      'Magazin hisobi 0 emas (qarz yoki oldindan to‘lov bor) — avval hisob-kitob qiling',
+    );
+  }
+  await db.transaction(async (tx) => {
+    await tx.update(s.shops).set({ deletedAt: new Date() }).where(eq(s.shops.id, row.id));
+    await tx.insert(s.auditLogs).values({
+      userId: auth.userId,
+      action: 'shop.admin_delete',
+      entity: 'shop',
+      entityId: row.publicId,
+      before: { name: row.name, ownerFullName: row.ownerFullName, status: row.status },
+      after: null,
+      ip,
+    });
+  });
+}
+
 /* ------------------------------------------------------------------ o'zgartirish so'rovlari */
 
 const FIELD_LABEL: Record<string, string> = {
@@ -258,6 +297,7 @@ const FIELD_LABEL: Record<string, string> = {
   region: 'Viloyat',
   district: 'Tuman',
   photoKey: 'Rasm',
+  ownerPhotoKey: 'Egasining rasmi',
   inn: 'INN',
 };
 

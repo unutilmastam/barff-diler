@@ -236,6 +236,7 @@ const EXPECTED: Record<string, string> = {
   'POST /admin/shops/requests/:id': 'AM',
   'GET /admin/shops/:id': 'AMXO',
   'PATCH /admin/shops/:id': 'AM',
+  'DELETE /admin/shops/:id': 'AM',
   'GET /admin/agents': 'AMXO',
   'GET /admin/audit': 'AO',
   'GET /notifications': 'VAMWCXOG',

@@ -110,6 +110,8 @@ export const shopSchema = z.object({
   region: z.string(),
   district: z.string(),
   photoUrl: z.string().nullable(),
+  /** B67: magazin egasining rasmi. */
+  ownerPhotoUrl: z.string().nullable(),
   status: z.enum(SHOP_STATUSES),
   /** Qarz (so'm, ≥ 0): balans manfiy bo'lsa — uning moduli. */
   debt: moneySchema,
@@ -178,6 +180,8 @@ export const shopInputSchema = z.object({
   region: z.string().trim().max(60).optional(),
   district: z.string().trim().max(60).optional(),
   photoKey: shopPhotoKeySchema.nullable().optional(),
+  /** B67: magazin egasining rasmi (shu yuklash yo'li). */
+  ownerPhotoKey: shopPhotoKeySchema.nullable().optional(),
 });
 export type ShopInput = z.input<typeof shopInputSchema>;
 

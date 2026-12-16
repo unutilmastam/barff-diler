@@ -9,7 +9,7 @@ import type {
   ReportView,
   ShopRequest,
 } from '@barff/shared';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { definition } from '../definition';
 import { defaultPeriod } from '../finance/format';
@@ -91,6 +91,7 @@ const DETAIL: AdminShopDetail = {
     inn: null,
     extraPhone: null,
     photoUrl: null,
+    ownerPhotoUrl: null,
     minOrderAmount: null,
     notes: 'MOCK izoh',
     assignedAgentId: AGENT_ID,
@@ -218,6 +219,36 @@ describe('Admin boshqaruv (B18)', () => {
     expect(await screen.findByText("Sizda faqat ko'rish huquqi bor.")).toBeTruthy();
     expect(screen.getByText('MOCK izoh')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Saqlash' })).toBeNull();
+  });
+
+  it('B67: admin magazinni o‘chiradi — tasdiqlash oynasi, DELETE, ro‘yxatga qaytadi', async () => {
+    const api = mockApi({
+      ...base('ADMIN'),
+      [`GET /admin/shops/${SHOP_ID}`]: () =>
+        json({ ...DETAIL, shop: { ...DETAIL.shop, ownerPhotoUrl: '/api/v1/files/shops/o.webp' } }),
+      [`DELETE /admin/shops/${SHOP_ID}`]: () => new Response(null, { status: 204 }),
+      'GET /admin/shops?page=1': () =>
+        json({ items: [], total: 0, page: 1, pageSize: 50, pendingRequests: 0 }),
+      'GET /admin/shops/requests': () => json({ items: [] }),
+    });
+    start(`/shops/${SHOP_ID}`);
+    expect(await screen.findByRole('img', { name: 'Egasining rasmi' })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: "Magazinni o'chirish" }));
+    const dialog = await screen.findByRole('alertdialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: "Magazinni o'chirish" }));
+    await waitFor(() => {
+      expect(api.calls.some((c) => c.method === 'DELETE')).toBe(true);
+    });
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/shops');
+    });
+  });
+
+  it('direktor: o‘chirish tugmasi yo‘q', async () => {
+    mockApi({ ...base('OWNER'), [`GET /admin/shops/${SHOP_ID}`]: () => json(DETAIL) });
+    start(`/shops/${SHOP_ID}`);
+    expect(await screen.findByText("Sizda faqat ko'rish huquqi bor.")).toBeTruthy();
+    expect(screen.queryByRole('button', { name: "Magazinni o'chirish" })).toBeNull();
   });
 
   it('faoliyat: xodim kartasi ko‘rsatkichlari', async () => {

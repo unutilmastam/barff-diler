@@ -31,6 +31,7 @@ export function shop(id: string, name: string, over: Record<string, unknown> = {
     region: 'Surxondaryo viloyati',
     district: 'Denov tumani',
     photoUrl: null,
+    ownerPhotoUrl: null,
     status: 'ACTIVE',
     debt: 0,
     creditLimit: 50_000_000,
