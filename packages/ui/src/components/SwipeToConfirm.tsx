@@ -45,6 +45,10 @@ export function SwipeToConfirm({
   const [done, setDone] = useState(false);
   const x = useMotionValue(0);
   const textOpacity = useTransform(x, [0, Math.max(max * 0.6, 1)], [1, 0]);
+  // B68: surilgan sari iz (to'ldirish) kengayadi va trek rangi o'zgaradi.
+  const fillWidth = useTransform(x, (v) => v + KNOB);
+  const fillOpacity = useTransform(x, [0, 8], [0, 1]);
+  const knobScale = useTransform(x, [0, Math.max(max, 1)], [1, 1.08]);
 
   useLayoutEffect(() => {
     const el = trackRef.current;
@@ -92,6 +96,14 @@ export function SwipeToConfirm({
         )}
       >
         <m.div
+          aria-hidden
+          style={{ width: fillWidth, opacity: fillOpacity }}
+          className={cn(
+            'pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 rounded-lg',
+            tone ? 'bg-on-primary/25' : 'bg-success shadow-md',
+          )}
+        />
+        <m.div
           style={{ opacity: textOpacity }}
           className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pl-12 text-center"
         >
@@ -106,7 +118,7 @@ export function SwipeToConfirm({
           dragConstraints={{ left: 0, right: max }}
           dragElastic={0}
           dragMomentum={false}
-          style={{ x }}
+          style={{ x, scale: knobScale }}
           onDragEnd={() => {
             if (x.get() >= max * THRESHOLD) void confirm();
             else void animate(x, 0, SPRING);
@@ -122,7 +134,19 @@ export function SwipeToConfirm({
           }}
           className="relative z-1 grid size-12 cursor-grab touch-none place-items-center rounded-lg bg-surface text-fg shadow-md active:cursor-grabbing [&_svg]:size-6"
         >
-          {busy ? <Spinner size={24} /> : icon}
+          {busy ? (
+            <Spinner size={24} />
+          ) : disabled ? (
+            icon
+          ) : (
+            <m.span
+              className="grid place-items-center"
+              animate={{ x: [0, 5, 0] }}
+              transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut', repeatDelay: 0.4 }}
+            >
+              {icon}
+            </m.span>
+          )}
         </m.button>
       </div>
     </MotionScope>

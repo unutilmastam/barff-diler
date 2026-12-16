@@ -724,3 +724,13 @@ magazinlar tavsiya sifatida tepada; magazinga egasining rasmini qo'yish; admin p
 o'chirish. Avtomatik tanlanish — katalog tepasida tanlangan magazin (o'zgarmaydi).
 Faqat B67.
 ```
+
+## B68 — Rasmiylashtirish eski ko'rinishda, xarita oynasi, to'lov plitkalari, surish tugmasi
+```
+B68: talab (2026-12-16): rasmiylashtirishdagi magazin bloki eski ko'rinishiga qaytsin (xarita bilan),
+xaritada belgi bo'lsin, "Boshqa magazin" chiroyli tugma; egasining surati atrofida ingichka
+chiziq. Mijozlar xaritasida belgi ustida egasining ismi, belgi bosilganda oyna belgidan
+animatsiya bilan chiqib xarita o'rtasida tursin. To'lov tugmalari surilmasin, chiroyli bo'lsin.
+"Omborga yuborish" surish tugmasi animatsiyali, surilganda rangi o'zgarsin.
+Faqat B68.
+```

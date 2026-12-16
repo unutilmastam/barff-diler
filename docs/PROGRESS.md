@@ -1413,3 +1413,29 @@ qoladi va rasmiylashtirish shu magazinni ko'rsatadi. Bu to'g'ri xulq — o'zgart
   tanlash"), admin (o'chirish oqimi; direktorda tugma yo'q).
 
 **Ochiq:** SAVOLLAR #200 (yaqinlik radiusi 5 km va 3 ta tavsiya).
+
+## B68 — Rasmiylashtirish eski ko'rinishda, xarita oynasi, to'lov plitkalari, surish tugmasi
+
+**Qilindi:**
+- Rasmiylashtirish → "Magazin" bloki B67 dan oldingi ko'rinishiga qaytdi (nom, egasi, manzil,
+  qo'ng'iroq, mini-xarita, qarz/limit). Mini-xaritada endi **belgi** bor (markazda — magazin joyi,
+  `MapView.centerPin`). "Boshqa magazin" — kichik matn o'rniga to'liq kenglikdagi ko'k chegarali
+  tugma (ikonka bilan). Chap tomonda egasining surati. Magazin tanlanmagan bo'lsa — avvalgidek
+  "Magazinni tanlang" tugmasi; oynada B67 ro'yxati (yaqin magazinlar tavsiyasi) qoladi.
+- Egasining surati (barcha joyda): ilova foni bilan qo'shilib ketmasligi uchun atrofida ingichka
+  halqa (`ring-primary-ring` + oraliq).
+- Mijozlar → Xarita: har bir belgi ustida **egasining ismi** (`MapMarkerData.caption`). Belgi
+  bosilganda oyna xarita **o'rtasida** chiqadi va bosilgan belgidan kattalashib "o'sib" chiqadi
+  (Web Animations, `prefers-reduced-motion` da animatsiyasiz). Oynada: surat, nom, egasi, manzil,
+  qarz, qo'ng'iroq, "Ochish".
+- To'lov ("Hozir olindi", "To'lov"/"Qolgani"): `SegmentedControl` (gorizontal surilardi, ichida
+  tepaga-pastga ham qimirlardi) o'rniga plitkalar — hammasi bir qatorda, surilmaydi; ikonka +
+  yozuv, tanlangani ko'k fonda oq yozuv va belgi, bosilganda "bosilish" animatsiyasi. Radio
+  semantikasi va strelkalar bilan boshqarish saqlandi. `SegmentedControl` ning o'zida ham
+  vertikal qimirlash yopildi (`overflow-y-hidden`).
+- Surib tasdiqlash (`SwipeToConfirm`, "Omborga yuborish" va kuryer tugmalari): tugmacha ichidagi
+  strelka "chaqirib" turadi; surilgan sari orqasidan yashil iz kengayib, trek rangi o'zgaradi;
+  tugmacha biroz kattalashadi.
+- Testlar: diler (magazin tanlash oynasi, "Boshqa magazin tanlash", to'lov plitkalari radio).
+
+**Ochiq:** yo'q.

@@ -1,5 +1,5 @@
 import { useOfflinePrefill, useSession } from '@barff/core';
-import { SHOP_SORTS, type Shop, type ShopSort } from '@barff/shared';
+import { SHOP_SORTS, formatUzPhone, type Shop, type ShopSort } from '@barff/shared';
 import {
   Button,
   Chip,
@@ -14,18 +14,20 @@ import {
   Select,
   SkeletonGroup,
   Skeleton,
+  buttonClass,
+  cn,
   type MapMarkerData,
 } from '@barff/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { List, Map as MapIcon, Plus, Search, UsersRound, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { List, Map as MapIcon, MapPin, Phone, Plus, Search, UsersRound, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { agentHomeQuery } from '../orders/api';
 import { DEFAULT_CENTER, MAPS_KEY, SHOPS_CACHE_KEY, shopsQuery, type ShopFilters } from './api';
 import { useMapLabels } from './mapLabels';
 import { ShopFormSheet } from './ShopFormSheet';
-import { DebtBadge, ShopAvatar, ShopRow } from './ShopRow';
+import { DebtBadge, OwnerAvatar, ShopRow } from './ShopRow';
 import { useHere } from './useHere';
 
 type View = 'list' | 'map';
@@ -95,30 +97,86 @@ function markerTone(s: Shop): MapMarkerData['tone'] {
   return s.isMine ? 'primary' : 'muted';
 }
 
-/** Xarita rejimida marker bosilganda pastdan chiqadigan karta (docs/13 §6). */
-function SelectedShopCard({ shop, onClose }: { shop: Shop; onClose: () => void }) {
+/** Marker bosilgan nuqta — xarita markaziga nisbatan (px); oyna shu yerdan "o'sib" chiqadi. */
+interface TapOrigin {
+  dx: number;
+  dy: number;
+}
+
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * B68: marker bosilganda xarita o'rtasida chiqadigan oyna — bosilgan belgidan kattalashib
+ * chiqadi (pastga surish shart emas). Egasining surati, magazin nomi, egasi, manzil, qarz.
+ */
+function SelectedShopCard({
+  shop,
+  origin,
+  onClose,
+}: {
+  shop: Shop;
+  origin: TapOrigin | null;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof el.animate !== 'function' || prefersReducedMotion()) return;
+    const from = origin
+      ? `translate(${String(origin.dx)}px, ${String(origin.dy)}px) scale(0.15)`
+      : 'scale(0.6)';
+    el.animate(
+      [
+        { transform: from, opacity: 0 },
+        { transform: 'translate(0, 0) scale(1.03)', opacity: 1, offset: 0.75 },
+        { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+      ],
+      { duration: 320, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+    );
+  }, [shop.id, origin]);
   return (
-    <div className="absolute inset-x-3 bottom-3 z-20 flex items-center gap-3 rounded-lg border border-border bg-bg-elevated p-3 shadow-xl motion-safe:animate-rise">
-      <ShopAvatar shop={shop} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold">{shop.name}</p>
-        <p className="truncate text-sm text-2">{shop.addressText}</p>
-        <DebtBadge debt={shop.debt} className="mt-1" />
-      </div>
-      <div className="flex shrink-0 flex-col items-end gap-1">
+    <div
+      ref={ref}
+      role="dialog"
+      aria-label={shop.name}
+      className="absolute top-1/2 left-1/2 z-20 flex w-[min(22rem,calc(100%-1.5rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-xl border border-border bg-bg-elevated p-4 shadow-xl"
+    >
+      <div className="flex items-start gap-3">
+        <OwnerAvatar shop={shop} className="size-14" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-base font-semibold">{shop.name}</p>
+          <p className="truncate text-sm text-2">{shop.ownerFullName}</p>
+          <p className="flex items-center gap-1 text-xs text-3">
+            <MapPin aria-hidden className="size-3.5 shrink-0" />
+            <span className="truncate">{shop.addressText}</span>
+          </p>
+          <DebtBadge debt={shop.debt} className="mt-1" />
+        </div>
         <button
           type="button"
           aria-label={t('common.close')}
           onClick={onClose}
-          className="flex size-11 items-center justify-center rounded-full text-2 hover:bg-surface-2 focus-visible:shadow-ring focus-visible:outline-none"
+          className="-mt-2 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-full text-2 hover:bg-surface-2 focus-visible:shadow-ring focus-visible:outline-none"
         >
           <X aria-hidden className="size-5" />
         </button>
+      </div>
+      <div className="flex gap-2">
+        <a
+          href={`tel:${shop.ownerPhone}`}
+          aria-label={`${t('orders.call')}: ${formatUzPhone(shop.ownerPhone)}`}
+          className={cn(buttonClass('secondary'), 'size-11 shrink-0 px-0')}
+        >
+          <Phone aria-hidden className="size-5" />
+        </a>
         <Link
           to="/shops/$id"
           params={{ id: shop.id }}
-          className="min-h-11 rounded-md px-3 py-2.5 text-sm font-semibold text-primary hover:bg-primary-soft focus-visible:shadow-ring focus-visible:outline-none"
+          className={cn(buttonClass('primary'), 'min-h-11 flex-1')}
         >
           {t('shops.open')}
         </Link>
@@ -146,6 +204,19 @@ export function ShopsPage() {
   const shops = useQuery(shopsQuery(session, effective, here));
   useOfflinePrefill(shopsQuery(session, DEFAULT_FILTERS, null).queryKey, SHOPS_CACHE_KEY);
   const [selected, setSelected] = useState<string | null>(null);
+  const lastTap = useRef<{ x: number; y: number } | null>(null);
+  const [origin, setOrigin] = useState<TapOrigin | null>(null);
+  const mapBox = useRef<HTMLDivElement>(null);
+  const pickMarker = (id: string) => {
+    const box = mapBox.current?.getBoundingClientRect();
+    const tap = lastTap.current;
+    setOrigin(
+      box && tap
+        ? { dx: tap.x - (box.left + box.width / 2), dy: tap.y - (box.top + box.height / 2) }
+        : null,
+    );
+    setSelected(id);
+  };
   const [creating, setCreating] = useState(false);
 
   const items = useMemo(() => shops.data?.items ?? [], [shops.data]);
@@ -155,7 +226,16 @@ export function ShopsPage() {
       items.flatMap((s) =>
         s.lat === null || s.lng === null
           ? []
-          : [{ id: s.id, lat: s.lat, lng: s.lng, label: s.name, tone: markerTone(s) }],
+          : [
+              {
+                id: s.id,
+                lat: s.lat,
+                lng: s.lng,
+                label: `${s.name} — ${s.ownerFullName}`,
+                caption: s.ownerFullName,
+                tone: markerTone(s),
+              },
+            ],
       ),
     [items],
   );
@@ -218,28 +298,37 @@ export function ShopsPage() {
     );
   } else if (view.v === 'map') {
     body = (
-      <MapView
-        apiKey={MAPS_KEY}
-        center={here ?? DEFAULT_CENTER}
-        zoom={13}
-        markers={markers}
-        cluster
-        fitMarkers={!here}
-        me={here}
-        selectedId={selected}
-        onMarkerClick={setSelected}
-        labels={labels.map}
-        className="h-[calc(100dvh-var(--sp-16)*4.5)] min-h-80"
+      <div
+        ref={mapBox}
+        onPointerDownCapture={(e) => {
+          lastTap.current = { x: e.clientX, y: e.clientY };
+        }}
       >
-        {selectedShop ? (
-          <SelectedShopCard
-            shop={selectedShop}
-            onClose={() => {
-              setSelected(null);
-            }}
-          />
-        ) : null}
-      </MapView>
+        <MapView
+          apiKey={MAPS_KEY}
+          center={here ?? DEFAULT_CENTER}
+          zoom={13}
+          markers={markers}
+          cluster
+          fitMarkers={!here}
+          me={here}
+          selectedId={selected}
+          onMarkerClick={pickMarker}
+          labels={labels.map}
+          className="h-[calc(100dvh-var(--sp-16)*4.5)] min-h-80"
+        >
+          {selectedShop ? (
+            <SelectedShopCard
+              key={selectedShop.id}
+              shop={selectedShop}
+              origin={origin}
+              onClose={() => {
+                setSelected(null);
+              }}
+            />
+          ) : null}
+        </MapView>
+      </div>
     );
   } else {
     body = (

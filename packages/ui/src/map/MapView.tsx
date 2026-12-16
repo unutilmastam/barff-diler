@@ -28,6 +28,8 @@ export type MarkerTone = 'primary' | 'muted' | 'danger' | 'success' | 'warning' 
 export interface MapMarkerData extends GeoPoint {
   /** Ekran o'quvchi va tanlanganda ko'rinadigan nom. */
   label: string;
+  /** B68: belgi ustida doim ko'rinib turadigan qisqa yozuv (masalan, magazin egasining ismi). */
+  caption?: string;
   tone?: MarkerTone;
   /** 1–3: marker o'lchami (masalan, aylanma bo'yicha). */
   size?: 1 | 2 | 3;
@@ -238,6 +240,8 @@ export interface MapViewProps {
   onMove?: (state: MapMoveState) => void;
   /** Mini-xarita: sudrash, zoom va boshqaruvlar o'chiq. */
   interactive?: boolean;
+  /** B68: xarita markazida belgi (statik mini-xarita: markaz — magazin joyi). */
+  centerPin?: boolean;
   mapRef?: Ref<MapViewHandle>;
   labels?: Partial<MapViewLabels>;
   className?: string;
@@ -276,7 +280,47 @@ const PIN_SIZE = {
   3: 'size-12 [&_svg]:size-6',
 };
 
+/** Belgi ustidagi yozuv: pin balandligi + oraliq qadar yuqorida (tanlanganda pin kattalashadi). */
+const CAPTION_LIFT = {
+  1: '-translate-y-[calc(100%+2.5rem)]',
+  2: '-translate-y-[calc(100%+3rem)]',
+  3: '-translate-y-[calc(100%+3.5rem)]',
+};
+const CAPTION_LIFT_SELECTED = {
+  1: '-translate-y-[calc(100%+3rem)]',
+  2: '-translate-y-[calc(100%+3.75rem)]',
+  3: '-translate-y-[calc(100%+4.25rem)]',
+};
+
 function ShopPin({
+  caption,
+  ...rest
+}: {
+  tone?: MarkerTone | undefined;
+  selected: boolean;
+  size?: 1 | 2 | 3 | undefined;
+  ring?: boolean | undefined;
+  icon?: MapMarkerData['icon'];
+  caption?: string | undefined;
+}) {
+  if (!caption) return <PinShape {...rest} />;
+  const size = rest.size ?? 2;
+  return (
+    <span className="relative inline-block">
+      <PinShape {...rest} />
+      <span
+        className={cn(
+          'pointer-events-none absolute top-0 left-0 max-w-36 -translate-x-1/2 truncate rounded-full border border-border bg-bg-elevated px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-fg shadow-md transition-transform duration-(--dur)',
+          rest.selected ? CAPTION_LIFT_SELECTED[size] : CAPTION_LIFT[size],
+        )}
+      >
+        {caption}
+      </span>
+    </span>
+  );
+}
+
+function PinShape({
   tone = 'primary',
   selected,
   size = 2,
@@ -451,6 +495,7 @@ export function MapView({
   onLocate,
   onMove,
   interactive = true,
+  centerPin = false,
   mapRef,
   labels: labelsOverride,
   className,
@@ -696,6 +741,7 @@ export function MapView({
                 size={it.point.size}
                 ring={it.point.ring}
                 icon={it.point.icon}
+                caption={it.point.caption}
               />
             ),
             onClick: () => {
@@ -950,6 +996,11 @@ export function MapView({
         )}
       />
       {state.status === 'loading' ? <Skeleton className="absolute inset-0 rounded-none" /> : null}
+      {centerPin && state.status === 'ready' ? (
+        <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 z-10">
+          <PinShape selected={false} />
+        </span>
+      ) : null}
       {children}
       {interactive && state.status === 'ready' ? (
         <div className="absolute right-3 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-2">

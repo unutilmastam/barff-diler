@@ -76,13 +76,16 @@ export function OwnerAvatar({
       alt=""
       loading="lazy"
       decoding="async"
-      className={cn('size-12 shrink-0 rounded-full bg-surface-2 object-cover', className)}
+      className={cn(
+        'size-12 shrink-0 rounded-full bg-surface-2 object-cover ring-2 ring-primary-ring ring-offset-2 ring-offset-surface',
+        className,
+      )}
     />
   ) : (
     <span
       aria-hidden
       className={cn(
-        'flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-soft font-semibold text-primary',
+        'flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-soft font-semibold text-primary ring-2 ring-primary-ring ring-offset-2 ring-offset-surface',
         className,
       )}
     >

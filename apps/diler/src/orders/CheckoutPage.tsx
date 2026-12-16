@@ -20,11 +20,11 @@ import {
   EmptyState,
   ErrorState,
   Icon,
+  MapView,
   Money,
   MoneyInput,
   PageBody,
   PageHeader,
-  SegmentedControl,
   Select,
   Skeleton,
   SkeletonGroup,
@@ -36,12 +36,26 @@ import {
 } from '@barff/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeftRight, CheckCircle2, Circle, MapPin, Phone } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import {
+  ArrowLeftRight,
+  Ban,
+  Banknote,
+  Check,
+  CheckCircle2,
+  Circle,
+  CreditCard,
+  HandCoins,
+  Landmark,
+  Phone,
+  Truck,
+} from 'lucide-react';
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cartTotals, missingToMinimum, useCart } from '../cart/store';
 import { dayLabel as calendarDay } from '../home/date';
 import { catalogQuery } from '../catalog/api';
+import { MAPS_KEY } from '../shops/api';
+import { useMapLabels } from '../shops/mapLabels';
 import { DebtBadge, OwnerAvatar } from '../shops/ShopRow';
 import { useHere } from '../shops/useHere';
 import {
@@ -53,7 +67,7 @@ import {
   submitOrder,
 } from './api';
 import { BackButton } from './BackButton';
-import { NewShopSheet, ShopChoiceList, ShopPickerSheet } from './ShopPickerSheet';
+import { ShopPickerSheet } from './ShopPickerSheet';
 import { useSelectedShop } from './useSelectedShop';
 
 /** Rasmiylashtirish — bitta ekran, 4 blok (docs/13 §5). */
@@ -172,9 +186,9 @@ function CheckoutForm({
   const navigate = useNavigate();
   const cart = useCart();
   const here = useHere();
+  const labels = useMapLabels();
   const { shop, loading: shopLoading } = useSelectedShop(cart.shopId);
   const [picking, setPicking] = useState(false);
-  const [creating, setCreating] = useState(false);
 
   const [now] = useState(() => new Date());
   const days = deliveryDays(now, config);
@@ -281,6 +295,8 @@ function CheckoutForm({
     }
   };
 
+  const point = shop?.lat != null && shop.lng != null ? { lat: shop.lat, lng: shop.lng } : null;
+
   return (
     <>
       <PageHeader
@@ -295,18 +311,15 @@ function CheckoutForm({
         {/* 1. Magazin */}
         <Block n={1} title={t('orders.checkout.shop')} done={shop !== null}>
           {shopLoading ? (
-            <Skeleton className="h-24" />
+            <Skeleton className="h-16" />
           ) : shop ? (
             <div className="flex flex-col gap-3">
-              <div className="flex items-center gap-3 rounded-lg border border-primary bg-primary-soft p-3">
-                <OwnerAvatar shop={shop} className="size-14" />
+              <div className="flex items-start gap-3">
+                <OwnerAvatar shop={shop} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-base font-semibold">{shop.name}</p>
-                  <p className="truncate text-sm text-2">{shop.ownerFullName}</p>
-                  <p className="flex items-center gap-1 text-xs text-3">
-                    <MapPin aria-hidden className="size-3.5 shrink-0" />
-                    <span className="truncate">{shop.addressText}</span>
-                  </p>
+                  <p className="font-semibold">{shop.name}</p>
+                  <p className="text-sm text-2">{shop.ownerFullName}</p>
+                  <p className="text-sm text-2">{shop.addressText}</p>
                   {isLocalShop(shop.id) ? (
                     <p className="mt-1 text-xs font-semibold text-warning">
                       {t('orders.checkout.shopQueued')}
@@ -321,6 +334,17 @@ function CheckoutForm({
                   <Phone aria-hidden className="size-5" />
                 </a>
               </div>
+              {point && !isLocalShop(shop.id) ? (
+                <MapView
+                  apiKey={MAPS_KEY}
+                  center={point}
+                  zoom={16}
+                  interactive={false}
+                  centerPin
+                  labels={labels.map}
+                  className="h-32"
+                />
+              ) : null}
               {shop.creditLimit > 0 || shop.debt > 0 ? (
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <DebtBadge debt={shop.debt} />
@@ -330,28 +354,32 @@ function CheckoutForm({
                 </div>
               ) : null}
               {!cart.editing ? (
-                <Button
-                  variant="secondary"
-                  size="lg"
-                  iconLeft={<ArrowLeftRight aria-hidden />}
+                <button
+                  type="button"
                   onClick={() => {
                     setPicking(true);
                   }}
+                  className="group flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-primary bg-primary-soft px-4 text-sm font-semibold text-primary transition-[background-color,transform] duration-(--dur) ease-(--ease-out) hover:brightness-[0.97] focus-visible:shadow-ring focus-visible:outline-none active:scale-[0.98]"
                 >
+                  <ArrowLeftRight
+                    aria-hidden
+                    className="size-4 transition-transform duration-(--dur) group-hover:rotate-180"
+                  />
                   {t('orders.checkout.changeShop')}
-                </Button>
+                </button>
               ) : null}
             </div>
           ) : (
-            <ShopChoiceList
-              here={here}
-              onPick={(s) => {
-                cart.setShop(s.id);
+            <Button
+              size="lg"
+              variant="secondary"
+              iconLeft={<Icon.DealerShop aria-hidden />}
+              onClick={() => {
+                setPicking(true);
               }}
-              onCreate={() => {
-                setCreating(true);
-              }}
-            />
+            >
+              {t('orders.checkout.pickShop')}
+            </Button>
           )}
         </Block>
 
@@ -427,17 +455,24 @@ function CheckoutForm({
           {editing ? null : (
             <>
               <p className="text-sm font-semibold text-2">{t('orders.checkout.prepayNow')}</p>
-              <SegmentedControl
-                aria-label={t('orders.checkout.prepayNow')}
-                fullWidth
+              <PayOptions
+                label={t('orders.checkout.prepayNow')}
                 value={prepayMethod}
-                onValueChange={(v) => {
+                onChange={(v) => {
                   if (v === 'NONE' || v === 'CASH' || v === 'CARD') setPrepayMethod(v);
                 }}
                 items={[
-                  { value: 'NONE', label: t('orders.prepay.NONE') },
-                  { value: 'CASH', label: t('orders.prepay.CASH') },
-                  { value: 'CARD', label: t('orders.prepay.CARD') },
+                  { value: 'NONE', label: t('orders.prepay.NONE'), icon: <Ban aria-hidden /> },
+                  {
+                    value: 'CASH',
+                    label: t('orders.prepay.CASH'),
+                    icon: <Banknote aria-hidden />,
+                  },
+                  {
+                    value: 'CARD',
+                    label: t('orders.prepay.CARD'),
+                    icon: <CreditCard aria-hidden />,
+                  },
                 ]}
               />
               {prepayOn ? (
@@ -481,13 +516,10 @@ function CheckoutForm({
                   {t('orders.checkout.restTo', { amount: formatMoney(rest) })}
                 </p>
               ) : null}
-              <SegmentedControl
-                aria-label={
-                  prepayOn ? t('orders.checkout.restLabel') : t('orders.checkout.payment')
-                }
-                fullWidth
+              <PayOptions
+                label={prepayOn ? t('orders.checkout.restLabel') : t('orders.checkout.payment')}
                 value={payment}
-                onValueChange={(v) => {
+                onChange={(v) => {
                   const m = AGENT_PAYMENT_METHODS.find((x) => x === v);
                   if (m) setPayment(m);
                 }}
@@ -497,6 +529,7 @@ function CheckoutForm({
                     prepayOn && m === 'CASH'
                       ? t('orders.checkout.restCourier')
                       : t(`orders.pay.${m}`),
+                  icon: PAY_ICON[m],
                 }))}
               />
             </>
@@ -602,13 +635,91 @@ function CheckoutForm({
           setPicking(false);
         }}
       />
-      <NewShopSheet
-        open={creating}
-        onOpenChange={setCreating}
-        onPick={(s) => {
-          cart.setShop(s.id);
-        }}
-      />
     </>
+  );
+}
+
+const PAY_ICON: Record<AgentPaymentMethod, ReactNode> = {
+  CASH: <Truck aria-hidden />,
+  CREDIT: <HandCoins aria-hidden />,
+  TRANSFER: <Landmark aria-hidden />,
+};
+
+/**
+ * B68: to'lov usuli — katta plitkalar (surilmaydi, qatorga sig'adi). Tanlangani — asosiy rang,
+ * belgi bilan; bosilganda yumshoq "bosilish" animatsiyasi. Klaviatura: ← → strelkalar.
+ */
+function PayOptions({
+  label,
+  value,
+  onChange,
+  items,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  items: readonly { value: string; label: string; icon: ReactNode }[];
+}) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const onKey = (e: KeyboardEvent, i: number) => {
+    const step =
+      e.key === 'ArrowRight' || e.key === 'ArrowDown'
+        ? 1
+        : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+          ? -1
+          : 0;
+    if (step === 0) return;
+    e.preventDefault();
+    const next = (i + step + items.length) % items.length;
+    const it = items[next];
+    if (!it) return;
+    onChange(it.value);
+    refs.current[next]?.focus();
+  };
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="grid gap-2"
+      style={{ gridTemplateColumns: `repeat(${String(items.length)}, minmax(0, 1fr))` }}
+    >
+      {items.map((it, i) => {
+        const on = it.value === value;
+        return (
+          <button
+            key={it.value}
+            ref={(el) => {
+              refs.current[i] = el;
+            }}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            tabIndex={on ? 0 : -1}
+            onClick={() => {
+              onChange(it.value);
+            }}
+            onKeyDown={(e) => {
+              onKey(e, i);
+            }}
+            className={cn(
+              'relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg border px-1.5 py-2 text-center text-sm leading-tight font-semibold',
+              'transition-[background-color,border-color,color,box-shadow,transform] duration-(--dur) ease-(--ease-out) active:scale-95',
+              'focus-visible:shadow-ring focus-visible:outline-none [&_svg]:size-5',
+              on
+                ? 'border-primary bg-primary text-on-primary shadow-primary'
+                : 'border-border bg-surface-2 text-fg hover:border-primary',
+            )}
+          >
+            {on ? (
+              <span className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-on-primary text-primary motion-safe:animate-zoom-in [&_svg]:size-3">
+                <Check aria-hidden strokeWidth={3} />
+              </span>
+            ) : null}
+            {it.icon}
+            <span className="break-words">{it.label}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }

@@ -304,9 +304,11 @@ describe('Diler → Rasmiylashtirish: magazin tanlash (B67)', () => {
     [`GET /shops/${NEAR.id}`]: () => json(NEAR),
   });
 
-  it('magazin tanlanmagan — xaritasiz ro‘yxat: yaqin magazinlar tavsiyasi, egasi surati va ismi', async () => {
+  it('magazin tanlash oynasi: yaqin magazinlar tavsiyasi, egasi surati va ismi', async () => {
     mockApi(routes());
     start('/checkout');
+    // B68: eski ko'rinish — tugma oynani ochadi; oynada yaqin magazinlar tavsiyasi.
+    fireEvent.click(await screen.findByRole('button', { name: 'Magazinni tanlang' }));
     const near = await screen.findByRole('region', { name: 'Yaqin atrofdagi magazinlar' });
     expect(within(near).getByText('Yaqin market')).toBeTruthy();
     expect(within(near).getByText('Bobur Aliyev')).toBeTruthy();
@@ -321,5 +323,14 @@ describe('Diler → Rasmiylashtirish: magazin tanlash (B67)', () => {
     });
     // Tanlangan magazin kartasi + aniq "Boshqa magazin tanlash" tugmasi.
     expect(await screen.findByRole('button', { name: 'Boshqa magazin tanlash' })).toBeTruthy();
+    // B68: to'lov usullari — surilmaydigan plitkalar (radio), bosilganda tanlanadi.
+    const now = screen.getByRole('radiogroup', { name: 'Hozir olindi' });
+    const card = within(now).getByRole('radio', { name: 'Karta' });
+    expect(card.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(card);
+    expect(card.getAttribute('aria-checked')).toBe('true');
+    expect(within(now).getByRole('radio', { name: "Yo'q" }).getAttribute('aria-checked')).toBe(
+      'false',
+    );
   });
 });
