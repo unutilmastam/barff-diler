@@ -25,6 +25,7 @@ import { AppError } from '../../lib/errors';
 import type { AuthContext } from '../../plugins/auth';
 import { logActivity } from '../activity/log';
 import { dayEnd, dayStart, defaultCashAccountId, moveCash, resolveRange } from './common';
+import { recordShortage } from './staff-cash';
 
 function toAccount(r: typeof s.cashAccounts.$inferSelect): CashAccount {
   return { id: r.id, name: r.name, type: r.type, isActive: r.isActive, balance: r.balance };
@@ -269,6 +270,13 @@ export async function handoverTrip(
         handedOverBy: auth.userId,
       })
       .where(eq(s.deliveryTrips.id, trip.id));
+    // B64: kam topshirilgan summa — kuryerning xodim qarziga (izoh bilan).
+    await recordShortage(tx, auth, {
+      userId: trip.courierId,
+      amount: expected - counted,
+      tripId: trip.id,
+      note: `${trip.date} reys: kutilgan ${formatMoney(expected)}, berildi ${formatMoney(counted)}${input.note ? ` · ${input.note}` : ''}`,
+    });
     await logActivity(tx, auth, {
       action: 'PAYMENT_RECEIVED',
       entity: 'trip',
@@ -276,7 +284,9 @@ export async function handoverTrip(
       summary:
         counted === expected
           ? 'Reys naqdi kuryerdan qabul qilindi'
-          : `Reys naqdi qabul qilindi (farq ${formatMoney(counted - expected)})`,
+          : counted < expected
+            ? `Reys naqdi qabul qilindi, ${formatMoney(expected - counted)} kuryer qarziga yozildi`
+            : `Reys naqdi qabul qilindi (farq ${formatMoney(counted - expected)})`,
       amount: counted,
     });
     return { id: trip.publicId, cashTotal: counted, handedOverAt: now.toISOString() };

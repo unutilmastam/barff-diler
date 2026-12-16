@@ -60,6 +60,30 @@ describe('BARFF Admin', () => {
     expect(screen.queryByText(/Bu ilova/)).toBeNull();
   });
 
+  it('B64: SMY yashirgan bo‘lsa — Obuna sahifasi ochilmaydi (bosh sahifaga qaytadi)', async () => {
+    mockApi({
+      ...signedInRoutes(fakeUser('ADMIN')),
+      'GET /license/status': () =>
+        json({
+          state: 'ACTIVE',
+          reason: 'PAID',
+          paidUntil: '2027-01-31T18:59:59.000Z',
+          daysLeft: 20,
+          graceEndsAt: '2027-02-03T18:59:59.000Z',
+          graceDaysLeft: null,
+          fee: { monthlyFee: 1_500_000, plan: 'Standart (MOCK)' },
+          recentPayments: [],
+          subscriptionNavHidden: true,
+        }),
+      'GET /license/payments': () => json({ items: [] }),
+    });
+    start('/subscription');
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/');
+    });
+    expect(screen.queryByRole('link', { name: 'Obuna' })).toBeNull();
+  });
+
   it('Obuna sahifasi: holat, aloqa, to‘lovlar (faqat ko‘rish)', async () => {
     mockApi({
       ...signedInRoutes(fakeUser('ADMIN')),
@@ -73,6 +97,7 @@ describe('BARFF Admin', () => {
           graceDaysLeft: null,
           fee: { monthlyFee: 1_500_000, plan: 'Standart (MOCK)' },
           recentPayments: [],
+          subscriptionNavHidden: false,
         }),
       'GET /license/payments': () =>
         json({

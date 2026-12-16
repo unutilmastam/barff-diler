@@ -61,6 +61,8 @@ export interface InitialSubscription {
 
 const FEE_ROLES: readonly Role[] = ['ADMIN', 'OWNER', 'VENDOR'];
 const ADMIN_ROLES = ['ADMIN', 'OWNER'] as const;
+/** B64: SMY Control admin ilovasidagi "Obuna" tugmasini yashirgan (`settings`). */
+const NAV_HIDDEN_KEY = 'subscription_nav_hidden';
 
 function signed(
   secret: string,
@@ -265,7 +267,38 @@ export class LicenseService {
       graceDaysLeft: status.graceDaysLeft,
       fee: row && FEE_ROLES.includes(role) ? { monthlyFee: row.monthlyFee, plan: row.plan } : null,
       recentPayments: FEE_ROLES.includes(role) ? (await this.payments()).slice(0, 5) : null,
+      subscriptionNavHidden: await this.navHidden(),
     };
+  }
+
+  /** B64: admin ilovasidagi "Obuna" tugmasi yashirilganmi (`settings`). */
+  private async navHidden(): Promise<boolean> {
+    const [r] = await this.db
+      .select({ value: s.settings.value })
+      .from(s.settings)
+      .where(eq(s.settings.key, NAV_HIDDEN_KEY))
+      .limit(1);
+    return r?.value === true;
+  }
+
+  /** B64: SMY Control — tugmani yashirish/ko'rsatish. Obunaning o'ziga ta'sir qilmaydi. */
+  async setNavHidden(actorId: number, hidden: boolean, ip: string | null) {
+    const before = await this.navHidden();
+    await this.db.transaction(async (tx) => {
+      await tx
+        .insert(s.settings)
+        .values({ key: NAV_HIDDEN_KEY, value: hidden })
+        .onDuplicateKeyUpdate({ set: { value: hidden } });
+      await this.audit(
+        tx,
+        actorId,
+        hidden ? 'subscription.nav_hide' : 'subscription.nav_show',
+        ip,
+        { subscriptionNavHidden: before },
+        { subscriptionNavHidden: hidden },
+      );
+    });
+    return this.vendorView();
   }
 
   async payments(): Promise<SubscriptionPayment[]> {
@@ -320,6 +353,7 @@ export class LicenseService {
       graceDays: row.graceDays,
       manualLock: row.manualLock,
       lockReason: row.lockReason,
+      subscriptionNavHidden: await this.navHidden(),
       updatedAt: row.updatedAt.toISOString(),
       events: events.map((e) => ({
         id: String(e.id),

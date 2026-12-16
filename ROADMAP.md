@@ -687,3 +687,15 @@ imzolarni internet bor paytda o'zi yuklab qo'ysin; internet bo'lmasa — qurilma
 - Qo'shimcha: kuryer Kassa tepasidagi summalar kartadan chiqib ketmasin.
 Faqat B63.
 ```
+
+## B64 — SMY: admin «Obuna» tugmasi; Kassa: xodimlar qo'lidagi naqd va kamomad qarzi
+```
+B64: talab (2026-12-15):
+1) SMY Control admin ilovasidagi «Obuna» tugmasini yashira/ko'rsata olsin. Yashirilganda obuna
+   (muddat, hisob, bloklash) o'z holicha ishlayveradi — faqat tugma ko'rinmaydi.
+2) Admin Kassa: "Kuryerlar qo'lidagi naqd" → "Xodimlar qo'lidagi naqd", pastida Kuryer / Agent
+   tugmalari — kassaga kim qancha topshirishi aniq.
+3) Qabul qilishda kam berilsa (masalan 100 000 o'rniga 50 000) — qolgani xodim hisobiga qarz
+   bo'lib avtomatik yoziladi, izoh bilan.
+Faqat B64.
+```

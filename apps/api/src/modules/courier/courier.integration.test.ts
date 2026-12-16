@@ -13,6 +13,7 @@ import {
   orderDetailSchema,
   receiptSchema,
   shopListSchema,
+  staffDebtSchema,
   type AgentConfig,
   type CatalogProduct,
   type OrderCreate,
@@ -454,8 +455,19 @@ describe.skipIf(!url)('Kuryer (B14, MySQL)', () => {
     expect(
       (await as(COURIER1, 'POST', `/admin/trips/${trip?.publicId ?? ''}/handover`)).statusCode,
     ).toBe(403);
-    const ho = await as(ADMIN, 'POST', `/admin/trips/${trip?.publicId ?? ''}/handover`);
+    // B64: 5 000 kam berdi — farq kuryerning xodim qarziga izoh bilan yoziladi.
+    const tripCash = o.total - 1000;
+    const ho = await as(ADMIN, 'POST', `/admin/trips/${trip?.publicId ?? ''}/handover`, {
+      counted: tripCash - 5000,
+      note: 'MOCK kam berdi',
+    });
     expect(ho.statusCode, ho.body).toBe(200);
+    const debts = staffDebtSchema
+      .array()
+      .parse((await as(ADMIN, 'GET', '/admin/staff-debts')).json());
+    const cd = debts.find((d) => d.role === 'COURIER' && d.name === 'MOCK Kuryer 1');
+    expect(cd?.outstanding).toBe(5000);
+    expect(cd?.items[0]?.note).toContain('MOCK kam berdi');
     expect(
       (await as(ADMIN, 'POST', `/admin/trips/${trip?.publicId ?? ''}/handover`)).statusCode,
     ).toBe(409);

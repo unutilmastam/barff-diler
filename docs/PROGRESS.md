@@ -1302,3 +1302,29 @@ ikkinchisi chiqib ketardi.
   shrift biroz kichikroq. E2E: 360/390px da 11 144 000 so'm kartaga sig'adi.
 
 **Ochiq:** SAVOLLAR #192 (telefonda standart o'chiq), #193 (Safari/Firefox — papka yo'q).
+
+## B64 — SMY: admin «Obuna» tugmasi; Kassa: xodimlar qo'lidagi naqd va kamomad qarzi
+
+**Qilindi:**
+- **«Obuna» tugmasi SMY boshqaruvida:** `PUT /vendor/subscription/nav {hidden}` (faqat VENDOR,
+  audit `subscription.nav_hide`/`nav_show`). Qiymat `settings` jadvalida
+  (`subscription_nav_hidden`); `GET /license/status` va `GET /vendor/subscription` da
+  `subscriptionNavHidden`. Admin ilovasida tugma (`hideWhen`) va `/subscription` sahifasi
+  (bosh sahifaga qaytaradi) yashiriladi. Obuna hisobi, muddat, ogohlantirish banneri va
+  to'xtatish ekrani o'zgarmaydi. SMY → Boshqaruv: "Admin ilovasida ko'rsatish" tugmasi.
+- **Xodimlar qo'lidagi naqd (admin Moliya → Kassa):** sarlavha "Xodimlar qo'lidagi naqd",
+  pastda Kuryer · jami / Agent · jami tugmalari. Kuryer — avvalgidek reyslar bo'yicha. Agent —
+  `GET /admin/staff-cash`: kuryer bo'lmagan xodimlar (agent, omborchi) buyurtma yoki qarzdan
+  olgan, kassaga hali qabul qilinmagan naqd (`ledger_entries.handover_id` bo'sh).
+  `POST /admin/staff-cash/:userId/handover {counted?, accountId?, note?}` — naqd kassaga kiradi,
+  yozuvlar `staff_handovers` ga bog'lanadi.
+- **Kamomad → qarz:** reys yoki agent naqdi qabul qilinganda berilgan summa kam bo'lsa, izoh
+  majburiy; farq `staff_debts` ga xodim hisobiga qarz bo'lib yoziladi (izoh: "kutilgan X,
+  berildi Y · izoh"). Kassa oynasida "Xodimlar qarzi" ro'yxati va "Qarzni qabul qilish"
+  (`GET /admin/staff-debts`, `POST /admin/staff-debts/:userId/pay` — eskisidan boshlab yopiladi,
+  pul kassaga "tuzatish" bo'lib kiradi). Faoliyat jurnaliga yoziladi.
+- Migratsiya `0024_b64_staff_cash` (2 jadval + 1 ustun). Testlar: API (agent naqdi, kamomad
+  qarzi, qarzni to'lash, kuryer reysida kamomad qarzi, SMY tugmasi), xavfsizlik xaritasi, admin
+  (yashirilgan obuna sahifasi), SMY (tugma `PUT` yuboradi).
+
+**Ochiq:** SAVOLLAR #194 (agent tugmasida omborchi ham), #195 (ortiqcha berilsa).

@@ -76,3 +76,11 @@ export function saveAppAbout(
 ) {
   return session.request('/vendor/about', appAboutSchema, { method: 'PUT', body });
 }
+
+/** B64: admin ilovasidagi "Obuna" tugmasini yashirish/ko'rsatish (obuna o'zgarmaydi). */
+export function setSubscriptionNav(session: AuthSession, hidden: boolean) {
+  return session.request('/vendor/subscription/nav', vendorSubscriptionSchema, {
+    method: 'PUT',
+    body: { hidden },
+  });
+}

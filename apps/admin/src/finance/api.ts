@@ -5,6 +5,8 @@ import {
   cashClosingSchema,
   cashMovementListSchema,
   courierCashTripSchema,
+  staffCashHolderSchema,
+  staffDebtSchema,
   debtorListSchema,
   expenseCategorySchema,
   expenseListSchema,
@@ -163,6 +165,33 @@ export const handoverTrip = (
   tripId: string,
   body: { counted?: number; note?: string },
 ) => session.request(`/admin/trips/${tripId}/handover`, null, { method: 'POST', body });
+
+/* B64: xodimlar (agent ...) qo'lidagi naqd va xodim qarzlari. */
+export const staffCashQuery = (session: AuthSession) =>
+  queryOptions({
+    queryKey: [...FINANCE_KEY, 'staff-cash'],
+    queryFn: ({ signal }) =>
+      session.request('/admin/staff-cash', z.array(staffCashHolderSchema), { signal }),
+  });
+
+export const staffDebtsQuery = (session: AuthSession) =>
+  queryOptions({
+    queryKey: [...FINANCE_KEY, 'staff-debts'],
+    queryFn: ({ signal }) =>
+      session.request('/admin/staff-debts', z.array(staffDebtSchema), { signal }),
+  });
+
+export const handoverStaff = (
+  session: AuthSession,
+  userId: string,
+  body: { counted?: number; note?: string },
+) => session.request(`/admin/staff-cash/${userId}/handover`, null, { method: 'POST', body });
+
+export const payStaffDebt = (
+  session: AuthSession,
+  userId: string,
+  body: { amount: number; note?: string },
+) => session.request(`/admin/staff-debts/${userId}/pay`, null, { method: 'POST', body });
 
 export const closingsQuery = (session: AuthSession, accountId: number | null) =>
   queryOptions({

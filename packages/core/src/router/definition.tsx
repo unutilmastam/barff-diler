@@ -1,4 +1,4 @@
-import type { AppId, Role } from '@barff/shared';
+import type { AppId, LicenseStatus, Role } from '@barff/shared';
 import { createContext, use, type ComponentType, type ReactNode } from 'react';
 import type { Messages } from '../i18n/uz';
 
@@ -18,6 +18,8 @@ export interface AppNavItem {
   hidden?: boolean;
   /** B41: pastki panelda o'rtadagi ko'tarilgan dumaloq tugma. */
   primary?: boolean;
+  /** B64: obuna holatiga ko'ra menyudan yashirish (SMY Control: "Obuna" tugmasi). */
+  hideWhen?: (license: LicenseStatus | undefined) => boolean;
 }
 
 /** Menyuda yo'q qo'shimcha sahifa (mahsulot tafsiloti, forma ...). */
@@ -94,11 +96,18 @@ export function useAppDefinition(): AppDefinition {
 }
 
 /** Rol bo'yicha ko'rinadigan menyu. */
-export function visibleGroups(def: AppDefinition, role: Role | undefined): AppNavGroup[] {
+export function visibleGroups(
+  def: AppDefinition,
+  role: Role | undefined,
+  license?: LicenseStatus,
+): AppNavGroup[] {
   return def.groups
     .map((g) => ({
       ...g,
-      items: g.items.filter((it) => !it.hidden && (!it.roles || (role && it.roles.includes(role)))),
+      items: g.items.filter(
+        (it) =>
+          !it.hidden && !it.hideWhen?.(license) && (!it.roles || (role && it.roles.includes(role))),
+      ),
     }))
     .filter((g) => g.items.length > 0);
 }

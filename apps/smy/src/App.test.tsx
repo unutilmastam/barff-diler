@@ -27,6 +27,7 @@ function sub(over: Partial<VendorSubscription> = {}): VendorSubscription {
     graceDays: 3,
     manualLock: false,
     lockReason: null,
+    subscriptionNavHidden: false,
     updatedAt: '2026-12-01T07:00:00.000Z',
     events: [
       {
@@ -159,6 +160,30 @@ describe('SMY Control', () => {
     expect(await screen.findByRole('button', { name: 'Blokdan chiqarish' })).toBeTruthy();
     expect(calls.find((c) => c.path === '/vendor/subscription/lock')?.body).toEqual({
       reason: "To'lov yo'q",
+    });
+  });
+
+  it('B64: Boshqaruv → admin «Obuna» tugmasini yashirish (PUT /vendor/subscription/nav)', async () => {
+    const user = userEvent.setup();
+    let current = sub();
+    const { calls } = mockApi(
+      vendorRoutes({
+        'GET /vendor/subscription': () => json(current),
+        'PUT /vendor/subscription/nav': () => {
+          current = sub({ subscriptionNavHidden: true });
+          return json(current);
+        },
+      }),
+    );
+    start('/control');
+    const sw = await screen.findByRole('switch', { name: "Admin ilovasida ko'rsatish" });
+    expect(sw.getAttribute('aria-checked')).toBe('true');
+    await user.click(sw);
+    await waitFor(() => {
+      expect(sw.getAttribute('aria-checked')).toBe('false');
+    });
+    expect(calls.find((c) => c.path === '/vendor/subscription/nav')?.body).toEqual({
+      hidden: true,
     });
   });
 

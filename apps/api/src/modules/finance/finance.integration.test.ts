@@ -5,6 +5,8 @@ import {
   catalogListSchema,
   firstDeliveryDay,
   shopListSchema,
+  staffCashHolderSchema,
+  staffDebtSchema,
   type AgentConfig,
   type OrderCreate,
   cashAccountSchema,
@@ -432,6 +434,75 @@ describe.skipIf(!url)('Moliya (B17, MySQL)', () => {
     const rm = await as(MANAGER, 'POST', `/admin/debtors/${old.publicId}/remind`);
     expect(rm.statusCode, rm.body).toBe(200);
     expect(z.object({ sent: z.number() }).parse(rm.json()).sent).toBe(1);
+  });
+
+  it('B64: agent qo‘lidagi naqd → kassaga; kam bo‘lsa xodim qarzi, qaytarilsa kassaga', async () => {
+    const shop = await newShop('MOCK B64 magazin', 10_000_000);
+    const total = product.packPrice * 2;
+    const half = Math.floor(total / 2);
+    const res = await as(AGENT1, 'POST', '/orders', {
+      clientId: ulid(),
+      shopId: shop.publicId,
+      items: [{ productId: product.id, qtyPacks: 2 }],
+      deliveryDate: delivery,
+      deliverySlot: cfg.deliverySlots[0] ?? '09:00-12:00',
+      paymentMethod: 'CREDIT',
+      prepaid: { method: 'CASH', amount: half },
+    } satisfies OrderCreate);
+    expect(res.statusCode, res.body).toBe(201);
+
+    const holders = async () =>
+      z.array(staffCashHolderSchema).parse((await as(ADMIN, 'GET', '/admin/staff-cash')).json());
+    const mine = (await holders()).find((h) => h.name === 'MOCK Agent Jasur');
+    expect(mine?.role).toBe('AGENT');
+    expect(mine?.expected).toBeGreaterThanOrEqual(half);
+    const expected = mine?.expected ?? 0;
+    const agentId = mine?.userId ?? '';
+    expect((await as(AGENT1, 'GET', '/admin/staff-cash')).statusCode).toBe(403);
+    expect((await as(MANAGER, 'GET', '/admin/staff-cash')).statusCode).toBe(200);
+
+    const before = (await accounts()).find((a) => a.id === cashId)?.balance ?? 0;
+    // Farq bor, izoh yo'q — 400.
+    expect(
+      (
+        await as(ADMIN, 'POST', `/admin/staff-cash/${agentId}/handover`, {
+          counted: expected - 3000,
+        })
+      ).statusCode,
+    ).toBe(400);
+    const ho = await as(ADMIN, 'POST', `/admin/staff-cash/${agentId}/handover`, {
+      counted: expected - 3000,
+      note: 'MOCK yo‘lda sarfladi',
+    });
+    expect(ho.statusCode, ho.body).toBe(200);
+    expect(ho.json()).toEqual({ expected, counted: expected - 3000, debt: 3000 });
+    expect((await accounts()).find((a) => a.id === cashId)?.balance).toBe(before + expected - 3000);
+    expect((await holders()).some((h) => h.userId === agentId)).toBe(false);
+    expect((await as(ADMIN, 'POST', `/admin/staff-cash/${agentId}/handover`, {})).statusCode).toBe(
+      409,
+    );
+
+    const debtOf = async () =>
+      z
+        .array(staffDebtSchema)
+        .parse((await as(ADMIN, 'GET', '/admin/staff-debts')).json())
+        .find((d) => d.userId === agentId);
+    expect((await debtOf())?.outstanding).toBe(3000);
+    expect((await debtOf())?.items[0]?.note).toContain('MOCK yo‘lda sarfladi');
+    // Ko'p summa — 400; qisman — qoldiq; to'liq — ro'yxatdan chiqadi.
+    expect(
+      (await as(ADMIN, 'POST', `/admin/staff-debts/${agentId}/pay`, { amount: 5000 })).statusCode,
+    ).toBe(400);
+    expect(
+      (await as(OWNER, 'POST', `/admin/staff-debts/${agentId}/pay`, { amount: 1000 })).statusCode,
+    ).toBe(403);
+    const p1 = await as(ADMIN, 'POST', `/admin/staff-debts/${agentId}/pay`, { amount: 1000 });
+    expect(p1.json()).toEqual({ outstanding: 2000 });
+    expect((await debtOf())?.outstanding).toBe(2000);
+    await as(ADMIN, 'POST', `/admin/staff-debts/${agentId}/pay`, { amount: 2000, note: 'MOCK' });
+    expect(await debtOf()).toBeUndefined();
+    expect((await accounts()).find((a) => a.id === cashId)?.balance).toBe(before + expected);
+    await cashInvariant();
   });
 
   it('kassa: o‘tkazma, manfiy bo‘lmaydi, kun yopish (farqda izoh), Z-hisobot', async () => {

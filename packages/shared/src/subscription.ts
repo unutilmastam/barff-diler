@@ -238,6 +238,11 @@ export const licenseStatusSchema = z.object({
    * lekin SuspendedScreen to'lov tarixini ko'rsatadi (docs/09 §2).
    */
   recentPayments: z.array(subscriptionPaymentSchema).nullable(),
+  /**
+   * B64: SMY Control admin ilovasidagi "Obuna" tugmasini yashirgan. Faqat tugma yashiriladi —
+   * obuna, muddatlar, ogohlantirish va to'xtatish avvalgidek ishlaydi.
+   */
+  subscriptionNavHidden: z.boolean(),
 });
 export type LicenseStatus = z.infer<typeof licenseStatusSchema>;
 
@@ -291,6 +296,8 @@ export const updateSubscriptionSchema = z
     error: 'kamida bitta maydon',
   });
 export type UpdateSubscriptionInput = z.infer<typeof updateSubscriptionSchema>;
+
+export const subscriptionNavSchema = z.object({ hidden: z.boolean() });
 
 export const lockSubscriptionSchema = z.object({
   reason: z.string().trim().min(3).max(255),

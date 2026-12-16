@@ -381,6 +381,8 @@ export async function runImport(
 
 /** To'liq o'chiriladigan sinov tarixi (buyurtma, to'lov, kassa, kuzatuv, bildirishnoma). */
 const HISTORY_TABLES = [
+  'staff_debts',
+  'staff_handovers',
   'payment_allocations',
   'cash_movements',
   'cash_closings',

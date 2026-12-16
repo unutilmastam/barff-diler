@@ -71,7 +71,7 @@ export function AppLayout() {
   }, [status, navigate]);
 
   const base = router.basepath === '/' ? '' : router.basepath.replace(/\/$/, '');
-  const groups = visibleGroups(def, user?.role).map((g) => ({
+  const groups = visibleGroups(def, user?.role, license.status).map((g) => ({
     ...(g.title ? { title: t(g.title) } : {}),
     items: g.items.map<ShellNavItem & { to: string }>((it) => ({
       key: it.key,

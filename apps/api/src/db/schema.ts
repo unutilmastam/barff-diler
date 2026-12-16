@@ -806,13 +806,60 @@ export const ledgerEntries = mysqlTable(
     /** Asl yozuv storno qilingan vaqt (ikki marta storno bo'lmasin). */
     reversedAt: utc('reversed_at'),
     createdBy: fk('created_by').references(() => users.id),
+    /** B64: xodim (agent) qo'lidagi naqd kassaga topshirilgan — `staff_handovers`. */
+    handoverId: fk('handover_id'),
     ...timestamps,
   },
   (t) => [
     index('ledger_entries_shop_created_idx').on(t.shopId, t.createdAt),
+    index('ledger_entries_held_idx').on(t.createdBy, t.handoverId),
     index('ledger_entries_order_idx').on(t.orderId),
     index('ledger_entries_type_created_idx').on(t.type, t.createdAt),
   ],
+);
+
+/* ------------------------------------------------------------------ B64: xodim naqdi va qarzi */
+
+/** Agent (kuryerdan boshqa xodim) qo'lidagi naqdni kassaga topshirish. */
+export const staffHandovers = mysqlTable(
+  'staff_handovers',
+  {
+    id: id(),
+    publicId: publicId(),
+    userId: fk('user_id')
+      .notNull()
+      .references(() => users.id),
+    expected: money('expected').notNull(),
+    counted: money('counted').notNull(),
+    note: varchar('note', { length: 255 }),
+    createdBy: fk('created_by').references(() => users.id),
+    ...timestamps,
+  },
+  (t) => [index('staff_handovers_user_idx').on(t.userId)],
+);
+
+/**
+ * Xodim qarzi: naqd topshirishda kam berilgan summa (kuryer reysi yoki agent naqdi).
+ * `paid` — qaytarilgan qismi; `amount - paid` — qoldiq.
+ */
+export const staffDebts = mysqlTable(
+  'staff_debts',
+  {
+    id: id(),
+    publicId: publicId(),
+    userId: fk('user_id')
+      .notNull()
+      .references(() => users.id),
+    amount: money('amount').notNull(),
+    paid: money('paid').notNull().default(0),
+    note: varchar('note', { length: 255 }).notNull(),
+    tripId: fk('trip_id').references(() => deliveryTrips.id),
+    handoverId: fk('handover_id').references(() => staffHandovers.id),
+    settledAt: utc('settled_at'),
+    createdBy: fk('created_by').references(() => users.id),
+    ...timestamps,
+  },
+  (t) => [index('staff_debts_user_idx').on(t.userId, t.settledAt)],
 );
 
 /* ------------------------------------------------------------------ moliya: kassalar (B17, docs/10 §A4) */

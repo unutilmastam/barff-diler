@@ -30,6 +30,7 @@ function status(over: Partial<LicenseStatus> = {}): LicenseStatus {
     graceDaysLeft: null,
     fee: { monthlyFee: 1_500_000, plan: 'Standart (MOCK)' },
     recentPayments: [],
+    subscriptionNavHidden: false,
     ...over,
   };
 }

@@ -47,6 +47,10 @@ import {
   reconciliationSchema,
   shopDebtSchema,
   shopFinanceSchema,
+  staffCashHolderSchema,
+  staffDebtPayInputSchema,
+  staffDebtSchema,
+  handoverInputSchema,
   ulidSchema,
 } from '@barff/shared';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -66,6 +70,7 @@ import * as cash from './cash';
 import { financeSettings, saveFinanceSettings } from './common';
 import * as expenses from './expenses';
 import * as payments from './payments';
+import * as staffCash from './staff-cash';
 import {
   type RenderedFile,
   receiptTable,
@@ -410,6 +415,68 @@ export const financeRoutes: FastifyPluginCallbackZod<FinanceRoutesOptions> = (ap
       },
     },
     async (req) => cash.pendingCourierCash(db(req)),
+  );
+
+  /* B64: xodimlar (agent ...) qo'lidagi naqd va xodim qarzlari. */
+  const userParams = z.object({ userId: ulidSchema });
+
+  app.get(
+    '/admin/staff-cash',
+    {
+      preHandler: PARTIAL,
+      schema: {
+        tags,
+        summary: 'Agent va boshqa xodimlar qo‘lidagi naqd (kassaga topshirilmagan)',
+        response: { 200: z.array(staffCashHolderSchema) },
+      },
+    },
+    async (req) => staffCash.staffCashHolders(db(req)),
+  );
+
+  app.post(
+    '/admin/staff-cash/:userId/handover',
+    {
+      preHandler: RECEIVE,
+      schema: {
+        tags,
+        summary: 'Xodim naqdini qabul qilish → kassaga; kam bo‘lsa farq xodim qarziga',
+        params: userParams,
+        body: handoverInputSchema.nullish(),
+        response: {
+          200: z.object({ expected: z.number(), counted: z.number(), debt: z.number() }),
+        },
+      },
+    },
+    async (req) =>
+      staffCash.handoverStaffCash(db(req), authOf(req), req.params.userId, req.body ?? {}),
+  );
+
+  app.get(
+    '/admin/staff-debts',
+    {
+      preHandler: PARTIAL,
+      schema: {
+        tags,
+        summary: 'Xodim qarzlari (naqdni kam topshirgan)',
+        response: { 200: z.array(staffDebtSchema) },
+      },
+    },
+    async (req) => staffCash.staffDebts(db(req)),
+  );
+
+  app.post(
+    '/admin/staff-debts/:userId/pay',
+    {
+      preHandler: RECEIVE,
+      schema: {
+        tags,
+        summary: 'Xodim qarzini qaytarish → kassaga',
+        params: userParams,
+        body: staffDebtPayInputSchema,
+        response: { 200: z.object({ outstanding: z.number() }) },
+      },
+    },
+    async (req) => staffCash.payStaffDebt(db(req), authOf(req), req.params.userId, req.body),
   );
 
   app.get(

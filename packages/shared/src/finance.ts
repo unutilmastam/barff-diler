@@ -318,6 +318,45 @@ export const handoverInputSchema = z.object({
   note: z.string().trim().max(255).optional(),
 });
 
+/* ------------------------------------------------------------------ B64: xodimlar naqdi va qarzi */
+
+/** Kuryerdan boshqa xodim (agent, omborchi ...) qo'lidagi, kassaga topshirilmagan naqd. */
+export const staffCashHolderSchema = z.object({
+  userId: z.string(),
+  name: z.string(),
+  role: z.string(),
+  expected: moneySchema,
+  /** Nechta to'lov (buyurtmada olingan / qarzdan). */
+  entries: z.number().int(),
+  since: z.string(),
+});
+export type StaffCashHolder = z.infer<typeof staffCashHolderSchema>;
+
+export const staffDebtItemSchema = z.object({
+  id: z.string(),
+  amount: moneySchema,
+  paid: moneySchema,
+  note: z.string(),
+  createdAt: z.string(),
+});
+
+/** Xodim qarzi (naqd topshirishda kam bergan). `outstanding` — qolgan qarz. */
+export const staffDebtSchema = z.object({
+  userId: z.string(),
+  name: z.string(),
+  role: z.string(),
+  outstanding: moneySchema,
+  items: z.array(staffDebtItemSchema),
+});
+export type StaffDebt = z.infer<typeof staffDebtSchema>;
+
+export const staffDebtPayInputSchema = z.object({
+  amount: moneySchema.min(1),
+  accountId: z.number().int().positive().optional(),
+  note: z.string().trim().max(255).optional(),
+});
+export type StaffDebtPayInput = z.infer<typeof staffDebtPayInputSchema>;
+
 /* ------------------------------------------------------------------ to'lovlar */
 
 /** `z.union` (discriminatedUnion emas): u admin asosiy bundle’ini 0,7 KB ga og‘irlashtiradi. */

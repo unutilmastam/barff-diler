@@ -40,6 +40,8 @@ export interface SeedResult {
 
 /** Barcha jadvallar (FK tartibiga bog'liq emas — FOREIGN_KEY_CHECKS o'chiriladi). */
 const ALL_TABLES = [
+  'staff_debts',
+  'staff_handovers',
   'payment_allocations',
   'cash_movements',
   'cash_closings',

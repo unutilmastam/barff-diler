@@ -16,6 +16,7 @@ import {
   PageHeader,
   SkeletonCard,
   SkeletonGroup,
+  Switch,
   Textarea,
   toast,
 } from '@barff/ui';
@@ -27,6 +28,7 @@ import {
   VENDOR_KEY,
   lockSubscription,
   saveAppAbout,
+  setSubscriptionNav,
   unlockSubscription,
   updateSubscription,
   vendorSubscriptionQuery,
@@ -302,6 +304,40 @@ function AboutBlock() {
   return <AboutForm key={about.data.updatedAt ?? 'new'} about={about.data} />;
 }
 
+/** B64: admin ilovasidagi "Obuna" tugmasi — ko'rsatish/yashirish. */
+function NavToggle({ sub }: { sub: VendorSubscription }) {
+  const { t } = useTranslation();
+  const session = useSession();
+  const qc = useQueryClient();
+  const m = useMutation({
+    mutationFn: (hidden: boolean) => setSubscriptionNav(session, hidden),
+    onSuccess: (next) => {
+      qc.setQueryData([...VENDOR_KEY, 'subscription'], next);
+      toast.success(t(next.subscriptionNavHidden ? 'smy.navHidden' : 'smy.navShown'));
+    },
+    onError: (e) => {
+      toast.error(e.message);
+    },
+  });
+  return (
+    <Card padding="lg" className="flex flex-col gap-3">
+      <h2 className="text-lg font-semibold text-1">{t('smy.navTitle')}</h2>
+      <p className="text-sm text-2">{t('smy.navText')}</p>
+      <label className="flex min-h-11 items-center justify-between gap-3">
+        <span className="font-medium">{t('smy.navShow')}</span>
+        <Switch
+          aria-label={t('smy.navShow')}
+          checked={!sub.subscriptionNavHidden}
+          disabled={m.isPending}
+          onCheckedChange={(on) => {
+            m.mutate(!on);
+          }}
+        />
+      </label>
+    </Card>
+  );
+}
+
 /** SMY Control → Boshqaruv: summa, imtiyozli kunlar, tarif; bloklash (docs/09 §7). */
 export function ControlPage() {
   const { t } = useTranslation();
@@ -326,6 +362,7 @@ export function ControlPage() {
         ) : (
           <>
             <SettingsForm key={sub.data.updatedAt} sub={sub.data} />
+            <NavToggle sub={sub.data} />
             <AboutBlock />
             <DangerZone sub={sub.data} />
           </>

@@ -6,7 +6,7 @@ import {
   type CashAccountType,
   type CashClosing,
   type CashMovement,
-  type CourierCashTrip,
+  type StaffDebt,
 } from '@barff/shared';
 import {
   Button,
@@ -17,6 +17,7 @@ import {
   Input,
   Money,
   MoneyInput,
+  SegmentedControl,
   Select,
   Skeleton,
   Textarea,
@@ -33,7 +34,7 @@ import {
   Landmark,
   Plus,
   Smartphone,
-  Truck,
+  Users,
 } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -46,8 +47,12 @@ import {
   closingsQuery,
   courierCashQuery,
   createAccount,
+  handoverStaff,
   handoverTrip,
   movementsQuery,
+  payStaffDebt,
+  staffCashQuery,
+  staffDebtsQuery,
   transferCash,
   type Period,
 } from './api';
@@ -126,7 +131,7 @@ export function CashTab({ period }: { period: Period }) {
           </Button>
         </div>
       ) : null}
-      <CourierCash />
+      <StaffCash />
       <Movements period={period} accountId={accountId} />
       <Closings accountId={accountId} />
       {dialog === 'transfer' ? (
@@ -200,59 +205,161 @@ function SectionTitle({ icon, children }: { icon: ReactNode; children: ReactNode
   );
 }
 
-function CourierCash() {
+type StaffTab = 'COURIER' | 'AGENT';
+
+/** Topshirish oynasi uchun umumiy ma'lumot (kuryer reysi yoki agent naqdi). */
+interface HandoverTarget {
+  name: string;
+  subtitle: string;
+  expected: number;
+  submit: (body: { counted: number; note?: string }) => Promise<unknown>;
+}
+
+/**
+ * B64: "Xodimlar qo'lidagi naqd" — pastda Kuryer / Agent tugmasi. Har bir xodim: topshirilmagan
+ * naqd va (kam bergan bo'lsa) xodim qarzi. Kam topshirilsa — farq avtomatik xodim qarziga.
+ */
+function StaffCash() {
   const { t } = useTranslation();
   const session = useSession();
   const access = useFinanceAccess();
-  const q = useQuery(courierCashQuery(session));
-  const [trip, setTrip] = useState<CourierCashTrip | null>(null);
+  const [tab, setTab] = useState<StaffTab>('COURIER');
+  const trips = useQuery(courierCashQuery(session));
+  const agents = useQuery(staffCashQuery(session));
+  const debts = useQuery(staffDebtsQuery(session));
+  const [target, setTarget] = useState<HandoverTarget | null>(null);
+  const [debt, setDebt] = useState<StaffDebt | null>(null);
+  const cash = tab === 'COURIER' ? trips : agents;
+  const tabDebts = (debts.data ?? []).filter((d) =>
+    tab === 'COURIER' ? d.role === 'COURIER' : d.role !== 'COURIER',
+  );
+  const sum = (xs: readonly { expected: number }[] | undefined) =>
+    (xs ?? []).reduce((a, x) => a + x.expected, 0);
+  const total = { COURIER: sum(trips.data), AGENT: sum(agents.data) };
+
   return (
     <Card padding="lg" className="flex flex-col gap-3">
-      <SectionTitle icon={<Truck />}>{t('finance.cash.courierTitle')}</SectionTitle>
+      <SectionTitle icon={<Users />}>{t('finance.cash.staffTitle')}</SectionTitle>
       <QueryState
-        pending={q.isPending}
-        error={q.isError ? q.error : null}
-        onRetry={() => void q.refetch()}
-        retrying={q.isFetching}
+        pending={cash.isPending || debts.isPending}
+        error={cash.isError ? cash.error : debts.isError ? debts.error : null}
+        onRetry={() => {
+          void cash.refetch();
+          void debts.refetch();
+        }}
+        retrying={cash.isFetching || debts.isFetching}
         skeleton={<Skeleton className="h-16 w-full" />}
       >
-        {() =>
-          (q.data ?? []).length === 0 ? (
-            <p className="text-sm text-3">{t('finance.cash.courierNone')}</p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-border">
-              {(q.data ?? []).map((x) => (
-                <li key={x.tripId} className="flex items-center justify-between gap-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold">{x.courierName}</p>
-                    <p className="text-xs text-3">
-                      {fmtDate(x.date)} · {t('finance.cash.orders', { count: x.orders })}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Money value={x.expected} className="font-bold" />
-                    {access.receive ? (
-                      <Button
-                        size="sm"
-                        onClick={() => {
-                          setTrip(x);
-                        }}
-                      >
-                        {t('finance.cash.accept')}
-                      </Button>
-                    ) : null}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )
-        }
+        {() => (
+          <div className="flex flex-col gap-3">
+            {tab === 'COURIER' ? (
+              (trips.data ?? []).length === 0 ? (
+                <p className="text-sm text-3">{t('finance.cash.courierNone')}</p>
+              ) : (
+                <ul className="flex flex-col divide-y divide-border">
+                  {(trips.data ?? []).map((x) => (
+                    <HolderRow
+                      key={x.tripId}
+                      name={x.courierName}
+                      meta={`${fmtDate(x.date)} · ${t('finance.cash.orders', { count: x.orders })}`}
+                      amount={x.expected}
+                      canAccept={access.receive}
+                      onAccept={() => {
+                        setTarget({
+                          name: x.courierName,
+                          subtitle: `${x.courierName} · ${fmtDate(x.date)}`,
+                          expected: x.expected,
+                          submit: (body) => handoverTrip(session, x.tripId, body),
+                        });
+                      }}
+                    />
+                  ))}
+                </ul>
+              )
+            ) : (agents.data ?? []).length === 0 ? (
+              <p className="text-sm text-3">{t('finance.cash.agentNone')}</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-border">
+                {(agents.data ?? []).map((x) => (
+                  <HolderRow
+                    key={x.userId}
+                    name={x.name}
+                    meta={`${t(`roles.${x.role as 'AGENT'}`)} · ${t('finance.cash.payments', { count: x.entries })} · ${fmtDate(x.since)}`}
+                    amount={x.expected}
+                    canAccept={access.receive}
+                    onAccept={() => {
+                      setTarget({
+                        name: x.name,
+                        subtitle: x.name,
+                        expected: x.expected,
+                        submit: (body) => handoverStaff(session, x.userId, body),
+                      });
+                    }}
+                  />
+                ))}
+              </ul>
+            )}
+
+            {tabDebts.length > 0 ? (
+              <div className="flex flex-col gap-1 rounded-md border border-danger/30 bg-danger-soft/40 p-3">
+                <p className="text-sm font-semibold text-danger">{t('finance.cash.debtsTitle')}</p>
+                <ul className="flex flex-col divide-y divide-border">
+                  {tabDebts.map((d) => (
+                    <li key={d.userId} className="flex items-center justify-between gap-3 py-2">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold">{d.name}</p>
+                        <p className="line-clamp-2 text-xs text-3">{d.items.at(-1)?.note}</p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-3">
+                        <Money value={d.outstanding} className="font-bold text-danger" />
+                        {access.receive ? (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => {
+                              setDebt(d);
+                            }}
+                          >
+                            {t('finance.cash.debtPay')}
+                          </Button>
+                        ) : null}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+        )}
       </QueryState>
-      {trip ? (
+      <SegmentedControl
+        aria-label={t('finance.cash.staffTitle')}
+        value={tab}
+        onValueChange={(v) => {
+          setTab(v === 'AGENT' ? 'AGENT' : 'COURIER');
+        }}
+        items={[
+          {
+            value: 'COURIER',
+            label: `${t('finance.cash.tabCourier')} · ${formatMoney(total.COURIER)}`,
+          },
+          { value: 'AGENT', label: `${t('finance.cash.tabAgent')} · ${formatMoney(total.AGENT)}` },
+        ]}
+        className="w-full"
+      />
+      {target ? (
         <HandoverDialog
-          trip={trip}
+          target={target}
           onClose={() => {
-            setTrip(null);
+            setTarget(null);
+          }}
+        />
+      ) : null}
+      {debt ? (
+        <DebtPayDialog
+          debt={debt}
+          onClose={() => {
+            setDebt(null);
           }}
         />
       ) : null}
@@ -260,21 +367,47 @@ function CourierCash() {
   );
 }
 
-function HandoverDialog({ trip, onClose }: { trip: CourierCashTrip; onClose: () => void }) {
+function HolderRow(p: {
+  name: string;
+  meta: string;
+  amount: number;
+  canAccept: boolean;
+  onAccept: () => void;
+}) {
   const { t } = useTranslation();
-  const session = useSession();
+  return (
+    <li className="flex items-center justify-between gap-3 py-2.5">
+      <div className="min-w-0">
+        <p className="truncate font-semibold">{p.name}</p>
+        <p className="truncate text-xs text-3">{p.meta}</p>
+      </div>
+      <div className="flex shrink-0 items-center gap-3">
+        <Money value={p.amount} className="font-bold" />
+        {p.canAccept ? (
+          <Button size="sm" onClick={p.onAccept}>
+            {t('finance.cash.accept')}
+          </Button>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+function HandoverDialog({ target, onClose }: { target: HandoverTarget; onClose: () => void }) {
+  const { t } = useTranslation();
   const qc = useQueryClient();
-  const [counted, setCounted] = useState<number | null>(trip.expected);
+  const [counted, setCounted] = useState<number | null>(target.expected);
   const [note, setNote] = useState('');
-  const diff = (counted ?? 0) - trip.expected;
+  const diff = (counted ?? 0) - target.expected;
   const m = useMutation({
     mutationFn: () =>
-      handoverTrip(session, trip.tripId, {
-        counted: counted ?? 0,
-        ...(note.trim() ? { note: note.trim() } : {}),
-      }),
+      target.submit({ counted: counted ?? 0, ...(note.trim() ? { note: note.trim() } : {}) }),
     onSuccess: () => {
-      toast.success(t('finance.cash.accepted'));
+      toast.success(
+        diff < 0
+          ? t('finance.cash.acceptedDebt', { sum: formatMoney(-diff) })
+          : t('finance.cash.accepted'),
+      );
       void qc.invalidateQueries({ queryKey: FINANCE_KEY });
       onClose();
     },
@@ -289,7 +422,7 @@ function HandoverDialog({ trip, onClose }: { trip: CourierCashTrip; onClose: () 
         if (!o) onClose();
       }}
       title={t('finance.cash.acceptTitle')}
-      description={`${trip.courierName} · ${fmtDate(trip.date)}`}
+      description={target.subtitle}
       footer={
         <Button
           loading={m.isPending}
@@ -305,13 +438,15 @@ function HandoverDialog({ trip, onClose }: { trip: CourierCashTrip; onClose: () 
       <div className="flex flex-col gap-4">
         <p className="flex justify-between text-sm">
           <span className="text-2">{t('finance.cash.expected')}</span>
-          <Money value={trip.expected} className="font-bold" suffix />
+          <Money value={target.expected} className="font-bold" suffix />
         </p>
         <MoneyInput label={t('finance.cash.counted')} value={counted} onValueChange={setCounted} />
         {diff !== 0 ? (
           <>
             <p className={cn('text-sm font-semibold', diff < 0 ? 'text-danger' : 'text-warning')}>
-              {t('finance.cash.diff', { sum: formatMoney(diff) })}
+              {diff < 0
+                ? t('finance.cash.shortDebt', { sum: formatMoney(-diff), name: target.name })
+                : t('finance.cash.diff', { sum: formatMoney(diff) })}
             </p>
             <Textarea
               label={t('finance.reason')}
@@ -325,6 +460,75 @@ function HandoverDialog({ trip, onClose }: { trip: CourierCashTrip; onClose: () 
             />
           </>
         ) : null}
+      </div>
+    </Dialog>
+  );
+}
+
+function DebtPayDialog({ debt, onClose }: { debt: StaffDebt; onClose: () => void }) {
+  const { t } = useTranslation();
+  const session = useSession();
+  const qc = useQueryClient();
+  const [amount, setAmount] = useState<number | null>(debt.outstanding);
+  const [note, setNote] = useState('');
+  const ok = amount !== null && amount > 0 && amount <= debt.outstanding;
+  const m = useMutation({
+    mutationFn: () =>
+      payStaffDebt(session, debt.userId, {
+        amount: amount ?? 0,
+        ...(note.trim() ? { note: note.trim() } : {}),
+      }),
+    onSuccess: () => {
+      toast.success(t('finance.cash.debtPaid'));
+      void qc.invalidateQueries({ queryKey: FINANCE_KEY });
+      onClose();
+    },
+    onError: (e) => {
+      toast.error(errorMessage(t, e));
+    },
+  });
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => {
+        if (!o) onClose();
+      }}
+      title={t('finance.cash.debtPayTitle')}
+      description={debt.name}
+      footer={
+        <Button
+          loading={m.isPending}
+          disabled={!ok}
+          onClick={() => {
+            m.mutate();
+          }}
+        >
+          {t('finance.cash.debtPay')}
+        </Button>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <p className="flex justify-between text-sm">
+          <span className="text-2">{t('finance.cash.debtLeft')}</span>
+          <Money value={debt.outstanding} className="font-bold text-danger" suffix />
+        </p>
+        <ul className="flex flex-col gap-1 text-xs text-3">
+          {debt.items.map((i) => (
+            <li key={i.id}>
+              {fmtDate(i.createdAt)} · {formatMoney(i.amount - i.paid)} — {i.note}
+            </li>
+          ))}
+        </ul>
+        <MoneyInput label={t('finance.cash.debtAmount')} value={amount} onValueChange={setAmount} />
+        <Textarea
+          label={t('finance.cash.debtNote')}
+          rows={2}
+          maxLength={255}
+          value={note}
+          onChange={(e) => {
+            setNote(e.target.value);
+          }}
+        />
       </div>
     </Dialog>
   );

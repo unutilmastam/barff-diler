@@ -3,6 +3,7 @@ import {
   extendSubscriptionSchema,
   licenseStatusSchema,
   lockSubscriptionSchema,
+  subscriptionNavSchema,
   subscriptionPaymentListSchema,
   updateAppAboutSchema,
   updateSubscriptionSchema,
@@ -141,6 +142,21 @@ export const licenseRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
       },
     },
     async (req) => license(req).update(authOf(req).userId, req.body, clientIp(req)),
+  );
+
+  app.put(
+    '/vendor/subscription/nav',
+    {
+      preHandler: requireRole('VENDOR'),
+      schema: {
+        tags: ['vendor'],
+        summary:
+          'B64: admin ilovasidagi "Obuna" tugmasini yashirish/ko‘rsatish (obuna o‘zgarmaydi)',
+        body: subscriptionNavSchema,
+        response: { 200: vendorSubscriptionSchema },
+      },
+    },
+    async (req) => license(req).setNavHidden(authOf(req).userId, req.body.hidden, clientIp(req)),
   );
 
   app.post(

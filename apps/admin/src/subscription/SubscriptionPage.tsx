@@ -1,3 +1,4 @@
+import { Navigate } from '@tanstack/react-router';
 import {
   licensePaymentsQuery,
   licenseStatusQuery,
@@ -33,6 +34,9 @@ export function SubscriptionPage() {
   const status = useQuery({ ...licenseStatusQuery(session, user?.id ?? ''), enabled: !!user });
   const payments = useQuery(licensePaymentsQuery(session));
   const [pending, setPending] = useState<string | null>(null);
+
+  // B64: SMY Control bo'limni yashirgan — havola orqali ham ochilmaydi.
+  if (status.data?.subscriptionNavHidden) return <Navigate to="/" replace />;
 
   const receipt = (p: SubscriptionPayment) => {
     setPending(p.id);

@@ -200,7 +200,11 @@ Joylashuv faqat kuryer telefonidan (SAVOLLAR #96).
 | GET/POST/PATCH | `/admin/dealers[/:id]` | ADMIN, MANAGER | limit, narx turi, holat |
 | GET | `/admin/couriers` | ADMIN, MANAGER | holat, bugungi yuklama |
 | POST | `/admin/payments` | ADMIN, MANAGER | `{dealerId, amount, method, orderId?, note}` |
-| POST | `/admin/trips/:id/handover` | ADMIN | kuryer kassasini qabul qilish |
+| POST | `/admin/trips/:id/handover` | ADMIN | kuryer kassasini qabul qilish. B64: kam berilsa izoh majburiy, farq kuryer hisobiga qarz (`staff_debts`) |
+| GET | `/admin/staff-cash` | ADMIN, MANAGER, ACCOUNTANT, OWNER | B64: kuryerdan boshqa xodimlar qo'lidagi naqd `{items: [{userId, name, role, expected, entries, since}]}` |
+| POST | `/admin/staff-cash/:userId/handover` | ADMIN, MANAGER, ACCOUNTANT | B64: `{counted?, accountId?, note?}` — kassaga qabul; kam bo'lsa izoh majburiy, farq qarz bo'ladi |
+| GET | `/admin/staff-debts` | ADMIN, MANAGER, ACCOUNTANT, OWNER | B64: xodimlar qarzi `{items: [{userId, name, role, outstanding, items[]}]}` |
+| POST | `/admin/staff-debts/:userId/pay` | ADMIN, MANAGER, ACCOUNTANT | B64: `{amount, accountId?, note?}` — eskisidan boshlab yopiladi, kassaga kiradi |
 | GET | `/admin/dashboard` | ADMIN, MANAGER, OWNER | bugungi KPI |
 | GET | `/admin/reports/:type` | ADMIN, MANAGER, OWNER | `sales`, `products`, `dealers`, `couriers`, `debts` + `?format=xlsx` |
 | GET/PUT | `/admin/settings` | ADMIN | |
@@ -238,6 +242,7 @@ Obuna `SUSPENDED` bo'lsa, quyidagilardan boshqa **barcha** `/api/v1/*` so'rovlar
 | PATCH | `/vendor/subscription` | VENDOR | `{monthlyFee?, graceDays? (0–30), plan?}` |
 | POST | `/vendor/subscription/extend` | VENDOR | `{months 1–24, amount, method, paidAt YYYY-MM-DD, note?}`. Muddat o'tmagan bo'lsa `paid_until` dan, o'tgan bo'lsa (yoki imzo buzilgan bo'lsa) bugundan |
 | POST | `/vendor/subscription/lock` · `/unlock` | VENDOR | `{reason}` — qo'lda bloklash / chiqarish |
+| PUT | `/vendor/subscription/nav` | VENDOR | B64: `{hidden}` — admin ilovasidagi «Obuna» tugmasini yashirish/ko'rsatish (obunaning o'ziga ta'sir qilmaydi) |
 | GET | `/vendor/payments` | VENDOR | to'lovlar |
 | GET | `/vendor/payments/:id/receipt.pdf` | VENDOR, ADMIN | kvitansiya (A5 PDF) |
 | GET | `/vendor/usage` | VENDOR | faqat sonlar: magazinlar, dilerlar, faol foydalanuvchilar, rollar, oylik buyurtmalar soni (summasiz) |

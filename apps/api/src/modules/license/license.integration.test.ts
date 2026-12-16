@@ -190,6 +190,24 @@ describe.skipIf(!url)('Obuna (litsenziya) API (MySQL)', () => {
     }
   });
 
+  it('B64: SMY "Obuna" tugmasini yashiradi/ko‘rsatadi — obuna holati o‘zgarmaydi', async () => {
+    const before = await status(ADMIN);
+    expect(before.subscriptionNavHidden).toBe(false);
+    expect((await as(ADMIN, 'PUT', '/vendor/subscription/nav', { hidden: true })).statusCode).toBe(
+      403,
+    );
+    const hid = await as(VENDOR, 'PUT', '/vendor/subscription/nav', { hidden: true });
+    expect(hid.statusCode, hid.body).toBe(200);
+    expect(vendorSubscriptionSchema.parse(hid.json()).subscriptionNavHidden).toBe(true);
+    const after = await status(ADMIN);
+    expect(after.subscriptionNavHidden).toBe(true);
+    expect({ ...after, subscriptionNavHidden: false }).toEqual(before);
+    // To'lovlar tarixi va boshqa funksiyalar ishlayveradi.
+    expect((await as(ADMIN, 'GET', '/license/payments')).statusCode).toBe(200);
+    await as(VENDOR, 'PUT', '/vendor/subscription/nav', { hidden: false });
+    expect((await status(ADMIN)).subscriptionNavHidden).toBe(false);
+  });
+
   it('EXPIRING (≤ 7 kun) va GRACE — tizim ishlaydi', async () => {
     await setSub({ paidUntil: endOf('2027-03-15') });
     expect(await status()).toMatchObject({ state: 'EXPIRING', daysLeft: 5 });

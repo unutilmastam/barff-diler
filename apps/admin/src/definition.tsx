@@ -257,6 +257,8 @@ export const definition: AppDefinition = {
           icon: <ShieldCheck aria-hidden />,
           roles: [ADMIN, OWNER],
           component: SubscriptionPage,
+          // B64: SMY Control yashirsa — faqat tugma yo'qoladi, obuna o'zgarmaydi.
+          hideWhen: (l) => l?.subscriptionNavHidden === true,
         },
         { key: 'settings', to: '/settings', label: 'nav.settings', icon: <Settings aria-hidden /> },
       ],
