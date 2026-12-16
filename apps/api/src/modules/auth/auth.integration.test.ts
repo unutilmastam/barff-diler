@@ -170,6 +170,17 @@ describe.skipIf(!url)('Auth API (MySQL)', () => {
     const locked = await fromIp('10.9.1.1', DEFAULT_SEED_PASSWORD);
     expect(locked.statusCode).toBe(429);
     await app.close();
+
+    // Hisoblagich bazada: server qayta ishga tushsa (yangi jarayon) ham blok saqlanadi.
+    app = await buildApp({
+      env: loadEnv({ NODE_ENV: 'test' }),
+      database: createDatabase(url ?? ''),
+      loginThrottle: new Throttle(),
+    });
+    expect((await fromIp('10.9.2.2', DEFAULT_SEED_PASSWORD)).statusCode).toBe(429);
+    await database.db.delete(s.authThrottle);
+    expect((await fromIp('10.9.2.3', DEFAULT_SEED_PASSWORD)).statusCode).toBe(200);
+    await app.close();
   });
 
   it('login: validatsiya — 400', async () => {

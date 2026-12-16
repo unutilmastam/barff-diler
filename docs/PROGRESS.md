@@ -1370,6 +1370,12 @@ tushmaydi), kutubxonalar (`pnpm audit --prod` — zaiflik yo'q), jonli saytda `.
   ishonilmaydi (`clientIp`). Qo'shimcha: **hisob bo'yicha** cheklov (IP'dan qat'i nazar): 15 daqiqada
   10 xato → shu hisobga 15 daqiqa kirish yopiq (ko'p IP'dan hujumga qarshi). Rate limit va
   maxfiy kod cheklovi ham shu IP'dan foydalanadi.
+- **Jiddiy — urinishlar hisobi xotirada edi.** Jonli saytda: 15+ xato paroldan keyin ham blok yo'q.
+  Sabab: hosting (Passenger) API jarayonini tez-tez qayta ishga tushiradi (`uptime` 2–20 s) va bir
+  nechta jarayon ochadi — xotiradagi hisoblagich yo'qoladi. Endi hisoblagichlar bazada
+  (`auth_throttle`, kalit — SHA-256 xesh): login (IP+hisob, hisob), maxfiy kod (IP), parolni
+  tiklash, parolni almashtirish. Migratsiya `0025_b66_auth_throttle`. Test: server qayta ishga
+  tushgandan keyin ham blok saqlanadi.
 - Statik sahifalarda (ilovalar) HSTS va CSP yo'q edi: `.htaccess` ga HSTS (1 yil), CSP
   (`object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`), COOP.
 - Testlar: `clientIp` (soxta sarlavha), login (soxta XFF bilan aylanib bo'lmaydi; 10 IP dan 10 xato →

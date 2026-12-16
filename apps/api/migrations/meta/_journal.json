@@ -176,6 +176,13 @@
       "when": 1797372580056,
       "tag": "0024_b64_staff_cash",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "5",
+      "when": 1797415588253,
+      "tag": "0025_b66_auth_throttle",
+      "breakpoints": true
     }
   ]
 }

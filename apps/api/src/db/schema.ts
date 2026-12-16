@@ -130,6 +130,23 @@ export const users = mysqlTable(
  * B61: parolni pochta orqali tiklash havolalari. Xom token saqlanmaydi — faqat SHA-256.
  * Bir marta ishlatiladi, 30 daqiqa amal qiladi; yangisi so'ralsa eskilari bekor bo'ladi.
  */
+/**
+ * B66: kirish urinishlari hisoblagichi (login, maxfiy kod, parol tiklash) — bazada, shuning uchun
+ * server qayta ishga tushsa yoki bir nechta jarayon bo'lsa ham saqlanadi. Kalit — xesh
+ * (IP/telefon ochiq saqlanmaydi).
+ */
+export const authThrottle = mysqlTable(
+  'auth_throttle',
+  {
+    keyHash: char('key_hash', { length: 64 }).primaryKey(),
+    fails: int('fails').notNull().default(0),
+    windowStart: utc('window_start').notNull(),
+    blockedUntil: utc('blocked_until'),
+    updatedAt: utc('updated_at').notNull(),
+  },
+  (t) => [index('auth_throttle_updated_idx').on(t.updatedAt)],
+);
+
 export const passwordResets = mysqlTable(
   'password_resets',
   {

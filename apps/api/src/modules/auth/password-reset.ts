@@ -13,7 +13,8 @@ import * as s from '../../db/schema';
 import { AppError } from '../../lib/errors';
 import { clientIp } from '../../lib/runtime';
 import { sha256Hex } from '../../lib/secret-box';
-import { Throttle } from '../../lib/throttle';
+import { DbThrottle } from '../../lib/db-throttle';
+import type { RateGuard } from '../../lib/throttle';
 import type { MailService } from '../mail/service';
 import { resetMail } from '../mail/texts';
 import { hashPassword, revokeAllUserTokens } from './service';
@@ -23,7 +24,7 @@ export interface PasswordResetOptions {
   /** Havola uchun: `https://diler.barff.uz`. */
   appUrl: string;
   /** Testlar uchun almashtiriladi. */
-  throttle?: Throttle;
+  throttle?: RateGuard;
 }
 
 const okSchema = z.object({ ok: z.literal(true) });
@@ -50,7 +51,15 @@ export const passwordResetRoutes: FastifyPluginCallbackZod<PasswordResetOptions>
   // Bitta IP yoki pochtaga: 15 daqiqada 5 ta so'rov.
   const throttle =
     opts.throttle ??
-    new Throttle({ maxFails: 5, windowMs: 15 * 60_000, blockMs: 15 * 60_000, maxKeys: 10_000 });
+    new DbThrottle(
+      () => {
+        const database = app.database;
+        if (!database) throw AppError.serviceUnavailable();
+        return database.db;
+      },
+      'password-reset',
+      { maxFails: 5, windowMs: 15 * 60_000, blockMs: 15 * 60_000, maxKeys: 10_000 },
+    );
 
   app.post(
     '/auth/password/forgot',
@@ -67,8 +76,8 @@ export const passwordResetRoutes: FastifyPluginCallbackZod<PasswordResetOptions>
       const { email } = req.body;
       const ip = clientIp(req);
       for (const key of [`ip|${ip}`, `mail|${email}`]) {
-        if (!throttle.check(key).allowed) return { ok: true as const };
-        throttle.fail(key);
+        if (!(await throttle.check(key)).allowed) return { ok: true as const };
+        await throttle.fail(key);
       }
       const d = db(req);
       const [user] = await d

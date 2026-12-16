@@ -30,7 +30,7 @@ import {
 } from './lib/files';
 import { normalizeApiUrl } from './lib/runtime';
 import { TokenService } from './lib/tokens';
-import type { Throttle } from './lib/throttle';
+import type { RateGuard } from './lib/throttle';
 import { passwordResetRoutes } from './modules/auth/password-reset';
 import { authRoutes } from './modules/auth/routes';
 import { mailRoutes } from './modules/mail/routes';
@@ -74,7 +74,7 @@ export interface BuildAppOptions {
   database?: Database | null;
   logger?: FastifyServerOptions['logger'];
   /** Testlar uchun: login throttle'ni almashtirish. */
-  loginThrottle?: Throttle;
+  loginThrottle?: RateGuard;
   /** Mahsulot rasmlari ombori (testlarda vaqtinchalik papka). */
   images?: ProductImageStore;
   /** Geokoder (testlarda soxta fetch bilan). Standart — baza bo'lsa env bo'yicha yaratiladi. */
@@ -93,7 +93,7 @@ export interface BuildAppOptions {
   /** Testlar (B61): soxta SMTP — yuborilgan xatlar ushlab qolinadi. */
   mailSend?: MailSend;
   /** Testlar (B61): parol tiklash cheklovi. */
-  resetThrottle?: Throttle;
+  resetThrottle?: RateGuard;
 }
 
 declare module 'fastify' {

@@ -36,7 +36,7 @@ describe.skipIf(!url)('MySQL: migratsiya + MOCK seed', () => {
        WHERE table_schema = DATABASE()`,
     );
     const tables = rows as { name: string; coll: string }[];
-    expect(tables.filter((t) => t.name !== '__drizzle_migrations')).toHaveLength(57);
+    expect(tables.filter((t) => t.name !== '__drizzle_migrations')).toHaveLength(58);
     const names = tables.map((t) => t.name);
     expect(names).toContain('shops');
     expect(names.filter((n) => n.startsWith('dealer'))).toEqual([]);

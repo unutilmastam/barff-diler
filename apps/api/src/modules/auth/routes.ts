@@ -31,7 +31,8 @@ import {
   SHOP_PHOTO_MAX_BYTES,
 } from '../../lib/files';
 import { clientIp } from '../../lib/runtime';
-import { ACCOUNT_LOGIN_THROTTLE, Throttle } from '../../lib/throttle';
+import { DbThrottle } from '../../lib/db-throttle';
+import { ACCOUNT_LOGIN_THROTTLE, LOGIN_THROTTLE, type RateGuard } from '../../lib/throttle';
 import { requireAuth, requireRole } from '../../plugins/auth';
 import {
   appealDevice,
@@ -56,13 +57,13 @@ import {
 export interface AuthRoutesOptions {
   /** Cookie `Secure` (productionda true; lokal http uchun false). */
   secureCookie: boolean;
-  loginThrottle?: Throttle;
+  loginThrottle?: RateGuard;
   /** B66: hisob bo'yicha (IP'siz) login cheklovi. */
-  accountThrottle?: Throttle;
+  accountThrottle?: RateGuard;
   /** B25: Agent/Ombor/Kuryer kirishida maxfiy kod bilan tasdiqlangan qurilma shart. */
   accessCodeRequired: boolean;
   /** B25: maxfiy kod xatolari IP bo'yicha (yangi qurilma tokeni bilan aylanib o'tmaslik uchun). */
-  codeThrottle?: Throttle;
+  codeThrottle?: RateGuard;
   /** O'z rasmi (admin ilovasi foydalanuvchilari, R16). */
   avatars: AvatarStore;
 }
@@ -95,9 +96,17 @@ function clientInfo(req: FastifyRequest) {
  * Refresh cookie `brf_rt`: httpOnly, SameSite=Strict, path `/api` — JavaScript o'qiy olmaydi.
  */
 export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opts, done) => {
-  const throttle = opts.loginThrottle ?? new Throttle();
-  const accountThrottle = opts.accountThrottle ?? new Throttle(ACCOUNT_LOGIN_THROTTLE);
-  const codeThrottle = opts.codeThrottle ?? new Throttle(ACCESS_CODE_IP_THROTTLE);
+  // B66: hisoblagichlar bazada — server qayta ishga tushsa ham, bir nechta jarayon bo'lsa ham.
+  const appDb = () => {
+    const database = app.database;
+    if (!database) throw AppError.serviceUnavailable();
+    return database.db;
+  };
+  const throttle = opts.loginThrottle ?? new DbThrottle(appDb, 'login-ip', LOGIN_THROTTLE);
+  const accountThrottle =
+    opts.accountThrottle ?? new DbThrottle(appDb, 'login-account', ACCOUNT_LOGIN_THROTTLE);
+  const codeThrottle =
+    opts.codeThrottle ?? new DbThrottle(appDb, 'access-code-ip', ACCESS_CODE_IP_THROTTLE);
   const required = opts.accessCodeRequired;
   const cookieOpts: CookieSerializeOptions = {
     httpOnly: true,
@@ -139,8 +148,8 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
         : raw.toLowerCase().slice(0, 64);
       const key = `${clientIp(req)}|${account}`;
       const accountKey = `acct|${account}`;
-      const ipCheck = throttle.check(key);
-      const acctCheck = accountThrottle.check(accountKey);
+      const ipCheck = await throttle.check(key);
+      const acctCheck = await accountThrottle.check(accountKey);
       const check = ipCheck.allowed ? acctCheck : ipCheck;
       if (!check.allowed) {
         void reply.header('retry-after', String(check.retryAfterSec));
@@ -174,8 +183,8 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
       // B60: boshqa ilovaning hisobi — xuddi noto'g'ri parol kabi javob (va throttle hisobiga).
       const wrongApp = Boolean(user && req.body.app && !canUseApp(req.body.app, user.role));
       if (!user || !ok || wrongApp) {
-        const after = throttle.fail(key);
-        accountThrottle.fail(accountKey);
+        const after = await throttle.fail(key);
+        await accountThrottle.fail(accountKey);
         req.log.warn({ identTail: raw.slice(-4), blocked: !after.allowed }, 'login: xato urinish');
         throw new AppError(
           401,
@@ -183,8 +192,8 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
           "Telefon (login) yoki parol noto'g'ri",
         );
       }
-      throttle.reset(key);
-      accountThrottle.reset(accountKey);
+      await throttle.reset(key);
+      await accountThrottle.reset(accountKey);
       if (!user.isActive) {
         throw new AppError(
           403,
@@ -294,7 +303,7 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
     },
     async (req, reply) => {
       const ipKey = `code|${clientIp(req)}`;
-      const check = codeThrottle.check(ipKey);
+      const check = await codeThrottle.check(ipKey);
       if (!check.allowed) {
         void reply.header('retry-after', String(check.retryAfterSec));
         throw new AppError(
@@ -309,7 +318,7 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
       if (!device) throw AppError.unauthorized('Qurilma topilmadi');
       const res = await unlockDevice(d, app.tokens, device, req.body.code);
       if (res.ok) return statusOf(res.device, required);
-      codeThrottle.fail(ipKey);
+      await codeThrottle.fail(ipKey);
       req.log.warn({ blocked: res.blocked }, 'maxfiy kod: xato urinish');
       if (res.blocked) {
         throw new AppError(
@@ -510,7 +519,7 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
     async (req) => {
       const userId = req.auth?.userId ?? 0;
       const key = `pw|${String(userId)}`;
-      const check = throttle.check(key);
+      const check = await throttle.check(key);
       if (!check.allowed) {
         throw new AppError(429, ErrorCode.RATE_LIMITED, "Juda ko'p urinish", {
           retryAfterSec: check.retryAfterSec,
@@ -523,10 +532,10 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
         .where(eq(s.users.id, userId))
         .limit(1);
       if (!(await verifyPassword(req.body.currentPassword, user?.passwordHash ?? null))) {
-        throttle.fail(key);
+        await throttle.fail(key);
         throw AppError.badRequest("Joriy parol noto'g'ri", { field: 'currentPassword' });
       }
-      throttle.reset(key);
+      await throttle.reset(key);
       await d
         .update(s.users)
         .set({ passwordHash: await hashPassword(req.body.newPassword), mustChangePassword: false })

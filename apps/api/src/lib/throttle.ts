@@ -91,3 +91,14 @@ export class Throttle {
     }
   }
 }
+
+/**
+ * B66: chegaralovchi umumiy shakli — xotirada (`Throttle`, testlar) yoki bazada (`DbThrottle`,
+ * production: Passenger jarayonni tez-tez qayta ishga tushiradi va bir nechta jarayon ochadi —
+ * xotiradagi hisob yo'qoladi).
+ */
+export interface RateGuard {
+  check(key: string): ThrottleCheck | Promise<ThrottleCheck>;
+  fail(key: string): ThrottleCheck | Promise<ThrottleCheck>;
+  reset(key: string): void | Promise<void>;
+}
