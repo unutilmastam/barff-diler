@@ -95,6 +95,13 @@ DirectoryIndex index.html
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set X-Frame-Options "DENY"
   Header always set Permissions-Policy "camera=(self), geolocation=(self), microphone=(), payment=()"
+  # B66: faqat HTTPS (1 yil, API bilan bir xil) — brauzer http:// ga umuman o'tmaydi.
+  Header always setifempty Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  # B66: plagin (<object>), begona <base> va begona manzilga forma yuborish taqiqlangan;
+  # sahifani boshqa sayt ichiga joylab bo'lmaydi. (script-src — xarita (Yandex) tufayli keyinroq,
+  # jonli sinovdan so'ng.) API o'z qat'iy CSP'sini qo'yadi — ikkala sarlavha birga qat'iyroq.
+  Header always setifempty Content-Security-Policy "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+  Header always setifempty Cross-Origin-Opener-Policy "same-origin"
   # B58: hech bir sahifa qidiruv/AI indeksiga tushmaydi (ichki ilova; chek havolalari ham).
   Header always set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet, noai, noimageai"
 </IfModule>

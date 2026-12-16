@@ -31,7 +31,7 @@ import {
   SHOP_PHOTO_MAX_BYTES,
 } from '../../lib/files';
 import { clientIp } from '../../lib/runtime';
-import { Throttle } from '../../lib/throttle';
+import { ACCOUNT_LOGIN_THROTTLE, Throttle } from '../../lib/throttle';
 import { requireAuth, requireRole } from '../../plugins/auth';
 import {
   appealDevice,
@@ -57,6 +57,8 @@ export interface AuthRoutesOptions {
   /** Cookie `Secure` (productionda true; lokal http uchun false). */
   secureCookie: boolean;
   loginThrottle?: Throttle;
+  /** B66: hisob bo'yicha (IP'siz) login cheklovi. */
+  accountThrottle?: Throttle;
   /** B25: Agent/Ombor/Kuryer kirishida maxfiy kod bilan tasdiqlangan qurilma shart. */
   accessCodeRequired: boolean;
   /** B25: maxfiy kod xatolari IP bo'yicha (yangi qurilma tokeni bilan aylanib o'tmaslik uchun). */
@@ -94,6 +96,7 @@ function clientInfo(req: FastifyRequest) {
  */
 export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opts, done) => {
   const throttle = opts.loginThrottle ?? new Throttle();
+  const accountThrottle = opts.accountThrottle ?? new Throttle(ACCOUNT_LOGIN_THROTTLE);
   const codeThrottle = opts.codeThrottle ?? new Throttle(ACCESS_CODE_IP_THROTTLE);
   const required = opts.accessCodeRequired;
   const cookieOpts: CookieSerializeOptions = {
@@ -129,8 +132,16 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
       const { password } = req.body;
       const raw = req.body.login ?? req.body.phone ?? '';
       const ident = parseLoginIdentifier(raw);
-      const key = `${clientIp(req)}|${ident ? (ident.kind === 'phone' ? ident.phone : ident.login) : raw.toLowerCase()}`;
-      const check = throttle.check(key);
+      const account = ident
+        ? ident.kind === 'phone'
+          ? ident.phone
+          : ident.login
+        : raw.toLowerCase().slice(0, 64);
+      const key = `${clientIp(req)}|${account}`;
+      const accountKey = `acct|${account}`;
+      const ipCheck = throttle.check(key);
+      const acctCheck = accountThrottle.check(accountKey);
+      const check = ipCheck.allowed ? acctCheck : ipCheck;
       if (!check.allowed) {
         void reply.header('retry-after', String(check.retryAfterSec));
         throw new AppError(
@@ -164,6 +175,7 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
       const wrongApp = Boolean(user && req.body.app && !canUseApp(req.body.app, user.role));
       if (!user || !ok || wrongApp) {
         const after = throttle.fail(key);
+        accountThrottle.fail(accountKey);
         req.log.warn({ identTail: raw.slice(-4), blocked: !after.allowed }, 'login: xato urinish');
         throw new AppError(
           401,
@@ -172,6 +184,7 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
         );
       }
       throttle.reset(key);
+      accountThrottle.reset(accountKey);
       if (!user.isActive) {
         throw new AppError(
           403,

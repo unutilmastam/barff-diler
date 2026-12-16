@@ -120,7 +120,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   const app = Fastify({
     logger: options.logger ?? loggerOptions(env),
-    trustProxy: env.TRUST_PROXY,
+    // B66: faqat eng yaqin (bizning) proksi — req.ip = X-Forwarded-For OXIRGI qiymati.
+    trustProxy: env.TRUST_PROXY ? (_addr: string, hop: number) => hop === 0 : false,
     genReqId: (req) => {
       const h = req.headers['x-request-id'];
       return typeof h === 'string' && /^[\w-]{8,64}$/.test(h) ? h : randomUUID();

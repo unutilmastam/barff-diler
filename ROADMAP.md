@@ -708,3 +708,10 @@ faqat xodimlar va mahsulotlar qolsin. Mijoz javobi: magazinlar ham o'chsin, ombo
 - Avval zaxira; audit jurnaliga yoziladi.
 Faqat B65.
 ```
+
+## B66 — To'liq xavfsizlik tekshiruvi
+```
+B66: talab (2026-12-16): "tuliq tekshruvdan sinchikovlik bilan otkaz, xafsizlik tomonini judayam
+jiddiy tekshir". Kod + ishlab turgan sayt (diler.barff.uz) tekshiriladi, topilganlar tuzatiladi.
+Faqat B66.
+```

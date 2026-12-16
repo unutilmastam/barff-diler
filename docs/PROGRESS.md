@@ -1347,3 +1347,33 @@ ikkinchisi chiqib ketardi.
   xavfsizlik xaritasi, admin UI.
 
 **Ochiq:** yo'q. Tozalashni admin o'zi bosadi (serverdagi haqiqiy ma'lumot).
+
+## B66 — To'liq xavfsizlik tekshiruvi
+
+**Tekshirildi (kod + jonli sayt):** kirish (JWT HS256 qat'iy, 15 daq; refresh httpOnly/Secure/
+SameSite=Strict, rotatsiya; bcrypt; foydalanuvchi bloklansa/rol o'zgarsa token darhol yaroqsiz),
+parolni tiklash (256-bit token, xesh, muddat, bir martalik, pochta borligi oshkor emas), RBAC
+(xavfsizlik testi HAR BIR endpoint × rolni tekshiradi), ma'lumot doirasi (agent/kuryer/ombor —
+`scopedOrders`, `visibleWhere`), xodim boshqaruvi (admin ADMIN/VENDOR yarata yoki o'zgartira
+olmaydi), SQL (faqat parametrlangan Drizzle), fayllar (faqat rasm, imzo baytlari bo'yicha, SVG
+yo'q, ULID nom — 80-bit, yo'l chetlash yo'q), XSS (`dangerouslySetInnerHTML` yo'q; chek va
+Telegram matnlari ekranlanadi), Excel eksport (formula ishlamaydi), webhook/cron kalitlari
+(vaqtga chidamli taqqoslash), maxfiy kalitlar (repoda yo'q; productionda kalitsiz ishga
+tushmaydi), kutubxonalar (`pnpm audit --prod` — zaiflik yo'q), jonli saytda `.env`, `.git`,
+`.htaccess` — 403, API hujjatlari yopiq (production rejimi tasdiqlandi).
+
+**Topildi va tuzatildi:**
+- **Jiddiy — login cheklovini aylanib o'tish.** Jonli saytda tasdiqlandi: 5 xato paroldan keyin
+  429, lekin `X-Forwarded-For` sarlavhasini o'zgartirib yana urinish mumkin edi (cheksiz parol
+  tanlash). Sabab: `trustProxy: true` — sarlavhaning mijoz yozgan BOSHIDAGI qiymatiga ishonilardi.
+  Endi: faqat eng yaqin proksi (oxirgi qiymat), to'g'ridan-to'g'ri ulanishda sarlavhalarga
+  ishonilmaydi (`clientIp`). Qo'shimcha: **hisob bo'yicha** cheklov (IP'dan qat'i nazar): 15 daqiqada
+  10 xato → shu hisobga 15 daqiqa kirish yopiq (ko'p IP'dan hujumga qarshi). Rate limit va
+  maxfiy kod cheklovi ham shu IP'dan foydalanadi.
+- Statik sahifalarda (ilovalar) HSTS va CSP yo'q edi: `.htaccess` ga HSTS (1 yil), CSP
+  (`object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`), COOP.
+- Testlar: `clientIp` (soxta sarlavha), login (soxta XFF bilan aylanib bo'lmaydi; 10 IP dan 10 xato →
+  hisob yopiladi), portal `.htaccess` sarlavhalari.
+
+**Ochiq:** SAVOLLAR #196 (ilovalar uchun to'liq `script-src` CSP — Yandex xaritasi bilan jonli
+sinovdan keyin), #197 (dev-vositalardagi 8 ta o'rtacha zaiflik — faqat build, serverga tushmaydi).

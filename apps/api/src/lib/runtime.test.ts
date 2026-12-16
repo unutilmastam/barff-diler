@@ -64,17 +64,34 @@ describe('normalizeApiUrl', () => {
 
 describe('clientIp', () => {
   const base = { headers: {}, socket: undefined };
-  it('req.ip → X-Forwarded-For → X-Real-IP → socket → unknown', () => {
-    expect(clientIp({ ...base, ip: '1.2.3.4' })).toBe('1.2.3.4');
+  it('proksi orqali: X-Forwarded-For OXIRGI qiymati (boshidagisi soxta bo‘lishi mumkin)', () => {
     expect(
-      clientIp({ ...base, ip: undefined, headers: { 'x-forwarded-for': '5.6.7.8, 10.0.0.1' } }),
-    ).toBe('5.6.7.8');
+      clientIp({ ...base, ip: '5.6.7.8', headers: { 'x-forwarded-for': '5.6.7.8, 10.0.0.1' } }),
+    ).toBe('10.0.0.1');
+    expect(
+      clientIp({
+        ip: undefined,
+        headers: { 'x-forwarded-for': ['203.0.113.7', '198.51.100.9'] },
+        socket: { remoteAddress: '127.0.0.1' },
+      }),
+    ).toBe('198.51.100.9');
     expect(clientIp({ ...base, ip: undefined, headers: { 'x-real-ip': '9.9.9.9' } })).toBe(
       '9.9.9.9',
     );
     expect(clientIp({ ...base, ip: undefined, socket: { remoteAddress: '127.0.0.1' } })).toBe(
       '127.0.0.1',
     );
+    expect(clientIp({ ...base, ip: '1.2.3.4' })).toBe('1.2.3.4');
     expect(clientIp({ ...base, ip: undefined })).toBe('unknown');
+  });
+
+  it('to‘g‘ridan-to‘g‘ri ulanish: sarlavhalarga ishonilmaydi', () => {
+    expect(
+      clientIp({
+        ip: '203.0.113.7',
+        headers: { 'x-forwarded-for': '203.0.113.7', 'x-real-ip': '203.0.113.8' },
+        socket: { remoteAddress: '93.184.216.34' },
+      }),
+    ).toBe('93.184.216.34');
   });
 });

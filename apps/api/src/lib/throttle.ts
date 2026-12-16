@@ -28,6 +28,18 @@ export const LOGIN_THROTTLE: ThrottleOptions = {
   maxKeys: 10_000,
 };
 
+/**
+ * B66: hisob bo'yicha (IP'dan qat'i nazar) — taqsimlangan (ko'p IP'dan) parol tanlashga qarshi.
+ * 15 daqiqada 10 xato → shu hisobga 15 daqiqa kirish yopiladi. Haqiqiy egasi 15 daqiqa kutadi
+ * yoki admin parolni tiklaydi.
+ */
+export const ACCOUNT_LOGIN_THROTTLE: ThrottleOptions = {
+  maxFails: 10,
+  windowMs: 15 * 60_000,
+  blockMs: 15 * 60_000,
+  maxKeys: 10_000,
+};
+
 export class Throttle {
   private readonly entries = new Map<string, Entry>();
 

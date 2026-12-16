@@ -149,6 +149,29 @@ describe.skipIf(!url)('Auth API (MySQL)', () => {
     await app.close();
   });
 
+  it('B66: soxta X-Forwarded-For bilan cheklovni aylanib bo‘lmaydi; ko‘p IP — hisob yopiladi', async () => {
+    // Proksi orqali (unix socket/loopback): boshidagi soxta qiymat e'tiborsiz, oxirgisi — haqiqiy.
+    const viaProxy = (spoof: string, password = 'xato-parol-123') =>
+      app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/login',
+        payload: { phone: phoneOf('OWNER'), password },
+        remoteAddress: '127.0.0.1',
+        headers: { 'x-forwarded-for': `${spoof}, 203.0.113.50` },
+      });
+    for (let i = 0; i < 5; i++)
+      expect((await viaProxy(`198.51.100.${String(i)}`)).statusCode).toBe(401);
+    expect((await viaProxy('198.51.100.99')).statusCode).toBe(429);
+
+    // Taqsimlangan hujum: har urinish boshqa (haqiqiy) IP dan — 10 xatodan keyin hisob yopiladi.
+    const fromIp = (ip: string, password = 'xato-parol-123') =>
+      login(phoneOf('ACCOUNTANT'), password, ip);
+    for (let i = 0; i < 10; i++) expect((await fromIp(`10.9.0.${String(i)}`)).statusCode).toBe(401);
+    const locked = await fromIp('10.9.1.1', DEFAULT_SEED_PASSWORD);
+    expect(locked.statusCode).toBe(429);
+    await app.close();
+  });
+
   it('login: validatsiya — 400', async () => {
     const res = await app.inject({
       method: 'POST',

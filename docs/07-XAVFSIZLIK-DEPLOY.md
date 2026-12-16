@@ -6,7 +6,7 @@
 |---|---|
 | Parol | `bcryptjs` cost 11; minimal 8 belgi; admin tiklaganda birinchi kirishda almashtirish majburiy |
 | Token | Access JWT 15 daq (xotirada, localStorage'da emas); refresh — `httpOnly; Secure; SameSite=Strict` cookie, 30 kun, har ishlatilganda almashadi (rotation), o'g'irlik aniqlansa — shu qurilmadagi sessiya zanjiri bekor (B62: boshqa qurilmalar qoladi; javob yetib bormagan eski token — davom etadi) |
-| Brute-force | login: 5 urinish / daq / IP+telefon, keyin 15 daq blok |
+| Brute-force | login: 5 urinish / daq / IP+telefon, keyin 15 daq blok; B66: hisob bo'yicha 10 xato / 15 daq → 15 daq blok (IP'dan qat'i nazar). IP — faqat eng yaqin proksidan (X-Forwarded-For oxirgi qiymati), mijoz yozgan qiymatga ishonilmaydi |
 | RBAC | har bir route'da `requireRole(...)`; ma'lumot darajasida: diler faqat `dealer_id = o'ziniki`, kuryer faqat `courier_id = o'zi` |
 | Validatsiya | barcha kirish Zod bilan; SQL faqat Drizzle (parametrlangan) |
 | Fayllar | MIME + magic bytes tekshiruvi, ≤ 3 MB, tasodifiy nom, `public_html` dan tashqarida saqlanadi, API orqali ruxsat bilan beriladi |

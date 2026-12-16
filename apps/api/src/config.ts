@@ -29,6 +29,8 @@ const envSchema = z
       .optional()
       .transform((v) => (v === undefined ? undefined : v === 'true')),
     /** Proxy (Passenger/Apache) ortida — X-Forwarded-For ishonchli. */
+    // B66: 'true' — faqat bitta (bizning) proksiga ishoniladi (app.ts: hop 0), X-Forwarded-For
+    // boshidagi soxta qiymatlar hisobga olinmaydi.
     TRUST_PROXY: z
       .enum(['true', 'false'])
       .default('true')

@@ -35,6 +35,16 @@ describe('portal (v2)', () => {
     }
   });
 
+  it('B66: xavfsizlik sarlavhalari — HSTS, CSP (object/base/form/frame), COOP, nosniff, DENY', () => {
+    expect(htaccess).toMatch(/Strict-Transport-Security "max-age=31536000; includeSubDomains"/);
+    expect(htaccess).toMatch(
+      /Content-Security-Policy "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"/,
+    );
+    expect(htaccess).toContain('Cross-Origin-Opener-Policy "same-origin"');
+    expect(htaccess).toContain('X-Content-Type-Options "nosniff"');
+    expect(htaccess).toContain('X-Frame-Options "DENY"');
+  });
+
   it('/c/<kod> — ommaviy chek sahifasi (docs/14 §4): rewrite, noindex', () => {
     const page = read('../c/index.html');
     expect(htaccess).toContain('RewriteRule ^c/[0-9A-HJKMNP-TV-Z]{10}/?$ /c/index.html [L]');

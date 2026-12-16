@@ -75,16 +75,33 @@ interface IpSource {
   socket: { remoteAddress?: string | undefined } | undefined;
 }
 
+const LOCAL_PEER = /^(?:127\.|::1$|::ffff:127\.|unix:)/;
+
+function lastForwarded(value: string | string[] | undefined): string | null {
+  const joined = Array.isArray(value) ? value.join(',') : value;
+  if (!joined) return null;
+  const parts = joined
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return parts.at(-1) ?? null;
+}
+
 /**
- * Mijoz IP manzili. Passenger unix socket orqali uzatganda `req.ip` bo'sh bo'lishi mumkin —
- * u holda X-Forwarded-For / X-Real-IP dan olinadi. Hech biri bo'lmasa — 'unknown'.
+ * Mijoz IP manzili (login cheklovi, rate limit, audit).
+ *
+ * B66 xavfsizlik: X-Forwarded-For ning BOSHIDAGI qiymatni mijozning o'zi yozishi mumkin (soxta).
+ * Bizning proksi (Apache/Passenger) haqiqiy manzilni ro'yxat OXIRIGA qo'shadi — shuning uchun
+ * faqat oxirgi qiymatga ishonamiz, va faqat so'rov mahalliy proksidan (unix socket/loopback)
+ * kelganda. To'g'ridan-to'g'ri ulanishda — socket manzili.
  */
 export function clientIp(req: IpSource): string {
-  if (req.ip) return req.ip;
-  const forwarded = req.headers['x-forwarded-for'];
-  const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim();
-  if (first) return first;
-  const real = req.headers['x-real-ip'];
-  if (typeof real === 'string' && real.trim()) return real.trim();
-  return req.socket?.remoteAddress ?? 'unknown';
+  const peer = req.socket?.remoteAddress;
+  if (!peer || LOCAL_PEER.test(peer)) {
+    const last = lastForwarded(req.headers['x-forwarded-for']);
+    if (last) return last.slice(0, 64);
+    const real = req.headers['x-real-ip'];
+    if (typeof real === 'string' && real.trim()) return real.trim().slice(0, 64);
+  }
+  return peer ?? req.ip ?? 'unknown';
 }
