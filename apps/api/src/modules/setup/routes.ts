@@ -5,6 +5,9 @@ import {
   mockPurgeInputSchema,
   mockPurgeResultSchema,
   mockSummarySchema,
+  resetInputSchema,
+  resetResultSchema,
+  resetSummarySchema,
 } from '@barff/shared';
 import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginCallbackZod, ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -128,6 +131,37 @@ export const setupRoutes: FastifyPluginCallbackZod<SetupRoutesOptions> = (app, o
     async (req) => {
       if (!opts.databaseUrl) throw AppError.serviceUnavailable('Baza ulanmagan');
       return svc.purgeMock(database(req), opts.databaseUrl, opts.backupDir, authOf(req), req.ip);
+    },
+  );
+
+  // B65: to'liq tozalash — faqat xodimlar va mahsulotlar qoladi.
+  app.get(
+    '/admin/data-reset',
+    {
+      preHandler: requireRole('ADMIN'),
+      schema: {
+        tags: ['admin'],
+        summary: 'To‘liq tozalashdan oldin: buyurtma, to‘lov, magazin, xodim, mahsulot soni',
+        response: { 200: resetSummarySchema },
+      },
+    },
+    async (req) => svc.resetSummary(database(req).db),
+  );
+
+  app.post(
+    '/admin/data-reset',
+    {
+      preHandler: requireRole('ADMIN'),
+      schema: {
+        tags: ['admin'],
+        summary: 'To‘liq tozalash (avval zaxira). Xodimlar va mahsulotlar qoladi. Tasdiq: NOLDAN',
+        body: resetInputSchema,
+        response: { 200: resetResultSchema },
+      },
+    },
+    async (req) => {
+      if (!opts.databaseUrl) throw AppError.serviceUnavailable('Baza ulanmagan');
+      return svc.resetAll(database(req), opts.databaseUrl, opts.backupDir, authOf(req), req.ip);
     },
   );
 

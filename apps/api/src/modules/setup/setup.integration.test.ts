@@ -4,6 +4,8 @@ import {
   IMPORT_COLUMNS,
   mockPurgeResultSchema,
   mockSummarySchema,
+  resetResultSchema,
+  resetSummarySchema,
   type ImportKind,
 } from '@barff/shared';
 import { and, eq, isNull } from 'drizzle-orm';
@@ -303,6 +305,71 @@ describe.skipIf(!url)('Ishga tushirish: Excel import va MOCK tozalash (B20, MySQ
           WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL`,
       );
       expect(fks.length).toBeGreaterThan(20);
+      for (const fk of fks) {
+        const [[r]] = await conn.query<RowDataPacket[]>(
+          'SELECT COUNT(*) n FROM ?? x LEFT JOIN ?? y ON x.?? = y.?? WHERE x.?? IS NOT NULL AND y.?? IS NULL',
+          [fk.t, fk.rt, fk.c, fk.rc, fk.c, fk.rc],
+        );
+        expect(Number(r?.n), `${String(fk.t)}.${String(fk.c)}`).toBe(0);
+      }
+    } finally {
+      conn.release();
+    }
+  });
+
+  it('B65: to‘liq tozalash — faqat xodimlar va mahsulotlar qoladi; qoldiq 0; FK yetim yo‘q', async () => {
+    await seed(database, { reset: true, log: () => undefined });
+    tokens.clear();
+    // B57 qarz muddati uzaytirilgan (magazinga bog'liq) — tozalashga to'sqinlik qilmasin.
+    const [shop] = await database.db.select({ id: s.shops.id }).from(s.shops).limit(1);
+    const [admin] = await database.db
+      .select({ id: s.users.id })
+      .from(s.users)
+      .where(eq(s.users.role, 'ADMIN'))
+      .limit(1);
+    expect(shop && admin).toBeTruthy();
+    await database.db.insert(s.debtEvents).values({
+      shopId: shop?.id ?? 0,
+      type: 'EXTEND',
+      note: 'MOCK',
+      createdBy: admin?.id ?? 0,
+    });
+    await database.db.update(s.stock).set({ onHand: 40 });
+
+    const before = resetSummarySchema.parse((await as(ADMIN, 'GET', '/admin/data-reset')).json());
+    expect(before.shops).toBeGreaterThan(0);
+    expect((await as(ADMIN, 'POST', '/admin/data-reset', { confirm: 'ha' })).statusCode).toBe(400);
+    expect((await as(MANAGER, 'POST', '/admin/data-reset', { confirm: 'NOLDAN' })).statusCode).toBe(
+      403,
+    );
+
+    const res = await as(ADMIN, 'POST', '/admin/data-reset', { confirm: 'NOLDAN' });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(resetResultSchema.parse(res.json()).deleted.shops).toBe(before.shops);
+
+    const after = resetSummarySchema.parse((await as(ADMIN, 'GET', '/admin/data-reset')).json());
+    expect(after).toEqual({
+      orders: 0,
+      payments: 0,
+      shops: 0,
+      users: before.users,
+      products: before.products,
+    });
+    const stock = await database.db.select().from(s.stock);
+    expect(stock.every((r) => r.onHand === 0 && r.reserved === 0)).toBe(true);
+    const accounts = await database.db.select().from(s.cashAccounts);
+    expect(accounts.every((a) => a.balance === 0)).toBe(true);
+    // Xodimlar kira oladi va ishlay oladi.
+    expect((await as(MANAGER, 'GET', '/admin/products')).statusCode).toBe(200);
+    expect((await as(AGENT1, 'GET', '/agent/home')).statusCode).toBe(200);
+
+    const conn = await database.pool.getConnection();
+    try {
+      const [fks] = await conn.query<RowDataPacket[]>(
+        `SELECT TABLE_NAME t, COLUMN_NAME c, REFERENCED_TABLE_NAME rt, REFERENCED_COLUMN_NAME rc
+           FROM information_schema.KEY_COLUMN_USAGE
+          WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL`,
+      );
       for (const fk of fks) {
         const [[r]] = await conn.query<RowDataPacket[]>(
           'SELECT COUNT(*) n FROM ?? x LEFT JOIN ?? y ON x.?? = y.?? WHERE x.?? IS NOT NULL AND y.?? IS NULL',

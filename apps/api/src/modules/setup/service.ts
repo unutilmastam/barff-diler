@@ -14,6 +14,8 @@ import {
   type MockPurgeResult,
   type MockSummary,
   type ProductImportRow,
+  type ResetResult,
+  type ResetSummary,
   type ShopImportRow,
 } from '@barff/shared';
 import { and, eq, isNull, sql } from 'drizzle-orm';
@@ -381,6 +383,8 @@ export async function runImport(
 
 /** To'liq o'chiriladigan sinov tarixi (buyurtma, to'lov, kassa, kuzatuv, bildirishnoma). */
 const HISTORY_TABLES = [
+  'debt_events',
+  'shortage_reports',
   'staff_debts',
   'staff_handovers',
   'payment_allocations',
@@ -407,6 +411,9 @@ const HISTORY_TABLES = [
   'telegram_outbox',
   'telegram_actions',
 ] as const;
+
+/** B65: to'liq tozalashda qo'shimcha — ichki chat. */
+const RESET_EXTRA_TABLES = ['chat_reads', 'chat_messages'] as const;
 
 const MOCK_SHOP = sql`${s.shops.name} LIKE '%MOCK%'`;
 const MOCK_PRODUCT = sql`(${s.products.isMock} = 1 OR ${s.products.nameUz} LIKE '%MOCK%')`;
@@ -497,5 +504,51 @@ export async function purgeMock(
       mockProducts: before.mockProducts,
       mockUsers: before.mockUsers,
     },
+  };
+}
+
+/* ------------------------------------------------------------------ B65: to'liq tozalash */
+
+export async function resetSummary(db: DbExecutor): Promise<ResetSummary> {
+  const live = sql`deleted_at IS NULL`;
+  return {
+    orders: await count(db, 'orders'),
+    payments: await count(db, 'ledger_entries', sql`type LIKE 'PAYMENT_%'`),
+    shops: await count(db, 'shops'),
+    users: await count(db, 'users', live),
+    products: await count(db, 'products', live),
+  };
+}
+
+/**
+ * To'liq tozalash (ishga tushirish, faqat ADMIN): avval zaxira; keyin buyurtma, to'lov, kassa,
+ * qarz, yetkazish, chat, bildirishnoma tarixi va barcha magazinlar o'chadi; kassa balanslari va
+ * ombor qoldig'i 0. Xodimlar, mahsulotlar, kategoriyalar, narxlar, sozlamalar, obuna qoladi.
+ * Audit jurnali qoladi (kim, qachon tozalagani yoziladi).
+ */
+export async function resetAll(
+  database: Database,
+  databaseUrl: string,
+  backupDir: string,
+  auth: AuthContext,
+  ip: string,
+): Promise<ResetResult> {
+  const { db } = database;
+  const before = await resetSummary(db);
+  const backup = await backupDatabase(databaseUrl, backupDir, { keep: Number.MAX_SAFE_INTEGER });
+
+  await db.transaction(async (tx) => {
+    for (const t of RESET_EXTRA_TABLES) await tx.execute(sql`DELETE FROM ${sql.identifier(t)}`);
+    for (const t of HISTORY_TABLES) await tx.execute(sql`DELETE FROM ${sql.identifier(t)}`);
+    await tx.execute(sql`DELETE FROM addresses`);
+    await tx.delete(s.shops);
+    await tx.update(s.cashAccounts).set({ balance: 0 });
+    await tx.update(s.stock).set({ onHand: 0, reserved: 0 });
+    await audit(tx, auth, ip, 'setup.full_reset', { ...before, backup: backup.file });
+  });
+
+  return {
+    backupFile: backup.file,
+    deleted: { orders: before.orders, payments: before.payments, shops: before.shops },
   };
 }

@@ -1,9 +1,12 @@
 import { errorMessage, useSession, type AuthSession } from '@barff/core';
 import {
+  FULL_RESET_CONFIRM,
   MOCK_PURGE_CONFIRM,
   importReportSchema,
   mockPurgeResultSchema,
   mockSummarySchema,
+  resetResultSchema,
+  resetSummarySchema,
   type ImportKind,
   type ImportReport,
 } from '@barff/shared';
@@ -65,6 +68,7 @@ export function DataSetupPage() {
       <PageBody className="flex max-w-2xl flex-col gap-4 pb-6">
         <ImportCard kind="shops" />
         <PurgeCard />
+        <ResetCard />
       </PageBody>
     </>
   );
@@ -301,6 +305,113 @@ function PurgeCard() {
       >
         <Input
           label={t('setup.purge.typeWord', { word: MOCK_PURGE_CONFIRM })}
+          value={confirm}
+          autoComplete="off"
+          autoCapitalize="characters"
+          onChange={(e) => {
+            setConfirm(e.target.value);
+          }}
+        />
+      </ConfirmDialog>
+    </Card>
+  );
+}
+
+/** B65: to'liq tozalash — faqat xodimlar va mahsulotlar qoladi, ombor qoldig'i 0. */
+function ResetCard() {
+  const { t } = useTranslation();
+  const session = useSession();
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState('');
+  const summary = useQuery({
+    queryKey: ['admin', 'data-reset'],
+    queryFn: ({ signal }) => session.request('/admin/data-reset', resetSummarySchema, { signal }),
+  });
+
+  if (summary.isPending) return <Skeleton className="h-40" />;
+  if (summary.isError) {
+    return (
+      <ErrorState
+        title={t('setup.purge.loadError')}
+        description={errorMessage(t, summary.error)}
+        retryLabel={t('common.retry')}
+        retrying={summary.isFetching}
+        onRetry={() => void summary.refetch()}
+      />
+    );
+  }
+  const s = summary.data;
+
+  const reset = async () => {
+    try {
+      const r = await session.request('/admin/data-reset', resetResultSchema, {
+        method: 'POST',
+        body: { confirm: confirm.trim().toUpperCase() },
+      });
+      toast.success(t('setup.reset.done', { file: r.backupFile.split('/').pop() ?? '' }));
+      setOpen(false);
+      setConfirm('');
+      await qc.invalidateQueries();
+    } catch (e) {
+      toast.error(errorMessage(t, e));
+      throw e;
+    }
+  };
+
+  const rows: [string, number][] = [
+    [t('setup.purge.orders'), s.orders],
+    [t('setup.purge.payments'), s.payments],
+    [t('setup.reset.shops'), s.shops],
+  ];
+  return (
+    <Card className="flex flex-col gap-3 border-danger/40">
+      <div>
+        <h2 className="font-heading text-md font-bold">{t('setup.reset.title')}</h2>
+        <p className="text-sm text-2">{t('setup.reset.hint')}</p>
+      </div>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
+        {rows.map(([label, n]) => (
+          <div key={label} className="flex justify-between gap-2">
+            <dt className="text-2">{label}</dt>
+            <dd className="font-semibold tabular-nums">{n}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-sm text-2">
+        {t('setup.reset.keeps', { users: s.users, products: s.products })}
+      </p>
+      <Button
+        variant="danger"
+        className="self-start"
+        iconLeft={<Trash2 aria-hidden className="size-4.5" />}
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        {t('setup.reset.button')}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={(o) => {
+          setOpen(o);
+          if (!o) setConfirm('');
+        }}
+        tone="danger"
+        title={t('setup.reset.confirmTitle')}
+        description={t('setup.reset.confirmText', { word: FULL_RESET_CONFIRM })}
+        confirmLabel={t('setup.reset.button')}
+        cancelLabel={t('common.cancel')}
+        onConfirm={() => {
+          if (confirm.trim().toUpperCase() !== FULL_RESET_CONFIRM) {
+            toast.error(t('setup.purge.typeWord', { word: FULL_RESET_CONFIRM }));
+            return Promise.reject(new Error('confirm'));
+          }
+          return reset();
+        }}
+      >
+        <Input
+          label={t('setup.purge.typeWord', { word: FULL_RESET_CONFIRM })}
           value={confirm}
           autoComplete="off"
           autoCapitalize="characters"

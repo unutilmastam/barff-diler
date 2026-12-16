@@ -699,3 +699,12 @@ B64: talab (2026-12-15):
    bo'lib avtomatik yoziladi, izoh bilan.
 Faqat B64.
 ```
+
+## B65 — To'liq tozalash: faqat xodimlar va mahsulotlar qoladi
+```
+B65: talab (2026-12-16): ilova tayyor — barcha yetkazilganlar, summalar, amallar 0 bo'lsin,
+faqat xodimlar va mahsulotlar qolsin. Mijoz javobi: magazinlar ham o'chsin, ombor qoldig'i 0.
+- Admin → Tizim sozlamalari → Ma'lumotlar → "Hammasini noldan boshlash" (tasdiq: NOLDAN).
+- Avval zaxira; audit jurnaliga yoziladi.
+Faqat B65.
+```

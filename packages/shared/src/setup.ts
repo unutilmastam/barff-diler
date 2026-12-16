@@ -225,3 +225,28 @@ export const mockPurgeResultSchema = z.object({
   }),
 });
 export type MockPurgeResult = z.infer<typeof mockPurgeResultSchema>;
+
+/* B65: to'liq tozalash — faqat xodimlar va mahsulotlar qoladi. */
+export const FULL_RESET_CONFIRM = 'NOLDAN';
+
+/** To'liq tozalashdan oldin ko'rinadigan sonlar. */
+export const resetSummarySchema = z.object({
+  orders: z.number().int(),
+  payments: z.number().int(),
+  shops: z.number().int(),
+  users: z.number().int(),
+  products: z.number().int(),
+});
+export type ResetSummary = z.infer<typeof resetSummarySchema>;
+
+export const resetInputSchema = z.object({
+  confirm: z.literal(FULL_RESET_CONFIRM, {
+    error: `Tasdiq uchun ${FULL_RESET_CONFIRM} deb yozing`,
+  }),
+});
+
+export const resetResultSchema = z.object({
+  backupFile: z.string(),
+  deleted: resetSummarySchema.pick({ orders: true, payments: true, shops: true }),
+});
+export type ResetResult = z.infer<typeof resetResultSchema>;

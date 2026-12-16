@@ -127,6 +127,8 @@ const EXPECTED: Record<string, string> = {
   'POST /admin/import/:kind': 'A',
   'GET /admin/mock-data': 'A',
   'POST /admin/mock-data/purge': 'A',
+  'GET /admin/data-reset': 'A',
+  'POST /admin/data-reset': 'A',
   'PUT /admin/settings/orders': 'A',
   'GET /warehouse/queue': 'AMWO',
   'GET /warehouse/orders/:id': 'AMWO',

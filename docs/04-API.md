@@ -110,6 +110,7 @@ Kuryerga berish — `transition` (`to: ASSIGNED, courierId`, B12) yoki dispetche
 | POST | `/warehouse/shortage-reports` | WAREHOUSE, ADMIN, MANAGER | B52: `{items: [{productId, qtyPacks}], note}` — kamomad xabari; admin/menejerga bildirishnoma |
 | GET | `/warehouse/shortage-reports` | WAREHOUSE, ADMIN, MANAGER, OWNER | B52: `{items, total, page, unseen}` |
 | POST | `/warehouse/shortage-reports/:id/seen` | ADMIN, MANAGER | B52: ko'rildi |
+| GET/POST | `/admin/data-reset` | ADMIN | B65: to'liq tozalash — GET sonlar `{orders, payments, shops, users, products}`; POST `{confirm: "NOLDAN"}` → `{backupFile, deleted}`. Xodimlar va mahsulotlar qoladi, ombor qoldig'i 0 |
 | GET | `/staff/directory` | hamma xodim (VENDOR emas) | B53: `{items: [{id, name, role, avatarUrl, phone, vehicle}]}` — faollar |
 | GET | `/chat/threads` | hamma xodim (VENDOR emas) | B54: suhbatlar `{items: [{key, kind, role, peer, last, unread}], unread}` |
 | GET | `/chat/messages?thread=&before=&after=&limit=` | hamma xodim (VENDOR emas) | B54: `{items, hasMore, thread}`; shaxsiy suhbat — faqat ikki kishi (403) |

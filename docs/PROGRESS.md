@@ -1328,3 +1328,22 @@ ikkinchisi chiqib ketardi.
   (yashirilgan obuna sahifasi), SMY (tugma `PUT` yuboradi).
 
 **Ochiq:** SAVOLLAR #194 (agent tugmasida omborchi ham), #195 (ortiqcha berilsa).
+
+## B65 — To'liq tozalash: faqat xodimlar va mahsulotlar qoladi
+
+**Qilindi:**
+- `GET /admin/data-reset` (sonlar) va `POST /admin/data-reset {confirm: "NOLDAN"}` — faqat ADMIN.
+  Avval baza zaxirasi; keyin bitta tranzaksiyada: buyurtmalar, yetkazish/reyslar, to'lovlar,
+  kassa harakatlari, xarajatlar, qarz uzaytirishlar, xodim qarzlari/topshirishlar, cheklar,
+  bildirishnomalar, faoliyat jurnali, GPS, kamomad xabarlari, ichki chat va **barcha
+  magazinlar** (manzillari bilan) o'chadi; kassa balanslari va **ombor qoldig'i 0**.
+  Qoladi: xodimlar (parollari bilan), mahsulotlar, kategoriyalar, narx ro'yxatlari, sozlamalar,
+  Telegram, obuna, audit jurnali (tozalash yozuvi bilan).
+- Admin → Tizim sozlamalari → Ma'lumotlar: "Hammasini noldan boshlash" kartasi (sonlar,
+  nima qolishi, NOLDAN deb yozib tasdiqlash).
+- Topilgan xato tuzatildi: "Sinov ma'lumotlarini tozalash" qarz muddati uzaytirilgan
+  (`debt_events`, B57) buyurtma bo'lsa to'xtab qolardi — endi u ham tozalanadi.
+- Testlar: API (rol, tasdiq so'zi, sonlar 0, xodim/mahsulot qoladi, qoldiq 0, FK yetim yo'q),
+  xavfsizlik xaritasi, admin UI.
+
+**Ochiq:** yo'q. Tozalashni admin o'zi bosadi (serverdagi haqiqiy ma'lumot).

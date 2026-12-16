@@ -665,6 +665,17 @@ export const uzPages = {
       done: 'Tozalandi. Zaxira: {{file}}',
       loadError: "Ma'lumotni yuklab bo'lmadi",
     },
+    reset: {
+      title: 'Hammasini noldan boshlash',
+      hint: "Barcha buyurtmalar, yetkazilganlar, to'lovlar, kassa, qarzlar, chat va barcha magazinlar o'chadi; ombor qoldig'i 0 bo'ladi. Avval zaxira nusxa olinadi.",
+      shops: 'Magazinlar',
+      keeps: 'Qoladi: {{users}} ta xodim, {{products}} ta mahsulot, narxlar, sozlamalar va obuna.',
+      button: 'Noldan boshlash',
+      confirmTitle: "Hamma ma'lumot o'chirilsinmi?",
+      confirmText:
+        "Xodimlar va mahsulotlardan boshqa hammasi o'chadi. Buni qaytarib bo'lmaydi (faqat zaxiradan). Davom etish uchun {{word}} deb yozing.",
+      done: 'Tizim noldan boshlandi. Zaxira: {{file}}',
+    },
   },
   orders: {
     loadError: "Buyurtmalarni yuklab bo'lmadi",
