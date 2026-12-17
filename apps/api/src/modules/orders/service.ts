@@ -467,6 +467,20 @@ async function nextOrderNumber(tx: DbExecutor, now: Date): Promise<string> {
   return formatOrderNumber(today, row?.seq ?? 1);
 }
 
+/** B77: nakladnoy tartib raqami — umumiy, 1 dan boshlab, qatorni bloklab (tranzaksiya ichida). */
+export async function nextInvoiceNo(tx: DbExecutor): Promise<number> {
+  await tx
+    .insert(s.docCounters)
+    .values({ name: 'invoice', seq: 1 })
+    .onDuplicateKeyUpdate({ set: { seq: sql`${s.docCounters.seq} + 1` } });
+  const [row] = await tx
+    .select({ seq: s.docCounters.seq })
+    .from(s.docCounters)
+    .where(eq(s.docCounters.name, 'invoice'))
+    .limit(1);
+  return row?.seq ?? 1;
+}
+
 function isDuplicateKey(e: unknown): boolean {
   const err = e as { code?: string; cause?: { code?: string } };
   return err.code === 'ER_DUP_ENTRY' || err.cause?.code === 'ER_DUP_ENTRY';
@@ -553,9 +567,11 @@ export async function createOrder(
   try {
     await db.transaction(async (tx) => {
       const number = await nextOrderNumber(tx, now);
+      const invoiceNo = await nextInvoiceNo(tx);
       const [res] = await tx.insert(s.orders).values({
         publicId,
         number,
+        invoiceNo,
         clientId: input.clientId,
         shopId: shop.id,
         agentId: auth.role === 'AGENT' ? auth.userId : null,
@@ -717,9 +733,11 @@ export async function createLedgerOrder(
   try {
     await db.transaction(async (tx) => {
       const number = await nextOrderNumber(tx, at);
+      const invoiceNo = await nextInvoiceNo(tx);
       const [res] = await tx.insert(s.orders).values({
         publicId,
         number,
+        invoiceNo,
         clientId: input.clientId,
         shopId: shop.id,
         agentId: auth.userId,
@@ -1049,6 +1067,7 @@ function summaryOf(order: OrderRow, shopId: string, shopName: string, packs: num
   return {
     id: order.publicId,
     number: order.number,
+    invoiceNo: order.invoiceNo,
     status: order.status,
     shopId,
     shopName,

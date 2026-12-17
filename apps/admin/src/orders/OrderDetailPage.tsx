@@ -110,6 +110,11 @@ export function OrderDetailPage() {
       actions={
         q.data ? (
           <span className="flex items-center gap-2">
+            {q.data.order.invoiceNo != null ? (
+              <span className="inline-flex items-center rounded-full bg-primary-soft px-2 py-0.5 text-xs font-bold text-primary tabular-nums">
+                {t('invoices.badge', { no: q.data.order.invoiceNo })}
+              </span>
+            ) : null}
             {q.data.order.source === 'LEDGER' ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">
                 <NotebookPen aria-hidden className="size-3.5" />
@@ -670,7 +675,12 @@ function Detail({ detail }: { detail: AdminOrderDetail }) {
         <DeliveryProofCard proof={o.deliveryProof} />
 
         {/* B45: nakladnoy va cheklar arxivi — PDF, printer, rasm. */}
-        <OrderDocuments orderId={o.id} number={o.number} phone={o.shop.ownerPhone} />
+        <OrderDocuments
+          orderId={o.id}
+          number={o.number}
+          invoiceNo={o.invoiceNo ?? null}
+          phone={o.shop.ownerPhone}
+        />
 
         <Card className="flex flex-col gap-3">
           <h2 className="font-heading text-md font-bold">{t('adminOrders.detail.timeline')}</h2>

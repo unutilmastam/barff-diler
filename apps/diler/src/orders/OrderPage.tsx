@@ -209,6 +209,14 @@ function OrderDetails({ order }: { order: OrderDetail }) {
         <div className="flex items-center justify-between gap-2">
           <span className="flex flex-wrap items-center gap-2">
             <StatusBadge status={order.status} />
+            {order.invoiceNo != null ? (
+              <span
+                data-testid="invoice-no"
+                className="inline-flex items-center rounded-full bg-primary-soft px-2 py-0.5 text-xs font-bold text-primary tabular-nums"
+              >
+                {t('invoices.badge', { no: order.invoiceNo })}
+              </span>
+            ) : null}
             {order.source === 'LEDGER' ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">
                 <NotebookPen aria-hidden className="size-3.5" />
@@ -339,6 +347,7 @@ function OrderDetails({ order }: { order: OrderDetail }) {
       <OrderDocuments
         orderId={order.id}
         number={order.number}
+        invoiceNo={order.invoiceNo ?? null}
         phone={order.shop.ownerPhone}
         receiptWidth={config.data?.receiptWidth ?? 58}
       />

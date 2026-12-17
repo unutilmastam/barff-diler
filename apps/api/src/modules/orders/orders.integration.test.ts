@@ -7,6 +7,8 @@ import {
   catalogListSchema,
   firstDeliveryDay,
   frequentProductsSchema,
+  invoiceListSchema,
+  invoiceRegisterSchema,
   orderDetailSchema,
   orderListSchema,
   publicReceiptSchema,
@@ -739,6 +741,63 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
       const b = await create({ items: [{ productId: pid(0), qtyPacks: 30 }] });
       expect(b.discount).toBe(0);
       expect(b.total).toBe(price(0) * 30);
+    });
+  });
+
+  describe('B77: nakladnoy raqami, qidirish, reestr', () => {
+    it('har buyurtma ketma-ket o‘zgarmas raqam oladi; tahrirda o‘zgarmaydi', async () => {
+      const a = await create();
+      const b = await create();
+      expect(a.invoiceNo).toBeGreaterThan(0);
+      expect(b.invoiceNo).toBe((a.invoiceNo ?? 0) + 1);
+      const upd = await as(AGENT1, 'PATCH', `/orders/${a.id}`, {
+        items: [{ productId: pid(0), qtyPacks: Math.ceil(700_000 / price(0)) }],
+        deliveryDate: a.deliveryDate,
+        deliverySlot: a.deliverySlot,
+        paymentMethod: 'CASH',
+        version: a.version,
+      });
+      expect(upd.statusCode, upd.body).toBe(200);
+      expect(orderDetailSchema.parse(upd.json()).invoiceNo).toBe(a.invoiceNo);
+    });
+
+    it('qidirish: raqam bo‘yicha aniq topiladi; agent faqat o‘zinikini ko‘radi', async () => {
+      const a = await create();
+      const no = String(a.invoiceNo);
+      const res = await as(ADMIN, 'GET', `/invoices?q=${no}`);
+      expect(res.statusCode, res.body).toBe(200);
+      const list = invoiceListSchema.parse(res.json());
+      expect(list.items[0]?.orderId).toBe(a.id);
+      expect(list.items[0]?.invoiceNo).toBe(a.invoiceNo);
+      const mine = invoiceListSchema.parse((await as(AGENT1, 'GET', `/invoices?q=${no}`)).json());
+      expect(mine.items[0]?.orderId).toBe(a.id);
+      const other = invoiceListSchema.parse((await as(AGENT2, 'GET', `/invoices?q=${no}`)).json());
+      expect(other.items.some((x) => x.orderId === a.id)).toBe(false);
+      const byShop = invoiceListSchema.parse(
+        (await as(ADMIN, 'GET', `/invoices?q=${encodeURIComponent('Mehrob')}`)).json(),
+      );
+      expect(byShop.items.length).toBeGreaterThan(0);
+    });
+
+    it('reestr: bugungi nakladnoylar, mahsulot jami; Excel/PDF; agentga yopiq', async () => {
+      const a = await create();
+      const day = new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10);
+      const res = await as(ADMIN, 'GET', `/invoices/register?from=${day}&to=${day}`);
+      expect(res.statusCode, res.body).toBe(200);
+      const r = invoiceRegisterSchema.parse(res.json());
+      expect(r.invoices.some((x) => x.orderId === a.id)).toBe(true);
+      expect(r.totals.invoices).toBe(r.invoices.length);
+      expect(r.totals.sum).toBe(r.invoices.reduce((x, y) => x + y.total, 0));
+      expect(r.products.reduce((x, p) => x + p.packs, 0)).toBe(r.totals.packs);
+      const xlsx = await as(ADMIN, 'GET', `/invoices/register?from=${day}&to=${day}&format=xlsx`);
+      expect(xlsx.statusCode).toBe(200);
+      expect(xlsx.rawPayload.subarray(0, 2).toString()).toBe('PK');
+      const pdf = await as(ADMIN, 'GET', `/invoices/register?from=${day}&to=${day}&format=pdf`);
+      expect(pdf.statusCode).toBe(200);
+      expect(pdf.rawPayload.subarray(0, 4).toString()).toBe('%PDF');
+      expect((await as(AGENT1, 'GET', `/invoices/register?from=${day}&to=${day}`)).statusCode).toBe(
+        403,
+      );
     });
   });
 });

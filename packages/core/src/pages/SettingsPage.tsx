@@ -51,7 +51,13 @@ export function SettingsPage() {
   const [archiveOn, setArchiveOn] = useState(docsAutoEnabled);
   const [checking, setChecking] = useState(false);
   const [updateReady, setUpdateReady] = useState(hasPendingUpdate);
-  const SettingsExtra = useAppDefinition().settingsExtra;
+  const def = useAppDefinition();
+  const SettingsExtra = def.settingsExtra;
+  // B77: ilovada "Nakladnoylar" sahifasi bo'lsa — Sozlamalarda ham kirish qatori.
+  const hasInvoices = [
+    ...def.groups.flatMap((g) => g.items.map((i) => i.to)),
+    ...(def.routes ?? []).map((r) => r.path),
+  ].includes('/invoices');
   const canEditProfile =
     user !== null && (SELF_PROFILE_ROLES as readonly string[]).includes(user.role);
   const locale: Locale = isLocale(i18n.language) ? i18n.language : 'uz';
@@ -217,6 +223,21 @@ export function SettingsPage() {
             />
           </ListGroup>
         )}
+
+        {hasInvoices ? (
+          <ListGroup>
+            <ListButtonRow
+              icon={<Icon.SetInvoice />}
+              iconTone="indigo"
+              title={t('invoices.title')}
+              subtitle={t('invoices.rowHint')}
+              trailing={<ChevronRight aria-hidden className="size-4.5" />}
+              onClick={() => {
+                void navigate({ to: '/invoices' });
+              }}
+            />
+          </ListGroup>
+        ) : null}
 
         {canArchiveDocs(user?.role) ? (
           <ListGroup>

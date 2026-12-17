@@ -374,6 +374,8 @@ export const orderShopRefSchema = shopSchema.pick({
 export const orderSummarySchema = z.object({
   id: z.string(),
   number: z.string(),
+  /** B77: nakladnoy tartib raqami (o'zgarmas). Eski test ma'lumotlarida bo'lmasligi mumkin. */
+  invoiceNo: z.number().int().nullable().optional(),
   status: z.enum(ORDER_STATUS_VALUES),
   shopId: z.string(),
   shopName: z.string(),

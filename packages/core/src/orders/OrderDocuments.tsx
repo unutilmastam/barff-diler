@@ -63,9 +63,12 @@ export function OrderDocuments({
   phone = '',
   receiptWidth = 58,
   invoice = true,
+  invoiceNo = null,
 }: {
   orderId: string;
   number: string;
+  /** B77: nakladnoy tartib raqami — oynada va fayl nomida shu ko'rinadi. */
+  invoiceNo?: number | null;
   /** Magazin egasi telefoni (chek oynasidagi WhatsApp havolasi). */
   phone?: string;
   receiptWidth?: ReceiptWidth;
@@ -139,7 +142,7 @@ export function OrderDocuments({
           {open === 'invoice' ? (
             <InvoiceSheet
               orderId={orderId}
-              number={number}
+              number={invoiceNo != null ? String(invoiceNo) : number}
               onClose={() => {
                 setOpen(null);
               }}

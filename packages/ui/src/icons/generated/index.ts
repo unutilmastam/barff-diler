@@ -22,6 +22,7 @@ export { SetArchive } from './SetArchive';
 export { SetBell } from './SetBell';
 export { SetGift } from './SetGift';
 export { SetInstall } from './SetInstall';
+export { SetInvoice } from './SetInvoice';
 export { SetKey } from './SetKey';
 export { SetLanguage } from './SetLanguage';
 export { SetLedger } from './SetLedger';

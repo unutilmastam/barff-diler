@@ -290,6 +290,7 @@ function FinanceSum({ value, className }: { value: number; className: string }) 
         suffix={false}
         className="font-display text-[clamp(1.05rem,5.4vw,1.25rem)] leading-tight font-bold"
       />
+      {/* Matnda bo'sh joy saqlansin ("0 so'm") — ko'rinishda flex oralig'i. */}{' '}
       <span className="text-sm font-semibold">{CURRENCY_SUFFIX}</span>
     </p>
   );

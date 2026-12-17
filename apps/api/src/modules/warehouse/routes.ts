@@ -27,7 +27,7 @@ import type { FastifyPluginCallbackZod, ZodTypeProvider } from 'fastify-type-pro
 import { z } from 'zod';
 import { AppError } from '../../lib/errors';
 import { imageUrl, PHOTO_CONTENT_TYPES, type PackedPhotoStore } from '../../lib/files';
-import { renderInvoicePdf } from '../../lib/invoice-pdf';
+import { invoiceLabel, renderInvoicePdf } from '../../lib/invoice-pdf';
 import { requireRole } from '../../plugins/auth';
 import * as svc from './service';
 import * as shortage from './shortage';
@@ -196,7 +196,7 @@ export const warehouseRoutes: FastifyPluginCallbackZod<WarehouseRoutesOptions> =
       const pdf = await renderInvoicePdf(data);
       return reply
         .header('content-type', 'application/pdf')
-        .header('content-disposition', `inline; filename="nakladnoy-${data.number}.pdf"`)
+        .header('content-disposition', `inline; filename="nakladnoy-${invoiceLabel(data)}.pdf"`)
         .header('cache-control', 'private, no-store')
         .send(Buffer.from(pdf));
     },

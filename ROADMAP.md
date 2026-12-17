@@ -807,3 +807,13 @@ Mahsulotlar kategoriyalari surilganda ekran chetiga kirib ketmasin; mahsulot kar
 to'liq ko'rinsin, pastki o'ng burchakda hajm belgisi (1 L, 500 ML).
 Faqat B79.
 ```
+
+## B77 — Nakladnoy raqamlari, qidirish va reestr
+```
+B77: talab (2026-12-17): har bir buyurtmaning o'z nakladnoy raqami (1, 2, 3 ...) — ilova o'zi
+hisoblaydi, o'zgartirib bo'lmaydi. Nakladnoylar bo'limida raqam terilsa o'sha nakladnoy chiqadi.
+Nakladnoy BARFF zavodining namunasi bo'yicha (docs/mijoz-materiallari/2026-12-17-barff-nakladnoy-
+namuna.md); kunlik reestr — zavod direktoriga hisobot (PDF, Excel).
+Faqat B77.
+```
+

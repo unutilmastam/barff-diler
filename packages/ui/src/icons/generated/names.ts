@@ -23,6 +23,7 @@ export const ICON_NAMES = [
   ['set-bell', 'SetBell'],
   ['set-gift', 'SetGift'],
   ['set-install', 'SetInstall'],
+  ['set-invoice', 'SetInvoice'],
   ['set-key', 'SetKey'],
   ['set-language', 'SetLanguage'],
   ['set-ledger', 'SetLedger'],

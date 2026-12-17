@@ -1607,3 +1607,30 @@ chiqqan. Qo'shimcha: B71 da sozlama faqat shu telefonda saqlanardi.
 - `ProductArt` → `fit="contain"` (rasm kesilmaydi) va `children`. Katalog kartasida rasm to'liq,
   pastki o'ng burchakda hajm belgisi (`1 L`, `500 ML`).
 - 390 px tekshiruvi: gorizontal siljish yo'q (scrollWidth = 390).
+
+## B77 — Nakladnoy raqamlari, qidirish va reestr
+
+**Qilindi:**
+- `orders.invoice_no` (unikal) + `doc_counters` (migratsiya `0031_b77_invoice_no`): har yangi
+  buyurtma (oddiy va daftardan kiritilgan) tranzaksiya ichida keyingi raqamni oladi — 1, 2, 3 ...;
+  tahrirda o'zgarmaydi. Eski buyurtmalar yaratilgan vaqti tartibida raqamlandi.
+- Nakladnoy PDF BARFF namunasi bo'yicha: "YUK XATI (NAKLADNOY) № N", "Sana: «17» dekabr 2026-yil",
+  Yetkazib beruvchi / Qabul qiluvchi / Manzil, jadval (№ | Tovar nomi | O'lchov birligi | Soni |
+  Narxi | Jami summa), JAMI (chegirma bo'lsa — "Chegirma", "To'lanadi"), Topshirdi / Qabul qildi
+  (imzo, F.I.Sh.). 11 qatorgacha — bitta A4 da 2 nusxa (kesish chizig'i), ko'p bo'lsa — har nusxa
+  alohida varaqda.
+- `GET /invoices?q=` — ro'yxat va qidirish (raqam — aniq raqam birinchi; matn — magazin/buyurtma
+  raqami). Ko'rish huquqi nakladnoy PDF bilan bir xil (agent — o'zinikini, kuryer — o'ziga
+  biriktirilganni, ombor — o'z navbatini).
+- `GET /invoices/register?from&to&format=json|xlsx|pdf` — reestr (admin/menejer/hisobchi/direktor):
+  nakladnoylar, magazinlar soni, jami blok/summa, mahsulot bo'yicha jami (bonus alohida).
+- UI: umumiy **Nakladnoylar** sahifasi (`@barff/core`) — admin menyusida, agent/ombor/kuryer
+  ilovalarida Sozlamalar → Nakladnoylar (yangi 3D ikonka). Admin → **Reestr**: davr (bugun/7 kun/
+  oy/oraliq), 4 ko'rsatkich, mahsulot jadvali, ro'yxat, PDF va Excel.
+- Buyurtma sahifalarida (agent, admin) "Nakladnoy № N" belgisi; nakladnoy oynasi va fayl nomida ham.
+- B79 tuzatish: magazin "Qarz" summasi matnida bo'sh joy saqlanadi ("0 so'm").
+- Testlar: API (ketma-ketlik, tahrirda o'zgarmaslik, qidirish, ko'rish huquqi, reestr, Excel/PDF,
+  xavfsizlik xaritasi), jadvallar soni.
+
+**Ochiq:** SAVOLLAR #210–212.
+

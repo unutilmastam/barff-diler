@@ -575,6 +575,8 @@ export const orders = mysqlTable(
     id: id(),
     publicId: publicId(),
     number: varchar('number', { length: 20 }).notNull().unique(),
+    /** B77: nakladnoy tartib raqami (1, 2, 3 ...) — yaratilganda beriladi, o'zgarmaydi. */
+    invoiceNo: int('invoice_no', { unsigned: true }).unique(),
     shopId: fk('shop_id')
       .notNull()
       .references(() => shops.id),
@@ -666,6 +668,12 @@ export const orderItems = mysqlTable(
 );
 
 /** BRF-YYMMDD-NNNN uchun kunlik hisoblagich (Toshkent kuni): atomik `seq = LAST_INSERT_ID(seq + 1)`. */
+/** B77: umumiy hisoblagichlar (`invoice` — nakladnoy raqami). */
+export const docCounters = mysqlTable('doc_counters', {
+  name: varchar('name', { length: 32 }).primaryKey(),
+  seq: int('seq', { unsigned: true }).notNull().default(0),
+});
+
 export const orderCounters = mysqlTable('order_counters', {
   day: date('day', { mode: 'string' }).primaryKey(),
   seq: int('seq', { unsigned: true }).notNull().default(0),

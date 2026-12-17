@@ -276,3 +276,13 @@ Obuna `SUSPENDED` bo'lsa, quyidagilardan boshqa **barcha** `/api/v1/*` so'rovlar
 - `PUT /admin/settings/discount` (faqat ADMIN, audit `settings.discount`) — o'sha shakl.
 - `GET /agent/config` → `discount`.
 - Buyurtmada server hisoblaydi: `discount` = mahsulot foizlari + (qolgan summaning) eng katta mos pog'ona foizi; `total = subtotal − discount`.
+
+### B77: nakladnoylar
+
+- `orderSummary.invoiceNo` — nakladnoy tartib raqami (o'zgarmas).
+- `GET /invoices?q=&before=&limit=` (ADMIN, MANAGER, ACCOUNTANT, OWNER, WAREHOUSE, COURIER, AGENT —
+  ko'rish doirasi `invoice.pdf` bilan bir xil) → `{ items: [{ orderId, invoiceNo, number, createdAt,
+  shopName, agentName, packs, total, status }], next }`.
+- `GET /invoices/register?from=YYYY-MM-DD&to=YYYY-MM-DD&format=json|xlsx|pdf` (ADMIN, MANAGER,
+  ACCOUNTANT, OWNER) — davr ≤ 366 kun; bekor qilingan/rad etilganlar kirmaydi.
+

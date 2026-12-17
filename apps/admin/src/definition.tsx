@@ -1,4 +1,4 @@
-import { DebtPage, DebtsPage, lazyPage, type AppDefinition } from '@barff/core';
+import { DebtPage, DebtsPage, InvoicesPage, lazyPage, type AppDefinition } from '@barff/core';
 import { Role } from '@barff/shared';
 import { Icon } from '@barff/ui';
 import {
@@ -48,6 +48,7 @@ const AuditPage = lazyPage(board, 'AuditPage');
 const StaffPage = lazyPage(() => import('./users/StaffPage'), 'StaffPage');
 const TelegramPage = lazyPage(() => import('./settings/TelegramPage'), 'TelegramPage');
 const MailPage = lazyPage(() => import('./settings/MailPage'), 'MailPage');
+const RegisterPage = lazyPage(() => import('./invoices/RegisterPage'), 'RegisterPage');
 const DataSetupPage = lazyPage(() => import('./settings/DataSetupPage'), 'DataSetupPage');
 const SystemSettingsPage = lazyPage(
   () => import('./settings/SystemSettingsPage'),
@@ -101,6 +102,15 @@ export const definition: AppDefinition = {
           // Direktor — faqat ko'rish (server biriktirishni ADMIN/MANAGER/WAREHOUSE ga beradi).
           roles: [ADMIN, MANAGER, OWNER],
           component: DispatchPage,
+        },
+        {
+          // B77: nakladnoylar — raqam bo'yicha qidirish, reestr (zavod direktori uchun).
+          key: 'invoices',
+          to: '/invoices',
+          label: 'nav.invoices',
+          icon: <Icon.SetInvoice aria-hidden />,
+          roles: [ADMIN, MANAGER, ACCOUNTANT, OWNER],
+          component: InvoicesPage,
         },
         {
           key: 'warehouse',
@@ -266,6 +276,8 @@ export const definition: AppDefinition = {
   ],
   routes: [
     { path: '/orders/$id', component: OrderDetailPage, navKey: 'orders' },
+    // B77: nakladnoylar reestri (zavod direktori uchun).
+    { path: '/invoices/register', component: RegisterPage, navKey: 'invoices' },
     {
       path: '/system-settings/mail',
       component: MailPage,

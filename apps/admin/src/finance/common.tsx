@@ -18,9 +18,18 @@ import { defaultPeriod } from './format';
 type Preset = 'today' | 'week' | 'month' | 'custom';
 
 /** Davr tanlash: tezkor (bugun / 7 kun / oy) yoki sana oralig'i. */
-export function PeriodBar({ value, onChange }: { value: Period; onChange: (p: Period) => void }) {
+export function PeriodBar({
+  value,
+  onChange,
+  initialPreset = 'month',
+}: {
+  value: Period;
+  onChange: (p: Period) => void;
+  /** Boshlang'ich tanlov (B77 reestr — "bugun"). */
+  initialPreset?: Preset;
+}) {
   const { t } = useTranslation();
-  const [preset, setPreset] = useState<Preset>('month');
+  const [preset, setPreset] = useState<Preset>(initialPreset);
   const apply = (p: Preset) => {
     setPreset(p);
     const today = tashkentDay();

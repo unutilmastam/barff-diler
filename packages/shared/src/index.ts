@@ -13,6 +13,7 @@ export * from './roles';
 export * from './settings';
 export * from './bonus';
 export * from './discount';
+export * from './invoices';
 export * from './about';
 export * from './status-meta';
 export * from './subscription';

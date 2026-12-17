@@ -87,7 +87,7 @@ export function InvoiceSheet({
       }}
       side="bottom"
       title={t('docs.invoice')}
-      description={number}
+      description={`№ ${number}`}
       className="max-h-[92dvh]"
     >
       <div className="flex flex-col gap-4 pb-4">

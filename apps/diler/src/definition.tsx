@@ -1,4 +1,11 @@
-import { DebtPage, DebtsPage, ProfilePage, type AppDefinition, lazyPage } from '@barff/core';
+import {
+  DebtPage,
+  DebtsPage,
+  InvoicesPage,
+  ProfilePage,
+  type AppDefinition,
+  lazyPage,
+} from '@barff/core';
 import { OfflineLayer, OutboxBadge } from './orders/OfflineLazy';
 import { AgentSettingsSlot } from './settings/AgentSettingsSlot';
 import { Icon } from '@barff/ui';
@@ -118,6 +125,8 @@ export const definition: AppDefinition = {
     { path: '/cart', component: CartPage, navKey: 'catalog' },
     { path: '/shops/$id', component: ShopPage, navKey: 'shops' },
     { path: '/debts/$shopId', component: DebtPage, navKey: 'debts' },
+    // B77: nakladnoylar — Sozlamalar → Nakladnoylar.
+    { path: '/invoices', component: InvoicesPage, navKey: 'settings' },
     { path: '/checkout', component: CheckoutPage, navKey: 'catalog' },
     { path: '/done/$kind/$id', component: SuccessPage, navKey: 'orders' },
     { path: '/orders/$id', component: OrderPage, navKey: 'orders' },

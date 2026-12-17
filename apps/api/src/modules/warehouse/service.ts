@@ -658,6 +658,7 @@ export async function invoiceData(
   const o = row.order;
   return {
     number: o.number,
+    invoiceNo: o.invoiceNo,
     createdAt: o.createdAt,
     requisites,
     shopName: row.shop.name,

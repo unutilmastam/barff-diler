@@ -1,4 +1,4 @@
-import { DebtPage, DebtsPage, lazyPage, type AppDefinition } from '@barff/core';
+import { DebtPage, DebtsPage, InvoicesPage, lazyPage, type AppDefinition } from '@barff/core';
 import { Icon } from '@barff/ui';
 import { HandCoins, Send, Settings } from 'lucide-react';
 
@@ -58,5 +58,7 @@ export const definition: AppDefinition = {
     { path: '/pick/$id', component: PickPage, navKey: 'queue' },
     { path: '/sent/$id', component: SentOrderPage, navKey: 'sent' },
     { path: '/debts/$shopId', component: DebtPage, navKey: 'debts' },
+    // B77: nakladnoylar — Sozlamalar → Nakladnoylar.
+    { path: '/invoices', component: InvoicesPage, navKey: 'settings' },
   ],
 };

@@ -64,6 +64,7 @@ export const uzCore = {
   },
   nav: {
     debts: 'Qarzlar',
+    invoices: 'Nakladnoylar',
     sent: 'Yuborilganlar',
     homePage: 'Bosh sahifa',
     newOrder: 'Yangi buyurtma',

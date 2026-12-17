@@ -1,4 +1,4 @@
-import { lazyPage, type AppDefinition } from '@barff/core';
+import { InvoicesPage, lazyPage, type AppDefinition } from '@barff/core';
 import { Icon } from '@barff/ui';
 import { ChartNoAxesColumn, ClipboardList, House, Settings } from 'lucide-react';
 import { HeaderEnd, HeaderStart, KuryerSettings } from './home/Header';
@@ -51,6 +51,8 @@ export const definition: AppDefinition = {
     { path: '/task/$id/deliver', component: DeliverPage, navKey: 'tasks' },
     { path: '/cash', component: CashPage, navKey: 'stats' },
     { path: '/history', component: HistoryPage, navKey: 'stats' },
+    // B77: nakladnoylar — Sozlamalar → Nakladnoylar.
+    { path: '/invoices', component: InvoicesPage, navKey: 'settings' },
   ],
   // «Ish» da GPS har sahifada ishlaydi (B15, docs/11 §3); yangi topshiriq signali ham.
   layoutExtra: DutyLayer,
