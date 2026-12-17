@@ -5,6 +5,21 @@
 export const uzPages = {
   // PWA: o'rnatish sahifasi, iOS banner, yangilanish toast'i (docs/08).
   pwa: {
+    checkUpdate: 'Ilovani yangilash',
+    checkUpdateHint: 'Yangi versiya bormi — tekshirish',
+    checkUpdateReady: 'Yangi versiya tayyor — bosing',
+    checking: 'Tekshirilmoqda…',
+    latestTitle: 'Ilova oxirgi versiyada',
+    latestText: "Sizda eng yangi versiya o'rnatilgan. Yangilanish chiqsa, darhol xabar beramiz.",
+    versionLabel: 'Versiya: {{version}}',
+    offline: "Internet yo'q — yangilanishni tekshirib bo'lmadi",
+    ok: 'Yaxshi',
+    apkTitle: 'Android ilovasi',
+    apkSubtitle: "Play Market'siz — to'g'ridan-to'g'ri o'rnatiladi",
+    apkButton: 'APK yuklab olish',
+    apkFeature1: "To'liq ekran, alohida ilova",
+    apkFeature2: "O'zi yangilanadi",
+    apkFeature3: 'Bildirishnomalar ishlaydi',
     updateReady: 'Yangi versiya tayyor',
     update: 'Yangilash',
     updateTitle: 'Yangi versiya tayyor',

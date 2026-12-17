@@ -768,3 +768,12 @@ rasmiylashtirishda sana va "Bazaga saqlash" chiqmayapti — oddiy buyurtmadek is
 Faqat B73.
 ```
 
+
+## B74 — Sozlamalarda "Ilovani yangilash" + APK bo'limi bezagi
+```
+B74: talab (2026-12-17): yangilanish oynasi ko'rilmay yo'qolib qolsa — barcha ilovalarning
+Sozlamalarida "Ilovani yangilash" tugmasi: yangilanish bo'lsa oyna chiqadi, bo'lmasa (yoki allaqachon
+yangilangan bo'lsa) chiroyli animatsiyali "Ilova oxirgi versiyada" xabari. APK yuklash bo'limi har
+bir ilovaga xos rangda, Android ikonkasi bilan bezatiladi.
+Faqat B74.
+```

@@ -1515,3 +1515,24 @@ chiqqan. Qo'shimcha: B71 da sozlama faqat shu telefonda saqlanardi.
 
 **Ochiq:** yo'q.
 
+
+## B74 — Sozlamalarda "Ilovani yangilash" + APK bo'limi bezagi
+
+**Qilindi:**
+- `packages/core/src/pwa/update.ts`: kutilayotgan yangilanish (`apply`) va SW registratsiyasi eslab
+  qolinadi; `checkForUpdateNow()` — serverdan so'raydi (`reg.update()`), yangi SW o'rnatilayotgan
+  bo'lsa tayyor bo'lishini kutadi (≤20 s): `ready | latest | offline`. `main.tsx` lar o'zgarmadi.
+- Barcha ilovalar Sozlamalarida (core `SettingsPage`) **"Ilovani yangilash"** qatori: yangilanish
+  kutib turgan bo'lsa qizil nuqta va B72 oynasi qayta ochiladi; bo'lmasa tekshiradi — yangi versiya
+  topilsa oyna, topilmasa **"Ilova oxirgi versiyada"** oynasi (sakrab chiquvchi belgi, to'lqin
+  halqalar, uchqunlar, versiya raqami; 3 s da o'zi yopiladi). Internet bo'lmasa — xabar.
+- `/install` Android bo'limi: ilovaga xos rangli karta (diler — ko'k, kuryer — apelsin/qizil, ombor —
+  yashil, admin — olcha/ko'k, smy — qizil/pushti), ilova ikonkasi + Android belgisi, 3 ta afzallik
+  belgisi, katta oq "APK yuklab olish" tugmasi; Chrome orqali o'rnatish pastda qoldi.
+- Yangi maxsus ikonka: `design/icons/android.svg` → `Icon.Android`.
+- 3 tilda matnlar; testlar: `update-check.test.tsx`, `install.test.tsx` yangilandi.
+
+**Qo'shimcha:** mijoz BARFF zavodining nakladnoy shablonini yubordi —
+`docs/mijoz-materiallari/2026-12-17-barff-nakladnoy-namuna.{xlsx,md}` (B77 uchun).
+
+**Ochiq:** yo'q.

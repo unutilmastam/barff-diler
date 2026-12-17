@@ -23,6 +23,7 @@ import {
   Languages,
   LogOut,
   Pencil,
+  RefreshCw,
   SunMoon,
 } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
@@ -31,6 +32,8 @@ import { useAuth } from '../auth/context';
 import { useAppDefinition } from '../router/definition';
 import { isLocale, LOCALE_LABELS, setLocale } from '../i18n';
 import { isStandalone } from '../pwa/env';
+import { checkForUpdateNow, hasPendingUpdate, reopenUpdateDialog } from '../pwa/update-check';
+import { APP_VERSION } from '../version';
 import { NotificationSettings } from '../notifications/NotificationSettings';
 import { ColleaguesSection } from '../staff/StaffDirectory';
 import { AboutSection } from './AboutSection';
@@ -56,6 +59,8 @@ export function SettingsPage() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [archiveOn, setArchiveOn] = useState(docsAutoEnabled);
+  const [checking, setChecking] = useState(false);
+  const [updateReady, setUpdateReady] = useState(hasPendingUpdate);
   const SettingsExtra = useAppDefinition().settingsExtra;
   const canEditProfile =
     user !== null && (SELF_PROFILE_ROLES as readonly string[]).includes(user.role);
@@ -68,6 +73,27 @@ export function SettingsPage() {
       toast.success(t('settings.languageSaved'));
     } catch {
       // Tarmoq bo'lmasa ham lokal til o'zgaradi; serverga keyin saqlanadi.
+    }
+  };
+
+  // B74: yangilanish oynasi yo'qolib qolsa — shu yerdan qayta ochiladi.
+  const checkUpdate = async () => {
+    if (checking) return;
+    if (reopenUpdateDialog(t)) return;
+    setChecking(true);
+    try {
+      const res = await checkForUpdateNow();
+      if (res === 'ready') {
+        setUpdateReady(true);
+        reopenUpdateDialog(t);
+      } else if (res === 'offline') {
+        toast.error(t('pwa.offline'));
+      } else {
+        const m = await import('../pwa/UpdateDialog');
+        m.mountUpToDate(t, APP_VERSION);
+      }
+    } finally {
+      setChecking(false);
     }
   };
 
@@ -159,6 +185,39 @@ export function SettingsPage() {
         <NotificationSettings />
 
         <ColleaguesSection />
+
+        <ListGroup>
+          <ListButtonRow
+            icon={
+              <RefreshCw
+                className={checking ? 'motion-safe:animate-spin' : undefined}
+                aria-hidden
+              />
+            }
+            iconTone="primary"
+            title={t('pwa.checkUpdate')}
+            subtitle={
+              checking
+                ? t('pwa.checking')
+                : updateReady
+                  ? t('pwa.checkUpdateReady')
+                  : t('pwa.checkUpdateHint')
+            }
+            trailing={
+              updateReady ? (
+                <span
+                  aria-hidden
+                  className="size-2.5 rounded-full bg-danger motion-safe:animate-pulse"
+                />
+              ) : (
+                <ChevronRight aria-hidden className="size-4.5" />
+              )
+            }
+            onClick={() => {
+              void checkUpdate();
+            }}
+          />
+        </ListGroup>
 
         {isStandalone() ? null : (
           <ListGroup>

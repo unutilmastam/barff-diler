@@ -23,14 +23,14 @@ describe('B59: O‘rnatish — Android APK', () => {
       'HEAD /apk/barff-ombor.apk': () => new Response(null, { status: 200 }),
     });
     start();
-    const link = await screen.findByRole('link', { name: /Android ilovasini yuklab olish/ });
+    const link = await screen.findByRole('link', { name: /APK yuklab olish/ });
     expect(link.getAttribute('href')).toBe('/apk/barff-ombor.apk');
   });
 
   it('APK yo‘q bo‘lsa — havola ko‘rinmaydi', async () => {
     mockApi(anonymousRoutes());
     start();
-    await screen.findByRole('heading', { name: 'Android (Chrome)' });
-    expect(screen.queryByRole('link', { name: /Android ilovasini/ })).toBeNull();
+    await screen.findByRole('heading', { name: 'Android ilovasi' });
+    expect(screen.queryByRole('link', { name: /APK yuklab olish/ })).toBeNull();
   });
 });

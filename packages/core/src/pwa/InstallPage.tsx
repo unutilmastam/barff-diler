@@ -1,4 +1,4 @@
-import { AuthLayout, Button, IconButton, buttonClass, cn } from '@barff/ui';
+import { AuthLayout, Button, Icon, IconButton, cn } from '@barff/ui';
 import { useNavigate } from '@tanstack/react-router';
 import {
   ArrowLeft,
@@ -115,42 +115,89 @@ export function InstallPage() {
 
         <section
           aria-labelledby="install-android"
+          data-app-theme={app.id}
           className={cn(
-            'flex flex-col gap-3 rounded-lg border border-border/60 bg-surface-2/60 p-4',
+            'flex flex-col overflow-hidden rounded-xl border border-border/60 bg-surface shadow-md',
             ios && 'order-2',
           )}
         >
-          <h2 id="install-android" className="font-heading text-[17px] font-bold">
-            {t('pwa.android')}
-          </h2>
-          <p className="text-sm text-2">{t('pwa.androidText')}</p>
-          <Button
-            size="lg"
-            fullWidth
-            disabled={!canInstall || installed}
-            iconLeft={<Download aria-hidden />}
-            onClick={() => {
-              void promptInstall().then((ok) => {
-                if (ok) setInstalled(true);
-              });
-            }}
+          {/* B74: har bir ilova o'z rangida — ilova ikonkasi + Android belgisi. */}
+          <div
+            className={cn(
+              'relative flex flex-col gap-4 overflow-hidden bg-linear-to-br p-5 text-on-primary',
+              APP_GRADIENT[app.id] ?? APP_GRADIENT.diler,
+            )}
           >
-            {t('pwa.install')}
-          </Button>
-          {apk ? (
-            <>
+            <Icon.Android
+              aria-hidden
+              className="pointer-events-none absolute -right-6 -bottom-8 size-40 opacity-15"
+            />
+            <div className="relative flex items-center gap-3.5">
+              <span className="relative shrink-0">
+                <img
+                  src={iconSrc}
+                  alt=""
+                  width={60}
+                  height={60}
+                  className="size-15 rounded-lg shadow-lg ring-2 ring-on-primary/60"
+                />
+                <span className="absolute -right-2 -bottom-2 grid size-7 place-items-center rounded-full bg-surface text-success shadow-md ring-2 ring-on-primary/70">
+                  <Icon.Android aria-hidden className="size-4.5" />
+                </span>
+              </span>
+              <span className="min-w-0">
+                <h2 id="install-android" className="font-heading text-lg leading-tight font-bold">
+                  {t('pwa.apkTitle')}
+                </h2>
+                <span className="block truncate text-sm font-semibold opacity-90">{app.name}</span>
+                <span className="block text-[13px] leading-snug opacity-85">
+                  {t('pwa.apkSubtitle')}
+                </span>
+              </span>
+            </div>
+            <ul className="relative flex flex-wrap gap-1.5">
+              {(['apkFeature1', 'apkFeature2', 'apkFeature3'] as const).map((k) => (
+                <li
+                  key={k}
+                  className="flex items-center gap-1 rounded-full bg-on-primary/20 px-2.5 py-1 text-xs font-semibold backdrop-blur-sm"
+                >
+                  <CheckCircle2 aria-hidden className="size-3.5" />
+                  {t(`pwa.${k}`)}
+                </li>
+              ))}
+            </ul>
+            {apk ? (
               <a
                 href={apk}
                 download
-                className={buttonClass('secondary', 'lg', true)}
                 data-apk={app.id}
+                className="relative flex min-h-13 items-center justify-center gap-2.5 rounded-lg bg-surface px-4 font-heading text-base font-bold text-1 shadow-lg transition-transform focus-visible:ring-4 focus-visible:ring-on-primary/60 focus-visible:outline-none active:scale-[0.98]"
               >
-                <Smartphone aria-hidden className="size-5" />
-                {t('pwa.apk')}
+                <Icon.Android aria-hidden className="size-5.5 text-success" />
+                {t('pwa.apkButton')}
+                <Download aria-hidden className="size-4.5 text-3" />
               </a>
-              <p className="text-[13px] text-2">{t('pwa.apkHint')}</p>
-            </>
-          ) : null}
+            ) : null}
+          </div>
+          <div className="flex flex-col gap-3 p-4">
+            {apk ? <p className="text-[13px] text-2">{t('pwa.apkHint')}</p> : null}
+            <p className="text-sm font-semibold text-1">{t('pwa.android')}</p>
+            <p className="-mt-2 text-[13px] text-2">{t('pwa.androidText')}</p>
+            <Button
+              size="lg"
+              variant={apk ? 'secondary' : 'primary'}
+              fullWidth
+              disabled={!canInstall || installed}
+              iconLeft={<Smartphone aria-hidden />}
+              onClick={() => {
+                void promptInstall().then((ok) => {
+                  if (ok) setInstalled(true);
+                });
+              }}
+            >
+              {t('pwa.install')}
+            </Button>
+          </div>
         </section>
 
         <p className="order-3 rounded-md bg-warning-soft p-3 text-[13px] font-medium text-warning">
@@ -160,6 +207,15 @@ export function InstallPage() {
     </AuthLayout>
   );
 }
+
+/** B74: ilova rangi — APK kartasi foni (tokenlar). */
+const APP_GRADIENT: Record<string, string> = {
+  diler: 'from-info via-primary to-juice-qulupnay',
+  kuryer: 'from-juice-apelsin via-juice-granat to-juice-olcha',
+  ombor: 'from-success via-success to-juice-olma',
+  admin: 'from-juice-olcha via-primary to-info',
+  smy: 'from-juice-olcha via-juice-granat to-juice-qulupnay',
+};
 
 /**
  * B59: Android ilovasi (APK, TWA qobig'i) — serverda bo'lsa havola. Ichida sayt ochiladi:

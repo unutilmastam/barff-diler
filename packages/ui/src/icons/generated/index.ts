@@ -1,4 +1,5 @@
 // AVTOMATIK YARATILGAN — tahrirlamang. `pnpm --filter @barff/ui icons`
+export { Android } from './Android';
 export { CashCollect } from './CashCollect';
 export { Courier } from './Courier';
 export { CreditDebt } from './CreditDebt';

@@ -1,5 +1,6 @@
 // AVTOMATIK YARATILGAN — tahrirlamang. `pnpm --filter @barff/ui icons`
 export const ICON_NAMES = [
+  ['android', 'Android'],
   ['cash-collect', 'CashCollect'],
   ['courier', 'Courier'],
   ['credit-debt', 'CreditDebt'],

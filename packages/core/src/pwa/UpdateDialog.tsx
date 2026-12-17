@@ -1,6 +1,6 @@
 import { buttonClass, cn, toast } from '@barff/ui';
 import type { TFunction } from 'i18next';
-import { Check, Cog } from 'lucide-react';
+import { BadgeCheck, Check, Cog, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
@@ -290,6 +290,140 @@ export function mountUpdateDialog(t: TFunction, apply: () => void): void {
             },
           },
         });
+      }}
+    />,
+  );
+}
+
+/**
+ * B74: "Ilova oxirgi versiyada" — Sozlamalardan tekshirilganda yangi versiya yo'q bo'lsa.
+ * Belgi sakrab chiqadi, atrofida to'lqin halqalar va uchqunlar; 3 soniyadan keyin o'zi yopiladi.
+ */
+export const UP_TO_DATE_MS = 3200;
+
+export function UpToDateDialog({
+  t,
+  version,
+  onClose,
+}: {
+  t: TFunction;
+  version: string;
+  onClose: () => void;
+}) {
+  const card = useRef<HTMLDivElement>(null);
+  const badge = useRef<HTMLDivElement>(null);
+  const ok = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    ok.current?.focus();
+    const still = reducedMotion();
+    animate(
+      card.current,
+      [
+        { transform: 'translateY(16px) scale(0.92)', opacity: 0 },
+        { transform: 'none', opacity: 1 },
+      ],
+      { duration: still ? 0 : 420, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+    );
+    animate(
+      badge.current,
+      [
+        { transform: 'scale(0) rotate(-90deg)', opacity: 0 },
+        { transform: 'scale(1.2) rotate(8deg)', opacity: 1, offset: 0.6 },
+        { transform: 'scale(1) rotate(0)', opacity: 1 },
+      ],
+      { duration: still ? 0 : 700, delay: still ? 0 : 150, easing: 'ease-out', fill: 'both' },
+    );
+    const id = window.setTimeout(onClose, UP_TO_DATE_MS);
+    return () => {
+      window.clearTimeout(id);
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 grid place-items-center bg-overlay p-6"
+      onClick={onClose}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onClose();
+      }}
+    >
+      <div
+        ref={card}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="pwa-latest-title"
+        aria-describedby="pwa-latest-text"
+        className="flex w-full max-w-sm flex-col items-center gap-4 rounded-xl border border-border bg-surface p-6 text-center shadow-lg"
+        onClick={(e) => {
+          e.stopPropagation();
+        }}
+      >
+        <div className="relative grid size-28 place-items-center">
+          <span
+            aria-hidden
+            className="absolute inset-0 rounded-full bg-success/25 motion-safe:animate-ping motion-safe:[animation-duration:1.6s]"
+          />
+          <span
+            aria-hidden
+            className="absolute inset-3 rounded-full bg-success/20 motion-safe:animate-ping motion-safe:[animation-delay:0.4s] motion-safe:[animation-duration:1.6s]"
+          />
+          <div
+            ref={badge}
+            className="relative grid size-24 place-items-center rounded-full bg-linear-to-br from-success via-juice-olma to-info text-on-primary shadow-md"
+          >
+            <BadgeCheck aria-hidden strokeWidth={2} className="size-12" />
+          </div>
+          <Sparkles
+            aria-hidden
+            className="absolute -top-1 -right-1 size-7 text-juice-apelsin motion-safe:animate-bounce"
+          />
+          <Sparkles
+            aria-hidden
+            className="absolute bottom-0 -left-2 size-5 text-juice-qulupnay motion-safe:animate-pulse"
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <h2 id="pwa-latest-title" className="font-heading text-xl font-bold text-1">
+            {t('pwa.latestTitle')}
+          </h2>
+          <p id="pwa-latest-text" className="text-sm text-2">
+            {t('pwa.latestText')}
+          </p>
+          <p className="text-xs font-semibold text-3 tabular-nums">
+            {t('pwa.versionLabel', { version })}
+          </p>
+        </div>
+        <button
+          ref={ok}
+          type="button"
+          className={buttonClass('primary', 'lg', true)}
+          onClick={onClose}
+        >
+          {t('pwa.ok')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+let latestRoot: Root | null = null;
+
+export function mountUpToDate(t: TFunction, version: string): void {
+  if (latestRoot) return;
+  const host = document.createElement('div');
+  host.id = 'pwa-latest-dialog';
+  document.body.appendChild(host);
+  const r = createRoot(host);
+  latestRoot = r;
+  r.render(
+    <UpToDateDialog
+      t={t}
+      version={version}
+      onClose={() => {
+        r.unmount();
+        host.remove();
+        latestRoot = null;
       }}
     />,
   );
