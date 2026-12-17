@@ -719,12 +719,15 @@ export async function createLedgerOrder(
   if (prepaid && prepaid.amount > total) {
     throw AppError.badRequest(`Olingan summa buyurtmadan ko'p (${formatMoney(total)})`, { total });
   }
-  // To'lov: naqd/karta — to'liq; qarz — faqat o'sha kuni olingan qismi.
+  // To'lov: olingan summa berilsa — shu qadar (qolgani qarz, B83); berilmasa naqd/karta — to'liq,
+  // qarz — hech narsa olinmagan.
   const payment: PrepaidInput | null =
-    input.paymentMethod === 'CREDIT'
-      ? prepaid
-      : { method: input.paymentMethod === 'CASH' ? 'CASH' : 'CARD', amount: total };
+    prepaid ??
+    (input.paymentMethod === 'CREDIT'
+      ? null
+      : { method: input.paymentMethod === 'CASH' ? 'CASH' : 'CARD', amount: total });
   const paid = payment?.amount ?? 0;
+  const paymentMethod = paid < total ? 'CREDIT' : input.paymentMethod;
   const at = ledgerMoment(input.soldOn);
   const publicId = ulid(now.getTime());
   try {
@@ -752,7 +755,7 @@ export async function createLedgerOrder(
         },
         deliveryDate: input.soldOn,
         deliverySlot: LEDGER_SLOT,
-        paymentMethod: input.paymentMethod,
+        paymentMethod,
         paymentStatus: paid >= total ? 'PAID' : paid > 0 ? 'PARTIAL' : 'UNPAID',
         subtotal: total,
         total,
@@ -848,7 +851,7 @@ export async function createLedgerOrder(
         entity: 'order',
         entityId: publicId,
         before: null,
-        after: { soldOn: input.soldOn, total, paid, paymentMethod: input.paymentMethod },
+        after: { soldOn: input.soldOn, total, paid, paymentMethod },
         ip: ip.slice(0, 45) || null,
       });
     });

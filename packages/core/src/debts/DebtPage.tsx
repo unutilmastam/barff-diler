@@ -214,7 +214,7 @@ function ShopCard({ detail: d, actions }: { detail: DebtDetail; actions: ReactNo
       <div
         className={cn(
           'flex flex-wrap items-end justify-between gap-2 rounded-lg p-3',
-          d.debt > 0 ? (d.overdue ? 'bg-danger-soft' : 'bg-warning-soft') : 'bg-success-soft',
+          d.debt > 0 ? 'bg-danger-soft' : 'bg-success-soft',
         )}
       >
         <div>
@@ -223,7 +223,7 @@ function ShopCard({ detail: d, actions }: { detail: DebtDetail; actions: ReactNo
             value={d.debt}
             className={cn(
               'block text-[22px] font-bold',
-              d.debt > 0 ? (d.overdue ? 'text-danger' : 'text-1') : 'text-success',
+              d.debt > 0 ? 'text-danger' : 'text-success',
             )}
           />
         </div>
@@ -286,7 +286,7 @@ function OpenDebts({
                     {t('debts.deliveredAt')}: {fmtDateTime(o.deliveredAt ?? o.createdAt)}
                   </p>
                 </div>
-                <Money value={o.due} className="shrink-0 font-bold text-1" />
+                <Money value={o.due} className="shrink-0 font-bold text-danger" />
               </div>
               <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
                 {o.createdBy ? (

@@ -12,12 +12,15 @@ import {
 } from '@barff/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ChevronRight, HandCoins, Search } from 'lucide-react';
+import { ChevronRight, HandCoins, Search, TriangleAlert } from 'lucide-react';
 import { useDeferredValue, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../api/messages';
 import { useAuth } from '../auth/context';
 import { debtListQuery, fmtDay } from './api';
+
+/** B83: muddatiga shuncha yoki kamroq kun qolsa — qizil ogohlantirish. */
+const DUE_SOON_DAYS = 3;
 
 /** B57: qarzdorlar ro'yxati — magazin, egasi, qarz, to'lov muddati. */
 export function DebtsPage() {
@@ -141,7 +144,7 @@ function SummaryTile({
   );
 }
 
-/** Muddat belgisi: o'tib ketgan — qizil, yaqin — sariq. */
+/** Muddat belgisi: o'tib ketgan yoki yaqin (≤ 3 kun) — qizil ogohlantirish (B83). */
 export function DueChip({
   dueOn,
   daysLeft,
@@ -157,16 +160,18 @@ export function DueChip({
   if (overdue) text = t('debts.overdueDays', { count: -daysLeft });
   else if (daysLeft === 0) text = t('debts.dueToday');
   else text = t('debts.daysLeft', { count: daysLeft });
-  const soon = !overdue && daysLeft <= 3;
+  const soon = !overdue && daysLeft <= DUE_SOON_DAYS;
   return (
     <span
+      data-testid="due-chip"
       className={cn(
         'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap',
-        overdue && 'bg-danger-soft text-danger',
-        soon && 'bg-warning-soft text-warning',
+        overdue && 'bg-danger text-on-primary shadow-sm',
+        soon && 'bg-danger-soft text-danger ring-1 ring-danger/40',
         !overdue && !soon && 'bg-surface-2 text-2',
       )}
     >
+      {overdue || soon ? <TriangleAlert aria-hidden className="size-3.5 shrink-0" /> : null}
       {fmtDay(dueOn)} · {text}
     </span>
   );
@@ -181,7 +186,8 @@ function DebtorItem({ row }: { row: DebtorRow }) {
         params={{ shopId: row.shopId }}
         className={cn(
           'flex min-h-[64px] items-center gap-3 rounded-lg border border-border bg-surface p-3 transition-colors hover:bg-surface-2 focus-visible:shadow-ring focus-visible:outline-none',
-          row.overdue && 'border-danger/40',
+          (row.overdue || (row.daysLeft !== null && row.daysLeft <= DUE_SOON_DAYS)) &&
+            'border-danger/40',
         )}
       >
         <div className="min-w-0 flex-1">
@@ -200,10 +206,7 @@ function DebtorItem({ row }: { row: DebtorRow }) {
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <Money
-            value={row.debt}
-            className={cn('text-[15px] font-bold', row.overdue ? 'text-danger' : 'text-1')}
-          />
+          <Money value={row.debt} className="text-[15px] font-bold text-danger" />
           <ChevronRight aria-hidden className="size-4 text-3" />
         </div>
       </Link>

@@ -424,9 +424,9 @@ describe('Diler → Rasmiylashtirish: magazin tanlash (B67)', () => {
     fireEvent.change(await screen.findByLabelText(/Sotilgan sana/, { selector: 'input' }), {
       target: { value: '2026-12-01' },
     });
-    const pay = screen.getByRole('radiogroup', { name: "To'lov (qog'ozdagidek)" });
-    fireEvent.click(within(pay).getByRole('radio', { name: 'Qarzga' }));
-    fireEvent.change(screen.getByLabelText(/O'sha kuni olingan/), { target: { value: '50000' } });
+    // B83: olingan summa kiritiladi — qolgani avtomatik qarz.
+    fireEvent.change(screen.getByLabelText('Olingan summa'), { target: { value: '50000' } });
+    expect(screen.getByTestId('checkout-debt-amount').textContent).toContain('70 000');
     const swipe = screen.getByRole('button', { name: /Bazaga saqlash/ });
     fireEvent.keyDown(swipe, { key: 'Enter' });
     await waitFor(() => {
@@ -440,6 +440,23 @@ describe('Diler → Rasmiylashtirish: magazin tanlash (B67)', () => {
     });
     expect(api.calls.some((c) => c.path === '/orders')).toBe(false);
     expect(await screen.findByText('Daftardagi savdo saqlandi')).toBeTruthy();
+  });
+
+  it('B83: yangi buyurtma — 1 200 000 dan 500 000 olindi → 700 000 avtomatik qarzga', async () => {
+    useCartStore.setState({ shopId: NEAR.id, lines: { '01AAAAAAAAAAAAAAAAAAAAAAAA': 120 } });
+    mockApi({
+      ...routes(),
+      [`GET /products?shopId=${NEAR.id}`]: routes()['GET /products'],
+    });
+    start('/checkout');
+    const now = await screen.findByRole('radiogroup', { name: 'Hozir olindi' });
+    fireEvent.click(within(now).getByRole('radio', { name: 'Naqd' }));
+    fireEvent.change(screen.getByLabelText('Olingan summa'), { target: { value: '500000' } });
+    expect(screen.getByTestId('checkout-debt-amount').textContent).toContain('700 000');
+    const rest = screen.getByRole('radiogroup', { name: 'Qolgani' });
+    expect(within(rest).getByRole('radio', { name: /Qarz/ }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
   });
 
   it('B73: daftar rejimi + eski buyurtma tahrirlanmoqda → "Yangi daftar savdosi qilish"', async () => {

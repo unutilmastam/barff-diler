@@ -204,7 +204,8 @@ function CheckoutForm({
   const available = days.filter((d) => d.available);
   const [date, setDate] = useState(available[0]?.date ?? '');
   const [slot, setSlot] = useState(config.deliverySlots[0] ?? '');
-  const [payment, setPayment] = useState<AgentPaymentMethod>('CASH');
+  // B83: agent tanlamasa — qisman olinganda qolgani avtomatik qarzga (CREDIT).
+  const [payChoice, setPayChoice] = useState<AgentPaymentMethod | null>(null);
   // B40: hozir olingan pul (naqd / karta), qolgani — `payment` bo'yicha.
   const [prepayMethod, setPrepayMethod] = useState<PrepayMethod | 'NONE'>('NONE');
   const [prepayInput, setPrepayInput] = useState<number | null>(null);
@@ -234,9 +235,21 @@ function CheckoutForm({
   const prepaid = prepayOn ? Math.min(prepayInput ?? payable, payable) : 0;
   const prepayInvalid = prepayOn && (prepayInput === 0 || (prepayInput ?? 0) > payable);
   const rest = restToPay(payable, prepaid);
-  const creditBlocked = !ledger && payment === 'CREDIT' && rest > creditLeft;
-  const ledgerPaidNow = ledger && payment === 'CREDIT' ? (ledgerPaid ?? 0) : 0;
+  // B83: daftar — olingan summa (kiritilmasa to'liq), qolgani avtomatik qarz.
+  const ledgerPaidNow = ledger ? (ledgerPaid ?? totals.sum) : 0;
   const ledgerPaidInvalid = ledgerPaidNow > totals.sum;
+  const ledgerDebt = ledger ? restToPay(totals.sum, Math.min(ledgerPaidNow, totals.sum)) : 0;
+  const payment: AgentPaymentMethod = ledger
+    ? ledgerDebt > 0
+      ? 'CREDIT'
+      : ledgerMethod === 'CARD'
+        ? 'TRANSFER'
+        : 'CASH'
+    : (payChoice ?? (prepayOn && rest > 0 ? 'CREDIT' : 'CASH'));
+  // Qarzga yoziladigan summa (yangi buyurtmada — yetkazilganda).
+  const debtAmount = ledger ? ledgerDebt : payment === 'CREDIT' ? rest : 0;
+  const paidNow = ledger ? Math.min(ledgerPaidNow, totals.sum) : prepaid;
+  const creditBlocked = !ledger && payment === 'CREDIT' && rest > creditLeft;
   const soldOnInvalid = ledger && !isLedgerDayAllowed(soldOn, now);
   const bonusOn = bonusEnabled(config.bonus) && bonusSetting && !ledger;
   const packsOf = Object.entries(cart.lines).map(([productId, units]) => ({
@@ -292,7 +305,7 @@ function CheckoutForm({
           soldOn,
           items,
           paymentMethod: payment,
-          ...(ledgerPaidNow > 0
+          ...(ledgerDebt > 0 && ledgerPaidNow > 0
             ? { prepaid: { method: ledgerMethod, amount: ledgerPaidNow } }
             : {}),
           comment: comment.trim() || null,
@@ -579,55 +592,53 @@ function CheckoutForm({
           done={!creditBlocked && !prepayInvalid && !ledgerPaidInvalid}
         >
           {ledger ? (
-            <>
-              <PayOptions
-                label={t('ledger.payment')}
-                value={payment}
-                onChange={(v) => {
-                  const m = AGENT_PAYMENT_METHODS.find((x) => x === v);
-                  if (m) setPayment(m);
-                }}
-                items={AGENT_PAYMENT_METHODS.map((m) => ({
-                  value: m,
-                  label: t(`ledger.pay.${m}`),
-                  icon: m === 'CASH' ? <Banknote aria-hidden /> : PAY_ICON[m],
-                }))}
+            <div className="flex flex-col gap-2">
+              <MoneyInput
+                label={t('ledger.paidAmount')}
+                value={ledgerPaid ?? totals.sum}
+                onValueChange={setLedgerPaid}
+                {...(ledgerPaidInvalid ? { error: t('ledger.paidInvalid') } : {})}
               />
-              {payment === 'CREDIT' ? (
-                <div className="flex flex-col gap-2">
-                  <MoneyInput
-                    label={t('ledger.paidThen')}
-                    value={ledgerPaid}
-                    onValueChange={setLedgerPaid}
-                    hint={t('ledger.paidHint', {
-                      amount: formatMoney(restToPay(totals.sum, ledgerPaidNow)),
-                    })}
-                    {...(ledgerPaidInvalid ? { error: t('ledger.paidInvalid') } : {})}
-                  />
-                  {ledgerPaidNow > 0 ? (
-                    <PayOptions
-                      label={t('ledger.paidMethod')}
-                      value={ledgerMethod}
-                      onChange={(v) => {
-                        if (v === 'CASH' || v === 'CARD') setLedgerMethod(v);
-                      }}
-                      items={[
-                        {
-                          value: 'CASH',
-                          label: t('orders.prepay.CASH'),
-                          icon: <Banknote aria-hidden />,
-                        },
-                        {
-                          value: 'CARD',
-                          label: t('orders.prepay.CARD'),
-                          icon: <CreditCard aria-hidden />,
-                        },
-                      ]}
-                    />
-                  ) : null}
-                </div>
+              <div className="flex flex-wrap gap-2">
+                <Chip
+                  selected={ledgerPaidNow === totals.sum}
+                  onClick={() => {
+                    setLedgerPaid(totals.sum);
+                  }}
+                >
+                  {t('ledger.paidFull')}
+                </Chip>
+                <Chip
+                  selected={ledgerPaidNow === 0}
+                  onClick={() => {
+                    setLedgerPaid(0);
+                  }}
+                >
+                  {t('ledger.paidNone')}
+                </Chip>
+              </div>
+              {ledgerPaidNow > 0 ? (
+                <PayOptions
+                  label={t('ledger.paidMethod')}
+                  value={ledgerMethod}
+                  onChange={(v) => {
+                    if (v === 'CASH' || v === 'CARD') setLedgerMethod(v);
+                  }}
+                  items={[
+                    {
+                      value: 'CASH',
+                      label: t('orders.prepay.CASH'),
+                      icon: <Banknote aria-hidden />,
+                    },
+                    {
+                      value: 'CARD',
+                      label: t('orders.prepay.CARD'),
+                      icon: <CreditCard aria-hidden />,
+                    },
+                  ]}
+                />
               ) : null}
-            </>
+            </div>
           ) : null}
           {editing || ledger ? null : (
             <>
@@ -636,7 +647,10 @@ function CheckoutForm({
                 label={t('orders.checkout.prepayNow')}
                 value={prepayMethod}
                 onChange={(v) => {
-                  if (v === 'NONE' || v === 'CASH' || v === 'CARD') setPrepayMethod(v);
+                  if (v === 'NONE' || v === 'CASH' || v === 'CARD') {
+                    setPrepayMethod(v);
+                    setPayChoice(null);
+                  }
                 }}
                 items={[
                   { value: 'NONE', label: t('orders.prepay.NONE'), icon: <Ban aria-hidden /> },
@@ -657,7 +671,10 @@ function CheckoutForm({
                   <MoneyInput
                     label={t('orders.checkout.prepayAmount')}
                     value={prepayInput ?? payable}
-                    onValueChange={setPrepayInput}
+                    onValueChange={(v) => {
+                      setPrepayInput(v);
+                      setPayChoice(null);
+                    }}
                     {...(prepayInvalid ? { error: t('orders.checkout.prepayInvalid') } : {})}
                   />
                   <div className="flex flex-wrap gap-2">
@@ -665,6 +682,7 @@ function CheckoutForm({
                       selected={prepaid === payable}
                       onClick={() => {
                         setPrepayInput(payable);
+                        setPayChoice(null);
                       }}
                     >
                       {t('orders.checkout.prepayFull')}
@@ -673,6 +691,7 @@ function CheckoutForm({
                       selected={prepaid === Math.round(payable / 2) && prepaid !== payable}
                       onClick={() => {
                         setPrepayInput(Math.round(payable / 2));
+                        setPayChoice(null);
                       }}
                     >
                       {t('orders.checkout.prepayHalf')}
@@ -698,7 +717,7 @@ function CheckoutForm({
                 value={payment}
                 onChange={(v) => {
                   const m = AGENT_PAYMENT_METHODS.find((x) => x === v);
-                  if (m) setPayment(m);
+                  if (m) setPayChoice(m);
                 }}
                 items={AGENT_PAYMENT_METHODS.map((m) => ({
                   value: m,
@@ -711,6 +730,27 @@ function CheckoutForm({
               />
             </>
           )}
+          {/* B83: olingan va qarzga yoziladigan summa — avtomatik hisob. */}
+          {debtAmount > 0 ? (
+            <div
+              data-testid="checkout-debt"
+              className="flex flex-col gap-1 rounded-md border border-danger/30 bg-danger-soft px-3 py-2.5 text-sm"
+            >
+              {paidNow > 0 ? (
+                <p className="flex items-center justify-between gap-3 font-semibold text-success">
+                  <span>{t('orders.checkout.paidNow')}</span>
+                  <Money value={paidNow} />
+                </p>
+              ) : null}
+              <p
+                data-testid="checkout-debt-amount"
+                className="flex items-center justify-between gap-3 font-bold text-danger"
+              >
+                <span>{t('orders.checkout.debtWillBe')}</span>
+                <Money value={debtAmount} />
+              </p>
+            </div>
+          ) : null}
           {!ledger && payment === 'CREDIT' && shop ? (
             <p className={cn('text-sm', creditBlocked ? 'text-danger' : 'text-2')}>
               {t('orders.checkout.creditInfo', {

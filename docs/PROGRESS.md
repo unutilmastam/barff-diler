@@ -1678,3 +1678,19 @@ chiqqan. Qo'shimcha: B71 da sozlama faqat shu telefonda saqlanardi.
 - Testlar: shared (birga, eski ko'rinish), API (ikkalasi birga), admin (alohida yoqish va saqlash).
 
 **Ochiq:** SAVOLLAR #215.
+
+## B83 — Qarz hisobi avtomatik + qarz daftari qizil
+
+**Qilindi:**
+- Daftar rejimi: to'lov usulini tanlash shart emas — "Olingan summa" (standart: to'liq), "To'liq
+  to'landi" / "Olinmadi — hammasi qarz" tugmalari, qanday olingani (naqd/karta). Qolgani avtomatik
+  `CREDIT` + `prepaid` bilan qarzga.
+- Yangi buyurtma: "Hozir olindi" summasi to'liq bo'lmasa, "Qolgani" avtomatik "Qarzga" (agent
+  o'zgartirishi mumkin; summa o'zgarsa yana avtomatik).
+- Ikkala rejimda qizil blok: "Olindi: X", "Qarzga yoziladi: Y".
+- Server (daftar): `prepaid` berilsa — o'sha summa to'langan, qolgani qarz, `paymentMethod` — CREDIT.
+- Qarz daftari: qarz summalari doim qizil; muddati o'tgan — to'q qizil belgi, ≤ 3 kun qolgan —
+  qizil ogohlantirish belgisi (uchburchak), karta cheti qizil. Magazin qarz sahifasida ham qizil.
+- Testlar: diler (daftar 120 000 − 50 000 = 70 000 qarz; yangi buyurtma 1 200 000 − 500 000 = 700 000).
+
+**Ochiq:** SAVOLLAR #216.

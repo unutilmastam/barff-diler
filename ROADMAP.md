@@ -841,3 +841,12 @@ burchagida chegirma foizi qizil, kichkina (chegirma yoqilgan bo'lsa). Bonus: "ba
 va "har mahsulot alohida" — har biri alohida sozlansin va alohida yoqilsin.
 Faqat B82.
 ```
+
+## B83 — Qarz hisobi avtomatik (yangi buyurtma va daftar) + qarz daftari qizil
+```
+B83: talab (2026-12-17): agent ilovasida (yangi buyurtma ham, daftardan kiritish ham) 1 mln lik
+buyurtmadan 500 ming olinsa — "olingan summa"ga 500 ming yozilganda qolgan 500 ming avtomatik qarzga
+yozilsin. Qarz daftarida magazin qarz summasi qizil; muddati yaqin bo'lsa — muddat ham qizil
+ogohlantirish.
+Faqat B83.
+```
