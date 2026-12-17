@@ -291,4 +291,34 @@ describe('BARFF Admin', () => {
       expect(body).toMatchObject({ volumeMl: 1500, measureUnit: 'ml', packPrice: 132_000 });
     });
   });
+  it('B82: Bonus — ikki qoida alohida yoqiladi va saqlanadi', async () => {
+    const OFF = { enabled: false, everyPacks: 10, bonusPacks: 1 };
+    const api = mockApi({
+      ...signedInRoutes(fakeUser('ADMIN')),
+      'GET /admin/settings/bonus': () => json({ product: OFF, order: OFF }),
+      'PUT /admin/settings/bonus': (init) =>
+        json(JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as unknown),
+    });
+    start('/system-settings');
+    const together = await screen.findByRole('switch', { name: 'Barcha mahsulot birga' });
+    const each = screen.getByRole('switch', { name: 'Har mahsulot alohida' });
+    fireEvent.click(together);
+    expect(each.getAttribute('aria-checked')).toBe('false');
+    const card = together.closest('section');
+    if (!card) throw new Error('section yo‘q');
+    fireEvent.change(within(card).getByLabelText('Har necha blokka'), {
+      target: { value: '20' },
+    });
+    const save = within(card.closest('div') ?? document.body).getAllByRole('button', {
+      name: 'Saqlash',
+    })[0];
+    if (!save) throw new Error('Saqlash yo‘q');
+    fireEvent.click(save);
+    await waitFor(() => {
+      expect(api.calls.find((c) => c.method === 'PUT')?.body).toEqual({
+        product: OFF,
+        order: { enabled: true, everyPacks: 20, bonusPacks: 1 },
+      });
+    });
+  });
 });

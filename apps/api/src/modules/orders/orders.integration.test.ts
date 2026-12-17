@@ -643,15 +643,17 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
   });
 
   describe('B75: bonus (N blokka M blok)', () => {
-    const rule = { enabled: true, everyPacks: 10, bonusPacks: 1 };
+    const on = { enabled: true, everyPacks: 10, bonusPacks: 1 };
+    const off = { ...on, enabled: false };
+    const rule = { product: on, order: off };
 
     it('admin qoidani saqlaydi, agent config da ko‘rinadi; agent saqlay olmaydi', async () => {
       expect((await as(AGENT1, 'PUT', '/admin/settings/bonus', rule)).statusCode).toBe(403);
       const res = await as(ADMIN, 'PUT', '/admin/settings/bonus', rule);
       expect(res.statusCode, res.body).toBe(200);
-      expect(res.json()).toEqual({ ...rule, scope: 'product' });
+      expect(res.json()).toEqual(rule);
       const c = agentConfigSchema.parse((await as(AGENT1, 'GET', '/agent/config')).json());
-      expect(c.bonus).toEqual({ ...rule, scope: 'product' });
+      expect(c.bonus).toEqual(rule);
     });
 
     it('applyBonus: har mahsulotga floor(qty/10)×1 bepul qator; summa o‘zgarmaydi', async () => {
@@ -699,7 +701,7 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
     });
 
     it('B81: "barcha mahsulot birga" — jami bloklar; eng ko‘p olingan yoki tanlangan mahsulot', async () => {
-      const order = { ...rule, scope: 'order' as const };
+      const order = { product: off, order: on };
       expect((await as(ADMIN, 'PUT', '/admin/settings/bonus', order)).statusCode).toBe(200);
       // 6 + 4 = 10 blok → +1 blok, eng ko'p olingan (pid 0) dan.
       const a = await create({
@@ -735,11 +737,27 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
       await as(ADMIN, 'PUT', '/admin/settings/bonus', rule);
     });
 
+    it('B82: ikkala qoida birga — har mahsulot + jami bloklar qo‘shiladi', async () => {
+      await as(ADMIN, 'PUT', '/admin/settings/bonus', { product: on, order: on });
+      // pid0: 12 → +1 (o'zidan); jami 12 + 8 = 20 → +2 (eng ko'p olingan pid0) ⇒ pid0 +3.
+      const a = await create({
+        items: [
+          { productId: pid(0), qtyPacks: 12 },
+          { productId: pid(1), qtyPacks: 8 },
+        ],
+        applyBonus: true,
+      });
+      expect(a.items.filter((i) => i.isBonus).map((i) => [i.productId, i.qtyPacks])).toEqual([
+        [pid(0), 3],
+      ]);
+      await as(ADMIN, 'PUT', '/admin/settings/bonus', rule);
+    });
+
     it('agent "bermayman" desa yoki admin taqiqlasa — bonus yo‘q', async () => {
       await as(ADMIN, 'PUT', '/admin/settings/bonus', rule);
       const a = await create({ items: [{ productId: pid(0), qtyPacks: 20 }] });
       expect(a.items.some((i) => i.isBonus)).toBe(false);
-      await as(ADMIN, 'PUT', '/admin/settings/bonus', { ...rule, enabled: false });
+      await as(ADMIN, 'PUT', '/admin/settings/bonus', { product: off, order: off });
       const b = await create({ items: [{ productId: pid(0), qtyPacks: 20 }], applyBonus: true });
       expect(b.items.some((i) => i.isBonus)).toBe(false);
     });

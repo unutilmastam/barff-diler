@@ -9,6 +9,7 @@ import {
   restToPay,
   splitUnits,
   tashkentDate,
+  bonusEnabled,
   toIsoDay,
   type AgentConfig,
   type AgentPaymentMethod,
@@ -237,7 +238,7 @@ function CheckoutForm({
   const ledgerPaidNow = ledger && payment === 'CREDIT' ? (ledgerPaid ?? 0) : 0;
   const ledgerPaidInvalid = ledgerPaidNow > totals.sum;
   const soldOnInvalid = ledger && !isLedgerDayAllowed(soldOn, now);
-  const bonusOn = config.bonus.enabled && bonusSetting && !ledger;
+  const bonusOn = bonusEnabled(config.bonus) && bonusSetting && !ledger;
   const packsOf = Object.entries(cart.lines).map(([productId, units]) => ({
     productId,
     qtyPacks: splitUnits(units, products.find((p) => p.id === productId)?.packSize ?? 1).packs,

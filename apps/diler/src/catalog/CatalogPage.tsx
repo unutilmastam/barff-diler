@@ -22,7 +22,7 @@ import { CartSummary } from '../cart/CartSummary';
 import { cartTotals, shownQty, unitsFromShown, useCart } from '../cart/store';
 import { catalogCacheKey, catalogQuery, categoriesQuery } from './api';
 import { CartBar } from './CartBar';
-import { frequentQuery, serverShopId } from '../orders/api';
+import { agentConfigQuery, frequentQuery, serverShopId } from '../orders/api';
 import { buildChips, filterKey, matches, type CatalogFilter, type FilterChip } from './filter';
 import { RepeatBanner } from './RepeatBanner';
 import { ShopBar } from './ShopBar';
@@ -104,6 +104,12 @@ export function CatalogPage() {
   const frequentIds = frequent.data?.productIds;
   useOfflinePrefill(categoriesQuery(session).queryKey, 'catalog:categories');
   const categories = useQuery(categoriesQuery(session));
+  // B82: kartadagi chegirma belgisi — admin chegirmani yoqqan bo'lsa.
+  const discount = useQuery(agentConfigQuery(session)).data?.discount;
+  const discountPcts = useMemo(
+    () => new Map(discount?.enabled ? discount.products.map((d) => [d.productId, d.pct]) : []),
+    [discount],
+  );
 
   const [query, setQuery] = useSessionState('barff-catalog-q', '');
   const [filter, setFilter] = useSessionState<CatalogFilter>('barff-catalog-filter', {
@@ -214,6 +220,7 @@ export function CatalogPage() {
               onQtyChange={cart.setQty}
               onOpen={setOpenId}
               onEdit={setEditId}
+              discountPct={discountPcts.get(p.id)}
             />
           )}
         />

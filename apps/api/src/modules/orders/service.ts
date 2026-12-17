@@ -1,6 +1,7 @@
 import {
   B10_SETTING_DEFAULTS,
   ErrorCode,
+  bonusEnabled,
   computeBonus,
   computeDiscount,
   parseDiscountRule,
@@ -174,7 +175,7 @@ function bonusRows(
   lines: Line[],
   pick?: string,
 ): (typeof s.orderItems.$inferInsert)[] {
-  if (!apply || !rule.enabled) return [];
+  if (!apply || !bonusEnabled(rule)) return [];
   const byId = new Map(lines.map((l) => [l.product.publicId, l]));
   // B81: `order` usulida — jami bloklar bo'yicha bitta qator (tanlangan yoki eng ko'p olingan).
   return computeBonus(

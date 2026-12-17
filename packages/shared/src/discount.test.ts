@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeBonus } from './bonus';
+import { computeBonus, parseBonusRule } from './bonus';
 import { computeDiscount, scaleDiscount, type DiscountRule } from './discount';
 
 const rule: DiscountRule = {
@@ -44,6 +44,9 @@ describe('B76: chegirma', () => {
   });
 });
 
+const ON = { enabled: true, everyPacks: 10, bonusPacks: 1 };
+const OFF = { ...ON, enabled: false };
+
 describe('B75: bonus', () => {
   it('har mahsulot o‘zidan: floor(qty/10)×1', () => {
     expect(
@@ -52,13 +55,13 @@ describe('B75: bonus', () => {
           { productId: 'a', qtyPacks: 25 },
           { productId: 'b', qtyPacks: 9 },
         ],
-        { enabled: true, everyPacks: 10, bonusPacks: 1, scope: 'product' },
+        { product: ON, order: OFF },
       ),
     ).toEqual([{ productId: 'a', packs: 2 }]);
   });
 
   it('B81: barcha mahsulot birga — jami bloklar, tanlangan yoki eng ko‘p olingan', () => {
-    const rule = { enabled: true, everyPacks: 10, bonusPacks: 1, scope: 'order' as const };
+    const rule = { product: OFF, order: ON };
     const items = [
       { productId: 'a', qtyPacks: 4 },
       { productId: 'b', qtyPacks: 7 },
@@ -68,5 +71,18 @@ describe('B75: bonus', () => {
     expect(computeBonus(items, rule, 'a')).toEqual([{ productId: 'a', packs: 2 }]);
     expect(computeBonus(items, rule, 'zz')).toEqual([{ productId: 'c', packs: 2 }]);
     expect(computeBonus(items.slice(0, 1), rule)).toEqual([]);
+  });
+
+  it('B82: ikkalasi yoqilsa — qo‘shiladi; eski ko‘rinish o‘qiladi', () => {
+    const items = [
+      { productId: 'a', qtyPacks: 12 },
+      { productId: 'b', qtyPacks: 8 },
+    ];
+    expect(computeBonus(items, { product: ON, order: ON })).toEqual([{ productId: 'a', packs: 3 }]);
+    expect(computeBonus(items, { product: OFF, order: OFF })).toEqual([]);
+    expect(parseBonusRule({ enabled: true, everyPacks: 5, bonusPacks: 2 })).toEqual({
+      product: { enabled: true, everyPacks: 5, bonusPacks: 2 },
+      order: { enabled: false, everyPacks: 5, bonusPacks: 2 },
+    });
   });
 });

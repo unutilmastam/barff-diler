@@ -75,7 +75,8 @@ export const agentConfigSchema = z.object({
   /** Tez izoh chiplari (docs/13 §5.4). */
   commentChips: z.array(z.string()),
   /** B75: bonus qoidasi (`enabled` — admin ruxsati). */
-  bonus: bonusRuleSchema.default(BONUS_RULE_DEFAULT),
+  // B82: eski (B75/B81) keshdagi ko'rinish — standart (o'chiq), keyingi yangilanishda tuzaladi.
+  bonus: bonusRuleSchema.catch(BONUS_RULE_DEFAULT),
   /** B76: chegirma qoidasi (`enabled` — admin yoqqan). */
   discount: discountRuleSchema.default(DISCOUNT_RULE_DEFAULT),
 });

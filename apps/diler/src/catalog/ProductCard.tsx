@@ -21,6 +21,8 @@ export interface ProductCardProps {
   /** Raqamni bosish — katta klaviatura. */
   onEdit?: (id: string) => void;
   eager?: boolean;
+  /** B82: mahsulot chegirmasi foizi (chegirma yoqilgan bo'lsa). */
+  discountPct?: number | undefined;
 }
 
 /**
@@ -35,6 +37,7 @@ export const ProductCard = memo(function ProductCard({
   onOpen,
   onEdit,
   eager,
+  discountPct,
 }: ProductCardProps) {
   const { t } = useTranslation();
   const f = useCatalogFormat();
@@ -72,18 +75,20 @@ export const ProductCard = memo(function ProductCard({
         }}
         className="group flex flex-1 flex-col focus-visible:outline-none focus-visible:[&>div:first-child]:shadow-ring"
       >
-        <ProductArt
-          src={product.imageUrl}
-          alt=""
-          flavor={product.flavor}
-          eager={eager}
-          fit="contain"
-          className="h-36"
-        >
-          {/* B79: hajm belgisi — rasmning pastki o'ng burchagida. */}
+        <ProductArt src={product.imageUrl} alt="" flavor={product.flavor} eager={eager}>
+          {/* B82: chegirma foizi — pastki chap burchakda, faqat chegirma yoqilgan bo'lsa. */}
+          {discountPct ? (
+            <span
+              data-testid="discount-badge"
+              className="absolute bottom-1.5 left-1.5 z-[2] rounded-full bg-danger px-2 py-0.5 font-display text-[11px] leading-4 font-extrabold text-on-primary tabular-nums shadow-sm"
+            >
+              {discountPct}%
+            </span>
+          ) : null}
+          {/* B79: hajm belgisi — pastki o'ngda; qorong'i rejimda ham oq fon (B82). */}
           <span
             data-testid="volume-badge"
-            className="absolute right-1.5 bottom-1.5 z-[2] rounded-full bg-surface/90 px-2 py-0.5 font-display text-[11px] leading-4 font-extrabold tracking-wide text-primary uppercase shadow-sm ring-1 ring-primary/15 backdrop-blur-sm"
+            className="absolute right-1.5 bottom-1.5 z-[2] rounded-full bg-surface/90 px-2 py-0.5 font-display text-[11px] leading-4 font-extrabold tracking-wide text-primary uppercase shadow-sm ring-1 ring-primary/15 backdrop-blur-sm dark:bg-brf-50 dark:text-brf-500 dark:ring-0"
           >
             {f.volume(product.volumeMl, product.measureUnit)}
           </span>

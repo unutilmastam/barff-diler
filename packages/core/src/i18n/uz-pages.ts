@@ -2804,7 +2804,6 @@ export const uzPages = {
     example:
       "Masalan: {{every}} blok olsa — {{bonus}} blok, {{every2}} blok olsa — {{bonus2}} blok bonus (o'sha mahsulotdan).",
     setting: 'Bonus',
-    settingHint: '{{every}} blokka {{bonus}} blok — rasmiylashtirishda chiqadi',
     checkoutTitle: 'Bonus',
     giveSwitch: 'Bu magazinga bonus berish',
     needMore: 'Bonus uchun bir mahsulotdan kamida {{every}} blok kerak',
@@ -2813,13 +2812,21 @@ export const uzPages = {
     badge: 'Bonus',
     free: 'Bepul',
     // B81
-    scopeLabel: 'Qanday hisoblansin',
     scope: { order: 'Barcha mahsulot birga', product: 'Har mahsulot alohida' },
     exampleOrder:
       "Masalan: magazin qaysi mahsulot bo'lsa ham jami {{every}} blok olsa — {{bonus}} blok, {{every2}} blok olsa — {{bonus2}} blok bonus. Bonus mahsulotini agent tanlaydi (bo'lmasa — eng ko'p olingani).",
     needMoreOrder: 'Bonus uchun jami kamida {{every}} blok kerak',
     pickProduct: 'Bonus qaysi mahsulotdan berilsin',
-    settingHintOrder: 'Jami {{every}} blokka {{bonus}} blok — rasmiylashtirishda chiqadi',
+    // B82: ikki mustaqil qoida.
+    adminHint: "Ikki qoida — har biri alohida yoqiladi. Ikkalasi yoqilsa, bonuslar qo'shiladi.",
+    scopeHint: {
+      order: "Qaysi mahsulot bo'lsa ham jami bloklar hisoblanadi",
+      product: "Har mahsulot o'z bloklari bo'yicha, bonus o'sha mahsulotdan",
+    },
+    hint: {
+      order: 'Jami {{every}} blokka {{bonus}} blok',
+      product: 'Har mahsulot {{every}} blokka {{bonus}} blok',
+    },
   },
   // B76: chegirma.
   discount: {

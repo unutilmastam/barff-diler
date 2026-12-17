@@ -1663,3 +1663,18 @@ chiqqan. Qo'shimcha: B71 da sozlama faqat shu telefonda saqlanardi.
 - Diler boshlang'ich JS 179.88 KB (avvalgidan kichik).
 
 **Ochiq:** SAVOLLAR #214.
+
+## B82 — Karta rasmi qaytarildi, chegirma belgisi, bonus ikki alohida qoida
+
+**Qilindi:**
+- Katalog kartasi: rasm B79 dan oldingi ko'rinishda (maydonni to'liq qoplaydi). Hajm belgisi —
+  qorong'i rejimda oq fon + ko'k matn (oq rejimda o'zgarmadi). Pastki chapda qizil "5%" —
+  admin chegirmani yoqqan va mahsulotga foiz qo'ygan bo'lsa.
+- Bonus qoidasi: `{ product: {enabled, everyPacks, bonusPacks}, order: {...} }` — ikkalasi
+  mustaqil yoqiladi va sozlanadi; ikkalasi yoqilsa bonuslar qo'shiladi. Bazadagi eski qoida
+  (B75/B81) o'qilganda avtomatik aylantiriladi; eski keshdagi config — standart (o'chiq) gacha.
+- Admin Bonus kartasi: ikki bo'lim, har birida o'z tugmasi, sonlari va misoli.
+- Agent: Sozlamalardagi izoh yoqilgan qoidalarni ko'rsatadi; rasmiylashtirishda hisob ikkalasi bo'yicha.
+- Testlar: shared (birga, eski ko'rinish), API (ikkalasi birga), admin (alohida yoqish va saqlash).
+
+**Ochiq:** SAVOLLAR #215.

@@ -482,8 +482,11 @@ describe('Diler → Rasmiylashtirish: magazin tanlash (B67)', () => {
     });
   });
 
+  const BONUS_ON = { enabled: true, everyPacks: 10, bonusPacks: 1 };
+  const BONUS_OFF = { ...BONUS_ON, enabled: false };
+
   it('B75: admin ruxsat bersa — Sozlamalarda "Bonus", rasmiylashtirishda +1 blok (o‘chirsa bo‘ladi)', async () => {
-    const BONUS_CFG = { ...CONFIG, bonus: { enabled: true, everyPacks: 10, bonusPacks: 1 } };
+    const BONUS_CFG = { ...CONFIG, bonus: { product: BONUS_ON, order: BONUS_OFF } };
     const api = mockApi({
       ...routes(),
       'GET /agent/config': () => json(BONUS_CFG),
@@ -500,7 +503,7 @@ describe('Diler → Rasmiylashtirish: magazin tanlash (B67)', () => {
   });
 
   it('B75: rasmiylashtirish — 10 blok → +1 blok bonus, tugma bilan o‘chadi', async () => {
-    const BONUS_CFG = { ...CONFIG, bonus: { enabled: true, everyPacks: 10, bonusPacks: 1 } };
+    const BONUS_CFG = { ...CONFIG, bonus: { product: BONUS_ON, order: BONUS_OFF } };
     useCartStore.setState({ shopId: NEAR.id, lines: { '01AAAAAAAAAAAAAAAAAAAAAAAA': 120 } });
     mockApi({
       ...routes(),
@@ -520,7 +523,7 @@ describe('Diler → Rasmiylashtirish: magazin tanlash (B67)', () => {
   it('B81: "barcha mahsulot birga" — jami 9 blokda bonus yo‘q, matn jami haqida', async () => {
     const BONUS_CFG = {
       ...CONFIG,
-      bonus: { enabled: true, everyPacks: 10, bonusPacks: 1, scope: 'order' },
+      bonus: { product: BONUS_OFF, order: BONUS_ON },
     };
     useCartStore.setState({ shopId: NEAR.id, lines: { '01AAAAAAAAAAAAAAAAAAAAAAAA': 108 } });
     mockApi({

@@ -832,3 +832,12 @@ ikonkali "Analitika" tugmasi. Ichida to'liq moliya hisob-kitobi, eng ko'p sotilg
 (rasm bilan), eng faol magazinlar. Shu analitika admin ilovasida ham bo'lsin.
 Faqat B80.
 ```
+
+## B82 — Karta rasmi qaytarildi, chegirma belgisi, bonus ikki alohida qoida
+```
+B82: talab (2026-12-17): mahsulot kartasidagi rasm ko'rinishini eski holiga qaytar (atrofida joy
+qolmasin); hajm belgisi — qorong'i rejimda oq fon, oq rejimda hozirgidek; rasmning pastki chap
+burchagida chegirma foizi qizil, kichkina (chegirma yoqilgan bo'lsa). Bonus: "barcha mahsulot birga"
+va "har mahsulot alohida" — har biri alohida sozlansin va alohida yoqilsin.
+Faqat B82.
+```

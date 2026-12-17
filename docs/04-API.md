@@ -294,3 +294,7 @@ Obuna `SUSPENDED` bo'lsa, quyidagilardan boshqa **barcha** `/api/v1/*` so'rovlar
 ### B80: analitika
 
 - `GET /analytics?period=day|week|month|quarter` (standart `week`) — AGENT (o'z buyurtmalari), ADMIN/MANAGER/ACCOUNTANT/OWNER (hammasi). Javob: `analyticsSchema` (`packages/shared/src/analytics.ts`): `sales`, `money`, `days`, `products` (top-10, rasm), `shops` (top-10), `agents` (top-10, agentga bo'sh).
+
+### B82: bonus — ikki mustaqil qoida
+
+- `GET/PUT /admin/settings/bonus`, `GET /agent/config` → `bonus: { product: {enabled, everyPacks, bonusPacks}, order: {enabled, everyPacks, bonusPacks} }` (B81 dagi `enabled/everyPacks/bonusPacks/scope` o'rniga). Ikkalasi yoqilsa bonus qatorlari qo'shiladi (bir mahsulot — bitta qator).

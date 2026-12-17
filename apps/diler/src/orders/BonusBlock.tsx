@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 
 /**
  * B75: rasmiylashtirishdagi bonus — har mahsulot uchun "+N blok" (o'sha mahsulotdan, bepul).
- * B81: "barcha mahsulot birga" — jami bloklar bo'yicha, agent bonus mahsulotini tanlaydi.
+ * B81/B82: "barcha mahsulot birga" — jami bloklar bo'yicha, agent bonus mahsulotini tanlaydi.
+ * Ikki qoida alohida yoqiladi, birga ham ishlaydi (qatorlar qo'shiladi).
  * Agent shu magazinga bermaslikni tanlasa — o'chiradi. Miqdorni server qayta hisoblaydi.
  */
 export function BonusBlock({
@@ -28,8 +29,17 @@ export function BonusBlock({
 }) {
   const { t, i18n } = useTranslation();
   const lines = computeBonus(items, rule, pick);
-  const together = rule.scope === 'order';
+  // B82: ikki qoida alohida yoqiladi; "barcha mahsulot birga" yoqilgan bo'lsa — tanlov chiplari.
+  const together = rule.order.enabled;
   const choices = together ? items.filter((i) => i.qtyPacks > 0) : [];
+  const totalPacks = choices.reduce((a, i) => a + i.qtyPacks, 0);
+  const orderOn = together && totalPacks >= rule.order.everyPacks;
+  const target =
+    choices.find((c) => c.productId === pick) ??
+    choices.reduce<(typeof choices)[number] | undefined>(
+      (b, i) => (b === undefined || i.qtyPacks > b.qtyPacks ? i : b),
+      undefined,
+    );
   const total = lines.reduce((a, l) => a + l.packs, 0);
   const nameOf = (id: string) => {
     const p = products.find((x) => x.id === id);
@@ -56,7 +66,7 @@ export function BonusBlock({
             {total > 0
               ? t('bonus.total', { count: total })
               : t(together ? 'bonus.needMoreOrder' : 'bonus.needMore', {
-                  every: rule.everyPacks,
+                  every: together ? rule.order.everyPacks : rule.product.everyPacks,
                 })}
           </span>
         </span>
@@ -86,7 +96,7 @@ export function BonusBlock({
               </li>
             ))}
           </ul>
-          {together && give && choices.length > 1 ? (
+          {orderOn && give && choices.length > 1 ? (
             <div className="flex flex-col gap-1.5">
               <p className="text-sm font-medium text-1">{t('bonus.pickProduct')}</p>
               <div
@@ -97,7 +107,7 @@ export function BonusBlock({
                 {choices.map((c) => (
                   <Chip
                     key={c.productId}
-                    selected={lines[0]?.productId === c.productId}
+                    selected={target?.productId === c.productId}
                     onClick={() => {
                       onPickChange(c.productId);
                     }}

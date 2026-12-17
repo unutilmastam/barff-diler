@@ -1,4 +1,5 @@
 import { errorMessage, useSession } from '@barff/core';
+import { bonusEnabled } from '@barff/shared';
 import { Icon, ListButtonRow, ListGroup, cn, toast } from '@barff/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -65,7 +66,7 @@ function BonusSetting() {
   const saved = useBonusMode();
   const [pending, setPending] = useState<boolean | null>(null);
   const rule = config.data?.bonus;
-  if (!rule?.enabled) return null;
+  if (!rule || !bonusEnabled(rule)) return null;
   const on = pending ?? saved;
   return (
     <ListGroup title={t('bonus.setting')}>
@@ -75,10 +76,12 @@ function BonusSetting() {
         icon={<Icon.SetGift />}
         iconTone="pink"
         title={t('bonus.setting')}
-        subtitle={t(rule.scope === 'order' ? 'bonus.settingHintOrder' : 'bonus.settingHint', {
-          every: rule.everyPacks,
-          bonus: rule.bonusPacks,
-        })}
+        subtitle={(['order', 'product'] as const)
+          .filter((k) => rule[k].enabled)
+          .map((k) =>
+            t(`bonus.hint.${k}`, { every: rule[k].everyPacks, bonus: rule[k].bonusPacks }),
+          )
+          .join(' · ')}
         trailing={<SwitchKnob on={on} />}
         disabled={pending !== null}
         onClick={() => {
