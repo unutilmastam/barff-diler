@@ -367,4 +367,78 @@ describe('Diler → Rasmiylashtirish: magazin tanlash (B67)', () => {
       'false',
     );
   });
+  it('B71: daftar rejimi — sana, qarz + qisman to‘lov → POST /orders/ledger', async () => {
+    localStorage.setItem('barff-ledger-mode', '1');
+    useCartStore.setState({ shopId: NEAR.id });
+    const saved = {
+      id: '01ORDERLEDGER0000000000000',
+      number: 'BRF-261201-0001',
+      status: 'DELIVERED',
+      source: 'LEDGER',
+      shopId: NEAR.id,
+      shopName: NEAR.name,
+      total: 120_000,
+      totalPacks: 1,
+      paymentMethod: 'CREDIT',
+      deliveryDate: '2026-12-01',
+      deliverySlot: '00:00-23:59',
+      createdAt: '2026-12-01T07:00:00.000Z',
+      updatedAt: '2026-12-17T07:00:00.000Z',
+      clientId: null,
+      thumbs: [],
+      shop: {
+        id: NEAR.id,
+        name: NEAR.name,
+        ownerFullName: NEAR.ownerFullName,
+        ownerPhone: NEAR.ownerPhone,
+        addressText: NEAR.addressText,
+        lat: NEAR.lat,
+        lng: NEAR.lng,
+      },
+      items: [],
+      events: [],
+      subtotal: 120_000,
+      discount: 0,
+      paymentStatus: 'PARTIAL',
+      paidAmount: 50_000,
+      comment: null,
+      rejectReason: null,
+      agentName: null,
+      courier: null,
+      offlineCreatedAt: null,
+      receiptCode: null,
+      version: 1,
+      allowedTransitions: [],
+      canEdit: false,
+      priceChanges: [],
+    };
+    const api = mockApi({
+      ...routes(),
+      [`GET /products?shopId=${NEAR.id}`]: routes()['GET /products'],
+      'POST /orders/ledger': () => json(saved, 201),
+      [`GET /orders/${saved.id}`]: () => json(saved),
+    });
+    start('/checkout');
+    expect(await screen.findByText(/Daftar rejimi/)).toBeTruthy();
+    fireEvent.change(await screen.findByLabelText(/Sotilgan sana/, { selector: 'input' }), {
+      target: { value: '2026-12-01' },
+    });
+    const pay = screen.getByRole('radiogroup', { name: "To'lov (qog'ozdagidek)" });
+    fireEvent.click(within(pay).getByRole('radio', { name: 'Qarzga' }));
+    fireEvent.change(screen.getByLabelText(/O'sha kuni olingan/), { target: { value: '50000' } });
+    const swipe = screen.getByRole('button', { name: /Bazaga saqlash/ });
+    fireEvent.keyDown(swipe, { key: 'Enter' });
+    await waitFor(() => {
+      expect(api.calls.find((c) => c.path === '/orders/ledger')?.body).toMatchObject({
+        shopId: NEAR.id,
+        soldOn: '2026-12-01',
+        paymentMethod: 'CREDIT',
+        prepaid: { method: 'CASH', amount: 50_000 },
+        items: [{ productId: '01AAAAAAAAAAAAAAAAAAAAAAAA', qtyPacks: 1, qtyLoose: 0 }],
+      });
+    });
+    expect(api.calls.some((c) => c.path === '/orders')).toBe(false);
+    expect(await screen.findByText('Daftardagi savdo saqlandi')).toBeTruthy();
+    localStorage.removeItem('barff-ledger-mode');
+  });
 });

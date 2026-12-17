@@ -31,6 +31,11 @@ import {
   type OrderStatus,
   type OrderSummary,
   type OfflinePricePolicy,
+  isLedgerDayAllowed,
+  LEDGER_IMPORT_ROLES,
+  LEDGER_IMPORT_STATUS,
+  ledgerImportSteps,
+  type ledgerOrderCreateSchema,
   type orderCreateSchema,
   type orderTransitionSchema,
   type orderUpdateSchema,
@@ -66,6 +71,9 @@ import { applyStockEffect, orderStockLines } from './stock';
  */
 
 type OrderCreateInput = z.output<typeof orderCreateSchema>;
+type LedgerOrderCreateInput = z.output<typeof ledgerOrderCreateSchema>;
+/** B71: daftardagi savdoda yetkazish oralig'i yo'q. */
+const LEDGER_SLOT = '00:00-23:59';
 type OrderUpdateInput = z.output<typeof orderUpdateSchema>;
 type OrderTransitionInput = z.output<typeof orderTransitionSchema>;
 type OrderRow = typeof s.orders.$inferSelect;
@@ -551,6 +559,199 @@ export async function createOrder(
   return { order: await getOrder(db, auth, publicId), created: true };
 }
 
+/* ------------------------------------------------------------------ B71: daftardan */
+
+/** Qog'ozdagi sana → o'sha kun Toshkent vaqti bilan 12:00 (UTC 07:00). */
+function ledgerMoment(day: string): Date {
+  return new Date(`${day}T12:00:00+05:00`);
+}
+
+/**
+ * B71: daftardagi eski savdoni kiritish (faqat AGENT). Oddiy buyurtmadek yoziladi (tarkib,
+ * narx — joriy prays, qarz jurnali, to'lov taqsimoti), lekin darhol `DELIVERED`
+ * (`ledgerImportSteps`), `source = LEDGER`. Ombor, kuryer, qoldiq, kassa, xodim naqdi,
+ * qarz limiti va minimal summa — ta'sir qilmaydi. Barcha vaqtlar — qog'ozdagi sana.
+ */
+export async function createLedgerOrder(
+  db: Db,
+  auth: AuthContext,
+  input: LedgerOrderCreateInput,
+  now = new Date(),
+  ip = '',
+): Promise<{ order: OrderDetail; created: boolean }> {
+  if (!LEDGER_IMPORT_ROLES.includes(auth.role)) throw AppError.forbidden();
+  const existing = await findByClientId(db, input.clientId);
+  if (existing) {
+    if (existing.createdBy !== auth.userId) throw AppError.conflict('clientId band');
+    return { order: await getOrder(db, auth, existing.publicId), created: false };
+  }
+  if (!isLedgerDayAllowed(input.soldOn, now)) {
+    throw AppError.badRequest('Sana noto‘g‘ri: bugundan keyin yoki juda eski bo‘lmasin', {
+      soldOn: input.soldOn,
+    });
+  }
+  const shop = await resolveShop(db, auth, input);
+  const products = await pricedProducts(
+    db,
+    shop.priceListId,
+    input.items.map((i) => i.productId),
+  );
+  const { lines } = priceLines(input.items, products, 'current', false);
+  const { total } = orderTotals(
+    lines.map((l) => ({
+      qtyPacks: l.qtyPacks,
+      qtyLoose: l.qtyLoose,
+      packSize: l.product.packSize,
+      unitPrice: l.unitPrice,
+    })),
+  );
+  const prepaid = input.prepaid ?? null;
+  if (prepaid && prepaid.amount > total) {
+    throw AppError.badRequest(`Olingan summa buyurtmadan ko'p (${formatMoney(total)})`, { total });
+  }
+  // To'lov: naqd/karta — to'liq; qarz — faqat o'sha kuni olingan qismi.
+  const payment: PrepaidInput | null =
+    input.paymentMethod === 'CREDIT'
+      ? prepaid
+      : { method: input.paymentMethod === 'CASH' ? 'CASH' : 'CARD', amount: total };
+  const paid = payment?.amount ?? 0;
+  const at = ledgerMoment(input.soldOn);
+  const publicId = ulid(now.getTime());
+  try {
+    await db.transaction(async (tx) => {
+      const number = await nextOrderNumber(tx, at);
+      const [res] = await tx.insert(s.orders).values({
+        publicId,
+        number,
+        clientId: input.clientId,
+        shopId: shop.id,
+        agentId: auth.userId,
+        source: 'LEDGER',
+        createdBy: auth.userId,
+        status: LEDGER_IMPORT_STATUS,
+        addressSnapshot: {
+          label: shop.name,
+          addressText: shop.addressText,
+          landmark: shop.landmark,
+          lat: shop.lat ?? 0,
+          lng: shop.lng ?? 0,
+          contactName: shop.ownerFullName,
+          contactPhone: shop.ownerPhone,
+        },
+        deliveryDate: input.soldOn,
+        deliverySlot: LEDGER_SLOT,
+        paymentMethod: input.paymentMethod,
+        paymentStatus: paid >= total ? 'PAID' : paid > 0 ? 'PARTIAL' : 'UNPAID',
+        subtotal: total,
+        total,
+        paidAmount: paid,
+        comment: input.comment ?? null,
+        confirmedAt: at,
+        deliveredAt: at,
+        createdAt: at,
+      });
+      const orderId = res.insertId;
+      await tx.insert(s.orderItems).values(
+        lines.map((l) => ({
+          orderId,
+          productId: l.product.id,
+          productSnapshot: {
+            slug: l.product.slug,
+            nameUz: l.product.nameUz,
+            nameRu: l.product.nameRu,
+            volumeMl: l.product.volumeMl,
+            measureUnit: l.product.measureUnit,
+            imageUrl: l.product.imageUrl,
+          },
+          qtyPacks: l.qtyPacks,
+          qtyLoose: l.qtyLoose,
+          packSize: l.product.packSize,
+          unitPrice: l.unitPrice,
+          lineTotal: lineTotalOf(l.qtyPacks, l.qtyLoose, l.unitPrice, l.product.packSize),
+        })),
+      );
+      const meta = { ledger: true, soldOn: input.soldOn };
+      await tx.insert(s.orderEvents).values([
+        {
+          orderId,
+          fromStatus: null,
+          toStatus: 'NEW',
+          actorId: auth.userId,
+          actorRole: auth.role,
+          meta,
+          createdAt: at,
+        },
+        ...ledgerImportSteps().map((step) => ({
+          orderId,
+          fromStatus: step.from,
+          toStatus: step.to,
+          actorId: auth.userId,
+          actorRole: auth.role,
+          note: 'Daftardan kiritildi',
+          meta: payment ? { ...meta, paid: payment } : meta,
+          createdAt: at,
+        })),
+      ]);
+      // Qarz jurnali — kuryer topshirgandagidek: summa qarzga, olingani — to'lov.
+      await tx.insert(s.ledgerEntries).values({
+        shopId: shop.id,
+        orderId,
+        type: 'ORDER_DEBIT',
+        amount: -total,
+        note: `${number}: daftardan (${input.soldOn})`,
+        createdBy: auth.userId,
+        createdAt: at,
+      });
+      if (payment && paid > 0) {
+        const [pay] = await tx.insert(s.ledgerEntries).values({
+          shopId: shop.id,
+          orderId,
+          type: payment.method === 'CASH' ? 'PAYMENT_CASH' : 'PAYMENT_TRANSFER',
+          amount: paid,
+          note: `${number}: daftardan (${payment.method === 'CASH' ? 'naqd' : 'karta'})`,
+          createdBy: auth.userId,
+          createdAt: at,
+        });
+        await tx
+          .insert(s.paymentAllocations)
+          .values({ ledgerEntryId: pay.insertId, orderId, amount: paid });
+      }
+      await tx
+        .update(s.shops)
+        .set({
+          balance: sql`${s.shops.balance} + ${paid - total}`,
+          lastOrderAt: sql`GREATEST(COALESCE(${s.shops.lastOrderAt}, ${at}), ${at})`,
+        })
+        .where(eq(s.shops.id, shop.id));
+      await logActivity(tx, auth, {
+        action: 'ORDER_CREATED',
+        entity: 'order',
+        entityId: publicId,
+        summary: `${shop.name} — ${number} (daftardan, ${input.soldOn})`,
+        amount: total,
+      });
+      await tx.insert(s.auditLogs).values({
+        userId: auth.userId,
+        action: 'order.ledger_import',
+        entity: 'order',
+        entityId: publicId,
+        before: null,
+        after: { soldOn: input.soldOn, total, paid, paymentMethod: input.paymentMethod },
+        ip: ip.slice(0, 45) || null,
+      });
+    });
+  } catch (e) {
+    if (isDuplicateKey(e)) {
+      const again = await findByClientId(db, input.clientId);
+      if (again?.createdBy === auth.userId) {
+        return { order: await getOrder(db, auth, again.publicId), created: false };
+      }
+    }
+    throw e;
+  }
+  return { order: await getOrder(db, auth, publicId), created: true };
+}
+
 /* ------------------------------------------------------------------ o'qish */
 
 const actor = alias(s.users, 'actor');
@@ -761,6 +962,7 @@ function summaryOf(order: OrderRow, shopId: string, shopName: string, packs: num
     createdAt: order.createdAt.toISOString(),
     updatedAt: order.updatedAt.toISOString(),
     clientId: order.clientId,
+    source: order.source,
     thumbs: [],
   };
 }

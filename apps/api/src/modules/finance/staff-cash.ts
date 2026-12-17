@@ -31,6 +31,8 @@ function heldWhere(userId?: number) {
     isNull(s.ledgerEntries.reversedAt),
     isNull(s.ledgerEntries.reversalOfId),
     ne(s.users.role, 'COURIER'),
+    // B71: daftardan kiritilgan eski savdo puli — allaqachon topshirilgan, xodim qo'lida emas.
+    sql`NOT EXISTS (SELECT 1 FROM ${s.orders} WHERE ${s.orders.id} = ${s.ledgerEntries.orderId} AND ${s.orders.source} = 'LEDGER')`,
     userId === undefined ? undefined : eq(s.ledgerEntries.createdBy, userId),
   );
 }

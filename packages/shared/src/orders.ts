@@ -1,7 +1,13 @@
 import { lineTotalOf, totalUnits } from './qty';
 import { z } from 'zod';
 import { listResponseSchema, localizedNameSchema, measureUnitSchema, moneySchema } from './catalog';
-import { ORDER_STATUS_VALUES, PAYMENT_METHODS, PAYMENT_STATUSES, ROLE_VALUES } from './enums';
+import {
+  ORDER_SOURCES,
+  ORDER_STATUS_VALUES,
+  PAYMENT_METHODS,
+  PAYMENT_STATUSES,
+  ROLE_VALUES,
+} from './enums';
 import { courierGeoSchema, deliveredLineSchema, FAIL_REASONS } from './courier';
 import { latSchema, lngSchema, shopSchema, ulidSchema } from './shops';
 import { addDays, tashkentDate, type CalendarDate } from './subscription';
@@ -220,6 +226,45 @@ export const orderCreateSchema = orderBodyBase
   });
 export type OrderCreate = z.input<typeof orderCreateSchema>;
 
+/** B71: daftardan kiritiladigan savdo — eng uzog'i shuncha kun oldin. */
+export const LEDGER_ORDER_MAX_AGE_DAYS = 1100;
+
+/**
+ * B71: POST /orders/ledger — daftardagi eski savdo (faqat AGENT). Oddiy buyurtmadek saqlanadi,
+ * lekin darhol yetkazilgan (`source = LEDGER`): ombor yig'maydi, kuryerga bormaydi, qoldiq
+ * o'zgarmaydi. `soldOn` — qog'ozdagi sana (bugundan keyin emas).
+ * To'lov: CASH/TRANSFER — to'liq to'langan; CREDIT — qarz, `prepaid` — o'sha kuni olingan qismi.
+ */
+export const ledgerOrderCreateSchema = z
+  .object({
+    clientId: ulidSchema,
+    shopId: z.string().min(1).max(40).optional(),
+    shopClientId: ulidSchema.optional(),
+    soldOn: isoDay,
+    items: orderBodyBase.shape.items,
+    paymentMethod: z.enum(AGENT_PAYMENT_METHODS),
+    prepaid: prepaidInputSchema.optional(),
+    comment: orderBodyBase.shape.comment,
+  })
+  .refine((v) => Boolean(v.shopId) !== Boolean(v.shopClientId), {
+    error: 'shopId yoki shopClientId (bittasi)',
+    path: ['shopId'],
+  })
+  .refine((v) => v.paymentMethod === 'CREDIT' || v.prepaid === undefined, {
+    error: 'prepaid faqat CREDIT bilan',
+    path: ['prepaid'],
+  });
+export type LedgerOrderCreate = z.input<typeof ledgerOrderCreateSchema>;
+
+/** B71: `soldOn` ruxsat etilgan oraliqdami (Toshkent sanasi bo'yicha, bugun ham mumkin). */
+export function isLedgerDayAllowed(day: string, now: Date): boolean {
+  const today = toIsoDay(tashkentDate(now));
+  const min = toIsoDay(
+    tashkentDate(new Date(now.getTime() - LEDGER_ORDER_MAX_AGE_DAYS * 86_400_000)),
+  );
+  return day <= today && day >= min;
+}
+
 /** PATCH /orders/:id — faqat NEW holatda (Diler — o'z buyurtmasi). */
 export const orderUpdateSchema = orderBodyBase.extend({
   /** Optimistik bloklash: o'qilgan versiya. */
@@ -331,6 +376,8 @@ export const orderSummarySchema = z.object({
   updatedAt: z.string(),
   /** Idempotentlik kaliti — outbox yozuvini server buyurtmasiga bog'lash uchun. */
   clientId: z.string().nullable(),
+  /** B71: `LEDGER` — daftardan kiritilgan eski savdo. */
+  source: z.enum(ORDER_SOURCES).optional(),
   /** Mahsulot rasmlari (200px, ko'pi bilan 3 ta) — ro'yxat kartasidagi kichik rasmlar. */
   thumbs: z.array(z.string()).default([]),
 });

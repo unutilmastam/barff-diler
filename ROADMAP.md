@@ -743,3 +743,13 @@ agent o'zgartiradi.
 Faqat B70.
 ```
 
+## B71 — Daftardagi eski savdolarni kiritish
+```
+B71: talab (2026-12-17): ilovagacha qog'ozda yozilgan savdolarni agent ilovasida kiritish.
+Agent Sozlamalarda funksiyani yoqadi/o'chiradi; magazinni yaratadi yoki tanlaydi, katalogdan
+mahsulot tanlaydi, sanani (kun, oy, yil) qog'ozdagiga o'zgartiradi, to'lovni qog'ozdagidek
+(naqd, qarz, qisman) belgilaydi va bazaga saqlaydi. Oddiy tizimdagidek saqlanadi; admin va
+omborda ko'rinadi, kuryerga chiqmaydi.
+Faqat B71.
+```
+

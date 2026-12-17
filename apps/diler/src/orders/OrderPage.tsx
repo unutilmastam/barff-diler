@@ -37,7 +37,7 @@ import {
 } from '@barff/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from '@tanstack/react-router';
-import { AlertTriangle, Pencil, Phone, XCircle } from 'lucide-react';
+import { AlertTriangle, NotebookPen, Pencil, Phone, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCartStore } from '../cart/store';
@@ -203,7 +203,15 @@ function OrderDetails({ order }: { order: OrderDetail }) {
       {/* Holat hero */}
       <Card className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
-          <StatusBadge status={order.status} />
+          <span className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={order.status} />
+            {order.source === 'LEDGER' ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">
+                <NotebookPen aria-hidden className="size-3.5" />
+                {t('ledger.badge')}
+              </span>
+            ) : null}
+          </span>
           <span className="text-sm text-2 tabular-nums">{formatDateTime(order.createdAt)}</span>
         </div>
         <p className="font-semibold">{order.shopName}</p>
@@ -211,7 +219,8 @@ function OrderDetails({ order }: { order: OrderDetail }) {
         <p className="text-sm text-2">
           {t('cart.summary', { qty: f.qty(order.totalPacks, loose), units })} ·{' '}
           {t(`orders.pay.${order.paymentMethod === 'ONLINE' ? 'TRANSFER' : order.paymentMethod}`)} ·{' '}
-          {formatShortDay(order.deliveryDate)}, {order.deliverySlot.replace('-', '–')}
+          {formatShortDay(order.deliveryDate)}
+          {order.source === 'LEDGER' ? '' : `, ${order.deliverySlot.replace('-', '–')}`}
         </p>
         {(order.paidAmount ?? 0) > 0 ? (
           <p className="text-sm font-semibold text-success">

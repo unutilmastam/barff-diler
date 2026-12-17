@@ -180,3 +180,15 @@ export function transitionSteps(from: OrderStatus, to: OrderStatus): TransitionS
   }
   return [{ from, to, auto: false }];
 }
+
+/**
+ * B71: daftardan kiritilgan eski savdo (`source = LEDGER`) — oddiy o'tish emas, shuning uchun
+ * jadvalda yo'q. Yaratilganda bitta tranzaksiyada NEW → DELIVERED yoziladi (ombor va kuryer
+ * qadamlari yo'q, qoldiq o'zgarmaydi). Faqat AGENT, faqat yaratish paytida.
+ */
+export const LEDGER_IMPORT_STATUS = OrderStatus.DELIVERED;
+export const LEDGER_IMPORT_ROLES: readonly Role[] = [AGENT];
+
+export function ledgerImportSteps(): TransitionStep[] {
+  return [{ from: OrderStatus.NEW, to: LEDGER_IMPORT_STATUS, auto: false }];
+}

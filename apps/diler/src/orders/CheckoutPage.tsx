@@ -5,8 +5,11 @@ import {
   deliveryDays,
   formatMoney,
   formatUzPhone,
+  isLedgerDayAllowed,
   restToPay,
   splitUnits,
+  tashkentDate,
+  toIsoDay,
   type AgentConfig,
   type AgentPaymentMethod,
   type CatalogProduct,
@@ -20,6 +23,7 @@ import {
   EmptyState,
   ErrorState,
   Icon,
+  Input,
   MapView,
   Money,
   MoneyInput,
@@ -46,6 +50,7 @@ import {
   CreditCard,
   HandCoins,
   Landmark,
+  NotebookPen,
   Phone,
   Truck,
 } from 'lucide-react';
@@ -67,6 +72,7 @@ import {
   submitOrder,
 } from './api';
 import { BackButton } from './BackButton';
+import { createLedgerOrder, setLedgerMode, useLedgerMode } from './ledger-mode';
 import { ShopPickerSheet } from './ShopPickerSheet';
 import { useSelectedShop } from './useSelectedShop';
 
@@ -201,22 +207,37 @@ function CheckoutForm({
   const [prepayInput, setPrepayInput] = useState<number | null>(null);
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
+  // B71: daftar rejimi — qog'ozdagi sana va o'sha kuni olingan pul.
+  const today = toIsoDay(tashkentDate(now));
+  const [soldOn, setSoldOn] = useState(today);
+  const [ledgerPaid, setLedgerPaid] = useState<number | null>(null);
+  const [ledgerMethod, setLedgerMethod] = useState<PrepayMethod>('CASH');
+  const ledgerSetting = useLedgerMode();
 
   const totals = cartTotals(cart.lines, products);
   const missing = missingToMinimum(totals.sum, minOrderAmount);
   const creditLeft = shop ? creditAvailable(shop.creditLimit, shop.debt) : 0;
   const editing = Boolean(cart.editing);
-  const prepayOn = !editing && prepayMethod !== 'NONE';
+  const ledger = ledgerSetting && !editing;
+  const prepayOn = !editing && !ledger && prepayMethod !== 'NONE';
   // Kiritilmagan bo'lsa — to'liq summa.
   const prepaid = prepayOn ? Math.min(prepayInput ?? totals.sum, totals.sum) : 0;
   const prepayInvalid = prepayOn && (prepayInput === 0 || (prepayInput ?? 0) > totals.sum);
   const rest = restToPay(totals.sum, prepaid);
-  const creditBlocked = payment === 'CREDIT' && rest > creditLeft;
+  const creditBlocked = !ledger && payment === 'CREDIT' && rest > creditLeft;
+  const ledgerPaidNow = ledger && payment === 'CREDIT' ? (ledgerPaid ?? 0) : 0;
+  const ledgerPaidInvalid = ledgerPaidNow > totals.sum;
+  const soldOnInvalid = ledger && !isLedgerDayAllowed(soldOn, now);
 
   const blockers: string[] = [];
   if (!shop) blockers.push(t('orders.checkout.needShop'));
-  if (!date) blockers.push(t('orders.checkout.noDays'));
-  if (missing > 0) blockers.push(t('cart.minLeft', { amount: formatMoney(missing) }));
+  if (ledger) {
+    if (soldOnInvalid) blockers.push(t('ledger.dateInvalid'));
+    if (ledgerPaidInvalid) blockers.push(t('ledger.paidInvalid'));
+  } else {
+    if (!date) blockers.push(t('orders.checkout.noDays'));
+    if (missing > 0) blockers.push(t('cart.minLeft', { amount: formatMoney(missing) }));
+  }
   if (creditBlocked) blockers.push(t('orders.checkout.creditExceeded'));
   if (prepayInvalid) blockers.push(t('orders.checkout.prepayInvalid'));
 
@@ -248,6 +269,27 @@ function CheckoutForm({
             ...(price != null ? { expectedUnitPrice: price } : {}),
           };
         });
+      if (ledger) {
+        const local = isLocalShop(shop.id);
+        const order = await createLedgerOrder(session, {
+          clientId: cart.orderKey,
+          ...(local ? { shopClientId: shop.id.slice(LOCAL_PREFIX.length) } : { shopId: shop.id }),
+          soldOn,
+          items,
+          paymentMethod: payment,
+          ...(ledgerPaidNow > 0
+            ? { prepaid: { method: ledgerMethod, amount: ledgerPaidNow } }
+            : {}),
+          comment: comment.trim() || null,
+        });
+        cart.completed();
+        void qc.invalidateQueries({ queryKey: ['agent'] });
+        void qc.invalidateQueries({ queryKey: ['shops'] });
+        qc.setQueryData(['orders', 'one', order.id], order);
+        toast.success(t('ledger.saved'));
+        void navigate({ to: '/orders/$id', params: { id: order.id } });
+        return;
+      }
       const common = {
         items,
         deliveryDate: date,
@@ -308,6 +350,24 @@ function CheckoutForm({
         leading={<BackButton fallback="/cart" />}
       />
       <PageBody className="flex max-w-2xl flex-col gap-3 pb-6">
+        {ledger ? (
+          <div
+            role="status"
+            className="flex items-center gap-3 rounded-md border border-warning/40 bg-warning-soft p-3"
+          >
+            <NotebookPen aria-hidden className="size-5 shrink-0 text-warning" />
+            <p className="min-w-0 flex-1 text-sm font-semibold text-1">{t('ledger.banner')}</p>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setLedgerMode(false);
+              }}
+            >
+              {t('ledger.turnOff')}
+            </Button>
+          </div>
+        ) : null}
         {/* 1. Magazin */}
         <Block n={1} title={t('orders.checkout.shop')} done={shop !== null}>
           {shopLoading ? (
@@ -384,8 +444,25 @@ function CheckoutForm({
         </Block>
 
         {/* 2. Yetkazish */}
-        <Block n={2} title={t('orders.checkout.delivery')} done={Boolean(date && slot)}>
-          {available.length === 0 ? (
+        <Block
+          n={2}
+          title={ledger ? t('ledger.date') : t('orders.checkout.delivery')}
+          done={ledger ? !soldOnInvalid : Boolean(date && slot)}
+        >
+          {ledger ? (
+            <Input
+              type="date"
+              aria-label={t('ledger.date')}
+              hint={t('ledger.dateHint')}
+              value={soldOn}
+              max={today}
+              required
+              onChange={(e) => {
+                setSoldOn(e.target.value);
+              }}
+              {...(soldOnInvalid ? { error: t('ledger.dateInvalid') } : {})}
+            />
+          ) : available.length === 0 ? (
             <p className="text-sm text-danger">{t('orders.checkout.noDays')}</p>
           ) : (
             <>
@@ -451,8 +528,63 @@ function CheckoutForm({
         </Block>
 
         {/* 3. To'lov */}
-        <Block n={3} title={t('orders.checkout.payment')} done={!creditBlocked && !prepayInvalid}>
-          {editing ? null : (
+        <Block
+          n={3}
+          title={ledger ? t('ledger.payment') : t('orders.checkout.payment')}
+          done={!creditBlocked && !prepayInvalid && !ledgerPaidInvalid}
+        >
+          {ledger ? (
+            <>
+              <PayOptions
+                label={t('ledger.payment')}
+                value={payment}
+                onChange={(v) => {
+                  const m = AGENT_PAYMENT_METHODS.find((x) => x === v);
+                  if (m) setPayment(m);
+                }}
+                items={AGENT_PAYMENT_METHODS.map((m) => ({
+                  value: m,
+                  label: t(`ledger.pay.${m}`),
+                  icon: m === 'CASH' ? <Banknote aria-hidden /> : PAY_ICON[m],
+                }))}
+              />
+              {payment === 'CREDIT' ? (
+                <div className="flex flex-col gap-2">
+                  <MoneyInput
+                    label={t('ledger.paidThen')}
+                    value={ledgerPaid}
+                    onValueChange={setLedgerPaid}
+                    hint={t('ledger.paidHint', {
+                      amount: formatMoney(restToPay(totals.sum, ledgerPaidNow)),
+                    })}
+                    {...(ledgerPaidInvalid ? { error: t('ledger.paidInvalid') } : {})}
+                  />
+                  {ledgerPaidNow > 0 ? (
+                    <PayOptions
+                      label={t('ledger.paidMethod')}
+                      value={ledgerMethod}
+                      onChange={(v) => {
+                        if (v === 'CASH' || v === 'CARD') setLedgerMethod(v);
+                      }}
+                      items={[
+                        {
+                          value: 'CASH',
+                          label: t('orders.prepay.CASH'),
+                          icon: <Banknote aria-hidden />,
+                        },
+                        {
+                          value: 'CARD',
+                          label: t('orders.prepay.CARD'),
+                          icon: <CreditCard aria-hidden />,
+                        },
+                      ]}
+                    />
+                  ) : null}
+                </div>
+              ) : null}
+            </>
+          ) : null}
+          {editing || ledger ? null : (
             <>
               <p className="text-sm font-semibold text-2">{t('orders.checkout.prepayNow')}</p>
               <PayOptions
@@ -505,7 +637,7 @@ function CheckoutForm({
               ) : null}
             </>
           )}
-          {prepayOn && rest === 0 ? (
+          {ledger ? null : prepayOn && rest === 0 ? (
             <p className="rounded-md bg-success-soft px-3 py-2 text-sm font-semibold text-success">
               {t('orders.checkout.prepayAll')}
             </p>
@@ -534,7 +666,7 @@ function CheckoutForm({
               />
             </>
           )}
-          {payment === 'CREDIT' && shop ? (
+          {!ledger && payment === 'CREDIT' && shop ? (
             <p className={cn('text-sm', creditBlocked ? 'text-danger' : 'text-2')}>
               {t('orders.checkout.creditInfo', {
                 debt: formatMoney(shop.debt),
@@ -594,11 +726,13 @@ function CheckoutForm({
                 units: totals.units,
               })}{' '}
               ·{' '}
-              {prepayOn
-                ? rest === 0
-                  ? t(`orders.prepay.${prepayMethod}`)
-                  : `${t(`orders.prepay.${prepayMethod}`)} ${formatMoney(prepaid)} + ${t(`orders.pay.${payment}`)}`
-                : t(`orders.pay.${payment}`)}
+              {ledger
+                ? `${t('ledger.summary', { date: calendarDay(soldOn, i18n.language) })} · ${t(`ledger.pay.${payment}`)}`
+                : prepayOn
+                  ? rest === 0
+                    ? t(`orders.prepay.${prepayMethod}`)
+                    : `${t(`orders.prepay.${prepayMethod}`)} ${formatMoney(prepaid)} + ${t(`orders.pay.${payment}`)}`
+                  : t(`orders.pay.${payment}`)}
             </span>
             <span className="text-right">
               <span className="block text-xs text-3">{t('cart.total')}</span>
@@ -617,7 +751,13 @@ function CheckoutForm({
             </ul>
           ) : null}
           <SwipeToConfirm
-            label={cart.editing ? t('orders.checkout.saveEdit') : t('orders.checkout.send')}
+            label={
+              cart.editing
+                ? t('orders.checkout.saveEdit')
+                : ledger
+                  ? t('ledger.save')
+                  : t('orders.checkout.send')
+            }
             hint={t('orders.checkout.swipeHint')}
             disabled={blockers.length > 0 || busy}
             loading={busy}

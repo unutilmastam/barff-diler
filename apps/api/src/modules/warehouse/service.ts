@@ -592,6 +592,7 @@ export async function warehouseSent(
       departedAt: r.order.departedAt?.toISOString() ?? null,
       deliveredAt: r.order.deliveredAt?.toISOString() ?? null,
       hasProof: r.hasProof === 1,
+      source: r.order.source,
     })),
     total: total?.n ?? 0,
     page: q.page,

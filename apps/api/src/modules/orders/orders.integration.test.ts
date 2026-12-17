@@ -537,4 +537,105 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
     const detail = orderDetailSchema.parse((await as(AGENT1, 'GET', `/orders/${o.id}`)).json());
     expect(detail.receiptCode).toBe(r.code);
   });
+
+  describe('B71: daftardan kiritish', () => {
+    const shopRow = async () =>
+      (
+        await database.db
+          .select({ balance: s.shops.balance, id: s.shops.id })
+          .from(s.shops)
+          .where(eq(s.shops.publicId, shopId))
+      )[0];
+    const ledgerBody = (over: Record<string, unknown> = {}) => ({
+      clientId: ulid(),
+      shopId,
+      soldOn: '2026-12-01',
+      items: [{ productId: pid(0), qtyPacks: 2 }],
+      paymentMethod: 'CREDIT',
+      ...over,
+    });
+
+    it('qarz + qisman to‘lov: DELIVERED, sana, qarz jurnali, qoldiq va xodim naqdi o‘zgarmaydi', async () => {
+      const before = (await shopRow())?.balance ?? 0;
+      const stockBefore = await database.db.select().from(s.stockMovements);
+      const heldCash = async () =>
+        JSON.stringify((await as(ADMIN, 'GET', '/admin/staff-cash')).json());
+      const heldBefore = await heldCash();
+      const total = price(0) * 2;
+      const res = await as(
+        AGENT1,
+        'POST',
+        '/orders/ledger',
+        ledgerBody({ prepaid: { method: 'CASH', amount: 1000 } }),
+      );
+      expect(res.statusCode, res.body).toBe(201);
+      const o = orderDetailSchema.parse(res.json());
+      expect(o.status).toBe('DELIVERED');
+      expect(o.source).toBe('LEDGER');
+      expect(o.number).toMatch(/^BRF-261201-/);
+      expect(o.deliveryDate).toBe('2026-12-01');
+      expect(o.createdAt).toBe('2026-12-01T07:00:00.000Z');
+      expect(o.paidAmount).toBe(1000);
+      expect(o.paymentStatus).toBe('PARTIAL');
+      expect(o.events.map((e) => [e.from, e.to])).toEqual([
+        [null, 'NEW'],
+        ['NEW', 'DELIVERED'],
+      ]);
+      expect((await shopRow())?.balance).toBe(before + 1000 - total);
+      const [row] = await database.db
+        .select({ id: s.orders.id })
+        .from(s.orders)
+        .where(eq(s.orders.publicId, o.id));
+      const ledger = await database.db
+        .select({ type: s.ledgerEntries.type, amount: s.ledgerEntries.amount })
+        .from(s.ledgerEntries)
+        .where(eq(s.ledgerEntries.orderId, row?.id ?? 0));
+      expect(ledger).toEqual([
+        { type: 'ORDER_DEBIT', amount: -total },
+        { type: 'PAYMENT_CASH', amount: 1000 },
+      ]);
+      expect(await database.db.select().from(s.stockMovements)).toHaveLength(stockBefore.length);
+      // Daftar puli agent qo'lidagi naqdga qo'shilmaydi.
+      expect(await heldCash()).toBe(heldBefore);
+      // Takror yuborish — o'sha buyurtma.
+      const again = await as(AGENT1, 'POST', '/orders/ledger', {
+        ...ledgerBody({ prepaid: { method: 'CASH', amount: 1000 } }),
+        clientId: (
+          await database.db
+            .select({ c: s.orders.clientId })
+            .from(s.orders)
+            .where(eq(s.orders.publicId, o.id))
+        )[0]?.c,
+      });
+      expect(again.statusCode).toBe(200);
+    });
+
+    it('naqd — to‘liq to‘langan, balans o‘zgarmaydi', async () => {
+      const before = (await shopRow())?.balance ?? 0;
+      const res = await as(AGENT1, 'POST', '/orders/ledger', ledgerBody({ paymentMethod: 'CASH' }));
+      expect(res.statusCode, res.body).toBe(201);
+      const o = orderDetailSchema.parse(res.json());
+      expect(o.paymentStatus).toBe('PAID');
+      expect((await shopRow())?.balance).toBe(before);
+    });
+
+    it('rad: kelajak sana, naqdda prepaid, admin/omborchi', async () => {
+      const future = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+      expect(
+        (await as(AGENT1, 'POST', '/orders/ledger', ledgerBody({ soldOn: future }))).statusCode,
+      ).toBe(400);
+      expect(
+        (
+          await as(
+            AGENT1,
+            'POST',
+            '/orders/ledger',
+            ledgerBody({ paymentMethod: 'CASH', prepaid: { method: 'CASH', amount: 1 } }),
+          )
+        ).statusCode,
+      ).toBe(400);
+      expect((await as(ADMIN, 'POST', '/orders/ledger', ledgerBody())).statusCode).toBe(403);
+      expect((await as(WAREHOUSE, 'POST', '/orders/ledger', ledgerBody())).statusCode).toBe(403);
+    });
+  });
 });

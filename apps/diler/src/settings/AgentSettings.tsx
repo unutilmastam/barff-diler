@@ -1,21 +1,54 @@
-import { ListButtonRow, ListGroup } from '@barff/ui';
+import { ListButtonRow, ListGroup, cn } from '@barff/ui';
 import { useNavigate } from '@tanstack/react-router';
-import { ChartNoAxesColumn, ChevronRight } from 'lucide-react';
+import { ChartNoAxesColumn, ChevronRight, NotebookPen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { setLedgerMode, useLedgerMode } from '../orders/ledger-mode';
 
-/** Sozlamalar → "Statistika" (B42): pastki menyudan shu yerga ko'chirildi. */
+/** Sozlamalar → "Statistika" (B42) va "Daftardan kiritish" (B71). */
 export function AgentSettings() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const ledger = useLedgerMode();
   return (
-    <ListGroup title={t('nav.stats')}>
-      <ListButtonRow
-        icon={<ChartNoAxesColumn />}
-        iconTone="primary"
-        title={t('nav.myStats')}
-        trailing={<ChevronRight aria-hidden className="size-4.5" />}
-        onClick={() => void navigate({ to: '/stats' })}
-      />
-    </ListGroup>
+    <>
+      <ListGroup title={t('nav.stats')}>
+        <ListButtonRow
+          icon={<ChartNoAxesColumn />}
+          iconTone="primary"
+          title={t('nav.myStats')}
+          trailing={<ChevronRight aria-hidden className="size-4.5" />}
+          onClick={() => void navigate({ to: '/stats' })}
+        />
+      </ListGroup>
+      <ListGroup title={t('ledger.group')}>
+        <ListButtonRow
+          role="switch"
+          aria-checked={ledger}
+          icon={<NotebookPen />}
+          iconTone={ledger ? 'warning' : 'neutral'}
+          title={t('ledger.toggle')}
+          subtitle={ledger ? t('ledger.toggleOn') : t('ledger.toggleOff')}
+          trailing={
+            <span
+              aria-hidden
+              className={cn(
+                'relative inline-flex h-7.5 w-12.5 shrink-0 items-center rounded-full p-0.5 transition-colors duration-(--dur)',
+                ledger ? 'bg-primary' : 'bg-surface-3',
+              )}
+            >
+              <span
+                className={cn(
+                  'size-6.5 rounded-full bg-surface shadow-sm ring-1 ring-border transition-transform duration-(--dur) dark:bg-fg',
+                  ledger && 'translate-x-5',
+                )}
+              />
+            </span>
+          }
+          onClick={() => {
+            setLedgerMode(!ledger);
+          }}
+        />
+      </ListGroup>
+    </>
   );
 }

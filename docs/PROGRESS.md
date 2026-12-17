@@ -1456,3 +1456,26 @@ qoladi va rasmiylashtirish shu magazinni ko'rsatadi. Bu to'g'ri xulq — o'zgart
 
 **Ochiq:** SAVOLLAR #201.
 
+## B71 — Daftardagi eski savdolarni kiritish
+
+**Qilindi:**
+- Diler → Sozlamalar → "Daftar" → **"Daftardan kiritish"** (yoqish/o'chirish, shu qurilmada).
+  Yoqilganda: savatda minimal summa talab qilinmaydi; rasmiylashtirishda tepada sariq ogohlantirish
+  ("O'chirish" tugmasi bilan), "Yetkazish" o'rniga **"Sotilgan sana"** (kun/oy/yil, bugundan keyin
+  emas), to'lov — "Naqd to'langan", "Qarzga", "O'tkazma"; "Qarzga" da "O'sha kuni olingan"
+  summa (qisman) va usuli (naqd/karta). Tugma — **"Bazaga saqlash"**.
+- `POST /orders/ledger` (faqat AGENT): buyurtma oddiydek yoziladi (tarkib, joriy prays narxi,
+  qarz jurnali, to'lov taqsimoti), lekin darhol `DELIVERED`, `orders.source = 'LEDGER'`
+  (migratsiya `0028_b71_ledger_source`). Raqam (BRF-YYMMDD-…) va barcha vaqtlar — qog'ozdagi sana.
+  Holat yo'li `order-machine.ts` → `ledgerImportSteps()` (NEW → DELIVERED), `order_events` ga
+  yoziladi. Qoldiq, ombor navbati, kuryer, kassa, xodim qo'lidagi naqd, qarz limiti — ta'sir
+  qilmaydi. Audit `order.ledger_import`.
+- "Daftardan" belgisi: admin buyurtma kartasi va sahifasi, ombor → Yuborilganlar → Yetkazilgan,
+  agent buyurtma sahifasi. Kuryer ilovasida chiqmaydi.
+- Diler sozlamalar qo'shimchasi endi kechiktirib yuklanadi (bosh JS 179.94 → 179.56 KB).
+- Testlar: API (qarz + qisman, naqd, rad: kelajak sana / naqdda prepaid / admin va omborchi 403,
+  qoldiq va xodim naqdi o'zgarmaydi, takror yuborish), xavfsizlik xaritasi, diler (daftar rejimi
+  oqimi → `/orders/ledger`).
+
+**Ochiq:** SAVOLLAR #202–#204.
+

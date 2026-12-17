@@ -49,6 +49,7 @@ import {
   ChevronUp,
   FileText,
   MapPinOff,
+  NotebookPen,
   Pencil,
   Phone,
   Play,
@@ -104,7 +105,19 @@ export function OrderDetailPage() {
           <ArrowLeft aria-hidden className="size-5" />
         </Link>
       }
-      actions={q.data ? <StatusBadge status={q.data.order.status} /> : null}
+      actions={
+        q.data ? (
+          <span className="flex items-center gap-2">
+            {q.data.order.source === 'LEDGER' ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">
+                <NotebookPen aria-hidden className="size-3.5" />
+                {t('ledger.badge')}
+              </span>
+            ) : null}
+            <StatusBadge status={q.data.order.status} />
+          </span>
+        ) : null
+      }
     />
   );
 

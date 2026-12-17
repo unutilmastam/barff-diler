@@ -21,7 +21,7 @@ import {
 } from '@barff/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Camera, ChevronRight, Phone } from 'lucide-react';
+import { Camera, ChevronRight, NotebookPen, Phone } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { sentQuery, shortDateTime } from './api';
@@ -135,6 +135,12 @@ function SentCard({ order }: { order: WarehouseSentCard }) {
             {t('ombor.packs', { count: order.totalPacks })}
           </span>
           <Money value={order.total} className="font-semibold" />
+          {order.source === 'LEDGER' ? (
+            <span className="inline-flex items-center gap-1 font-semibold text-warning">
+              <NotebookPen aria-hidden className="size-4" />
+              {t('ledger.badge')}
+            </span>
+          ) : null}
           {order.hasProof ? (
             <span className="inline-flex items-center gap-1 text-success">
               <Camera aria-hidden className="size-4" />

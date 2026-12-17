@@ -102,6 +102,7 @@ const EXPECTED: Record<string, string> = {
   'GET /files/shops/:name': PUBLIC,
   'POST /shop-photos': 'AMG',
   'POST /orders': 'AMG',
+  'POST /orders/ledger': 'G',
   'GET /orders/:id': 'AMWCXOG',
   'PATCH /orders/:id': 'AMG',
   'POST /orders/:id/transition': 'AMWCG',

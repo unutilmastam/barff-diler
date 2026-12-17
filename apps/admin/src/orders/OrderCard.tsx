@@ -1,7 +1,7 @@
 import { ORDER_STATUS_META, formatMoney, type AdminOrderCard } from '@barff/shared';
 import { Icon, StatusBadge, cn, statusBorderClass } from '@barff/ui';
 import { Link } from '@tanstack/react-router';
-import { MapPinOff } from 'lucide-react';
+import { MapPinOff, NotebookPen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatDay } from './format';
 import { useLastEventText } from './lastEvent';
@@ -38,10 +38,17 @@ export function OrderCard({ order, fresh }: { order: AdminOrderCard; fresh: bool
         </span>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-2">
-        <span className="inline-flex items-center gap-1">
-          <Icon.DeliveryTruck aria-hidden className="size-3.5" />
-          {formatDay(order.deliveryDate)} · {order.deliverySlot.replace('-', '–')}
-        </span>
+        {order.source === 'LEDGER' ? (
+          <span className="inline-flex items-center gap-1 font-semibold text-warning">
+            <NotebookPen aria-hidden className="size-3.5" />
+            {t('ledger.badge')} · {formatDay(order.deliveryDate)}
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1">
+            <Icon.DeliveryTruck aria-hidden className="size-3.5" />
+            {formatDay(order.deliveryDate)} · {order.deliverySlot.replace('-', '–')}
+          </span>
+        )}
         <span>{t(`adminOrders.pay.${order.paymentMethod}`)}</span>
         {order.farFromShop ? (
           <span className="inline-flex items-center gap-1 font-semibold text-warning">

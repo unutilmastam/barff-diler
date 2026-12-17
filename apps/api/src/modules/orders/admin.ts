@@ -198,6 +198,7 @@ export async function adminOrders(db: Db, q: AdminOrdersQuery): Promise<AdminOrd
       createdAt: r.order.createdAt.toISOString(),
       updatedAt: r.order.updatedAt.toISOString(),
       clientId: r.order.clientId,
+      source: r.order.source,
       agent: r.agentId && r.agentName ? { id: r.agentId, name: r.agentName } : null,
       courier: r.courierId && r.courierName ? { id: r.courierId, name: r.courierName } : null,
       farFromShop: r.order.createdDistanceM !== null && r.order.createdDistanceM > limit,

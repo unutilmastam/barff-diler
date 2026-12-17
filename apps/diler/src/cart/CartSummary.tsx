@@ -4,6 +4,7 @@ import { Button, ConfirmDialog, Money, cn, toast } from '@barff/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useLedgerMode } from '../orders/ledger-mode';
 import { missingToMinimum, useCartStore, type CartTotals } from './store';
 
 /** Savat pasti (docs/13 §4): jami, minimal summa progressi, tozalash, rasmiylashtirish. */
@@ -20,7 +21,9 @@ export function CartSummary({
   const f = useCatalogFormat();
   const clear = useCartStore((s) => s.clear);
   const navigate = useNavigate();
-  const missing = missingToMinimum(totals.sum, minOrderAmount);
+  // B71: daftar rejimida minimal summa talab qilinmaydi (eski savdo).
+  const ledger = useLedgerMode();
+  const missing = ledger ? 0 : missingToMinimum(totals.sum, minOrderAmount);
   const pct =
     minOrderAmount && minOrderAmount > 0
       ? Math.min(100, Math.round((totals.sum / minOrderAmount) * 100))

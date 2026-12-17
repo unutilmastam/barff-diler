@@ -203,3 +203,7 @@
 | 199 | Login cheklovi bir nechta jarayonda (#19) | **hal qilindi (B66)** — hisoblagichlar bazada (`auth_throttle`); Passenger jarayonlari soni va qayta ishga tushishi ta'sir qilmaydi. Umumiy rate limit (120/daq) hali xotirada — u faqat qo'shimcha himoya |
 | 200 | "Yaqin atrofdagi magazinlar" chegarasi (B67) | xavfsiz default — agentning joyidan 5 km ichidagi eng yaqin 3 ta magazin tavsiya qilinadi; GPS ruxsati bo'lmasa bo'lim chiqmaydi (ro'yxat oxirgi buyurtma bo'yicha). Radius/son o'zgartirilishi kerak bo'lsa — aytilsin |
 | 201 | Qarz limiti kim va qancha (B70) | xavfsiz default — yangi magazin 2 000 000 so'm; agent o'z magazinining limitini darhol o'zgartiradi, boshqa agentning magazinida — admin tasdig'i bilan. Yuqori chegara yo'q (faqat texnik 10 mlrd). Agentga limitni oshirish taqiqlanishi yoki chegara kerak bo'lsa — BARFF aytadi |
+| 202 | Daftardagi savdo narxi (B71) | xavfsiz default — mahsulot narxi bugungi praysdan olinadi (agent narxni o'zgartira olmaydi). Qog'ozdagi narx boshqacha bo'lsa — admin buyurtmani tuzatadi yoki narxni qo'lda kiritish kerak bo'lsa BARFF aytadi |
+| 203 | Daftardagi savdo ombor qoldig'iga ta'siri (B71) | xavfsiz default — qoldiq kamaymaydi (mahsulot allaqachon ilgari chiqib ketgan). Kassa va agent qo'lidagi naqdga ham qo'shilmaydi; faqat magazin qarzi/to'lovi yoziladi |
+| 204 | "Daftardan kiritish" kimda va qancha orqaga (B71) | xavfsiz default — faqat agent, o'z ilovasi Sozlamalaridan (har bir telefonda alohida). Sana bugundan keyin bo'lmaydi, eng uzog'i ~3 yil oldin. Qarz limiti tekshirilmaydi |
+

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { lastEventSchema } from './admin-orders';
 import { listResponseSchema, localizedNameSchema, measureUnitSchema, moneySchema } from './catalog';
-import { COURIER_STATUSES, ORDER_STATUS_VALUES, PAYMENT_METHODS } from './enums';
+import { COURIER_STATUSES, ORDER_SOURCES, ORDER_STATUS_VALUES, PAYMENT_METHODS } from './enums';
 import { OrderStatus } from './order-status';
 
 /**
@@ -336,6 +336,8 @@ export const warehouseSentCardSchema = z.object({
   deliveredAt: z.string().nullable(),
   /** Yetkazishda rasm yoki imzo olingan. */
   hasProof: z.boolean(),
+  /** B71: `LEDGER` — daftardan kiritilgan eski savdo (kuryersiz). */
+  source: z.enum(ORDER_SOURCES).optional(),
 });
 export type WarehouseSentCard = z.infer<typeof warehouseSentCardSchema>;
 export const warehouseSentListSchema = listResponseSchema(warehouseSentCardSchema);

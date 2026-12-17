@@ -56,7 +56,8 @@ export const GEO_PRECISIONS = [
 export type GeoPrecision = (typeof GEO_PRECISIONS)[number];
 
 /** Buyurtma manbasi: diler (agent) yoki admin. */
-export const ORDER_SOURCES = ['AGENT', 'ADMIN'] as const;
+/** B71: `LEDGER` — daftardagi (qog'ozdagi) eski savdo, agent kiritgan; darhol yetkazilgan. */
+export const ORDER_SOURCES = ['AGENT', 'ADMIN', 'LEDGER'] as const;
 export type OrderSource = (typeof ORDER_SOURCES)[number];
 
 export const PAYMENT_METHODS = ['CASH', 'TRANSFER', 'CREDIT', 'ONLINE'] as const;

@@ -14,6 +14,7 @@ import {
   agentStatsSchema,
   frequentProductsSchema,
   orderCreateSchema,
+  ledgerOrderCreateSchema,
   orderDetailSchema,
   orderListSchema,
   orderTransitionSchema,
@@ -118,6 +119,31 @@ export const orderRoutes: FastifyPluginCallbackZod<OrderRoutesOptions> = (app, o
         throw AppError.badRequest('Idempotency-Key clientId bilan bir xil bo‘lishi kerak');
       }
       const { order, created } = await svc.createOrder(db(req), authOf(req), req.body);
+      return reply.code(created ? 201 : 200).send(order);
+    },
+  );
+
+  app.post(
+    '/orders/ledger',
+    {
+      preHandler: requireRole('AGENT'),
+      schema: {
+        tags: ['orders'],
+        summary:
+          'B71: daftardagi eski savdoni kiritish (faqat AGENT) — darhol yetkazilgan, `source = LEDGER`',
+        body: ledgerOrderCreateSchema,
+        response: { 200: orderDetailSchema, 201: orderDetailSchema },
+      },
+      config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
+    },
+    async (req, reply) => {
+      const { order, created } = await svc.createLedgerOrder(
+        db(req),
+        authOf(req),
+        req.body,
+        new Date(),
+        req.ip,
+      );
       return reply.code(created ? 201 : 200).send(order);
     },
   );

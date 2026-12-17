@@ -1,6 +1,6 @@
 import { DebtPage, DebtsPage, ProfilePage, type AppDefinition, lazyPage } from '@barff/core';
 import { OfflineLayer, OutboxBadge } from './orders/OfflineLazy';
-import { AgentSettings } from './settings/AgentSettings';
+import { AgentSettingsSlot } from './settings/AgentSettingsSlot';
 import { Icon } from '@barff/ui';
 import {
   BarChart3,
@@ -127,7 +127,7 @@ export const definition: AppDefinition = {
     { to: '/stats', label: 'nav.myStats', icon: <BarChart3 aria-hidden /> },
     { to: '/outbox', label: 'nav.outbox', icon: <CloudUpload aria-hidden />, badge: OutboxBadge },
   ],
-  settingsExtra: AgentSettings,
+  settingsExtra: AgentSettingsSlot,
   // Offline banner va navbatni avtomatik yuborish (docs/13 §9) — har sahifada.
   layoutExtra: OfflineLayer,
 };
