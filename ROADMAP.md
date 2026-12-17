@@ -734,3 +734,12 @@ animatsiya bilan chiqib xarita o'rtasida tursin. To'lov tugmalari surilmasin, ch
 "Omborga yuborish" surish tugmasi animatsiyali, surilganda rangi o'zgarsin.
 Faqat B68.
 ```
+
+## B70 — Qarz limiti: agent mijoz sahifasida, yangi magazinda standart 2 mln
+```
+B70: talab (2026-12-17): agent Mijozlar bo'limida magazinni tanlab qarz limitini o'zgartira olsin;
+yangi magazin qo'shishda ham limit maydoni bo'lsin, standart 2 000 000 so'm; keyin admin yoki
+agent o'zgartiradi.
+Faqat B70.
+```
+

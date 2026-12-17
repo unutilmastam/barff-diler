@@ -1,5 +1,6 @@
 import { errorMessage, isApiError, useAuth, useSession } from '@barff/core';
 import {
+  DEFAULT_CREDIT_LIMIT,
   ErrorCode,
   newClientId,
   shopDuplicateDetailsSchema,
@@ -14,6 +15,7 @@ import {
   Button,
   Dialog,
   Input,
+  MoneyInput,
   PhoneInput,
   PhotoCapture,
   Sheet,
@@ -126,6 +128,8 @@ function changedFields(shop: Shop, body: Required<Pick<ShopPatch, 'name'>> & Sho
   }
   if (body.photoKey) out.photoKey = body.photoKey;
   if (body.ownerPhotoKey) out.ownerPhotoKey = body.ownerPhotoKey;
+  if (body.creditLimit !== undefined && body.creditLimit !== shop.creditLimit)
+    out.creditLimit = body.creditLimit;
   return out;
 }
 
@@ -162,6 +166,10 @@ function ShopForm({
   const [picking, setPicking] = useState(location === null);
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [ownerPhoto, setOwnerPhoto] = useState<Blob | null>(null);
+  // B70: qarz limiti — yangi magazinda standart 2 000 000 so'm.
+  const [creditLimit, setCreditLimit] = useState<number | null>(
+    editing?.creditLimit ?? DEFAULT_CREDIT_LIMIT,
+  );
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
   const [duplicates, setDuplicates] = useState<ShopDuplicateCandidate[] | null>(null);
@@ -216,6 +224,7 @@ function ShopForm({
         ...(location.district ? { district: location.district } : {}),
         ...(photoKey ? { photoKey } : {}),
         ...(ownerPhotoKey ? { ownerPhotoKey } : {}),
+        creditLimit: creditLimit ?? 0,
       };
       if (editing) {
         const patch = changedFields(editing, body);
@@ -377,6 +386,12 @@ function ShopForm({
         onChange={(e) => {
           setLandmark(e.target.value);
         }}
+      />
+      <MoneyInput
+        label={t('shops.form.creditLimit')}
+        hint={t('shops.form.creditLimitHint')}
+        value={creditLimit}
+        onValueChange={setCreditLimit}
       />
       <PhotoCapture
         label={t('shops.form.photo')}

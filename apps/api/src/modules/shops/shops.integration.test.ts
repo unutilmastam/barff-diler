@@ -597,4 +597,57 @@ describe.skipIf(!url)('Magazinlar va geo API (MySQL)', () => {
       expect(delta.removed).toEqual([blocked?.id]);
     });
   });
+
+  describe('B70: qarz limiti', () => {
+    it('yangi magazin — standart 2 mln; agent o‘zinikini darhol, boshqasinikini so‘rov bilan o‘zgartiradi', async () => {
+      const created = shopSchema.parse(
+        (
+          await as(
+            AGENT1,
+            'POST',
+            '/shops',
+            newShop({ name: 'Limitli', ownerPhone: '+998931118801', lat: 38.41, lng: 67.91 }),
+          )
+        ).json(),
+      );
+      expect(created.creditLimit).toBe(2_000_000);
+      const custom = shopSchema.parse(
+        (
+          await as(
+            AGENT1,
+            'POST',
+            '/shops',
+            newShop({
+              name: 'Limit 5',
+              ownerPhone: '+998931118802',
+              lat: 38.42,
+              lng: 67.92,
+              creditLimit: 5_000_000,
+            }),
+          )
+        ).json(),
+      );
+      expect(custom.creditLimit).toBe(5_000_000);
+
+      const own = shopPatchResponseSchema.parse(
+        (await as(AGENT1, 'PATCH', `/shops/${created.id}`, { creditLimit: 3_500_000 })).json(),
+      );
+      expect(own.applied).toBe(true);
+      expect(own.shop.creditLimit).toBe(3_500_000);
+      const [audit] = await database.db
+        .select()
+        .from(s.auditLogs)
+        .where(eq(s.auditLogs.action, 'shop.credit_limit'));
+      expect(audit?.after).toEqual({ creditLimit: 3_500_000 });
+
+      const other = shopPatchResponseSchema.parse(
+        (await as(AGENT2, 'PATCH', `/shops/${created.id}`, { creditLimit: 9_000_000 })).json(),
+      );
+      expect(other.applied).toBe(false);
+      expect(other.requestId).not.toBeNull();
+      expect(
+        (await as(AGENT1, 'PATCH', `/shops/${created.id}`, { creditLimit: -1 })).statusCode,
+      ).toBe(400);
+    });
+  });
 });

@@ -480,6 +480,8 @@ export const uzPages = {
       landmarkHint: 'Masalan: bozor yonida',
       photo: 'Magazin rasmi',
       ownerPhoto: 'Egasining rasmi',
+      creditLimit: 'Qarz limiti',
+      creditLimitHint: 'Magazinga shu summagacha qarzga berish mumkin. 0 — qarzga berilmaydi',
       save: 'Saqlash',
       required: 'Majburiy maydon',
       invalidPhone: "Telefon raqami to'liq emas",
@@ -2407,6 +2409,8 @@ export const uzPages = {
   },
   shopFinance: {
     title: 'Qarz va hisob-kitob',
+    editLimit: "Limitni o'zgartirish",
+    limitSaved: 'Qarz limiti saqlandi',
     loadError: 'Hisob-kitob yuklanmadi',
     debt: 'Qarz',
     advance: 'Avans',
@@ -2650,6 +2654,8 @@ export const uzPages = {
       sleeping: 'Uxlab yotgan',
       recent: "So'nggi buyurtmalar",
       manage: 'Boshqaruv',
+      creditLimit: 'Qarz limiti',
+      creditLimitHint: "0 — qarzga berilmaydi. Agent ham o'zgartira oladi",
       delete: "Magazinni o'chirish",
       deleteTitle: "«{{name}}» o'chirilsinmi?",
       deleteText:

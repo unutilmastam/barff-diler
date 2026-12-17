@@ -1,4 +1,5 @@
 import {
+  DEFAULT_CREDIT_LIMIT,
   SHOP_DUPLICATE_RADIUS_M,
   SHOP_STALE_DAYS,
   distanceMeters,
@@ -337,6 +338,7 @@ export async function createShop(
       district,
       photoKey: input.photoKey ?? null,
       ownerPhotoKey: input.ownerPhotoKey ?? null,
+      creditLimit: input.creditLimit ?? DEFAULT_CREDIT_LIMIT,
       priceListId: await defaultPriceListId(db),
       createdBy: auth.userId,
       assignedAgentId: auth.role === 'AGENT' ? auth.userId : null,
@@ -371,6 +373,7 @@ export function patchValues(p: ShopPatchInput): Partial<typeof s.shops.$inferIns
   if (p.geoPrecision !== undefined) v.geoPrecision = p.geoPrecision;
   if (p.photoKey !== undefined) v.photoKey = p.photoKey;
   if (p.ownerPhotoKey !== undefined) v.ownerPhotoKey = p.ownerPhotoKey;
+  if (p.creditLimit !== undefined) v.creditLimit = p.creditLimit;
   if (p.region !== undefined || p.district !== undefined || p.addressComponents) {
     const rd = regionAndDistrict(p);
     if (p.region !== undefined || p.addressComponents) v.region = rd.region;
@@ -405,7 +408,21 @@ export async function patchShop(
     };
   }
   if (canEditDirectly(current.shop, auth)) {
-    await db.update(s.shops).set(values).where(eq(s.shops.id, current.shop.id));
+    await db.transaction(async (tx) => {
+      await tx.update(s.shops).set(values).where(eq(s.shops.id, current.shop.id));
+      // B70: qarz limiti o'zgarishi — audit jurnaliga (kim, qachon, qanchadan qanchaga).
+      if (values.creditLimit !== undefined && values.creditLimit !== current.shop.creditLimit) {
+        await tx.insert(s.auditLogs).values({
+          userId: auth.userId,
+          action: 'shop.credit_limit',
+          entity: 'shop',
+          entityId: current.shop.publicId,
+          before: { creditLimit: current.shop.creditLimit },
+          after: { creditLimit: values.creditLimit },
+          ip: null,
+        });
+      }
+    });
     const row = await findVisible(db, auth, publicId);
     return { applied: true, shop: toShop(row.shop, row.creatorName, auth), requestId: null };
   }

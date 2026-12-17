@@ -760,6 +760,8 @@ export const ru: Messages = {
       landmarkHint: 'Например: возле базара',
       photo: 'Фото магазина',
       ownerPhoto: 'Фото владельца',
+      creditLimit: 'Лимит долга',
+      creditLimitHint: 'Магазину можно отпускать в долг до этой суммы. 0 — без долга',
       save: 'Сохранить',
       required: 'Обязательное поле',
       invalidPhone: 'Номер телефона неполный',
@@ -2558,6 +2560,8 @@ export const ru: Messages = {
     },
   },
   shopFinance: {
+    editLimit: 'Изменить лимит',
+    limitSaved: 'Лимит долга сохранён',
     title: 'Долг и расчёты',
     loadError: 'Не удалось загрузить расчёты',
     debt: 'Долг',
@@ -2802,6 +2806,8 @@ export const ru: Messages = {
       sleeping: 'Спящий',
       recent: 'Последние заказы',
       manage: 'Управление',
+      creditLimit: 'Лимит долга',
+      creditLimitHint: '0 — без долга. Агент тоже может изменить',
       delete: 'Удалить магазин',
       deleteTitle: 'Удалить «{{name}}»?',
       deleteText:

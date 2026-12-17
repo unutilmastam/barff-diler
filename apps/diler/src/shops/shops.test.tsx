@@ -140,6 +140,36 @@ describe('Diler → Magazinlar (B09)', () => {
     });
   });
 
+  it('B70: magazin sahifasi — "Limitni o‘zgartirish" → PATCH creditLimit', async () => {
+    const api = mockApi({
+      ...signedInRoutes(AGENT),
+      [`GET /shops/${MEHROB.id}`]: () => json(MEHROB),
+      [`GET /shops/${MEHROB.id}/finance`]: () =>
+        json({
+          debt: 0,
+          advance: 0,
+          creditLimit: 2_000_000,
+          available: 2_000_000,
+          creditBlocked: false,
+          rows: [],
+        }),
+      [`PATCH /shops/${MEHROB.id}`]: () =>
+        json({ applied: true, shop: { ...MEHROB, creditLimit: 3_000_000 }, requestId: null }),
+    });
+    start(`/shops/${MEHROB.id}`);
+    fireEvent.click(await screen.findByRole('button', { name: "Limitni o'zgartirish" }));
+    const dialog = await screen.findByRole('dialog', { name: "Limitni o'zgartirish" });
+    const input = within(dialog).getByLabelText(/Qarz limiti/);
+    fireEvent.change(input, { target: { value: '3000000' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Saqlash' }));
+    await waitFor(() => {
+      expect(api.calls.find((c) => c.method === 'PATCH')?.body).toEqual({
+        creditLimit: 3_000_000,
+      });
+    });
+    expect(await screen.findByText('Qarz limiti saqlandi')).toBeTruthy();
+  });
+
   it('yangi magazin: manzil → saqlash → dublikat oynasi → "Yo‘q, yangi" (force)', async () => {
     const created = shop({ id: '01SHOPNEW00000000000000000', name: 'Yangi savdo', isMine: true });
     const api = mockApi({
@@ -217,8 +247,12 @@ describe('Diler → Magazinlar (B09)', () => {
     expect(await screen.findByRole('heading', { name: 'Yangi savdo', level: 2 })).toBeTruthy();
     const posts = api.calls.filter((c) => c.method === 'POST' && c.path === '/shops');
     expect(posts).toHaveLength(2);
-    const [first, second] = posts.map((c) => c.body as { clientId: string; force?: boolean });
+    const [first, second] = posts.map(
+      (c) => c.body as { clientId: string; force?: boolean; creditLimit?: number },
+    );
     expect(second?.force).toBe(true);
+    // B70: yangi magazin — standart qarz limiti 2 000 000.
+    expect(first?.creditLimit).toBe(2_000_000);
     // Qayta yuborishda bir xil clientId — idempotent.
     expect(second?.clientId).toBe(first?.clientId);
   }, 30_000);

@@ -166,6 +166,11 @@ export const shopPhotoKeySchema = z
   .string()
   .regex(/^shops\/[A-Za-z0-9_-]{1,64}\.webp$/, 'rasm kaliti noto‘g‘ri');
 
+/** B70: yangi magazinning qarz limiti (so'm); keyin admin yoki agent o'zgartiradi. */
+export const DEFAULT_CREDIT_LIMIT = 2_000_000;
+/** B70: qarz limiti — 0 … 10 mlrd so'm. */
+export const creditLimitSchema = moneySchema.max(10_000_000_000);
+
 export const shopInputSchema = z.object({
   name: z.string().trim().min(2).max(160),
   ownerFullName: z.string().trim().min(3).max(120),
@@ -182,6 +187,8 @@ export const shopInputSchema = z.object({
   photoKey: shopPhotoKeySchema.nullable().optional(),
   /** B67: magazin egasining rasmi (shu yuklash yo'li). */
   ownerPhotoKey: shopPhotoKeySchema.nullable().optional(),
+  /** B70: qarz limiti; yaratishda berilmasa — `DEFAULT_CREDIT_LIMIT`. */
+  creditLimit: creditLimitSchema.optional(),
 });
 export type ShopInput = z.input<typeof shopInputSchema>;
 

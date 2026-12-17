@@ -1439,3 +1439,20 @@ qoladi va rasmiylashtirish shu magazinni ko'rsatadi. Bu to'g'ri xulq — o'zgart
 - Testlar: diler (magazin tanlash oynasi, "Boshqa magazin tanlash", to'lov plitkalari radio).
 
 **Ochiq:** yo'q.
+
+## B70 — Qarz limiti: agent mijoz sahifasida, yangi magazinda standart 2 mln
+
+**Qilindi:**
+- Yangi magazinning qarz limiti standart **2 000 000 so'm** (`DEFAULT_CREDIT_LIMIT`,
+  `packages/shared`). Migratsiya `0027_b70_default_credit_limit`: limiti 0 bo'lgan (va admin qarzini
+  bloklamagan) mavjud magazinlarga ham 2 000 000 qo'yildi.
+- Diler → Mijozlar → magazin → "Qarz va hisob-kitob": **"Limitni o'zgartirish"** tugmasi
+  (oyna, summa maydoni). O'z magazini — darhol saqlanadi (audit `shop.credit_limit`); boshqa
+  agentning magazini — admin tasdig'iga so'rov ("Qarz limiti" yorlig'i bilan).
+- Diler → yangi magazin / tahrirlash formasi: **"Qarz limiti"** maydoni (standart 2 000 000).
+- Admin → Magazin profili → Boshqaruv: "Qarz limiti" maydoni (`PATCH /admin/shops/:id`).
+- Testlar: API (standart limit, berilgan limit, o'z magazini — darhol + audit, boshqa agent —
+  so'rov, manfiy — 400), diler (yangi magazin 2 000 000 yuboradi, "Limitni o'zgartirish" oqimi).
+
+**Ochiq:** SAVOLLAR #201.
+

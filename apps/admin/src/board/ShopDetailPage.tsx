@@ -263,6 +263,7 @@ function ManageCard({ detail }: { detail: AdminShopDetail }) {
     assignedAgentId: shop.assignedAgentId,
     minOrderAmount: shop.minOrderAmount,
     notes: shop.notes,
+    creditLimit: shop.creditLimit,
   });
   const navigate = useNavigate();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -284,6 +285,7 @@ function ManageCard({ detail }: { detail: AdminShopDetail }) {
       if (v.priceListId !== shop.priceListId) body.priceListId = v.priceListId;
       if (v.assignedAgentId !== shop.assignedAgentId) body.assignedAgentId = v.assignedAgentId;
       if (v.minOrderAmount !== shop.minOrderAmount) body.minOrderAmount = v.minOrderAmount;
+      if (v.creditLimit !== shop.creditLimit) body.creditLimit = v.creditLimit;
       const notes = v.notes?.trim() ? v.notes.trim() : null;
       if (notes !== shop.notes) body.notes = notes;
       return patchShop(session, shop.id, body);
@@ -350,6 +352,14 @@ function ManageCard({ detail }: { detail: AdminShopDetail }) {
               ? [{ value: v.assignedAgentId, label: shop.agentName ?? v.assignedAgentId }]
               : []),
           ]}
+        />
+        <MoneyInput
+          label={t('board.shop.creditLimit')}
+          hint={t('board.shop.creditLimitHint')}
+          value={v.creditLimit}
+          onValueChange={(x) => {
+            setV({ ...v, creditLimit: x ?? 0 });
+          }}
         />
         <MoneyInput
           label={t('board.shop.minOrder')}

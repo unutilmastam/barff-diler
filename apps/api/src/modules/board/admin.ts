@@ -213,6 +213,7 @@ export async function adminPatchShop(
   if (p.status !== undefined) set.status = p.status;
   if (p.minOrderAmount !== undefined) set.minOrderAmount = p.minOrderAmount;
   if (p.notes !== undefined) set.notes = p.notes;
+  if (p.creditLimit !== undefined) set.creditLimit = p.creditLimit;
   if (p.priceListId !== undefined) {
     const [pl] = await db
       .select({ id: s.priceLists.id })
@@ -298,6 +299,7 @@ const FIELD_LABEL: Record<string, string> = {
   district: 'Tuman',
   photoKey: 'Rasm',
   ownerPhotoKey: 'Egasining rasmi',
+  creditLimit: 'Qarz limiti',
   inn: 'INN',
 };
 

@@ -54,8 +54,9 @@ Ko'rish: AGENT, ADMIN, MANAGER, ACCOUNTANT, OWNER (AGENT faqat `ACTIVE` magazinl
 | GET | `/shops` | ko'rish | `?q=` (nom, egasi, telefon raqamlari) `&near=lat,lng&mine=1&debt=1&stale=1&sort=near\|name\|lastOrder&page=&limit≤200`. `near` berilsa — `distanceM`. Javob: `{items, total, page}` |
 | GET | `/shops/sync` | ko'rish | `?since=ISO` → `{items, removed, serverTime}` (offline kesh; `removed` — o'chirilgan/bloklangan) |
 | GET | `/shops/:id` | ko'rish | `?near=` ixtiyoriy; `isMine`, `canEdit` |
-| POST | `/shops` | o'zgartirish | B67: `ownerPhotoKey` (ixtiyoriy, `/shop-photos` kaliti) — egasining rasmi → `ownerPhotoUrl`. `clientId` (ULID) — idempotent (qayta yuborishda 200 + o'sha magazin). Dublikat: bir xil telefon yoki 50 m ichida o'xshash nom → **409 `SHOP_DUPLICATE_SUSPECT`** `details.candidates[]`; `force: true` — baribir yaratish. 201 |
-| PATCH | `/shops/:id` | o'zgartirish | o'zi qo'shgan (yoki ADMIN/MANAGER) — darhol (`applied: true`); boshqa dilerniki — `shop_change_requests` ga so'rov (`applied: false`, `requestId`) |
+| POST | `/shops` | o'zgartirish | B70: `creditLimit` (ixtiyoriy, so'm) — berilmasa **2 000 000** (`DEFAULT_CREDIT_LIMIT`). B67: `ownerPhotoKey` (ixtiyoriy, `/shop-photos` kaliti) — egasining rasmi → `ownerPhotoUrl`. `clientId` (ULID) — idempotent (qayta yuborishda 200 + o'sha magazin). Dublikat: bir xil telefon yoki 50 m ichida o'xshash nom → **409 `SHOP_DUPLICATE_SUSPECT`** `details.candidates[]`; `force: true` — baribir yaratish. 201 |
+| PATCH | `/shops/:id` | o'zgartirish | o'zi qo'shgan (yoki ADMIN/MANAGER) — darhol (`applied: true`); boshqa dilerniki — `shop_change_requests` ga so'rov (`applied: false`, `requestId`). B70: `creditLimit` ham o'zgartiriladi (darhol o'zgarsa — audit `shop.credit_limit`) |
+| PATCH | `/admin/shops/:id` | ADMIN, MANAGER | B70: `creditLimit` ham (boshqa maydonlar bilan) — Magazin profili → Boshqaruv |
 | DELETE | `/admin/shops/:id` | ADMIN, MANAGER | B67: magazinni o'chirish (yumshoq, `deleted_at`). Yakunlanmagan buyurtma yoki `balance ≠ 0` bo'lsa — 409. Audit `shop.admin_delete`; agent ilovalari `/shops/sync` `removed` orqali olib tashlaydi. 204 |
 | POST | `/shop-photos` | o'zgartirish | xom `image/webp` tana (≤ 2 MB) → `{key: "shops/<ULID>.webp", url}`; 20/daq |
 | GET | `/files/shops/:name` | ochiq | magazin rasmi (ULID nom, immutable kesh) |

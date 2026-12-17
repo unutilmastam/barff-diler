@@ -8,6 +8,7 @@ import {
   type OutboxEntry,
 } from '@barff/core';
 import {
+  DEFAULT_CREDIT_LIMIT,
   agentConfigSchema,
   agentHomeSchema,
   agentStatsSchema,
@@ -225,7 +226,7 @@ export function pendingShop(entry: OutboxEntry): Shop {
     ownerPhotoUrl: null,
     status: 'ACTIVE',
     debt: 0,
-    creditLimit: 0,
+    creditLimit: b.creditLimit ?? DEFAULT_CREDIT_LIMIT,
     lastOrderAt: null,
     isMine: true,
     canEdit: false,

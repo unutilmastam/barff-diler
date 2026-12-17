@@ -1,8 +1,9 @@
 import { errorMessage, openPdf, useSession } from '@barff/core';
 import { formatMoney, shopFinanceSchema, type ShopFinance } from '@barff/shared';
-import { Button, Card, ErrorState, Money, Skeleton, cn, toast } from '@barff/ui';
-import { queryOptions, useQuery } from '@tanstack/react-query';
-import { FileText, Lock, ReceiptText } from 'lucide-react';
+import { Button, Card, ErrorState, Money, MoneyInput, Sheet, Skeleton, cn, toast } from '@barff/ui';
+import { queryOptions, useQueryClient, useQuery } from '@tanstack/react-query';
+import { FileText, Lock, Pencil, ReceiptText } from 'lucide-react';
+import { patchShop } from './api';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -33,6 +34,7 @@ export function ShopFinanceCard({ shopId, shopName }: { shopId: string; shopName
   const q = useQuery(shopFinanceQuery(session, shopId));
   const [all, setAll] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [editLimit, setEditLimit] = useState(false);
 
   const sharePdf = async () => {
     const to = tashkentToday();
@@ -152,6 +154,26 @@ export function ShopFinanceCard({ shopId, shopName }: { shopId: string; shopName
       ) : (
         <p className="text-xs text-3">{t('shopFinance.noLimit')}</p>
       )}
+      <Button
+        variant="secondary"
+        size="sm"
+        className="self-start"
+        iconLeft={<Pencil aria-hidden />}
+        onClick={() => {
+          setEditLimit(true);
+        }}
+      >
+        {t('shopFinance.editLimit')}
+      </Button>
+      {editLimit ? (
+        <LimitSheet
+          shopId={shopId}
+          current={f.creditLimit}
+          onClose={() => {
+            setEditLimit(false);
+          }}
+        />
+      ) : null}
       <div className="flex flex-col">
         <h3 className="text-sm font-semibold text-2">{t('shopFinance.movements')}</h3>
         {f.rows.length === 0 ? (
@@ -199,5 +221,67 @@ export function ShopFinanceCard({ shopId, shopName }: { shopId: string; shopName
         ) : null}
       </div>
     </Card>
+  );
+}
+
+/** B70: agent magazin qarz limitini o'zgartiradi (o'zi qo'shgani — darhol, boshqasiniki — admin tasdig'i). */
+function LimitSheet({
+  shopId,
+  current,
+  onClose,
+}: {
+  shopId: string;
+  current: number;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const session = useSession();
+  const qc = useQueryClient();
+  const [value, setValue] = useState<number | null>(current);
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    try {
+      const res = await patchShop(session, shopId, { creditLimit: value ?? 0 });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['agent', 'shop-finance', shopId] }),
+        qc.invalidateQueries({ queryKey: ['shops'] }),
+      ]);
+      if (res.applied) toast.success(t('shopFinance.limitSaved'));
+      else toast.info(t('shops.form.requestSent'));
+      onClose();
+    } catch (e) {
+      toast.error(errorMessage(t, e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Sheet
+      open
+      onOpenChange={(o) => {
+        if (!o) onClose();
+      }}
+      side="bottom"
+      title={t('shopFinance.editLimit')}
+    >
+      <form
+        className="flex flex-col gap-4 pb-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <MoneyInput
+          label={t('shops.form.creditLimit')}
+          hint={t('shops.form.creditLimitHint')}
+          value={value}
+          onValueChange={setValue}
+        />
+        <Button type="submit" size="lg" fullWidth loading={busy}>
+          {t('shops.form.save')}
+        </Button>
+      </form>
+    </Sheet>
   );
 }

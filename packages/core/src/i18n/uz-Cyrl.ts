@@ -761,6 +761,8 @@ export const uzCyrl: Messages = {
       landmarkHint: 'Масалан: бозор ёнида',
       photo: 'Магазин расми',
       ownerPhoto: 'Эгасининг расми',
+      creditLimit: 'Қарз лимити',
+      creditLimitHint: 'Магазинга шу суммагача қарзга бериш мумкин. 0 — қарзга берилмайди',
       save: 'Сақлаш',
       required: 'Мажбурий майдон',
       invalidPhone: 'Телефон рақами тўлиқ эмас',
@@ -2547,6 +2549,8 @@ export const uzCyrl: Messages = {
     },
   },
   shopFinance: {
+    editLimit: 'Лимитни ўзгартириш',
+    limitSaved: 'Қарз лимити сақланди',
     title: 'Қарз ва ҳисоб-китоб',
     loadError: 'Ҳисоб-китоб юкланмади',
     debt: 'Қарз',
@@ -2791,6 +2795,8 @@ export const uzCyrl: Messages = {
       sleeping: 'Ухлаб ётган',
       recent: 'Сўнгги буюртмалар',
       manage: 'Бошқарув',
+      creditLimit: 'Қарз лимити',
+      creditLimitHint: '0 — қарзга берилмайди. Агент ҳам ўзгартира олади',
       delete: 'Магазинни ўчириш',
       deleteTitle: '«{{name}}» ўчирилсинми?',
       deleteText:

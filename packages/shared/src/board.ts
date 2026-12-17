@@ -528,6 +528,8 @@ export const adminShopPatchSchema = z
     assignedAgentId: z.string().nullable(),
     minOrderAmount: moneySchema.nullable(),
     notes: z.string().trim().max(1000).nullable(),
+    /** B70: qarz limiti. */
+    creditLimit: moneySchema.max(10_000_000_000),
   })
   .partial();
 export type AdminShopPatch = z.infer<typeof adminShopPatchSchema>;

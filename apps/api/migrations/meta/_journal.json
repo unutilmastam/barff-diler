@@ -190,6 +190,13 @@
       "when": 1797445077907,
       "tag": "0026_b67_owner_photo",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "5",
+      "when": 1797489987895,
+      "tag": "0027_b70_default_credit_limit",
+      "breakpoints": true
     }
   ]
 }
