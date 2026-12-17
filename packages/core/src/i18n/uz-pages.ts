@@ -2823,7 +2823,8 @@ export const uzPages = {
     needMoreOrder: 'Bonus uchun jami kamida {{every}} blok kerak',
     pickProduct: 'Bonus qaysi mahsulotdan berilsin',
     // B82: ikki mustaqil qoida.
-    adminHint: "Ikki qoida — har biri alohida yoqiladi. Ikkalasi yoqilsa, bonuslar qo'shiladi.",
+    adminHint:
+      "Ikki qoida — har biri alohida yoqiladi. Ikkalasi yoqilsa, qo'shilmaydi — kattasi beriladi.",
     scopeHint: {
       order: "Qaysi mahsulot bo'lsa ham jami bloklar hisoblanadi",
       product: "Har mahsulot o'z bloklari bo'yicha, bonus o'sha mahsulotdan",

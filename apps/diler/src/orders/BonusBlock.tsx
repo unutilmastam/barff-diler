@@ -33,7 +33,13 @@ export function BonusBlock({
   const together = rule.order.enabled;
   const choices = together ? items.filter((i) => i.qtyPacks > 0) : [];
   const totalPacks = choices.reduce((a, i) => a + i.qtyPacks, 0);
-  const orderOn = together && totalPacks >= rule.order.everyPacks;
+  // B84: ikkalasi yoqilsa kattasi beriladi — tanlov chiplari faqat "birga" qoidasi yutsa.
+  const sumOf = (l: { packs: number }[]) => l.reduce((a, x) => a + x.packs, 0);
+  const orderOn =
+    together &&
+    totalPacks >= rule.order.everyPacks &&
+    sumOf(computeBonus(items, { ...rule, product: { ...rule.product, enabled: false } })) >
+      sumOf(computeBonus(items, { ...rule, order: { ...rule.order, enabled: false } }));
   const target =
     choices.find((c) => c.productId === pick) ??
     choices.reduce<(typeof choices)[number] | undefined>(

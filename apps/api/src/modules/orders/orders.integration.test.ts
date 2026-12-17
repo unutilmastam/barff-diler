@@ -737,9 +737,9 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
       await as(ADMIN, 'PUT', '/admin/settings/bonus', rule);
     });
 
-    it('B82: ikkala qoida birga — har mahsulot + jami bloklar qo‘shiladi', async () => {
+    it('B84: ikkala qoida birga — qo‘shilmaydi, kattasi beriladi', async () => {
       await as(ADMIN, 'PUT', '/admin/settings/bonus', { product: on, order: on });
-      // pid0: 12 → +1 (o'zidan); jami 12 + 8 = 20 → +2 (eng ko'p olingan pid0) ⇒ pid0 +3.
+      // pid0: 12 → +1 (o'zidan); jami 12 + 8 = 20 → +2 (eng ko'p olingan pid0) ⇒ kattasi: pid0 +2.
       const a = await create({
         items: [
           { productId: pid(0), qtyPacks: 12 },
@@ -748,7 +748,7 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
         applyBonus: true,
       });
       expect(a.items.filter((i) => i.isBonus).map((i) => [i.productId, i.qtyPacks])).toEqual([
-        [pid(0), 3],
+        [pid(0), 2],
       ]);
       await as(ADMIN, 'PUT', '/admin/settings/bonus', rule);
     });

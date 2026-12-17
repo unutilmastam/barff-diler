@@ -1694,3 +1694,10 @@ chiqqan. Qo'shimcha: B71 da sozlama faqat shu telefonda saqlanardi.
 - Testlar: diler (daftar 120 000 − 50 000 = 70 000 qarz; yangi buyurtma 1 200 000 − 500 000 = 700 000).
 
 **Ochiq:** SAVOLLAR #216.
+
+## B84 — Ikkala bonus yoqilsa — faqat kattasi
+
+**Qilindi:** `computeBonus` — "har mahsulot alohida" va "barcha mahsulot birga" natijalaridan jami
+bonusi kattasi olinadi (teng bo'lsa — har mahsulot bo'yicha). 10 blok Olma → 1 blok (avval 2).
+Agentdagi bonus mahsuloti tanlovi faqat "birga" qoidasi yutganda chiqadi. Admin izohi yangilandi.
+SAVOLLAR #215, #216 yopildi (javob: 1 blok; 3 kun).

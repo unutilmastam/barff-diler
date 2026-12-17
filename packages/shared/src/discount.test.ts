@@ -73,12 +73,29 @@ describe('B75: bonus', () => {
     expect(computeBonus(items.slice(0, 1), rule)).toEqual([]);
   });
 
-  it('B82: ikkalasi yoqilsa — qo‘shiladi; eski ko‘rinish o‘qiladi', () => {
+  it('B84: ikkalasi yoqilsa — qo‘shilmaydi, kattasi; eski ko‘rinish o‘qiladi', () => {
     const items = [
       { productId: 'a', qtyPacks: 12 },
       { productId: 'b', qtyPacks: 8 },
     ];
-    expect(computeBonus(items, { product: ON, order: ON })).toEqual([{ productId: 'a', packs: 3 }]);
+    expect(computeBonus(items, { product: ON, order: ON })).toEqual([{ productId: 'a', packs: 2 }]);
+    // 10 blok bitta mahsulot: ikkala qoida ham 1 — faqat 1 blok.
+    expect(computeBonus([{ productId: 'a', qtyPacks: 10 }], { product: ON, order: ON })).toEqual([
+      { productId: 'a', packs: 1 },
+    ]);
+    // Har mahsulot kattaroq: 25 + 25 → 2 + 2 = 4 blok; jami 50 / 20 → 2 blok — har mahsulot bo'yicha.
+    expect(
+      computeBonus(
+        [
+          { productId: 'a', qtyPacks: 25 },
+          { productId: 'b', qtyPacks: 25 },
+        ],
+        { product: ON, order: { ...ON, everyPacks: 20 } },
+      ),
+    ).toEqual([
+      { productId: 'a', packs: 2 },
+      { productId: 'b', packs: 2 },
+    ]);
     expect(computeBonus(items, { product: OFF, order: OFF })).toEqual([]);
     expect(parseBonusRule({ enabled: true, everyPacks: 5, bonusPacks: 2 })).toEqual({
       product: { enabled: true, everyPacks: 5, bonusPacks: 2 },

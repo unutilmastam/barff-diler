@@ -54,32 +54,33 @@ export function bonusPacksFor(qtyPacks: number, part: BonusPart): number {
 }
 
 /**
- * Savat bo'yicha bonus qatorlari (0 lari tashlanadi, bir mahsulot — bitta qator).
+ * Savat bo'yicha bonus qatorlari (0 lari tashlanadi).
  * `product` — har mahsulotga o'zidan; `order` — jami bloklar bo'yicha `pick` mahsulotiga
- * (savatda bo'lsa), aks holda eng ko'p olingan mahsulotga. Ikkalasi yoqilsa — qo'shiladi.
+ * (savatda bo'lsa), aks holda eng ko'p olingan mahsulotga.
+ * B84: ikkalasi yoqilsa — qo'shilmaydi, jami bonusi kattasi beriladi (teng bo'lsa — `product`).
  */
 export function computeBonus(
   items: readonly { productId: string; qtyPacks: number }[],
   rule: BonusRule,
   pick?: string,
 ): { productId: string; packs: number }[] {
-  const sums = new Map<string, number>();
-  const add = (id: string, n: number) => {
-    if (n > 0) sums.set(id, (sums.get(id) ?? 0) + n);
-  };
-  for (const i of items) add(i.productId, bonusPacksFor(i.qtyPacks, rule.product));
+  const perProduct: { productId: string; packs: number }[] = [];
+  for (const i of items) {
+    const packs = bonusPacksFor(i.qtyPacks, rule.product);
+    if (packs > 0) perProduct.push({ productId: i.productId, packs });
+  }
   const total = items.reduce((a, i) => a + Math.max(i.qtyPacks, 0), 0);
   const together = bonusPacksFor(total, rule.order);
-  if (together > 0) {
-    const chosen = items.find((i) => i.productId === pick && i.qtyPacks > 0);
-    const top = items.reduce<{ productId: string; qtyPacks: number } | undefined>(
-      (best, i) => (best === undefined || i.qtyPacks > best.qtyPacks ? i : best),
-      undefined,
-    );
-    const target = chosen ?? top;
-    if (target) add(target.productId, together);
-  }
-  return [...sums].map(([productId, packs]) => ({ productId, packs }));
+  const chosen = items.find((i) => i.productId === pick && i.qtyPacks > 0);
+  const top = items.reduce<{ productId: string; qtyPacks: number } | undefined>(
+    (best, i) => (best === undefined || i.qtyPacks > best.qtyPacks ? i : best),
+    undefined,
+  );
+  const target = chosen ?? top;
+  const orderLines =
+    together > 0 && target ? [{ productId: target.productId, packs: together }] : [];
+  const sum = (l: { packs: number }[]) => l.reduce((a, x) => a + x.packs, 0);
+  return sum(orderLines) > sum(perProduct) ? orderLines : perProduct;
 }
 
 /** JSON (settings jadvali, eski ko'rinish ham) → qoida; buzuq bo'lsa standart. */

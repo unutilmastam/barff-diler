@@ -850,3 +850,10 @@ yozilsin. Qarz daftarida magazin qarz summasi qizil; muddati yaqin bo'lsa — mu
 ogohlantirish.
 Faqat B83.
 ```
+
+## B84 — Ikkala bonus yoqilsa — faqat kattasi
+```
+B84: javob (2026-12-17): ikkala bonus qoidasi birga yoqilsa — qo'shilmasin, 1 blok (kattasi)
+berilsin. "Muddati yaqin" — 3 kun qoladi.
+Faqat B84.
+```
