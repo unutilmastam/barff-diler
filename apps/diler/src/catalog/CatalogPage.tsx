@@ -263,7 +263,7 @@ export function CatalogPage() {
             <div
               role="group"
               aria-label={t('catalog.filters')}
-              className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden"
+              className="mb-4 flex gap-2 overflow-x-auto overscroll-x-contain scroll-px-1 rounded-md px-0.5 py-1 [scrollbar-width:none] md:flex-wrap [&::-webkit-scrollbar]:hidden"
             >
               {chips.map((c) => (
                 <Chip

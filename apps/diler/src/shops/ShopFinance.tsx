@@ -1,5 +1,5 @@
 import { errorMessage, openPdf, useSession } from '@barff/core';
-import { formatMoney, shopFinanceSchema, type ShopFinance } from '@barff/shared';
+import { CURRENCY_SUFFIX, formatMoney, shopFinanceSchema, type ShopFinance } from '@barff/shared';
 import { Button, Card, ErrorState, Money, MoneyInput, Sheet, Skeleton, cn, toast } from '@barff/ui';
 import { queryOptions, useQueryClient, useQuery } from '@tanstack/react-query';
 import { FileText, Lock, Pencil, ReceiptText } from 'lucide-react';
@@ -106,27 +106,20 @@ export function ShopFinanceCard({ shopId, shopName }: { shopId: string; shopName
           {t('shopFinance.blocked')}
         </p>
       ) : null}
+      {/* B79: katta shrift / tor ekranda ham summa kartadan chiqmasin. */}
       <div className="grid grid-cols-2 gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-xs text-3">
             {f.advance > 0 ? t('shopFinance.advance') : t('shopFinance.debt')}
           </p>
-          <Money
+          <FinanceSum
             value={f.advance > 0 ? f.advance : f.debt}
-            suffix
-            className={cn(
-              'font-display text-xl font-bold',
-              f.advance > 0 ? 'text-success' : f.debt > 0 ? 'text-danger' : 'text-1',
-            )}
+            className={f.advance > 0 ? 'text-success' : f.debt > 0 ? 'text-danger' : 'text-1'}
           />
         </div>
-        <div className="text-right">
+        <div className="min-w-0 text-right">
           <p className="text-xs text-3">{t('shopFinance.available')}</p>
-          <Money
-            value={f.creditBlocked ? 0 : f.available}
-            suffix
-            className="font-display text-xl font-bold"
-          />
+          <FinanceSum value={f.creditBlocked ? 0 : f.available} className="text-1" />
         </div>
       </div>
       {f.creditLimit > 0 ? (
@@ -283,5 +276,21 @@ function LimitSheet({
         </Button>
       </form>
     </Sheet>
+  );
+}
+
+/** Raqam katta, "so'm" kichik — uzun summa ikki qatorga bo'linadi, kartadan chiqmaydi. */
+function FinanceSum({ value, className }: { value: number; className: string }) {
+  return (
+    <p
+      className={cn('flex flex-wrap items-baseline gap-x-1 [.text-right>&]:justify-end', className)}
+    >
+      <Money
+        value={value}
+        suffix={false}
+        className="font-display text-[clamp(1.05rem,5.4vw,1.25rem)] leading-tight font-bold"
+      />
+      <span className="text-sm font-semibold">{CURRENCY_SUFFIX}</span>
+    </p>
   );
 }

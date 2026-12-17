@@ -1596,3 +1596,14 @@ chiqqan. Qo'shimcha: B71 da sozlama faqat shu telefonda saqlanardi.
   Versiya — moviy-yashil. Kuryer (ovoz, kunlik maqsad) va Admin tizim sozlamalari ham.
 
 **Ochiq:** yo'q.
+
+## B79 — Ko'rinish tuzatishlari: qarz summasi, kategoriyalar, mahsulot rasmi
+
+**Qilindi:**
+- Agent → magazin → **Qarz va hisob-kitob**: raqam katta, "so'm" kichik; ustunlar `min-w-0`,
+  katta shrift/tor ekranda summa ikki qatorga tushadi — kartadan chiqmaydi.
+- Mahsulotlar → kategoriya qatori (va Mijozlar filtrlari) endi sahifa chegarasidan chiqmaydi:
+  `-mx-4` olib tashlandi, `overscroll-x-contain` — surish sahifani siljitmaydi.
+- `ProductArt` → `fit="contain"` (rasm kesilmaydi) va `children`. Katalog kartasida rasm to'liq,
+  pastki o'ng burchakda hajm belgisi (`1 L`, `500 ML`).
+- 390 px tekshiruvi: gorizontal siljish yo'q (scrollWidth = 390).

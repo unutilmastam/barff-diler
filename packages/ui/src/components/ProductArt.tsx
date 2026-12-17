@@ -1,5 +1,5 @@
 import { productImageSrcSet } from '@barff/shared';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { cn } from '../lib/cn';
 import { Icon } from '../icons';
 import { juiceDotClass, type JuiceTone } from './Chip';
@@ -13,6 +13,10 @@ export interface ProductArtProps {
   className?: string;
   /** Birinchi ekrandagi rasmlar — darhol yuklansin. */
   eager?: boolean;
+  /** `contain` — rasm kesilmaydi, to'liq ko'rinadi (katalog kartasi, B79). */
+  fit?: 'cover' | 'contain';
+  /** Rasm ustidagi qo'shimcha (masalan, hajm belgisi). */
+  children?: ReactNode;
 }
 
 const isTone = (f: string): f is JuiceTone => f in juiceDotClass;
@@ -35,7 +39,16 @@ const SIZES_ATTR = {
  * Rasm maydonni to'liq qoplaydi (fonli fotosurat ham, shaffof PNG ham bir xil ko'rinadi —
  * shaffof joylardan ta'm rangi ko'rinadi). Rasm yuklanmasa — SVG belgi.
  */
-export function ProductArt({ src, alt, flavor, size = 'md', className, eager }: ProductArtProps) {
+export function ProductArt({
+  src,
+  alt,
+  flavor,
+  size = 'md',
+  className,
+  eager,
+  fit = 'cover',
+  children,
+}: ProductArtProps) {
   const [failed, setFailed] = useState(false);
   const tone = isTone(flavor) ? juiceDotClass[flavor] : 'bg-primary';
   const s = SIZES[size];
@@ -56,9 +69,13 @@ export function ProductArt({ src, alt, flavor, size = 'md', className, eager }: 
           onError={() => {
             setFailed(true);
           }}
-          className="absolute inset-0 z-[1] size-full object-cover"
+          className={cn(
+            'absolute inset-0 z-[1] size-full',
+            fit === 'contain' ? 'object-contain p-2 drop-shadow-md' : 'object-cover',
+          )}
         />
       )}
+      {children}
     </div>
   );
 }

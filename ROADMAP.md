@@ -799,3 +799,11 @@ B78: talab (2026-12-17): Sozlamalar ichidagi ikonkalar ko'rimsiz — rangli, soy
 bir qarashda nima ekani tushunarli bo'lsin; ikonkalar o'ziga xos, yangi SVG chizilsin.
 Faqat B78.
 ```
+
+## B79 — Ko'rinish tuzatishlari: qarz summasi, kategoriyalar, mahsulot rasmi
+```
+B79: talab (2026-12-17): magazin "Qarz va hisob-kitob" kartasida summa ekrandan chiqib ketmasin;
+Mahsulotlar kategoriyalari surilganda ekran chetiga kirib ketmasin; mahsulot kartasidagi rasm
+to'liq ko'rinsin, pastki o'ng burchakda hajm belgisi (1 L, 500 ML).
+Faqat B79.
+```

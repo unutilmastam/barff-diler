@@ -72,7 +72,22 @@ export const ProductCard = memo(function ProductCard({
         }}
         className="group flex flex-1 flex-col focus-visible:outline-none focus-visible:[&>div:first-child]:shadow-ring"
       >
-        <ProductArt src={product.imageUrl} alt="" flavor={product.flavor} eager={eager} />
+        <ProductArt
+          src={product.imageUrl}
+          alt=""
+          flavor={product.flavor}
+          eager={eager}
+          fit="contain"
+          className="h-36"
+        >
+          {/* B79: hajm belgisi — rasmning pastki o'ng burchagida. */}
+          <span
+            data-testid="volume-badge"
+            className="absolute right-1.5 bottom-1.5 z-[2] rounded-full bg-surface/90 px-2 py-0.5 font-display text-[11px] leading-4 font-extrabold tracking-wide text-primary uppercase shadow-sm ring-1 ring-primary/15 backdrop-blur-sm"
+          >
+            {f.volume(product.volumeMl, product.measureUnit)}
+          </span>
+        </ProductArt>
         <div className="flex flex-1 flex-col px-2.5 pt-2.5">
           <h3 className="line-clamp-2 font-heading text-sm leading-snug font-bold group-hover:text-primary">
             {name}

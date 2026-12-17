@@ -397,7 +397,7 @@ export function ShopsPage() {
           />
         </div>
         <div
-          className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0"
+          className="flex items-center gap-2 overflow-x-auto overscroll-x-contain px-0.5 pb-1"
           role="group"
           aria-label={t('shops.filters')}
         >
