@@ -2813,4 +2813,24 @@ export const uzPages = {
     badge: 'Bonus',
     free: 'Bepul',
   },
+  // B76: chegirma.
+  discount: {
+    adminTitle: 'Chegirma',
+    enable: 'Chegirmani yoqish',
+    enableHint: 'Yoqilsa, buyurtma summasidan chegirma avtomatik ayriladi.',
+    byProduct: 'Mahsulot bo‘yicha foiz',
+    noProducts: 'Faol mahsulot yo‘q',
+    pctFor: '{{name}} chegirmasi, foiz',
+    byPacks: 'Blok soniga qarab',
+    byPacksHint:
+      'Buyurtmadagi jami blok shu sondan ko‘p yoki teng bo‘lsa — foiz qo‘shimcha beriladi.',
+    minPacks: 'Kamida necha blok',
+    pct: 'Chegirma',
+    addTier: 'Pog‘ona qo‘shish',
+    removeTier: 'Pog‘onani o‘chirish',
+    example:
+      'Masalan: 50 blok — 3%, 100 blok — 5%. Eng katta mos pog‘ona olinadi; mahsulot foizidan keyin hisoblanadi.',
+    invalid: 'Foiz 1–90 oralig‘ida, pog‘onalar takrorlanmasin',
+    line: 'Chegirma',
+  },
 } as const;

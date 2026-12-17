@@ -786,6 +786,13 @@ yoqadi; rasmiylashtirishda bonus chiqadi, agent shu magazinga bermasa — o'chir
 Faqat B75.
 ```
 
+## B76 — Chegirma: mahsulot foizi va blok soni bo'yicha
+```
+B76: talab (2026-12-17): admin yoqsa — har mahsulotga chegirma foizi, "nechi blok olsa qancha
+chegirma" pog'onalari. Chegirma buyurtma summasidan avtomatik ayriladi.
+Faqat B76.
+```
+
 ## B78 — Sozlamalar ikonkalari: rangli, soyali 3D, maxsus SVG
 ```
 B78: talab (2026-12-17): Sozlamalar ichidagi ikonkalar ko'rimsiz — rangli, soya bilan 3D bo'lsin,

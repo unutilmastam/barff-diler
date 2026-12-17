@@ -8,6 +8,7 @@ import {
   adminOrdersQuerySchema,
   orderFlowSettingsSchema,
   bonusRuleSchema,
+  discountRuleSchema,
   orderForceStatusSchema,
   agentConfigSchema,
   agentHomeSchema,
@@ -542,6 +543,34 @@ export const orderRoutes: FastifyPluginCallbackZod<OrderRoutesOptions> = (app, o
       },
     },
     async (req) => receipts.updateBonusRule(db(req), authOf(req), req.ip, req.body),
+  );
+
+  /* B76: chegirma — mahsulot foizi va "N blokdan oshsa X%". */
+  app.get(
+    '/admin/settings/discount',
+    {
+      preHandler: requireRole('ADMIN', 'MANAGER', 'OWNER'),
+      schema: {
+        tags: ['orders'],
+        summary: 'Chegirma qoidasi',
+        response: { 200: discountRuleSchema },
+      },
+    },
+    async (req) => receipts.getDiscountRule(db(req)),
+  );
+
+  app.put(
+    '/admin/settings/discount',
+    {
+      preHandler: requireRole('ADMIN'),
+      schema: {
+        tags: ['orders'],
+        summary: 'Chegirma qoidasini saqlash (faqat ADMIN, auditga yoziladi)',
+        body: discountRuleSchema,
+        response: { 200: discountRuleSchema },
+      },
+    },
+    async (req) => receipts.updateDiscountRule(db(req), authOf(req), req.ip, req.body),
   );
 
   done();

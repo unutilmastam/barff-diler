@@ -501,6 +501,14 @@ function Detail({ detail }: { detail: AdminOrderDetail }) {
               </tbody>
             </table>
           </div>
+          {o.discount > 0 ? (
+            <div className="flex items-baseline justify-between border-t border-border pt-2 text-sm">
+              <span className="text-2">{t('discount.line')}</span>
+              <span className="font-semibold tabular-nums text-success">
+                −{formatMoney(o.discount)}
+              </span>
+            </div>
+          ) : null}
           <div className="flex items-baseline justify-between border-t border-border pt-2">
             <span className="text-sm text-2">{t('adminOrders.detail.total')}</span>
             <span className="font-heading text-xl font-bold tabular-nums">

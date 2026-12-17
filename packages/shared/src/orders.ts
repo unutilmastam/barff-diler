@@ -1,6 +1,7 @@
 import { lineTotalOf, totalUnits } from './qty';
 import { z } from 'zod';
 import { BONUS_RULE_DEFAULT, bonusRuleSchema } from './bonus';
+import { DISCOUNT_RULE_DEFAULT, discountRuleSchema } from './discount';
 import { listResponseSchema, localizedNameSchema, measureUnitSchema, moneySchema } from './catalog';
 import {
   ORDER_SOURCES,
@@ -75,6 +76,8 @@ export const agentConfigSchema = z.object({
   commentChips: z.array(z.string()),
   /** B75: bonus qoidasi (`enabled` — admin ruxsati). */
   bonus: bonusRuleSchema.default(BONUS_RULE_DEFAULT),
+  /** B76: chegirma qoidasi (`enabled` — admin yoqqan). */
+  discount: discountRuleSchema.default(DISCOUNT_RULE_DEFAULT),
 });
 export type AgentConfig = z.infer<typeof agentConfigSchema>;
 

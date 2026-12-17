@@ -1,5 +1,11 @@
 import { useAuth } from '@barff/core';
-import { lineTotalOf, newClientId, splitUnits } from '@barff/shared';
+import {
+  computeDiscount,
+  lineTotalOf,
+  newClientId,
+  splitUnits,
+  type DiscountRule,
+} from '@barff/shared';
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -245,4 +251,26 @@ export function cartTotals(
 export function missingToMinimum(sum: number, minOrderAmount: number | null): number {
   if (minOrderAmount === null || minOrderAmount <= 0) return 0;
   return Math.max(0, minOrderAmount - sum);
+}
+
+/** B76: savatdagi chegirma (server bilan bir xil qoida — `computeDiscount`). */
+export function discountFor(
+  lines: Readonly<Record<string, number>>,
+  products: readonly { id: string; packPrice: number | null; packSize: number }[],
+  rule: DiscountRule,
+): number {
+  if (!rule.enabled) return 0;
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const rows: { productId: string; qtyPacks: number; lineTotal: number }[] = [];
+  for (const [id, units] of Object.entries(lines)) {
+    const p = byId.get(id);
+    if (p?.packPrice == null) continue;
+    const { packs, loose } = splitUnits(units, p.packSize);
+    rows.push({
+      productId: id,
+      qtyPacks: packs,
+      lineTotal: lineTotalOf(packs, loose, p.packPrice, p.packSize),
+    });
+  }
+  return computeDiscount(rows, rule).total;
 }

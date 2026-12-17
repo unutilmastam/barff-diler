@@ -2,6 +2,10 @@ import {
   B10_SETTING_DEFAULTS,
   ErrorCode,
   bonusPacksFor,
+  computeDiscount,
+  parseDiscountRule,
+  type DiscountResult,
+  type DiscountRule,
   parseBonusRule,
   type BonusRule,
   FINAL_STATUSES,
@@ -123,6 +127,7 @@ export async function agentConfig(db: DbExecutor): Promise<AgentConfig> {
     'offline_price_policy',
     'order_comment_chips',
     'bonus_rule',
+    'discount_rule',
   ]);
   const cutoff = m.get('order_cutoff_time');
   const days = m.get('working_days');
@@ -150,7 +155,24 @@ export async function agentConfig(db: DbExecutor): Promise<AgentConfig> {
       ...B10_SETTING_DEFAULTS.order_comment_chips,
     ]),
     bonus: parseBonusRule(m.get('bonus_rule')),
+    discount: parseDiscountRule(m.get('discount_rule')),
   };
+}
+
+/** B76: buyurtma chegirmasi (pullik qatorlar bo'yicha). */
+function discountOf(rule: DiscountRule, lines: Line[]): DiscountResult {
+  return computeDiscount(
+    lines.map((l) => ({
+      productId: l.product.publicId,
+      qtyPacks: l.qtyPacks,
+      lineTotal: lineTotalOf(l.qtyPacks, l.qtyLoose, l.unitPrice, l.product.packSize),
+    })),
+    rule,
+  );
+}
+
+function discountMeta(d: DiscountResult): Record<string, unknown> {
+  return d.total > 0 ? { discount: d } : {};
 }
 
 /**
@@ -370,13 +392,15 @@ async function checkBusinessRules(
   exceptOrderId?: number,
   /** B40: oldindan to'langan — qarz limitiga faqat qolgani tushadi. */
   paid = 0,
+  /** B76: minimal summa chegirmagacha bo'lgan summaga qaraladi. */
+  subtotal = total,
 ): Promise<void> {
   const min = await minOrderAmount(db, shop);
-  if (min !== null && total < min) {
+  if (min !== null && subtotal < min) {
     throw unprocessable(
       ErrorCode.ORDER_BELOW_MINIMUM,
       `Minimal buyurtma summasi — ${formatMoney(min)}`,
-      { minOrderAmount: min, total },
+      { minOrderAmount: min, total: subtotal },
     );
   }
   if (paymentMethod === 'CREDIT') {
@@ -492,19 +516,23 @@ export async function createOrder(
       unitPrice: l.unitPrice,
     })),
   );
+  // B76: chegirma (admin yoqqan bo'lsa) — `total` = summa − chegirma.
+  const disc = discountOf(cfg.discount, lines);
+  const payable = totals.total - disc.total;
   const prepaid = input.prepaid ?? null;
-  if (prepaid && prepaid.amount > totals.total) {
-    throw AppError.badRequest(`Olingan summa buyurtmadan ko'p (${formatMoney(totals.total)})`, {
-      total: totals.total,
+  if (prepaid && prepaid.amount > payable) {
+    throw AppError.badRequest(`Olingan summa buyurtmadan ko'p (${formatMoney(payable)})`, {
+      total: payable,
     });
   }
   await checkBusinessRules(
     db,
     shop,
-    totals.total,
+    payable,
     input.paymentMethod,
     undefined,
     prepaid?.amount ?? 0,
+    totals.total,
   );
 
   const gps =
@@ -551,7 +579,8 @@ export async function createOrder(
         deliverySlot: input.deliverySlot,
         paymentMethod: input.paymentMethod,
         subtotal: totals.total,
-        total: totals.total,
+        discount: disc.total,
+        total: payable,
         comment: input.comment ?? null,
       });
       const orderId = res.insertId;
@@ -595,6 +624,7 @@ export async function createOrder(
           // "Magazindan uzoqda" — faqat admin ko'radi (docs/13 §5.5).
           ...(distance !== null ? { distanceM: distance, farFromShop: distance > farLimit } : {}),
           ...(prepaid ? { prepaid: { method: prepaid.method, amount: prepaid.amount } } : {}),
+          ...discountMeta(disc),
           ...(bonus.length > 0 ? { bonusPacks: bonus.reduce((a, b) => a + b.qtyPacks, 0) } : {}),
         },
       });
@@ -604,8 +634,8 @@ export async function createOrder(
         action: 'ORDER_CREATED',
         entity: 'order',
         entityId: publicId,
-        summary: `${shop.name} — ${number} (${formatMoney(totals.total, false)})`,
-        amount: totals.total,
+        summary: `${shop.name} — ${number} (${formatMoney(payable, false)})`,
+        amount: payable,
         lat: gps?.lat ?? null,
         lng: gps?.lng ?? null,
       });
@@ -1151,15 +1181,18 @@ export async function updateOrder(
       unitPrice: l.unitPrice,
     })),
   );
+  const disc = discountOf(cfg.discount, priced);
+  const payable = totals.total - disc.total;
   // Minimal summa va kredit limiti — diler uchun qat'iy; admin ogohlantirishni ekranda ko'radi.
   if (!isManager) {
     await checkBusinessRules(
       db,
       shop,
-      totals.total,
+      payable,
       input.paymentMethod,
       found.id,
       found.paidAmount,
+      totals.total,
     );
   }
 
@@ -1182,7 +1215,8 @@ export async function updateOrder(
         paymentMethod: input.paymentMethod,
         comment: input.comment ?? null,
         subtotal: totals.total,
-        total: totals.total,
+        discount: disc.total,
+        total: payable,
         version: sql`${s.orders.version} + 1`,
       })
       .where(eq(s.orders.id, order.id));
@@ -1228,7 +1262,8 @@ export async function updateOrder(
       meta: {
         edited: true,
         totalBefore: order.total,
-        totalAfter: totals.total,
+        totalAfter: payable,
+        ...discountMeta(disc),
         ...(shortages.length > 0 ? { shortage: shortages } : {}),
       },
     });
@@ -1236,8 +1271,8 @@ export async function updateOrder(
       action: 'ORDER_EDITED',
       entity: 'order',
       entityId: order.publicId,
-      summary: `${shop.name} — ${order.number} (${formatMoney(totals.total, false)})`,
-      amount: totals.total,
+      summary: `${shop.name} — ${order.number} (${formatMoney(payable, false)})`,
+      amount: payable,
     });
   });
   return getOrder(db, auth, publicId);

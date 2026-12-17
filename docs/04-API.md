@@ -269,3 +269,10 @@ Obuna `SUSPENDED` bo'lsa, quyidagilardan boshqa **barcha** `/api/v1/*` so'rovlar
   har mahsulot `floor(qtyPacks ÷ everyPacks) × bonusPacks`, alohida qator `isBonus: true`,
   `unitPrice = lineTotal = 0`.
 - `PATCH /auth/me { prefs: { bonusMode } }` — agentning "Bonus" sozlamasi.
+
+### B76: chegirma
+
+- `GET /admin/settings/discount` (ADMIN, MANAGER, OWNER) → `{ enabled, products: [{ productId, pct }], tiers: [{ minPacks, pct }] }` (foiz 1–90).
+- `PUT /admin/settings/discount` (faqat ADMIN, audit `settings.discount`) — o'sha shakl.
+- `GET /agent/config` → `discount`.
+- Buyurtmada server hisoblaydi: `discount` = mahsulot foizlari + (qolgan summaning) eng katta mos pog'ona foizi; `total = subtotal − discount`.

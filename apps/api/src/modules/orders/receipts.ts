@@ -1,6 +1,7 @@
 import {
   formatAmount,
   type BonusRule,
+  type DiscountRule,
   ErrorCode,
   V2_SETTING_DEFAULTS,
   type OrderFlowSettings,
@@ -367,6 +368,36 @@ export async function updateBonusRule(
     });
   });
   return getBonusRule(db);
+}
+
+export async function getDiscountRule(db: Db): Promise<DiscountRule> {
+  return (await agentConfig(db)).discount;
+}
+
+/** B76: chegirma qoidasi (mahsulot foizi + blok soni bo'yicha pog'onalar). */
+export async function updateDiscountRule(
+  db: Db,
+  auth: AuthContext,
+  ip: string,
+  next: DiscountRule,
+): Promise<DiscountRule> {
+  const before = await getDiscountRule(db);
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(s.settings)
+      .values({ key: 'discount_rule', value: next })
+      .onDuplicateKeyUpdate({ set: { value: next } });
+    await tx.insert(s.auditLogs).values({
+      userId: auth.userId,
+      action: 'settings.discount',
+      entity: 'settings',
+      entityId: 'discount_rule',
+      before,
+      after: next,
+      ip: ip.slice(0, 45),
+    });
+  });
+  return getDiscountRule(db);
 }
 
 export async function getOrderFlowSettings(db: Db): Promise<OrderFlowSettings> {

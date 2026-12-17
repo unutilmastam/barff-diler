@@ -704,4 +704,41 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
       expect(b.items.some((i) => i.isBonus)).toBe(false);
     });
   });
+
+  describe('B76: chegirma (mahsulot foizi + blok pog‘onasi)', () => {
+    it('admin saqlaydi; agent saqlay olmaydi; config da ko‘rinadi', async () => {
+      const rule = { enabled: true, products: [{ productId: pid(0), pct: 10 }], tiers: [] };
+      expect((await as(AGENT1, 'PUT', '/admin/settings/discount', rule)).statusCode).toBe(403);
+      const res = await as(ADMIN, 'PUT', '/admin/settings/discount', rule);
+      expect(res.statusCode, res.body).toBe(200);
+      const c = agentConfigSchema.parse((await as(AGENT1, 'GET', '/agent/config')).json());
+      expect(c.discount).toEqual(rule);
+    });
+
+    it('buyurtmada: subtotal − chegirma = total; o‘chirilsa chegirma yo‘q', async () => {
+      const rule = {
+        enabled: true,
+        products: [{ productId: pid(0), pct: 10 }],
+        tiers: [{ minPacks: 20, pct: 5 }],
+      };
+      await as(ADMIN, 'PUT', '/admin/settings/discount', rule);
+      const o = await create({
+        items: [
+          { productId: pid(0), qtyPacks: 10 },
+          { productId: pid(1), qtyPacks: 10 },
+        ],
+      });
+      const sub = price(0) * 10 + price(1) * 10;
+      const productOff = Math.round((price(0) * 10 * 10) / 100);
+      const tierOff = Math.round(((sub - productOff) * 5) / 100);
+      expect(o.subtotal).toBe(sub);
+      expect(o.discount).toBe(productOff + tierOff);
+      expect(o.total).toBe(sub - productOff - tierOff);
+
+      await as(ADMIN, 'PUT', '/admin/settings/discount', { ...rule, enabled: false });
+      const b = await create({ items: [{ productId: pid(0), qtyPacks: 30 }] });
+      expect(b.discount).toBe(0);
+      expect(b.total).toBe(price(0) * 30);
+    });
+  });
 });

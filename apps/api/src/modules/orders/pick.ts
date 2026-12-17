@@ -5,6 +5,7 @@ import {
   totalUnits,
   type OrderStatus,
   type PickLineInput,
+  scaleDiscount,
 } from '@barff/shared';
 import { and, eq } from 'drizzle-orm';
 import type { DbExecutor } from '../../db/client';
@@ -217,8 +218,11 @@ export async function warehouseStep(
           return { qtyPacks: packs, qtyLoose: loose, packSize: r.packSize, unitPrice: r.unitPrice };
         }),
       );
+      // B76: chegirma kamaygan summaga mutanosib kichrayadi.
+      const discount = scaleDiscount(order.discount, order.subtotal, totals.total);
       set.subtotal = totals.total;
-      set.total = Math.max(totals.total - order.discount, 0);
+      set.discount = discount;
+      set.total = Math.max(totals.total - discount, 0);
       meta.reduced = reduced.map((r) => ({
         productId: r.publicId,
         name: r.name,

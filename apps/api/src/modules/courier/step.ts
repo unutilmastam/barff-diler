@@ -13,6 +13,7 @@ import {
   type CourierConfig,
   type OrderStatus,
   type orderTransitionSchema,
+  scaleDiscount,
 } from '@barff/shared';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { z } from 'zod';
@@ -164,9 +165,11 @@ export async function applyDeliveredQuantities(
       return { qtyPacks: packs, qtyLoose: loose, packSize: r.packSize, unitPrice: r.unitPrice };
     }),
   );
-  const total = Math.max(totals.total - order.discount, 0);
+  // B76: chegirma qaytgan mahsulotga mutanosib kichrayadi.
+  const discount = scaleDiscount(order.discount, order.subtotal, totals.total);
+  const total = Math.max(totals.total - discount, 0);
   return {
-    set: { subtotal: totals.total, total },
+    set: { subtotal: totals.total, discount, total },
     meta: {
       returned: reduced.map((r) => ({
         productId: r.publicId,

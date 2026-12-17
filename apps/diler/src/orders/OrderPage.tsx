@@ -220,6 +220,12 @@ function OrderDetails({ order }: { order: OrderDetail }) {
         </div>
         <p className="font-semibold">{order.shopName}</p>
         <Money value={order.total} className="font-display text-2xl font-bold" />
+        {order.discount > 0 ? (
+          <p className="text-sm font-semibold text-success">
+            {t('discount.line')}: −{formatMoney(order.discount)} ·{' '}
+            <span className="font-normal text-3 line-through">{formatMoney(order.subtotal)}</span>
+          </p>
+        ) : null}
         <p className="text-sm text-2">
           {t('cart.summary', { qty: f.qty(order.totalPacks, loose), units })} ·{' '}
           {t(`orders.pay.${order.paymentMethod === 'ONLINE' ? 'TRANSFER' : order.paymentMethod}`)} ·{' '}

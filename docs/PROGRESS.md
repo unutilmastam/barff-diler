@@ -1560,6 +1560,25 @@ chiqqan. Qo'shimcha: B71 da sozlama faqat shu telefonda saqlanardi.
 
 **Ochiq:** SAVOLLAR #205–207.
 
+## B76 — Chegirma: mahsulot foizi va blok soni bo'yicha
+
+**Qilindi:**
+- `packages/shared/src/discount.ts`: `discountRuleSchema {enabled, products[{productId,pct}],
+  tiers[{minPacks,pct}]}`, `computeDiscount` (avval mahsulot foizi, keyin qolgan summaga eng
+  katta mos blok pog'onasi), `scaleDiscount`. `agentConfig.discount`.
+- API: buyurtma yaratish/tahrirda `subtotal`, `discount`, `total = subtotal − discount`; oldindan
+  to'lov va qarz limiti — `total` bo'yicha, minimal summa — `subtotal` bo'yicha. Tarixga
+  chegirma tafsiloti. Yig'ish kamomadi / qisman topshirishda chegirma mutanosib kamayadi.
+  Daftardan kiritilgan savdoga chegirma yo'q. `GET/PUT /admin/settings/discount` (o'qish:
+  admin/menejer/direktor; saqlash: faqat ADMIN, auditga). Xavfsizlik xaritasi.
+- Admin → Tizim sozlamalari → **Chegirma** kartasi: yoqish, har mahsulot foizi, pog'onalar
+  (qo'shish/o'chirish).
+- Agent rasmiylashtirish: eski summa chizilgan, yashil "Chegirma −X", to'lanadigan summa.
+  Buyurtma sahifalarida (agent, admin) chegirma qatori. Nakladnoy/chekda allaqachon bor edi.
+- Testlar: shared (hisob), API (ruxsat, hisob, o'chirilganda yo'q).
+
+**Ochiq:** SAVOLLAR #208–209.
+
 ## B78 — Sozlamalar ikonkalari: rangli, soyali 3D, maxsus SVG
 
 **Qilindi:**

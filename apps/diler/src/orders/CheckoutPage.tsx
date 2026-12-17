@@ -56,7 +56,7 @@ import {
 } from 'lucide-react';
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { cartTotals, missingToMinimum, useCart } from '../cart/store';
+import { cartTotals, discountFor, missingToMinimum, useCart } from '../cart/store';
 import { dayLabel as calendarDay } from '../home/date';
 import { catalogQuery } from '../catalog/api';
 import { MAPS_KEY } from '../shops/api';
@@ -225,10 +225,13 @@ function CheckoutForm({
   const editing = Boolean(cart.editing);
   const ledger = ledgerSetting && !editing;
   const prepayOn = !editing && !ledger && prepayMethod !== 'NONE';
+  // B76: chegirma (admin yoqqan bo'lsa; daftar savdosiga emas). To'lov — chegirmadan keyin.
+  const discount = ledger ? 0 : discountFor(cart.lines, products, config.discount);
+  const payable = totals.sum - discount;
   // Kiritilmagan bo'lsa — to'liq summa.
-  const prepaid = prepayOn ? Math.min(prepayInput ?? totals.sum, totals.sum) : 0;
-  const prepayInvalid = prepayOn && (prepayInput === 0 || (prepayInput ?? 0) > totals.sum);
-  const rest = restToPay(totals.sum, prepaid);
+  const prepaid = prepayOn ? Math.min(prepayInput ?? payable, payable) : 0;
+  const prepayInvalid = prepayOn && (prepayInput === 0 || (prepayInput ?? 0) > payable);
+  const rest = restToPay(payable, prepaid);
   const creditBlocked = !ledger && payment === 'CREDIT' && rest > creditLeft;
   const ledgerPaidNow = ledger && payment === 'CREDIT' ? (ledgerPaid ?? 0) : 0;
   const ledgerPaidInvalid = ledgerPaidNow > totals.sum;
@@ -331,7 +334,7 @@ function CheckoutForm({
       };
       const res = await submitOrder(session, user.id, body, {
         label: shop.name,
-        amount: totals.sum,
+        amount: payable,
       });
       cart.completed();
       void qc.invalidateQueries({ queryKey: ['agent'] });
@@ -648,23 +651,23 @@ function CheckoutForm({
                 <div className="flex flex-col gap-2">
                   <MoneyInput
                     label={t('orders.checkout.prepayAmount')}
-                    value={prepayInput ?? totals.sum}
+                    value={prepayInput ?? payable}
                     onValueChange={setPrepayInput}
                     {...(prepayInvalid ? { error: t('orders.checkout.prepayInvalid') } : {})}
                   />
                   <div className="flex flex-wrap gap-2">
                     <Chip
-                      selected={prepaid === totals.sum}
+                      selected={prepaid === payable}
                       onClick={() => {
-                        setPrepayInput(totals.sum);
+                        setPrepayInput(payable);
                       }}
                     >
                       {t('orders.checkout.prepayFull')}
                     </Chip>
                     <Chip
-                      selected={prepaid === Math.round(totals.sum / 2) && prepaid !== totals.sum}
+                      selected={prepaid === Math.round(payable / 2) && prepaid !== payable}
                       onClick={() => {
-                        setPrepayInput(Math.round(totals.sum / 2));
+                        setPrepayInput(Math.round(payable / 2));
                       }}
                     >
                       {t('orders.checkout.prepayHalf')}
@@ -773,13 +776,29 @@ function CheckoutForm({
             </span>
             <span className="text-right">
               <span className="block text-xs text-3">{t('cart.total')}</span>
+              {discount > 0 ? (
+                <span className="block text-sm text-3 line-through" data-testid="checkout-subtotal">
+                  <Money value={totals.sum} />
+                </span>
+              ) : null}
               <Money
-                value={totals.sum}
+                value={payable}
                 data-testid="checkout-total"
                 className="font-display text-2xl font-bold"
               />
             </span>
           </div>
+          {discount > 0 ? (
+            <p
+              className="flex items-center justify-between gap-3 rounded-md bg-success-soft px-3 py-2 text-sm font-semibold text-success"
+              data-testid="checkout-discount"
+            >
+              <span>{t('discount.line')}</span>
+              <span>
+                −<Money value={discount} />
+              </span>
+            </p>
+          ) : null}
           {blockers.length > 0 ? (
             <ul className="flex flex-col gap-1 text-sm text-danger" aria-live="polite">
               {blockers.map((b) => (

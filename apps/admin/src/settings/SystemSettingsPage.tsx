@@ -23,6 +23,7 @@ import { useState, type ReactNode, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { OrderFlowCard } from './OrderFlowCard';
 import { BonusCard } from './BonusCard';
+import { DiscountCard } from './DiscountCard';
 import { RequisitesCard } from './RequisitesCard';
 
 const KEY = ['admin', 'settings', 'receipts'];
@@ -85,6 +86,7 @@ export function SystemSettingsPage() {
         />
         <OrderFlowCard />
         <BonusCard />
+        <DiscountCard />
         {body}
         <RequisitesCard />
       </PageBody>
