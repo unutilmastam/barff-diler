@@ -286,3 +286,7 @@ Obuna `SUSPENDED` bo'lsa, quyidagilardan boshqa **barcha** `/api/v1/*` so'rovlar
 - `GET /invoices/register?from=YYYY-MM-DD&to=YYYY-MM-DD&format=json|xlsx|pdf` (ADMIN, MANAGER,
   ACCOUNTANT, OWNER) — davr ≤ 366 kun; bekor qilingan/rad etilganlar kirmaydi.
 
+### B81: bonus usuli
+
+- `bonusRule.scope`: `product` | `order` (standart `product`). `GET/PUT /admin/settings/bonus`, `GET /agent/config`.
+- `POST /orders`, `PATCH /orders/:id` — `bonusProductId?` (`order` usulida bonus shu mahsulotdan; savatda bo'lmasa — eng ko'p olingani).

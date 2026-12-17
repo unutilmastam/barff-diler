@@ -1,7 +1,7 @@
 import {
   B10_SETTING_DEFAULTS,
   ErrorCode,
-  bonusPacksFor,
+  computeBonus,
   computeDiscount,
   parseDiscountRule,
   type DiscountResult,
@@ -47,19 +47,7 @@ import {
   type orderTransitionSchema,
   type orderUpdateSchema,
 } from '@barff/shared';
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  inArray,
-  isNull,
-  notInArray,
-  sql,
-  sum,
-  type SQL,
-} from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, notInArray, sql, sum, type SQL } from 'drizzle-orm';
 import { applyToOrder, creditBlockReason } from '../finance/common';
 import { alias } from 'drizzle-orm/mysql-core';
 import type { z } from 'zod';
@@ -184,25 +172,32 @@ function bonusRows(
   apply: boolean,
   orderId: number,
   lines: Line[],
+  pick?: string,
 ): (typeof s.orderItems.$inferInsert)[] {
   if (!apply || !rule.enabled) return [];
-  const rows: (typeof s.orderItems.$inferInsert)[] = [];
-  for (const l of lines) {
-    const packs = bonusPacksFor(l.qtyPacks, rule);
-    if (packs <= 0) continue;
-    rows.push({
-      orderId,
-      productId: l.product.id,
-      productSnapshot: snapshotOf(l.product),
-      qtyPacks: packs,
-      qtyLoose: 0,
-      packSize: l.product.packSize,
-      unitPrice: 0,
-      lineTotal: 0,
-      isBonus: true,
-    });
-  }
-  return rows;
+  const byId = new Map(lines.map((l) => [l.product.publicId, l]));
+  // B81: `order` usulida — jami bloklar bo'yicha bitta qator (tanlangan yoki eng ko'p olingan).
+  return computeBonus(
+    lines.map((l) => ({ productId: l.product.publicId, qtyPacks: l.qtyPacks })),
+    rule,
+    pick,
+  ).flatMap((b) => {
+    const l = byId.get(b.productId);
+    if (!l) return [];
+    return [
+      {
+        orderId,
+        productId: l.product.id,
+        productSnapshot: snapshotOf(l.product),
+        qtyPacks: b.packs,
+        qtyLoose: 0,
+        packSize: l.product.packSize,
+        unitPrice: 0,
+        lineTotal: 0,
+        isBonus: true,
+      },
+    ];
+  });
 }
 
 function snapshotOf(p: PricedProduct): ProductSnapshot {
@@ -624,6 +619,7 @@ export async function createOrder(
         auth.role === 'AGENT' && input.applyBonus === true,
         orderId,
         lines,
+        input.bonusProductId,
       );
       if (bonus.length > 0) await tx.insert(s.orderItems).values(bonus);
       await tx.insert(s.orderEvents).values({
@@ -1183,11 +1179,13 @@ export async function updateOrder(
         .where(and(eq(s.orderItems.orderId, found.id), eq(s.orderItems.isBonus, false)))
     ).map((r) => [r.productId, r.unitPrice]),
   );
-  const [bonusCount] = await db
-    .select({ n: count() })
+  const [prevBonus] = await db
+    .select({ productId: s.products.publicId })
     .from(s.orderItems)
-    .where(and(eq(s.orderItems.orderId, found.id), eq(s.orderItems.isBonus, true)));
-  const hadBonus = (bonusCount?.n ?? 0) > 0;
+    .innerJoin(s.products, eq(s.products.id, s.orderItems.productId))
+    .where(and(eq(s.orderItems.orderId, found.id), eq(s.orderItems.isBonus, true)))
+    .limit(1);
+  const hadBonus = prevBonus !== undefined;
   const priced = lines.map((l) => ({
     ...l,
     unitPrice: isManager ? (frozen.get(l.product.id) ?? l.unitPrice) : l.unitPrice,
@@ -1265,6 +1263,7 @@ export async function updateOrder(
       isManager ? (input.applyBonus ?? hadBonus) : input.applyBonus === true,
       order.id,
       priced,
+      input.bonusProductId ?? prevBonus?.productId,
     );
     if (bonus.length > 0) await tx.insert(s.orderItems).values(bonus);
     const shortages = held

@@ -218,6 +218,7 @@ function CheckoutForm({
   // B75: bonus — admin ruxsati + agent sozlamasi; shu magazinga berish-bermaslik agent qarori.
   const bonusSetting = useBonusMode();
   const [giveBonus, setGiveBonus] = useState(true);
+  const [bonusPick, setBonusPick] = useState<string | undefined>(undefined);
 
   const totals = cartTotals(cart.lines, products);
   const missing = missingToMinimum(totals.sum, minOrderAmount);
@@ -311,6 +312,7 @@ function CheckoutForm({
         paymentMethod: prepayOn && rest === 0 ? 'CASH' : payment,
         comment: comment.trim() || null,
         applyBonus: bonusOn && giveBonus,
+        ...(bonusOn && giveBonus && bonusPick ? { bonusProductId: bonusPick } : {}),
       };
       if (cart.editing) {
         const order = await patchOrder(session, cart.editing.id, {
@@ -480,6 +482,8 @@ function CheckoutForm({
             products={products}
             give={giveBonus}
             onGiveChange={setGiveBonus}
+            pick={bonusPick}
+            onPickChange={setBonusPick}
           />
         ) : null}
 

@@ -52,8 +52,21 @@ describe('B75: bonus', () => {
           { productId: 'a', qtyPacks: 25 },
           { productId: 'b', qtyPacks: 9 },
         ],
-        { enabled: true, everyPacks: 10, bonusPacks: 1 },
+        { enabled: true, everyPacks: 10, bonusPacks: 1, scope: 'product' },
       ),
     ).toEqual([{ productId: 'a', packs: 2 }]);
+  });
+
+  it('B81: barcha mahsulot birga — jami bloklar, tanlangan yoki eng ko‘p olingan', () => {
+    const rule = { enabled: true, everyPacks: 10, bonusPacks: 1, scope: 'order' as const };
+    const items = [
+      { productId: 'a', qtyPacks: 4 },
+      { productId: 'b', qtyPacks: 7 },
+      { productId: 'c', qtyPacks: 9 },
+    ];
+    expect(computeBonus(items, rule)).toEqual([{ productId: 'c', packs: 2 }]);
+    expect(computeBonus(items, rule, 'a')).toEqual([{ productId: 'a', packs: 2 }]);
+    expect(computeBonus(items, rule, 'zz')).toEqual([{ productId: 'c', packs: 2 }]);
+    expect(computeBonus(items.slice(0, 1), rule)).toEqual([]);
   });
 });

@@ -1634,3 +1634,16 @@ chiqqan. Qo'shimcha: B71 da sozlama faqat shu telefonda saqlanardi.
 
 **Ochiq:** SAVOLLAR #210–212.
 
+## B81 — Bonus: barcha mahsulot birga (sozlamada tanlov)
+
+**Qilindi:**
+- `bonusRule.scope`: `product` (har mahsulot alohida, avvalgidek) yoki `order` (buyurtmadagi barcha
+  mahsulot bloklari birga: 6 Olma + 4 Anor = 10 → +1 blok). Eski saqlangan qoida — `product`.
+- `order` usulida bonus bitta qator: agent tanlagan mahsulotdan (`bonusProductId`), bo'lmasa —
+  eng ko'p olingan mahsulotdan. Admin tahririda avvalgi bonus mahsuloti saqlanadi.
+- Admin → Bonus kartasi: "Barcha mahsulot birga / Har mahsulot alohida" tanlovi, misol matni.
+- Agent rasmiylashtirish: jami bonus, "Bonus qaysi mahsulotdan berilsin" chiplari; Sozlamalardagi
+  izoh usulga mos.
+- Testlar: shared (hisob), API (jami, tanlangan mahsulot, 9 blokda yo'q), diler (matn).
+
+**Ochiq:** SAVOLLAR #213.

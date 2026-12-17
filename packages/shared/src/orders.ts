@@ -206,6 +206,8 @@ const orderBodyBase = z.object({
     .optional(),
   /** B75: shu buyurtmaga bonus berilsinmi (miqdorni server hisoblaydi; admin ruxsati shart). */
   applyBonus: z.boolean().optional(),
+  /** B81: "barcha mahsulot birga" usulida bonus qaysi mahsulotdan (bo'lmasa — eng ko'p olingani). */
+  bonusProductId: z.string().min(1).max(40).optional(),
 });
 
 /**

@@ -6,6 +6,14 @@ import { z } from 'zod';
  * (`enabled`). Agent o'z Sozlamalarida yoqadi, rasmiylashtirishda har magazin uchun o'zi hal qiladi.
  * Bonus miqdorini faqat server hisoblaydi (mijoz faqat "berilsinmi" deydi).
  */
+/**
+ * B81: hisoblash usuli. `product` — har mahsulot o'zidan (10 blok Olma → +1 blok Olma);
+ * `order` — buyurtmadagi barcha mahsulot bloklari birga (6 Olma + 4 Anor = 10 → +1 blok,
+ * bonus mahsuloti — agent tanlagani yoki eng ko'p olingani).
+ */
+export const BONUS_SCOPES = ['product', 'order'] as const;
+export type BonusScope = (typeof BONUS_SCOPES)[number];
+
 export const bonusRuleSchema = z.object({
   /** Admin ruxsati: false — agentlarda bonus tugmasi ko'rinmaydi, server bonus yozmaydi. */
   enabled: z.boolean(),
@@ -13,10 +21,17 @@ export const bonusRuleSchema = z.object({
   everyPacks: z.number().int().min(1).max(1000),
   /** …shuncha blok bonus. */
   bonusPacks: z.number().int().min(1).max(100),
+  /** B81: eski saqlangan qoidalarda yo'q — `product`. */
+  scope: z.enum(BONUS_SCOPES).default('product'),
 });
 export type BonusRule = z.infer<typeof bonusRuleSchema>;
 
-export const BONUS_RULE_DEFAULT: BonusRule = { enabled: false, everyPacks: 10, bonusPacks: 1 };
+export const BONUS_RULE_DEFAULT: BonusRule = {
+  enabled: false,
+  everyPacks: 10,
+  bonusPacks: 1,
+  scope: 'product',
+};
 
 /** Bitta mahsulot uchun bonus blok (faqat butun bloklar hisoblanadi, ortiqcha dona — yo'q). */
 export function bonusPacksFor(qtyPacks: number, rule: BonusRule): number {
@@ -24,11 +39,29 @@ export function bonusPacksFor(qtyPacks: number, rule: BonusRule): number {
   return Math.floor(qtyPacks / rule.everyPacks) * rule.bonusPacks;
 }
 
-/** Savat bo'yicha bonus qatorlari (kiritilgan tartibda, 0 lari tashlanadi). */
+/**
+ * Savat bo'yicha bonus qatorlari (0 lari tashlanadi).
+ * `order` usulida — bitta qator: jami bloklar bo'yicha, `pick` mahsulotiga (savatda bo'lsa),
+ * aks holda eng ko'p olingan mahsulotga.
+ */
 export function computeBonus(
   items: readonly { productId: string; qtyPacks: number }[],
   rule: BonusRule,
+  pick?: string,
 ): { productId: string; packs: number }[] {
+  if (!rule.enabled) return [];
+  if (rule.scope === 'order') {
+    const total = items.reduce((a, i) => a + Math.max(i.qtyPacks, 0), 0);
+    const packs = bonusPacksFor(total, rule);
+    if (packs <= 0) return [];
+    const chosen = items.find((i) => i.productId === pick && i.qtyPacks > 0);
+    const top = items.reduce<{ productId: string; qtyPacks: number } | undefined>(
+      (best, i) => (best === undefined || i.qtyPacks > best.qtyPacks ? i : best),
+      undefined,
+    );
+    const target = chosen ?? top;
+    return target ? [{ productId: target.productId, packs }] : [];
+  }
   const out: { productId: string; packs: number }[] = [];
   for (const i of items) {
     const packs = bonusPacksFor(i.qtyPacks, rule);

@@ -75,7 +75,10 @@ function BonusSetting() {
         icon={<Icon.SetGift />}
         iconTone="pink"
         title={t('bonus.setting')}
-        subtitle={t('bonus.settingHint', { every: rule.everyPacks, bonus: rule.bonusPacks })}
+        subtitle={t(rule.scope === 'order' ? 'bonus.settingHintOrder' : 'bonus.settingHint', {
+          every: rule.everyPacks,
+          bonus: rule.bonusPacks,
+        })}
         trailing={<SwitchKnob on={on} />}
         disabled={pending !== null}
         onClick={() => {

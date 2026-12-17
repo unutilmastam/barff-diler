@@ -214,4 +214,4 @@
 | 210 | Nakladnoy raqami qachon beriladi (B77) | xavfsiz default — buyurtma yaratilganda (agent yuborganda), keyin o'zgarmaydi. Buyurtma bekor qilinsa raqam qayta ishlatilmaydi (ro'yxatda "bekor" holatida qoladi). "To'liq tozalash" (B65) hisoblagichni nolga qaytarmaydi — eski PDF'lar bilan to'qnashmasin |
 | 211 | Nakladnoyda 2 nusxa (B77) | namuna bo'yicha — 11 qatorgacha bitta A4 da 2 nusxa; ko'proq bo'lsa har nusxa alohida varaqda. Rekvizitlar (yetkazib beruvchi nomi, telefoni) — Admin → Rekvizitlar |
 | 212 | Reestrga qaysi buyurtmalar kiradi (B77) | xavfsiz default — tanlangan kunlarda yaratilgan barcha nakladnoylar, bekor qilingan/rad etilganlardan tashqari (yetkazilmagan, yo'ldagilar ham kiradi). Faqat yetkazilganlar kerak bo'lsa — aytilsin |
-
+| 213 | "Barcha mahsulot birga" bonusi qaysi mahsulotdan (B81) | xavfsiz default — agent rasmiylashtirishda tanlaydi (faqat shu buyurtmadagi mahsulotlardan); tanlamasa — eng ko'p olingan mahsulot. Bonusni boshqa (buyurtmada yo'q) mahsulotdan berish kerak bo'lsa — aytilsin |

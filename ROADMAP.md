@@ -817,3 +817,10 @@ namuna.md); kunlik reestr — zavod direktoriga hisobot (PDF, Excel).
 Faqat B77.
 ```
 
+## B81 — Bonus: barcha mahsulot birga (sozlamada tanlov)
+```
+B81: talab (2026-12-17): bonus faqat bitta mahsulotga hisoblanmasin — magazin bir buyurtmada qaysi
+mahsulot olsa ham jami 10 blok bo'lsa bonus. Sozlamada "bir mahsulot uchun" yoki "barcha mahsulot
+uchun" tanlovi bo'lsin.
+Faqat B81.
+```

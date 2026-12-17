@@ -1,6 +1,21 @@
 import { errorMessage, useAuth, useSession } from '@barff/core';
-import { BONUS_RULE_DEFAULT, Role, bonusRuleSchema, type BonusRule } from '@barff/shared';
-import { Button, Card, ErrorState, Input, Skeleton, Switch, toast } from '@barff/ui';
+import {
+  BONUS_RULE_DEFAULT,
+  Role,
+  bonusRuleSchema,
+  type BonusRule,
+  type BonusScope,
+} from '@barff/shared';
+import {
+  Button,
+  Card,
+  ErrorState,
+  Input,
+  SegmentedControl,
+  Skeleton,
+  Switch,
+  toast,
+} from '@barff/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Gift } from 'lucide-react';
 import { useState } from 'react';
@@ -49,17 +64,20 @@ function BonusForm({ initial }: { initial: BonusRule }) {
   const [enabled, setEnabled] = useState(initial.enabled);
   const [every, setEvery] = useState(String(initial.everyPacks));
   const [bonus, setBonus] = useState(String(initial.bonusPacks));
+  const [scope, setScope] = useState<BonusScope>(initial.scope);
   const [busy, setBusy] = useState(false);
 
   const draft = bonusRuleSchema.safeParse({
     enabled,
     everyPacks: toInt(every),
     bonusPacks: toInt(bonus),
+    scope,
   });
   const dirty =
     enabled !== initial.enabled ||
     toInt(every) !== initial.everyPacks ||
-    toInt(bonus) !== initial.bonusPacks;
+    toInt(bonus) !== initial.bonusPacks ||
+    scope !== initial.scope;
 
   const save = async (rule: BonusRule) => {
     setBusy(true);
@@ -98,6 +116,21 @@ function BonusForm({ initial }: { initial: BonusRule }) {
           onCheckedChange={setEnabled}
         />
       </label>
+      {/* B81: har mahsulot alohida yoki buyurtmadagi barcha mahsulot birga. */}
+      <div className="flex flex-col gap-1.5">
+        <span className="text-sm font-medium text-2">{t('bonus.scopeLabel')}</span>
+        <SegmentedControl
+          aria-label={t('bonus.scopeLabel')}
+          value={scope}
+          onValueChange={(v) => {
+            if (canEdit && (v === 'product' || v === 'order')) setScope(v);
+          }}
+          items={(['order', 'product'] as const).map((v) => ({
+            value: v,
+            label: t(`bonus.scope.${v}`),
+          }))}
+        />
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <Input
           label={t('bonus.every')}
@@ -119,7 +152,7 @@ function BonusForm({ initial }: { initial: BonusRule }) {
         />
       </div>
       <p className="rounded-md bg-success-soft p-3 text-sm font-medium text-success">
-        {t('bonus.example', {
+        {t(scope === 'order' ? 'bonus.exampleOrder' : 'bonus.example', {
           every: example.everyPacks,
           bonus: example.bonusPacks,
           every2: example.everyPacks * 2,

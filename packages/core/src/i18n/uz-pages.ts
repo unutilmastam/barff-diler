@@ -2812,6 +2812,14 @@ export const uzPages = {
     total: 'Jami bonus: {{count}} blok',
     badge: 'Bonus',
     free: 'Bepul',
+    // B81
+    scopeLabel: 'Qanday hisoblansin',
+    scope: { order: 'Barcha mahsulot birga', product: 'Har mahsulot alohida' },
+    exampleOrder:
+      "Masalan: magazin qaysi mahsulot bo'lsa ham jami {{every}} blok olsa — {{bonus}} blok, {{every2}} blok olsa — {{bonus2}} blok bonus. Bonus mahsulotini agent tanlaydi (bo'lmasa — eng ko'p olingani).",
+    needMoreOrder: 'Bonus uchun jami kamida {{every}} blok kerak',
+    pickProduct: 'Bonus qaysi mahsulotdan berilsin',
+    settingHintOrder: 'Jami {{every}} blokka {{bonus}} blok — rasmiylashtirishda chiqadi',
   },
   // B76: chegirma.
   discount: {

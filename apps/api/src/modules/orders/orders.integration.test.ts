@@ -648,9 +648,9 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
       expect((await as(AGENT1, 'PUT', '/admin/settings/bonus', rule)).statusCode).toBe(403);
       const res = await as(ADMIN, 'PUT', '/admin/settings/bonus', rule);
       expect(res.statusCode, res.body).toBe(200);
-      expect(res.json()).toEqual(rule);
+      expect(res.json()).toEqual({ ...rule, scope: 'product' });
       const c = agentConfigSchema.parse((await as(AGENT1, 'GET', '/agent/config')).json());
-      expect(c.bonus).toEqual(rule);
+      expect(c.bonus).toEqual({ ...rule, scope: 'product' });
     });
 
     it('applyBonus: har mahsulotga floor(qty/10)×1 bepul qator; summa o‘zgarmaydi', async () => {
@@ -695,6 +695,43 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
         applyBonus: false,
       });
       expect(orderDetailSchema.parse(off.json()).items.some((i) => i.isBonus)).toBe(false);
+    });
+
+    it('B81: "barcha mahsulot birga" — jami bloklar; eng ko‘p olingan yoki tanlangan mahsulot', async () => {
+      const order = { ...rule, scope: 'order' as const };
+      expect((await as(ADMIN, 'PUT', '/admin/settings/bonus', order)).statusCode).toBe(200);
+      // 6 + 4 = 10 blok → +1 blok, eng ko'p olingan (pid 0) dan.
+      const a = await create({
+        items: [
+          { productId: pid(0), qtyPacks: 6 },
+          { productId: pid(1), qtyPacks: 4 },
+        ],
+        applyBonus: true,
+      });
+      const ba = a.items.filter((i) => i.isBonus);
+      expect(ba.map((i) => [i.productId, i.qtyPacks])).toEqual([[pid(0), 1]]);
+      // 13 + 9 = 22 → +2, agent tanlagan mahsulot (pid 1).
+      const b = await create({
+        items: [
+          { productId: pid(0), qtyPacks: 13 },
+          { productId: pid(1), qtyPacks: 9 },
+        ],
+        applyBonus: true,
+        bonusProductId: pid(1),
+      });
+      expect(b.items.filter((i) => i.isBonus).map((i) => [i.productId, i.qtyPacks])).toEqual([
+        [pid(1), 2],
+      ]);
+      // 5 + 4 = 9 — bonus yo'q.
+      const c = await create({
+        items: [
+          { productId: pid(0), qtyPacks: 5 },
+          { productId: pid(1), qtyPacks: 4 },
+        ],
+        applyBonus: true,
+      });
+      expect(c.items.some((i) => i.isBonus)).toBe(false);
+      await as(ADMIN, 'PUT', '/admin/settings/bonus', rule);
     });
 
     it('agent "bermayman" desa yoki admin taqiqlasa — bonus yo‘q', async () => {

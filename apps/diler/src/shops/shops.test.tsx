@@ -516,4 +516,20 @@ describe('Diler → Rasmiylashtirish: magazin tanlash (B67)', () => {
     fireEvent.click(sw);
     expect(sw.getAttribute('aria-checked')).toBe('false');
   });
+
+  it('B81: "barcha mahsulot birga" — jami 9 blokda bonus yo‘q, matn jami haqida', async () => {
+    const BONUS_CFG = {
+      ...CONFIG,
+      bonus: { enabled: true, everyPacks: 10, bonusPacks: 1, scope: 'order' },
+    };
+    useCartStore.setState({ shopId: NEAR.id, lines: { '01AAAAAAAAAAAAAAAAAAAAAAAA': 108 } });
+    mockApi({
+      ...routes(),
+      ...signedInRoutes(fakeUser('AGENT', { prefs: { bonusMode: true } })),
+      'GET /agent/config': () => json(BONUS_CFG),
+      [`GET /products?shopId=${NEAR.id}`]: routes()['GET /products'],
+    });
+    start('/checkout');
+    expect(await screen.findByText('Bonus uchun jami kamida 10 blok kerak')).toBeTruthy();
+  });
 });
