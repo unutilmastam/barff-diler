@@ -356,6 +356,10 @@ function CheckoutForm({
       });
       cart.completed();
       void qc.invalidateQueries({ queryKey: ['agent'] });
+      // B86: ekran o'rtasida "yuborildi" 3D ikonkasi (lazy, sahifa almashsa ham ko'rinadi).
+      void import('./sent-burst').then((b) => {
+        b.sentBurst();
+      });
       if (res.kind === 'sent') {
         qc.setQueryData(['orders', 'one', res.order.id], res.order);
         void navigate({ to: '/done/$kind/$id', params: { kind: 'order', id: res.order.id } });
@@ -864,6 +868,7 @@ function CheckoutForm({
             hint={t('orders.checkout.swipeHint')}
             disabled={blockers.length > 0 || busy}
             loading={busy}
+            vivid={!cart.editing && !ledger}
             onConfirm={send}
           />
         </Card>

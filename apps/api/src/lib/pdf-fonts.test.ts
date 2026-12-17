@@ -78,6 +78,8 @@ describe('PDF shriftlari (kirill)', () => {
     expect(names.some((n) => /^\/DejaVuSans-Bold-\d+$/.test(n))).toBe(true);
     expect(names.some((n) => n.includes('Helvetica'))).toBe(false);
     expect(pdf.length).toBeLessThan(200_000);
+    // B86: bitta nusxa — bitta varaq (oldin bir varaqda 2 nusxa edi).
+    expect((await PDFDocument.load(pdf)).getPageCount()).toBe(1);
   });
 
   it('kvitansiya: kirill mijoz nomi bilan', async () => {

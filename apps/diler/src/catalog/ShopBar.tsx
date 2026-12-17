@@ -29,10 +29,10 @@ export function ShopBar() {
           });
         }}
         className={cn(
-          'mb-3 flex min-h-14 w-full items-center gap-3 rounded-xl border px-3 py-2 text-left shadow-sm transition-colors duration-(--dur) focus-visible:shadow-ring focus-visible:outline-none',
+          'mb-3 flex min-h-14 w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors duration-(--dur) focus-visible:shadow-ring focus-visible:outline-none',
           empty
-            ? 'border-primary/40 border-dashed bg-primary-soft text-primary hover:bg-primary-soft'
-            : 'border-border/70 bg-surface hover:bg-surface-2',
+            ? 'border-primary/40 border-dashed bg-primary-soft shadow-sm text-primary hover:bg-primary-soft'
+            : 'border-border/70 bg-surface shadow-md hover:bg-surface-2',
         )}
       >
         <span
@@ -47,10 +47,18 @@ export function ShopBar() {
             {empty ? t('catalog.pickShop') : loading ? '…' : (shop?.name ?? t('catalog.pickShop'))}
           </span>
         </span>
-        <span className="shrink-0 text-sm font-semibold text-link">
-          {empty ? '' : t('catalog.changeShop')}
-        </span>
-        <ChevronRight aria-hidden className="size-5 shrink-0 text-3" />
+        {empty ? (
+          <ChevronRight aria-hidden className="size-5 shrink-0 text-3" />
+        ) : (
+          // B86: rangli, soyali "O'zgartirish" — fondan ajralib turadi.
+          <span
+            data-testid="shop-change"
+            className="inline-flex min-h-9 shrink-0 items-center gap-0.5 rounded-full bg-grad-primary py-1.5 pr-2 pl-3.5 text-sm font-semibold text-on-primary shadow-primary ring-1 ring-on-primary/25"
+          >
+            {t('catalog.changeShop')}
+            <ChevronRight aria-hidden className="size-4" />
+          </span>
+        )}
       </button>
       <ShopPickerSheet
         open={open}

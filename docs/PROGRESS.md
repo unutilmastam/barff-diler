@@ -1707,3 +1707,13 @@ SAVOLLAR #215, #216 yopildi (javob: 1 blok; 3 kun).
 **Qilindi:** yangi buyurtma ("Hozir olindi") va daftar rejimidagi "Olingan summa" — bo'sh maydon endi
 bo'sh qoladi (avval to'liq summa qaytib kelardi). Tegilmagan bo'lsa — to'liq summa; bo'sh — 0
 (yangi buyurtmada summa yozilmaguncha yuborilmaydi, daftarda — hammasi qarz). Test qo'shildi.
+
+## B86 — Nakladnoy bitta nusxa, "O'zgartirish" tugmasi, surish animatsiyasi
+
+**Qilindi:** `invoice-pdf.ts` — nakladnoy endi bitta nusxa (avval qisqasi bir varaqda 2 ta, uzuni
+2 varaqda takror edi); "N-nusxa" yozuvi olib tashlandi; uzun nakladnoy keyingi varaqqa davom etadi.
+Katalog `ShopBar` — "O'zgartirish" rangli (gradient) tabletka, soya bilan. `SwipeToConfirm` —
+`vivid` rejimi (faqat agentning yangi buyurtmasida): oqib turuvchi gradient fon + yonib turuvchi
+soya, surilgan sari iz rangi aylanadi (hue-rotate). Yuborilgach — `sent-burst.ts` (lazy, React'siz)
+ekran o'rtasida fonsiz 3D ikonka (yozuvsiz), halqa va zarrachalar.
+Harakat kamaytirilgan bo'lsa — animatsiyasiz. Test: nakladnoy PDF 1 varaq.

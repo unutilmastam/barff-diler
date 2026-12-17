@@ -581,3 +581,173 @@ html[data-force-portrait='right'] body {
   transform-origin: top left;
   transform: rotate(90deg) translateY(-100%);
 }
+
+/* B86: "Omborga yuborish" surish tugmasi — yonib turgan, oqib turuvchi rangli fon. */
+@utility bg-grad-aurora {
+  background-image:
+    var(--sheen),
+    linear-gradient(
+      100deg,
+      var(--tile-blue-2),
+      var(--tile-violet-2),
+      var(--tile-pink-2),
+      var(--tile-indigo-2),
+      var(--tile-sky-2),
+      var(--tile-blue-2)
+    );
+  background-size: 300% 100%;
+}
+@utility bg-grad-aurora-fill {
+  background-image: linear-gradient(
+    90deg,
+    var(--tile-teal-1),
+    var(--tile-green-1),
+    var(--tile-amber-1),
+    var(--tile-pink-1),
+    var(--tile-sky-1),
+    var(--tile-teal-1)
+  );
+  background-size: 300% 100%;
+}
+@keyframes barff-aurora {
+  to {
+    background-position: -300% 0;
+  }
+}
+@keyframes barff-aurora-glow {
+  0%,
+  100% {
+    box-shadow: 0 8px 24px -8px var(--tile-violet-2);
+  }
+  50% {
+    box-shadow: 0 10px 32px -6px var(--tile-sky-2);
+  }
+}
+
+/* B86: "Yuborildi" — ekran o'rtasida fonsiz 3D ikonka (apps/diler/src/orders/sent-burst.ts). */
+.barff-burst {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  perspective: 700px;
+}
+.barff-burst-box {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: 14px;
+  animation: barff-burst-out 0.45s 1.45s ease-in forwards;
+}
+.barff-burst-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 132px;
+  height: 132px;
+  border-radius: 36px;
+  color: var(--tile-glyph);
+  background-image: linear-gradient(
+    150deg,
+    var(--tile-sky-1),
+    var(--tile-blue-2) 55%,
+    var(--tile-violet-2)
+  );
+  box-shadow:
+    0 26px 40px -14px color-mix(in srgb, var(--tile-blue-2) 75%, transparent),
+    0 8px 14px -6px color-mix(in srgb, var(--tile-violet-2) 60%, transparent),
+    inset 0 3px 0 color-mix(in srgb, var(--tile-glyph) 55%, transparent),
+    inset 0 -6px 0 color-mix(in srgb, var(--tile-violet-2) 85%, transparent);
+  transform-style: preserve-3d;
+  animation: barff-burst-in 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.barff-burst-tile::after {
+  content: '';
+  position: absolute;
+  inset: 6px 10px auto;
+  height: 42%;
+  border-radius: 26px 26px 50% 50%;
+  background: linear-gradient(color-mix(in srgb, var(--tile-glyph) 45%, transparent), transparent);
+}
+.barff-burst-tile svg {
+  position: relative;
+  z-index: 1;
+  width: 66px;
+  height: 66px;
+  filter: drop-shadow(0 4px 4px color-mix(in srgb, var(--tile-violet-2) 70%, transparent));
+  animation: barff-burst-fly 0.9s 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.barff-burst-ring {
+  position: absolute;
+  top: 66px;
+  left: 50%;
+  width: 132px;
+  height: 132px;
+  margin: -66px 0 0 -66px;
+  border-radius: 50%;
+  border: 4px solid var(--tile-sky-1);
+  animation: barff-burst-ring 0.9s 0.25s ease-out both;
+}
+.barff-burst-dot {
+  position: absolute;
+  top: 66px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  transform: rotate(var(--a)) translateY(0) scale(0);
+  animation: barff-burst-dot 0.85s 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes barff-burst-in {
+  0% {
+    opacity: 0;
+    transform: rotateY(-200deg) rotateX(35deg) scale(0.2);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotateY(-12deg) rotateX(10deg) scale(1);
+  }
+}
+@keyframes barff-burst-fly {
+  0% {
+    opacity: 0;
+    transform: translate(-26px, 26px) scale(0.4) rotate(-20deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(0);
+  }
+}
+@keyframes barff-burst-ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+@keyframes barff-burst-dot {
+  0% {
+    transform: rotate(var(--a)) translateY(0) scale(0);
+  }
+  40% {
+    transform: rotate(var(--a)) translateY(-70px) scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(-118px) scale(0.3);
+  }
+}
+@keyframes barff-burst-out {
+  to {
+    opacity: 0;
+    transform: translateY(-40px) scale(0.85);
+  }
+}

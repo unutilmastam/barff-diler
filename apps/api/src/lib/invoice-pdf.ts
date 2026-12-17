@@ -108,14 +108,11 @@ export function uzLongDate(d: Date): string {
 export const invoiceLabel = (d: Pick<InvoiceData, 'invoiceNo' | 'number'>) =>
   d.invoiceNo != null ? String(d.invoiceNo) : d.number;
 
-/** Yarim varaqqa (2 nusxa) sig'adigan qatorlar soni. */
-const HALF_ROWS = 11;
-
 /**
  * B77: BARFF zavodining "YUK XATI (NAKLADNOY)" namunasi bo'yicha (docs/mijoz-materiallari/
  * 2026-12-17-barff-nakladnoy-namuna.md): № tartib raqami, sana, yetkazib beruvchi / qabul
  * qiluvchi, jadval (№ | Tovar nomi | O'lchov birligi | Soni | Narxi | Jami summa), JAMI, imzolar.
- * Qisqa nakladnoy — bitta A4 da 2 nusxa (kesish chizig'i bilan); uzun — har nusxa alohida varaqda.
+ * B86: bitta nusxa (mijoz talabi) — A4 varaq; qatorlar ko'p bo'lsa keyingi varaqqa davom etadi.
  */
 export async function renderInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
   const { PDFDocument, rgb } = await import('pdf-lib');
@@ -142,27 +139,17 @@ export async function renderInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
   // Ustunlar: № | Tovar nomi | O'lchov birligi | Soni | Narxi | Jami summa
   const xs = [left, left + 24, 292, 352, 402, 476, right];
 
-  const twoUp = data.lines.length <= HALF_ROWS;
   const rq = data.requisites;
   const supplier = [rq.name, rq.phone].filter(Boolean).join(', ');
   const receiver = `${data.shopName} (${data.ownerName}), ${formatUzPhone(data.ownerPhone)}`;
   const packs = data.lines.reduce((a, l) => a + l.qtyPacks, 0);
   const loose = data.lines.reduce((a, l) => a + (l.qtyLoose ?? 0), 0);
 
-  const drawCopy = (
-    first: ReturnType<typeof doc.addPage>,
-    top: number,
-    bottom: number,
-    copy: 1 | 2,
-  ) => {
+  const drawCopy = (first: ReturnType<typeof doc.addPage>, top: number, bottom: number) => {
     let page = first;
     let y = top;
     const text = (s: string, x: number, size: number, font = regular, color = ink) => {
       page.drawText(fonts.text(s), { x, y, size, font, color });
-    };
-    const rightText = (s: string, xr: number, size: number, font = regular, color = ink) => {
-      const safe = fonts.text(s);
-      page.drawText(safe, { x: xr - font.widthOfTextAtSize(safe, size), y, size, font, color });
     };
     const centerText = (s: string, size: number, font = regular, color = ink) => {
       const safe = fonts.text(s);
@@ -196,7 +183,6 @@ export async function renderInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
         height: w * (logo.height / logo.width),
       });
     }
-    rightText(`${String(copy)}-nusxa`, right, 8, regular, muted);
     y -= 14;
     centerText(`YUK XATI (NAKLADNOY) № ${label}`, 15, bold, accent);
     y -= 16;
@@ -363,21 +349,6 @@ export async function renderInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
     sign('Qabul qildi:', right - 250);
   };
 
-  if (twoUp) {
-    const page = doc.addPage([W, H]);
-    drawCopy(page, H - 30, H / 2 + 6, 1);
-    // Kesish chizig'i
-    page.drawLine({
-      start: { x: 18, y: H / 2 },
-      end: { x: W - 18, y: H / 2 },
-      thickness: 0.6,
-      color: muted,
-      dashArray: [4, 3],
-    });
-    drawCopy(page, H / 2 - 24, 12, 2);
-  } else {
-    drawCopy(doc.addPage([W, H]), H - 36, 24, 1);
-    drawCopy(doc.addPage([W, H]), H - 36, 24, 2);
-  }
+  drawCopy(doc.addPage([W, H]), H - 36, 24);
   return doc.save();
 }

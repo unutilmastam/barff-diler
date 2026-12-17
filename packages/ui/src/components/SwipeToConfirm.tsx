@@ -20,6 +20,8 @@ export interface SwipeToConfirmProps {
   className?: string;
   /** Jarayon rangi (qaysi holatga o'tadi). Yo'q bo'lsa — asosiy rang. */
   tone?: StatusTone;
+  /** B86: yonib turgan, oqib turuvchi rangli fon; surilgan sari iz rangi almashadi. */
+  vivid?: boolean;
 }
 
 const KNOB = 48;
@@ -39,6 +41,7 @@ export function SwipeToConfirm({
   loading = false,
   className,
   tone,
+  vivid = false,
 }: SwipeToConfirmProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [max, setMax] = useState(0);
@@ -49,6 +52,11 @@ export function SwipeToConfirm({
   const fillWidth = useTransform(x, (v) => v + KNOB);
   const fillOpacity = useTransform(x, [0, 8], [0, 1]);
   const knobScale = useTransform(x, [0, Math.max(max, 1)], [1, 1.08]);
+  // B86: surilgan sari iz ranglari aylanadi (oxirigacha har xil rang).
+  const fillFilter = useTransform(
+    x,
+    (v) => `hue-rotate(${String(Math.round((v / Math.max(max, 1)) * 300))}deg) saturate(1.3)`,
+  );
 
   useLayoutEffect(() => {
     const el = trackRef.current;
@@ -86,21 +94,31 @@ export function SwipeToConfirm({
         ref={trackRef}
         className={cn(
           'relative flex h-15 items-center rounded-xl p-1.5 select-none',
-          tone && accentTile[tone]
-            ? cn(statusSolidClass[tone].split(' ')[0], tileToneClass[accentTile[tone]])
-            : tone
-              ? cn(statusSolidClass[tone], 'shadow-sm')
-              : 'bg-primary text-on-primary shadow-primary',
+          vivid
+            ? 'bg-grad-aurora text-on-tile animate-[barff-aurora_6s_linear_infinite,barff-aurora-glow_2.4s_ease-in-out_infinite]'
+            : tone && accentTile[tone]
+              ? cn(statusSolidClass[tone].split(' ')[0], tileToneClass[accentTile[tone]])
+              : tone
+                ? cn(statusSolidClass[tone], 'shadow-sm')
+                : 'bg-primary text-on-primary shadow-primary',
           disabled && 'opacity-50',
           className,
         )}
       >
         <m.div
           aria-hidden
-          style={{ width: fillWidth, opacity: fillOpacity }}
+          style={
+            vivid
+              ? { width: fillWidth, opacity: fillOpacity, filter: fillFilter }
+              : { width: fillWidth, opacity: fillOpacity }
+          }
           className={cn(
             'pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 rounded-lg',
-            tone ? 'bg-on-primary/25' : 'bg-success shadow-md',
+            vivid
+              ? 'bg-grad-aurora-fill shadow-md animate-[barff-aurora_2.5s_linear_infinite]'
+              : tone
+                ? 'bg-on-primary/25'
+                : 'bg-success shadow-md',
           )}
         />
         <m.div

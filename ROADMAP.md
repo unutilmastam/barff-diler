@@ -864,3 +864,12 @@ B85: talab (2026-12-17): rasmiylashtirishda "Olingan summa" maydonidagi raqamlar
 raqam o'chmayapti (to'liq summa qaytib keladi) — oxirigacha o'chsin, yangi summa yozilsin.
 Faqat B85.
 ```
+
+## B86 — Nakladnoy bitta nusxa, "O'zgartirish" tugmasi, surish animatsiyasi
+```
+B86: talab (2026-12-17): nakladnoy PDF bitta nakladnoydan ikkita chiqyapti — bitta bo'lsin.
+Yangi buyurtma tepasidagi magazin yonidagi "O'zgartirish" — rangli, soyali, fondan ajralib tursin.
+"Omborga yuborish" surish tugmasi — yonib turgan rang, surilgan sari rangi almashib boradi;
+oxiriga yetganda ekran o'rtasida fonsiz 3D "yuborildi" ikonkasi chiqsin.
+Faqat B86.
+```
