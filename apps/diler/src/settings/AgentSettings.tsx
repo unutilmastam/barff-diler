@@ -24,7 +24,7 @@ export function AgentSettings() {
         <ListButtonRow
           icon={<Icon.SetStats />}
           iconTone="primary"
-          title={t('nav.myStats')}
+          title={t('nav.analytics')}
           trailing={<ChevronRight aria-hidden className="size-4.5" />}
           onClick={() => void navigate({ to: '/stats' })}
         />

@@ -63,6 +63,7 @@ export const uzCore = {
     failed: '{{count}} ta yozuvni server qabul qilmadi',
   },
   nav: {
+    analytics: 'Analitika',
     debts: 'Qarzlar',
     invoices: 'Nakladnoylar',
     sent: 'Yuborilganlar',
@@ -99,7 +100,6 @@ export const uzCore = {
     queue: 'Navbat',
     stock: 'Qoldiq',
     outbox: 'Yuborilmaganlar',
-    myStats: 'Mening statistikam',
     tasks: 'Topshiriqlar',
     main: 'Asosiy',
     stats: 'Statistika',

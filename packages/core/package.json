@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./receipt": "./src/receipt/index.ts",
+    "./analytics": "./src/analytics/AnalyticsPage.tsx",
     "./test/setup": "./src/test/setup.ts",
     "./test": "./src/test/fake-api.ts"
   },

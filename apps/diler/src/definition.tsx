@@ -10,7 +10,6 @@ import { OfflineLayer, OutboxBadge } from './orders/OfflineLazy';
 import { AgentSettingsSlot } from './settings/AgentSettingsSlot';
 import { Icon } from '@barff/ui';
 import {
-  BarChart3,
   ChartNoAxesColumn,
   CloudUpload,
   HandCoins,
@@ -34,7 +33,8 @@ const SuccessPage = lazyPage(() => import('./orders/SuccessPage'), 'SuccessPage'
 const OrdersPage = lazyPage(() => import('./orders/OrdersPage'), 'OrdersPage');
 const OrderPage = lazyPage(() => import('./orders/OrderPage'), 'OrderPage');
 const OutboxPage = lazyPage(() => import('./orders/OutboxPage'), 'OutboxPage');
-const StatsPage = lazyPage(() => import('./orders/StatsPage'), 'StatsPage');
+// B80: analitika — @barff/core/analytics (faqat kerakli ilovada, alohida chunk).
+const AnalyticsPage = lazyPage(() => import('@barff/core/analytics'), 'AnalyticsPage');
 
 /**
  * BARFF Agent (v2, docs/13 §1) — savdo agenti ilovasi. Pastki tab bar:
@@ -84,9 +84,9 @@ export const definition: AppDefinition = {
         {
           key: 'stats',
           to: '/stats',
-          label: 'nav.stats',
+          label: 'nav.analytics',
           icon: <ChartNoAxesColumn aria-hidden />,
-          component: StatsPage,
+          component: AnalyticsPage,
         },
         {
           key: 'orders',
@@ -133,7 +133,7 @@ export const definition: AppDefinition = {
     { path: '/outbox', component: OutboxPage, navKey: 'profile' },
   ],
   profileLinks: [
-    { to: '/stats', label: 'nav.myStats', icon: <BarChart3 aria-hidden /> },
+    { to: '/stats', label: 'nav.analytics', icon: <ChartNoAxesColumn aria-hidden /> },
     { to: '/outbox', label: 'nav.outbox', icon: <CloudUpload aria-hidden />, badge: OutboxBadge },
   ],
   settingsExtra: AgentSettingsSlot,

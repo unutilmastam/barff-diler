@@ -9,6 +9,7 @@ import {
   frequentProductsSchema,
   invoiceListSchema,
   invoiceRegisterSchema,
+  analyticsSchema,
   orderDetailSchema,
   orderListSchema,
   publicReceiptSchema,
@@ -835,6 +836,27 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
       expect((await as(AGENT1, 'GET', `/invoices/register?from=${day}&to=${day}`)).statusCode).toBe(
         403,
       );
+    });
+  });
+  describe('B80: analitika', () => {
+    it('agent — o‘z savdosi, admin — hammasi; top mahsulot va magazin', async () => {
+      const a = await create();
+      const res = await as(AGENT1, 'GET', '/analytics?period=week');
+      expect(res.statusCode, res.body).toBe(200);
+      const mine = analyticsSchema.parse(res.json());
+      expect(mine.sales.orders).toBeGreaterThan(0);
+      expect(mine.days).toHaveLength(7);
+      expect(mine.days.reduce((x, d) => x + d.amount, 0)).toBe(mine.sales.amount);
+      expect(mine.products[0]?.imageUrl).toContain('/');
+      expect(mine.products.reduce((x, p) => x + p.packs, 0)).toBeLessThanOrEqual(mine.sales.packs);
+      expect(mine.shops.length).toBeGreaterThan(0);
+      expect(mine.agents).toEqual([]);
+      const other = analyticsSchema.parse((await as(AGENT2, 'GET', '/analytics')).json());
+      const all = analyticsSchema.parse((await as(ADMIN, 'GET', '/analytics?period=week')).json());
+      expect(all.sales.amount).toBeGreaterThanOrEqual(mine.sales.amount + other.sales.amount);
+      expect(all.agents.length).toBeGreaterThan(0);
+      expect(all.sales.amount).toBeGreaterThanOrEqual(a.total);
+      expect((await as(AGENT1, 'GET', '/analytics?period=year')).statusCode).toBe(400);
     });
   });
 });

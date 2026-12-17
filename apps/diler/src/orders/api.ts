@@ -11,7 +11,6 @@ import {
   DEFAULT_CREDIT_LIMIT,
   agentConfigSchema,
   agentHomeSchema,
-  agentStatsSchema,
   frequentProductsSchema,
   orderDetailSchema,
   orderListSchema,
@@ -23,7 +22,6 @@ import {
   type OrderUpdate,
   type Shop,
   type ShopCreate,
-  type StatsPeriod,
 } from '@barff/shared';
 import { queryOptions } from '@tanstack/react-query';
 
@@ -100,15 +98,6 @@ export const orderQuery = (session: AuthSession, id: string) =>
         session.request(`/orders/${encodeURIComponent(id)}`, orderDetailSchema, { signal }),
       )(),
     ...realtimeQueryOptions,
-  });
-
-export const agentStatsQuery = (session: AuthSession, period: StatsPeriod) =>
-  queryOptions({
-    queryKey: ['agent', 'stats', period],
-    queryFn: ({ signal }) =>
-      session.request(`/agent/stats?period=${period}`, agentStatsSchema, { signal }),
-    staleTime: 60_000,
-    placeholderData: (prev) => prev,
   });
 
 export const frequentQuery = (session: AuthSession, shopId: string | null) =>

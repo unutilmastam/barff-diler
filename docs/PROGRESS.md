@@ -1647,3 +1647,19 @@ chiqqan. Qo'shimcha: B71 da sozlama faqat shu telefonda saqlanardi.
 - Testlar: shared (hisob), API (jami, tanlangan mahsulot, 9 blokda yo'q), diler (matn).
 
 **Ochiq:** SAVOLLAR #213.
+
+## B80 — Analitika (agent + admin)
+
+**Qilindi:**
+- API `GET /analytics?period=day|week|month|quarter` (AMXOG): savdo (buyurtma, summa, chegirma,
+  o'rtacha chek, blok, bonus blok, magazinlar, oldingi davr), pul (yetkazilgan, to'langan, ochiq qarz,
+  bekor), kunlik qatorlar, top-10 mahsulot (rasm), top-10 magazin, top-10 agent (faqat rahbariyat).
+  Agent — faqat o'z buyurtmalari (server tekshiradi).
+- `@barff/core/analytics` — umumiy sahifa (alohida chunk, faqat diler va admin yuklaydi): rangli
+  hero (summa, o'sish %, mini grafik), 4 KPI, Moliya (yig'ilgan pul foizi, qatorlar), kunlik grafik,
+  mahsulotlar rasm va o'rin belgisi bilan, magazinlar, agentlar. 4 holat bor.
+- Agent: Mahsulotlar → qisqa qidiruv + "Analitika" tugmasi; eski "Mening statistikam" o'rnini
+  Analitika oldi (Sozlamalar, profil). Admin: menyuda "Analitika".
+- Diler boshlang'ich JS 179.88 KB (avvalgidan kichik).
+
+**Ochiq:** SAVOLLAR #214.

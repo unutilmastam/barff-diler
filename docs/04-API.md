@@ -290,3 +290,7 @@ Obuna `SUSPENDED` bo'lsa, quyidagilardan boshqa **barcha** `/api/v1/*` so'rovlar
 
 - `bonusRule.scope`: `product` | `order` (standart `product`). `GET/PUT /admin/settings/bonus`, `GET /agent/config`.
 - `POST /orders`, `PATCH /orders/:id` — `bonusProductId?` (`order` usulida bonus shu mahsulotdan; savatda bo'lmasa — eng ko'p olingani).
+
+### B80: analitika
+
+- `GET /analytics?period=day|week|month|quarter` (standart `week`) — AGENT (o'z buyurtmalari), ADMIN/MANAGER/ACCOUNTANT/OWNER (hammasi). Javob: `analyticsSchema` (`packages/shared/src/analytics.ts`): `sales`, `money`, `days`, `products` (top-10, rasm), `shops` (top-10), `agents` (top-10, agentga bo'sh).

@@ -824,3 +824,11 @@ mahsulot olsa ham jami 10 blok bo'lsa bonus. Sozlamada "bir mahsulot uchun" yoki
 uchun" tanlovi bo'lsin.
 Faqat B81.
 ```
+
+## B80 — Analitika (agent + admin)
+```
+B80: talab (2026-12-17): agent ilovasi Mahsulotlar oynasida qidiruvni qisqartirib yoniga chiroyli
+ikonkali "Analitika" tugmasi. Ichida to'liq moliya hisob-kitobi, eng ko'p sotilgan mahsulotlar
+(rasm bilan), eng faol magazinlar. Shu analitika admin ilovasida ham bo'lsin.
+Faqat B80.
+```

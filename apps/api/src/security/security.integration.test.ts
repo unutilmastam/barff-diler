@@ -146,6 +146,7 @@ const EXPECTED: Record<string, string> = {
   'GET /orders/:id/invoice.pdf': 'AMWCXOG',
   'GET /invoices': 'AMWCXOG',
   'GET /invoices/register': 'AMXO',
+  'GET /analytics': 'AMXOG',
   'GET /stock': 'AMWO',
   'GET /stock/movements': 'AMWO',
   'POST /stock/movements': 'AW',

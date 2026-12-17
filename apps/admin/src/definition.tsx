@@ -3,6 +3,7 @@ import { Role } from '@barff/shared';
 import { Icon } from '@barff/ui';
 import {
   ChartColumn,
+  ChartNoAxesCombined,
   Contact,
   FileClock,
   HandCoins,
@@ -49,6 +50,8 @@ const StaffPage = lazyPage(() => import('./users/StaffPage'), 'StaffPage');
 const TelegramPage = lazyPage(() => import('./settings/TelegramPage'), 'TelegramPage');
 const MailPage = lazyPage(() => import('./settings/MailPage'), 'MailPage');
 const RegisterPage = lazyPage(() => import('./invoices/RegisterPage'), 'RegisterPage');
+// B80: analitika — @barff/core/analytics (faqat kerakli ilovada, alohida chunk).
+const AnalyticsPage = lazyPage(() => import('@barff/core/analytics'), 'AnalyticsPage');
 const DataSetupPage = lazyPage(() => import('./settings/DataSetupPage'), 'DataSetupPage');
 const SystemSettingsPage = lazyPage(
   () => import('./settings/SystemSettingsPage'),
@@ -111,6 +114,15 @@ export const definition: AppDefinition = {
           icon: <Icon.SetInvoice aria-hidden />,
           roles: [ADMIN, MANAGER, ACCOUNTANT, OWNER],
           component: InvoicesPage,
+        },
+        {
+          // B80: analitika — moliya, top mahsulotlar, faol magazinlar va agentlar.
+          key: 'analytics',
+          to: '/analytics',
+          label: 'nav.analytics',
+          icon: <ChartNoAxesCombined aria-hidden />,
+          roles: [ADMIN, MANAGER, ACCOUNTANT, OWNER],
+          component: AnalyticsPage,
         },
         {
           key: 'warehouse',

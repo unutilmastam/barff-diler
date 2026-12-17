@@ -13,7 +13,8 @@ import {
   useMediaQuery,
 } from '@barff/ui';
 import { useQuery } from '@tanstack/react-query';
-import { Search, X } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { ChartNoAxesColumn, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CartLines } from '../cart/CartLines';
@@ -230,34 +231,47 @@ export function CatalogPage() {
         <div className="min-w-0">
           <h2 className="sr-only">{t('nav.catalog')}</h2>
           <ShopBar />
-          <Input
-            type="search"
-            inputMode="search"
-            enterKeyHint="search"
-            autoComplete="off"
-            aria-label={t('catalog.searchLabel')}
-            placeholder={t('catalog.search')}
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-            }}
-            iconLeft={<Search aria-hidden className="size-5" />}
-            iconRight={
-              query ? (
-                <button
-                  type="button"
-                  aria-label={t('common.close')}
-                  onClick={() => {
-                    setQuery('');
-                  }}
-                  className="relative grid size-8 place-items-center rounded-full text-3 hover:bg-surface-2 hover:text-1 after:absolute after:-inset-1.5 after:content-['']"
-                >
-                  <X aria-hidden className="size-4.5" />
-                </button>
-              ) : undefined
-            }
-            containerClassName="mb-3"
-          />
+          {/* B80: qisqa qidiruv + yonida "Analitika". */}
+          <div className="mb-3 flex items-center gap-2">
+            <Input
+              type="search"
+              inputMode="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              aria-label={t('catalog.searchLabel')}
+              placeholder={t('catalog.search')}
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+              }}
+              iconLeft={<Search aria-hidden className="size-5" />}
+              iconRight={
+                query ? (
+                  <button
+                    type="button"
+                    aria-label={t('common.close')}
+                    onClick={() => {
+                      setQuery('');
+                    }}
+                    className="relative grid size-8 place-items-center rounded-full text-3 hover:bg-surface-2 hover:text-1 after:absolute after:-inset-1.5 after:content-['']"
+                  >
+                    <X aria-hidden className="size-4.5" />
+                  </button>
+                ) : undefined
+              }
+              containerClassName="min-w-0 flex-1"
+            />
+            <Link
+              to="/stats"
+              data-testid="analytics-link"
+              className="flex h-12 shrink-0 items-center gap-2 rounded-lg bg-linear-to-br from-primary to-info pr-3.5 pl-2 font-semibold text-on-primary shadow-sm transition-transform hover:brightness-105 focus-visible:shadow-ring focus-visible:outline-none active:scale-[0.97] motion-reduce:transition-none"
+            >
+              <span className="grid size-8 place-items-center rounded-md bg-on-primary/20">
+                <ChartNoAxesColumn aria-hidden className="size-5" strokeWidth={2.25} />
+              </span>
+              <span className="text-sm">{t('analytics.open')}</span>
+            </Link>
+          </div>
 
           {chips.length > 1 ? (
             <div

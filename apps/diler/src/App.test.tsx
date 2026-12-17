@@ -100,10 +100,10 @@ describe('BARFF Agent', () => {
     ]);
   });
 
-  it('B42: Sozlamalar → Statistika', async () => {
+  it('B42/B80: Sozlamalar → Analitika', async () => {
     mockApi(signedInRoutes(AGENT));
     start('/settings');
-    const row = await screen.findByRole('button', { name: /Mening statistikam/ });
+    const row = await screen.findByRole('button', { name: /Analitika/ });
     fireEvent.click(row);
     await waitFor(() => {
       expect(window.location.pathname).toBe('/stats');
