@@ -1,12 +1,15 @@
 import { errorMessage, useSession } from '@barff/core';
 import { ListButtonRow, ListGroup, cn, toast } from '@barff/ui';
 import { useNavigate } from '@tanstack/react-router';
-import { ChartNoAxesColumn, ChevronRight, NotebookPen } from 'lucide-react';
-import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { ChartNoAxesColumn, ChevronRight, Gift, NotebookPen } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { agentConfigQuery } from '../orders/api';
+import { setBonusMode, useBonusMode } from '../orders/bonus-mode';
 import { setLedgerMode, useLedgerMode } from '../orders/ledger-mode';
 
-/** Sozlamalar → "Statistika" (B42) va "Daftardan kiritish" (B71). */
+/** Sozlamalar → "Statistika" (B42), "Daftardan kiritish" (B71), "Bonus" (B75). */
 export function AgentSettings() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -34,22 +37,7 @@ export function AgentSettings() {
           iconTone={ledger ? 'warning' : 'neutral'}
           title={t('ledger.toggle')}
           subtitle={ledger ? t('ledger.toggleOn') : t('ledger.toggleOff')}
-          trailing={
-            <span
-              aria-hidden
-              className={cn(
-                'relative inline-flex h-7.5 w-12.5 shrink-0 items-center rounded-full p-0.5 transition-colors duration-(--dur)',
-                ledger ? 'bg-primary' : 'bg-surface-3',
-              )}
-            >
-              <span
-                className={cn(
-                  'size-6.5 rounded-full bg-surface shadow-sm ring-1 ring-border transition-transform duration-(--dur) dark:bg-fg',
-                  ledger && 'translate-x-5',
-                )}
-              />
-            </span>
-          }
+          trailing={<SwitchKnob on={ledger} />}
           disabled={pending !== null}
           onClick={() => {
             const next = !ledger;
@@ -64,6 +52,63 @@ export function AgentSettings() {
           }}
         />
       </ListGroup>
+      <BonusSetting />
     </>
+  );
+}
+
+/** B75: admin ruxsat bergan bo'lsagina ko'rinadi. */
+function BonusSetting() {
+  const { t } = useTranslation();
+  const session = useSession();
+  const config = useQuery(agentConfigQuery(session));
+  const saved = useBonusMode();
+  const [pending, setPending] = useState<boolean | null>(null);
+  const rule = config.data?.bonus;
+  if (!rule?.enabled) return null;
+  const on = pending ?? saved;
+  return (
+    <ListGroup title={t('bonus.setting')}>
+      <ListButtonRow
+        role="switch"
+        aria-checked={on}
+        icon={<Gift />}
+        iconTone={on ? 'primary' : 'neutral'}
+        title={t('bonus.setting')}
+        subtitle={t('bonus.settingHint', { every: rule.everyPacks, bonus: rule.bonusPacks })}
+        trailing={<SwitchKnob on={on} />}
+        disabled={pending !== null}
+        onClick={() => {
+          const next = !on;
+          setPending(next);
+          setBonusMode(session, next)
+            .catch((e: unknown) => {
+              toast.error(errorMessage(t, e));
+            })
+            .finally(() => {
+              setPending(null);
+            });
+        }}
+      />
+    </ListGroup>
+  );
+}
+
+function SwitchKnob({ on }: { on: boolean }): ReactNode {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'relative inline-flex h-7.5 w-12.5 shrink-0 items-center rounded-full p-0.5 transition-colors duration-(--dur)',
+        on ? 'bg-primary' : 'bg-surface-3',
+      )}
+    >
+      <span
+        className={cn(
+          'size-6.5 rounded-full bg-surface shadow-sm ring-1 ring-border transition-transform duration-(--dur) dark:bg-fg',
+          on && 'translate-x-5',
+        )}
+      />
+    </span>
   );
 }

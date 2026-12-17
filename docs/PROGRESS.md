@@ -1536,3 +1536,26 @@ chiqqan. Qo'shimcha: B71 da sozlama faqat shu telefonda saqlanardi.
 `docs/mijoz-materiallari/2026-12-17-barff-nakladnoy-namuna.{xlsx,md}` (B77 uchun).
 
 **Ochiq:** yo'q.
+
+## B75 — Bonus: N blokka M blok
+
+**Qilindi:**
+- `packages/shared/src/bonus.ts`: `bonusRuleSchema {enabled, everyPacks, bonusPacks}`, `bonusPacksFor`,
+  `computeBonus`, `parseBonusRule` (standart: o'chiq, 10 → 1). `agentConfig.bonus`, `applyBonus`
+  (yaratish/tahrir), `user.prefs.bonusMode`, `isBonus` (buyurtma, ombor, kuryer qatorlari).
+- API: `order_items.is_bonus` (migratsiya `0030_b75_order_bonus`). Bonus qatorlarini faqat server
+  qo'shadi: narxi 0, summa o'zgarmaydi, qoldiq band qilinadi. Agent tahririda qayta hisoblanadi,
+  admin tahririda avvalgidek saqlanadi. Yig'ish/qisman topshirish bonusga tegmaydi. Chek va
+  nakladnoyda "(bonus)". `GET/PUT /admin/settings/bonus` (o'qish: admin/menejer/direktor,
+  saqlash: faqat ADMIN, auditga). Xavfsizlik xaritasiga qo'shildi.
+- Admin → Tizim sozlamalari → **Bonus** kartasi: ruxsat kaliti, "har necha blokka", "necha blok",
+  jonli misol.
+- Agent → Sozlamalar → **Bonus** (faqat admin ruxsat bergan bo'lsa, akkauntga saqlanadi).
+- Rasmiylashtirish: yashil **Bonus** kartasi — mahsulotlar bo'yicha "+N blok · Bepul", jami,
+  "Bu magazinga bonus berish" tugmasi (o'chirilsa bonus yuborilmaydi).
+- Buyurtma sahifalari (agent, admin), ombor yig'ish (alohida yashil "Bonus · Bepul" ro'yxati),
+  kuryer vazifasi — `BonusTag` belgisi.
+- Testlar: API (qoida, ruxsat, hisoblash, tahrirda qayta hisob, o'chirish), diler (Sozlamalar,
+  rasmiylashtirish kartasi).
+
+**Ochiq:** SAVOLLAR #205–207.

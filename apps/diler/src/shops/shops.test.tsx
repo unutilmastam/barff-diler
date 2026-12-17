@@ -481,4 +481,39 @@ describe('Diler → Rasmiylashtirish: magazin tanlash (B67)', () => {
       ).toBe('true');
     });
   });
+
+  it('B75: admin ruxsat bersa — Sozlamalarda "Bonus", rasmiylashtirishda +1 blok (o‘chirsa bo‘ladi)', async () => {
+    const BONUS_CFG = { ...CONFIG, bonus: { enabled: true, everyPacks: 10, bonusPacks: 1 } };
+    const api = mockApi({
+      ...routes(),
+      'GET /agent/config': () => json(BONUS_CFG),
+      'PATCH /auth/me': () => json(fakeUser('AGENT', { prefs: { bonusMode: true } })),
+    });
+    start('/settings');
+    const row = await screen.findByRole('switch', { name: /Bonus/ });
+    fireEvent.click(row);
+    await waitFor(() => {
+      expect(api.calls.find((c) => c.method === 'PATCH')?.body).toEqual({
+        prefs: { bonusMode: true },
+      });
+    });
+  });
+
+  it('B75: rasmiylashtirish — 10 blok → +1 blok bonus, tugma bilan o‘chadi', async () => {
+    const BONUS_CFG = { ...CONFIG, bonus: { enabled: true, everyPacks: 10, bonusPacks: 1 } };
+    useCartStore.setState({ shopId: NEAR.id, lines: { '01AAAAAAAAAAAAAAAAAAAAAAAA': 120 } });
+    mockApi({
+      ...routes(),
+      ...signedInRoutes(fakeUser('AGENT', { prefs: { bonusMode: true } })),
+      'GET /agent/config': () => json(BONUS_CFG),
+      [`GET /products?shopId=${NEAR.id}`]: routes()['GET /products'],
+    });
+    start('/checkout');
+    expect(await screen.findByText('Jami bonus: 1 blok')).toBeTruthy();
+    expect(screen.getByText(/\+1 blok · Bepul/)).toBeTruthy();
+    const sw = screen.getByRole('switch', { name: 'Bu magazinga bonus berish' });
+    expect(sw.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(sw);
+    expect(sw.getAttribute('aria-checked')).toBe('false');
+  });
 });

@@ -131,6 +131,8 @@ const EXPECTED: Record<string, string> = {
   'GET /admin/data-reset': 'A',
   'POST /admin/data-reset': 'A',
   'PUT /admin/settings/orders': 'A',
+  'GET /admin/settings/bonus': 'AMO',
+  'PUT /admin/settings/bonus': 'A',
   'GET /warehouse/queue': 'AMWO',
   'GET /warehouse/orders/:id': 'AMWO',
   'GET /warehouse/sent': 'AMWO',

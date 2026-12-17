@@ -65,7 +65,8 @@ async function itemRows(tx: DbExecutor, orderId: number): Promise<ItemRow[]> {
     })
     .from(s.orderItems)
     .innerJoin(s.products, eq(s.products.id, s.orderItems.productId))
-    .where(eq(s.orderItems.orderId, orderId));
+    // B75: bonus qatorlari yig'ish kamomadida o'zgartirilmaydi (doim to'liq).
+    .where(and(eq(s.orderItems.orderId, orderId), eq(s.orderItems.isBonus, false)));
   return rows.map((r) => ({
     ...r,
     name: r.snapshot.nameUz,

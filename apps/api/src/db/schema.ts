@@ -655,6 +655,8 @@ export const orderItems = mysqlTable(
     pickedQty: int('picked_qty'),
     pickedLoose: int('picked_loose'),
     pickNote: varchar('pick_note', { length: 255 }),
+    /** B75: bonus qatori — narxi 0, server qoida bo'yicha qo'shadi. */
+    isBonus: boolean('is_bonus').notNull().default(false),
     ...timestamps,
   },
   (t) => [

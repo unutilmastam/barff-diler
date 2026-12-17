@@ -253,7 +253,7 @@ export async function frequentProducts(
       .from(s.orderItems)
       .innerJoin(s.orders, eq(s.orders.id, s.orderItems.orderId))
       .innerJoin(s.products, eq(s.products.id, s.orderItems.productId))
-      .where(and(valid, gte(s.orders.createdAt, since)))
+      .where(and(valid, gte(s.orders.createdAt, since), eq(s.orderItems.isBonus, false)))
       .groupBy(s.products.publicId)
       .orderBy(desc(qty))
       .limit(12),
@@ -274,7 +274,7 @@ export async function frequentProducts(
       })
       .from(s.orderItems)
       .innerJoin(s.products, eq(s.products.id, s.orderItems.productId))
-      .where(eq(s.orderItems.orderId, last.id));
+      .where(and(eq(s.orderItems.orderId, last.id), eq(s.orderItems.isBonus, false)));
     lastOrder = { number: last.number, createdAt: last.createdAt.toISOString(), items };
   }
   return { productIds: top.map((t) => t.productId), lastOrder };

@@ -242,6 +242,7 @@ export async function warehouseOrder(
       pickedQty: item.pickedQty,
       pickedLoose: item.pickedLoose,
       pickNote: item.pickNote,
+      isBonus: item.isBonus,
       location: location ?? null,
       onHand: onHand ?? 0,
     })),
@@ -669,7 +670,7 @@ export async function invoiceData(
     paymentMethod: o.paymentMethod,
     comment: o.comment,
     lines: items.map((i) => ({
-      name: i.productSnapshot.nameUz,
+      name: i.isBonus ? `${i.productSnapshot.nameUz} (bonus)` : i.productSnapshot.nameUz,
       volumeMl: i.productSnapshot.volumeMl,
       measureUnit: i.productSnapshot.measureUnit ?? 'ml',
       packSize: i.packSize,

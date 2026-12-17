@@ -7,6 +7,7 @@ import {
   adminOrderNoteSchema,
   adminOrdersQuerySchema,
   orderFlowSettingsSchema,
+  bonusRuleSchema,
   orderForceStatusSchema,
   agentConfigSchema,
   agentHomeSchema,
@@ -513,6 +514,34 @@ export const orderRoutes: FastifyPluginCallbackZod<OrderRoutesOptions> = (app, o
       },
     },
     async (req) => receipts.updateOrderFlowSettings(db(req), authOf(req), req.ip, req.body),
+  );
+
+  /* B75: bonus — "N blokka M blok", admin agentlarga ruxsat beradi/taqiqlaydi. */
+  app.get(
+    '/admin/settings/bonus',
+    {
+      preHandler: requireRole('ADMIN', 'MANAGER', 'OWNER'),
+      schema: {
+        tags: ['orders'],
+        summary: 'Bonus qoidasi',
+        response: { 200: bonusRuleSchema },
+      },
+    },
+    async (req) => receipts.getBonusRule(db(req)),
+  );
+
+  app.put(
+    '/admin/settings/bonus',
+    {
+      preHandler: requireRole('ADMIN'),
+      schema: {
+        tags: ['orders'],
+        summary: 'Bonus qoidasini saqlash (faqat ADMIN, auditga yoziladi)',
+        body: bonusRuleSchema,
+        response: { 200: bonusRuleSchema },
+      },
+    },
+    async (req) => receipts.updateBonusRule(db(req), authOf(req), req.ip, req.body),
   );
 
   done();

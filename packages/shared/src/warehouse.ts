@@ -186,6 +186,8 @@ export const warehouseOrderLineSchema = z.object({
   pickedQty: z.number().int().nullable(),
   pickedLoose: z.number().int().nullable().default(null),
   pickNote: z.string().nullable(),
+  /** B75: bonus (bepul) qatori — to'liq yig'iladi. */
+  isBonus: z.boolean().optional(),
   location: z.string().nullable(),
   /** Qoldiq — donada. */
   onHand: z.number().int(),

@@ -2793,4 +2793,24 @@ export const uzPages = {
     badge: 'Daftardan',
     summary: 'Daftardan · {{date}}',
   },
+  // B75: bonus (N blokka M blok).
+  bonus: {
+    adminTitle: 'Bonus',
+    allowAgents: 'Agentlarga bonusga ruxsat',
+    allowAgentsHint:
+      "Yoqilsa, agentlar Sozlamalarida «Bonus» tugmasi chiqadi. O'chirilsa — bonus taqiqlanadi.",
+    every: 'Har necha blokka',
+    give: 'Necha blok bonus',
+    example:
+      "Masalan: {{every}} blok olsa — {{bonus}} blok, {{every2}} blok olsa — {{bonus2}} blok bonus (o'sha mahsulotdan).",
+    setting: 'Bonus',
+    settingHint: '{{every}} blokka {{bonus}} blok — rasmiylashtirishda chiqadi',
+    checkoutTitle: 'Bonus',
+    giveSwitch: 'Bu magazinga bonus berish',
+    needMore: 'Bonus uchun bir mahsulotdan kamida {{every}} blok kerak',
+    line: '+{{count}} blok',
+    total: 'Jami bonus: {{count}} blok',
+    badge: 'Bonus',
+    free: 'Bepul',
+  },
 } as const;

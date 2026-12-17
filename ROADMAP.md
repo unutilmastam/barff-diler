@@ -777,3 +777,11 @@ yangilangan bo'lsa) chiroyli animatsiyali "Ilova oxirgi versiyada" xabari. APK y
 bir ilovaga xos rangda, Android ikonkasi bilan bezatiladi.
 Faqat B74.
 ```
+
+## B75 — Bonus: N blokka M blok
+```
+B75: talab (2026-12-17): agent ilovasida bonus — masalan 10 blokka 1 blok, 20 ga 2 (avtomatik).
+Admin qoidani sozlaydi va agentlarga bonus tugmasini yoqib beradi/taqiqlaydi. Agent Sozlamalarda
+yoqadi; rasmiylashtirishda bonus chiqadi, agent shu magazinga bermasa — o'chiradi.
+Faqat B75.
+```

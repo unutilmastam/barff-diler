@@ -69,14 +69,16 @@ export function EditSheet({
   const o = detail.order;
   const name = (n: { uz: string; ru: string }) => (i18n.language === 'ru' ? n.ru : n.uz);
   const [lines, setLines] = useState<Line[]>(() =>
-    o.items.map((i) => ({
-      productId: i.productId,
-      name: name(i.name),
-      qty: i.qtyPacks,
-      loose: i.qtyLoose,
-      packSize: Math.max(i.packSize, 1),
-      price: i.unitPrice,
-    })),
+    o.items
+      .filter((i) => i.isBonus !== true)
+      .map((i) => ({
+        productId: i.productId,
+        name: name(i.name),
+        qty: i.qtyPacks,
+        loose: i.qtyLoose,
+        packSize: Math.max(i.packSize, 1),
+        price: i.unitPrice,
+      })),
   );
   const [date, setDate] = useState(o.deliveryDate);
   const [slot, setSlot] = useState(o.deliverySlot);

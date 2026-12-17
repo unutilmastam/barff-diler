@@ -96,6 +96,8 @@ export const courierTaskItemSchema = z.object({
   qtyLoose: z.number().int().default(0),
   packSize: z.number().int(),
   unitPrice: moneySchema,
+  /** B75: bonus (bepul) qatori. */
+  isBonus: z.boolean().optional(),
 });
 export type CourierTaskItem = z.infer<typeof courierTaskItemSchema>;
 

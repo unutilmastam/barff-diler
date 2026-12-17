@@ -1,4 +1,11 @@
-import { errorMessage, pickUzRuName, useCatalogFormat, useSession } from '@barff/core';
+import {
+  BonusTag,
+  errorMessage,
+  itemKey,
+  pickUzRuName,
+  useCatalogFormat,
+  useSession,
+} from '@barff/core';
 import {
   splitUnits,
   totalUnits,
@@ -150,7 +157,9 @@ function PickView({ order, back }: { order: WarehouseOrderDetail; back: ReactNod
     setMarks(next);
   };
 
-  const lines = order.items;
+  // B75: bonus qatorlari alohida (bepul) — yig'ish belgilari va kamomad faqat pullik qatorlarda.
+  const lines = order.items.filter((l) => l.isBonus !== true);
+  const bonusLines = order.items.filter((l) => l.isBonus === true);
   const marked = lines.map((l) => ({
     line: l,
     mark: editable || order.status === 'PICK_ISSUE' ? markOf(l, marks) : undefined,
@@ -345,6 +354,29 @@ function PickView({ order, back }: { order: WarehouseOrderDetail; back: ReactNod
                   }}
                 />
               ))}
+              {bonusLines.length > 0 ? (
+                <li className="rounded-lg border border-success/40 bg-success-soft p-3">
+                  <p className="mb-2 flex items-center gap-2 font-heading text-sm font-bold text-success">
+                    <BonusTag />
+                  </p>
+                  <ul className="flex flex-col gap-1.5">
+                    {bonusLines.map((b) => (
+                      <li
+                        key={itemKey(b)}
+                        className="flex items-center justify-between gap-2 rounded-md bg-surface px-3 py-2 text-sm"
+                      >
+                        <span className="min-w-0 truncate font-semibold">
+                          {pickUzRuName(b.name, i18n.language)} ·{' '}
+                          {fmt.volume(b.volumeMl, b.measureUnit)}
+                        </span>
+                        <span className="shrink-0 font-heading text-base font-bold text-success tabular-nums">
+                          {fmt.qty(b.qtyPacks, b.qtyLoose)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ) : null}
             </ul>
           )}
 

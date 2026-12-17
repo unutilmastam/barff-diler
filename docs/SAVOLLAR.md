@@ -206,4 +206,6 @@
 | 202 | Daftardagi savdo narxi (B71) | xavfsiz default — mahsulot narxi bugungi praysdan olinadi (agent narxni o'zgartira olmaydi). Qog'ozdagi narx boshqacha bo'lsa — admin buyurtmani tuzatadi yoki narxni qo'lda kiritish kerak bo'lsa BARFF aytadi |
 | 203 | Daftardagi savdo ombor qoldig'iga ta'siri (B71) | xavfsiz default — qoldiq kamaymaydi (mahsulot allaqachon ilgari chiqib ketgan). Kassa va agent qo'lidagi naqdga ham qo'shilmaydi; faqat magazin qarzi/to'lovi yoziladi |
 | 204 | "Daftardan kiritish" kimda va qancha orqaga (B71) | xavfsiz default — faqat agent, o'z ilovasi Sozlamalaridan (har bir telefonda alohida). Sana bugundan keyin bo'lmaydi, eng uzog'i ~3 yil oldin. Qarz limiti tekshirilmaydi |
-
+| 205 | Bonus qoidasi (B75) | xavfsiz default — har mahsulot o'zidan: `floor(blok ÷ N) × M` (10 blok Olma 1L → +1 blok Olma 1L; 9 blok — bonus yo'q). Turli mahsulotlar bloklari qo'shilmaydi, ortiqcha dona hisoblanmaydi. Standart N=10, M=1, admin ruxsati o'chiq. Umumiy blok bo'yicha yoki boshqa mahsulotdan bonus kerak bo'lsa — BARFF aytadi |
+| 206 | Bonus — admin ruxsati barcha agentlarga birdanmi (B75) | xavfsiz default — bitta umumiy kalit (Tizim sozlamalari → Bonus). Har bir agentga alohida ruxsat kerak bo'lsa — aytilsin |
+| 207 | Bonus ombor/kuryerda (B75) | xavfsiz default — bonus bloklar qoldiqdan chiqadi (omborda band qilinadi), nakladnoy/chekda "(bonus)" va 0 so'm. Yig'ish kamomadi va qisman topshirishda bonus o'zgarmaydi (doim to'liq). Daftardan kiritilgan savdoga bonus qo'shilmaydi |

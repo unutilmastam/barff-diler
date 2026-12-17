@@ -1,5 +1,6 @@
 import { lineTotalOf, totalUnits } from './qty';
 import { z } from 'zod';
+import { BONUS_RULE_DEFAULT, bonusRuleSchema } from './bonus';
 import { listResponseSchema, localizedNameSchema, measureUnitSchema, moneySchema } from './catalog';
 import {
   ORDER_SOURCES,
@@ -72,6 +73,8 @@ export const agentConfigSchema = z.object({
   offlinePricePolicy: z.enum(OFFLINE_PRICE_POLICIES),
   /** Tez izoh chiplari (docs/13 §5.4). */
   commentChips: z.array(z.string()),
+  /** B75: bonus qoidasi (`enabled` — admin ruxsati). */
+  bonus: bonusRuleSchema.default(BONUS_RULE_DEFAULT),
 });
 export type AgentConfig = z.infer<typeof agentConfigSchema>;
 
@@ -198,6 +201,8 @@ const orderBodyBase = z.object({
     .transform((v) => (v === '' ? null : v))
     .nullable()
     .optional(),
+  /** B75: shu buyurtmaga bonus berilsinmi (miqdorni server hisoblaydi; admin ruxsati shart). */
+  applyBonus: z.boolean().optional(),
 });
 
 /**
@@ -335,6 +340,8 @@ export const orderItemSchema = z.object({
   /** Ombor yig'gan ortiqcha dona. */
   pickedLoose: z.number().int().nullable().default(null),
   pickNote: z.string().nullable(),
+  /** B75: bonus qatori (narxi 0, server qo'shgan). */
+  isBonus: z.boolean().optional(),
 });
 export type OrderItem = z.infer<typeof orderItemSchema>;
 

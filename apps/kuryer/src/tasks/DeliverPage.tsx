@@ -109,12 +109,14 @@ function DeliverForm({
   const fmt = useCatalogFormat();
   const navigate = useNavigate();
   const isCash = task.paymentMethod === 'CASH';
+  // B75: bonus qatorlari doim to'liq topshiriladi — miqdor faqat pullik qatorlarda o'zgaradi.
+  const items = task.items.filter((i) => i.isBonus !== true);
   const alreadyPaid = isCash ? task.total - task.cashToCollect : 0;
 
   // Topshirilgan miqdor — DONADA (blok + dona, SAVOLLAR #128).
   const ordered = (i: Item) => totalUnits(i.qtyPacks, i.qtyLoose, i.packSize);
   const [qty, setQty] = useState<Record<string, number>>(() =>
-    Object.fromEntries(task.items.map((i) => [i.productId, ordered(i)])),
+    Object.fromEntries(items.map((i) => [i.productId, ordered(i)])),
   );
   const got = (i: Item) => qty[i.productId] ?? ordered(i);
   const lineSum = (i: Item, units: number) => {
@@ -130,8 +132,8 @@ function DeliverForm({
   const [done, setDone] = useState<Done | null>(null);
   const sig = useRef<SignaturePadHandle>(null);
 
-  const removed = task.items.reduce((n, i) => n + lineSum(i, ordered(i)) - lineSum(i, got(i)), 0);
-  const returned = task.items
+  const removed = items.reduce((n, i) => n + lineSum(i, ordered(i)) - lineSum(i, got(i)), 0);
+  const returned = items
     .filter((i) => got(i) < ordered(i))
     .map((i) => fmt.units(ordered(i) - got(i), i.packSize));
   const newTotal = Math.max(task.total - removed, 0);
@@ -139,7 +141,7 @@ function DeliverForm({
   // Miqdor o'zgarsa va kuryer summani qo'lda o'zgartirmagan bo'lsa — kutilganiga moslanadi.
   const cashValue = isCash ? (cashTouched ? cash : expected) : null;
   const diff = isCash && cashValue !== null ? cashValue - expected : 0;
-  const nothing = task.items.every((i) => got(i) === 0);
+  const nothing = items.every((i) => got(i) === 0);
 
   const deliver = useCourierTransition({
     onSuccess: () => {
@@ -172,7 +174,7 @@ function DeliverForm({
       ...(photo ? { photo } : {}),
       ...(png ? { signature: dataUrlToBlob(png) } : {}),
     };
-    const delivered = task.items
+    const delivered = items
       .filter((i) => got(i) < ordered(i))
       .map((i) => ({ productId: i.productId, units: got(i) }));
     // Xato bo'lsa hook o'zi ko'rsatadi.
@@ -232,7 +234,7 @@ function DeliverForm({
             <p className="text-sm font-semibold text-1">{t('courier.deliverPage.qty')}</p>
             <p className="text-xs text-3">{t('courier.deliverPage.qtyHint')}</p>
             <ul className="divide-y divide-border">
-              {task.items.map((i) => (
+              {items.map((i) => (
                 <li key={i.productId} className="flex items-center justify-between gap-3 py-2">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-1">{i.name}</p>

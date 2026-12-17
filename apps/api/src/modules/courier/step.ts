@@ -101,7 +101,8 @@ export async function applyDeliveredQuantities(
     })
     .from(s.orderItems)
     .innerJoin(s.products, eq(s.products.id, s.orderItems.productId))
-    .where(eq(s.orderItems.orderId, order.id));
+    // B75: bonus qatorlari qisman topshirishda o'zgarmaydi.
+    .where(and(eq(s.orderItems.orderId, order.id), eq(s.orderItems.isBonus, false)));
   // Hisob donada: `units` (yangi ilova) yoki `qty` blok (eski ilova / offline navbat).
   const need = new Map(rows.map((r) => [r.id, totalUnits(r.qtyPacks, r.qtyLoose, r.packSize)]));
   const byPublic = new Map(rows.map((r) => [r.publicId, r]));

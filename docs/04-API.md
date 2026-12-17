@@ -259,3 +259,13 @@ Obuna `SUSPENDED` bo'lsa, quyidagilardan boshqa **barcha** `/api/v1/*` so'rovlar
 - 30 daq qolib ketgan NEW, 15 daq qabul qilinmagan ASSIGNED → eslatma
 - qoldiq `min_level` dan past → adminga
 - muddati o'tgan refresh tokenlarni tozalash
+
+### B75: bonus
+
+- `GET /admin/settings/bonus` (ADMIN, MANAGER, OWNER) → `{ enabled, everyPacks, bonusPacks }`.
+- `PUT /admin/settings/bonus` (faqat ADMIN, audit `settings.bonus`) — o'sha shakl.
+- `GET /agent/config` → `bonus` maydoni (`enabled` — admin ruxsati).
+- `POST /orders`, `PATCH /orders/:id` — `applyBonus?: boolean`. Bonusni server hisoblaydi:
+  har mahsulot `floor(qtyPacks ÷ everyPacks) × bonusPacks`, alohida qator `isBonus: true`,
+  `unitPrice = lineTotal = 0`.
+- `PATCH /auth/me { prefs: { bonusMode } }` — agentning "Bonus" sozlamasi.

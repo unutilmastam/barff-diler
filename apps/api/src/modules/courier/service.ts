@@ -228,6 +228,7 @@ export async function courierTask(
       qtyLoose: item.qtyLoose,
       packSize: item.packSize,
       unitPrice: item.unitPrice,
+      isBonus: item.isBonus,
     })),
     allowedTransitions: allowedTransitions(row.order.status, auth.role, {
       requireAdminConfirmation: adminGate,

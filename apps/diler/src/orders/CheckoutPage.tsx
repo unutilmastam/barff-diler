@@ -73,6 +73,8 @@ import {
 } from './api';
 import { BackButton } from './BackButton';
 import { createLedgerOrder, setLedgerMode, useLedgerMode } from './ledger-mode';
+import { BonusBlock } from './BonusBlock';
+import { useBonusMode } from './bonus-mode';
 import { ShopPickerSheet } from './ShopPickerSheet';
 import { useSelectedShop } from './useSelectedShop';
 
@@ -213,6 +215,9 @@ function CheckoutForm({
   const [ledgerPaid, setLedgerPaid] = useState<number | null>(null);
   const [ledgerMethod, setLedgerMethod] = useState<PrepayMethod>('CASH');
   const ledgerSetting = useLedgerMode();
+  // B75: bonus — admin ruxsati + agent sozlamasi; shu magazinga berish-bermaslik agent qarori.
+  const bonusSetting = useBonusMode();
+  const [giveBonus, setGiveBonus] = useState(true);
 
   const totals = cartTotals(cart.lines, products);
   const missing = missingToMinimum(totals.sum, minOrderAmount);
@@ -228,6 +233,11 @@ function CheckoutForm({
   const ledgerPaidNow = ledger && payment === 'CREDIT' ? (ledgerPaid ?? 0) : 0;
   const ledgerPaidInvalid = ledgerPaidNow > totals.sum;
   const soldOnInvalid = ledger && !isLedgerDayAllowed(soldOn, now);
+  const bonusOn = config.bonus.enabled && bonusSetting && !ledger;
+  const packsOf = Object.entries(cart.lines).map(([productId, units]) => ({
+    productId,
+    qtyPacks: splitUnits(units, products.find((p) => p.id === productId)?.packSize ?? 1).packs,
+  }));
 
   const blockers: string[] = [];
   if (!shop) blockers.push(t('orders.checkout.needShop'));
@@ -297,6 +307,7 @@ function CheckoutForm({
         // B40: to'liq olingan bo'lsa kuryer hech narsa olmaydi (naqd, 0).
         paymentMethod: prepayOn && rest === 0 ? 'CASH' : payment,
         comment: comment.trim() || null,
+        applyBonus: bonusOn && giveBonus,
       };
       if (cart.editing) {
         const order = await patchOrder(session, cart.editing.id, {
@@ -458,6 +469,16 @@ function CheckoutForm({
             </Button>
           )}
         </Block>
+
+        {bonusOn ? (
+          <BonusBlock
+            rule={config.bonus}
+            items={packsOf}
+            products={products}
+            give={giveBonus}
+            onGiveChange={setGiveBonus}
+          />
+        ) : null}
 
         {/* 2. Yetkazish */}
         <Block

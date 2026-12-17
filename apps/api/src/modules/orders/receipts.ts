@@ -1,5 +1,6 @@
 import {
   formatAmount,
+  type BonusRule,
   ErrorCode,
   V2_SETTING_DEFAULTS,
   type OrderFlowSettings,
@@ -22,7 +23,7 @@ import { scopedOrders } from '../../lib/scope';
 import { ulid } from '../../lib/ulid';
 import type { AuthContext } from '../../plugins/auth';
 import { logActivity } from '../activity/log';
-import { requireAdminConfirmation } from './service';
+import { agentConfig, requireAdminConfirmation } from './service';
 
 /** Cheklar (docs/14): snapshot bir marta yoziladi, ommaviy havola — `/c/<code>`. */
 
@@ -160,7 +161,7 @@ export async function createReceipt(
 
   const items = await db.select().from(s.orderItems).where(eq(s.orderItems.orderId, order.id));
   const lines = items.map((i) => ({
-    name: `${i.productSnapshot.nameUz} ${formatAmount(i.productSnapshot.volumeMl, i.productSnapshot.measureUnit)}`,
+    name: `${i.productSnapshot.nameUz} ${formatAmount(i.productSnapshot.volumeMl, i.productSnapshot.measureUnit)}${i.isBonus ? ' (bonus)' : ''}`,
     qtyPacks: i.qtyPacks,
     qtyLoose: i.qtyLoose,
     packSize: i.packSize,
@@ -338,6 +339,36 @@ export async function updateReceiptSettings(
 }
 
 /** Admin → Buyurtma jarayoni (B20): `require_admin_confirmation`, o'zgarish auditga yoziladi. */
+/** B75: bonus qoidasi (admin). */
+export async function getBonusRule(db: Db): Promise<BonusRule> {
+  return (await agentConfig(db)).bonus;
+}
+
+export async function updateBonusRule(
+  db: Db,
+  auth: AuthContext,
+  ip: string,
+  next: BonusRule,
+): Promise<BonusRule> {
+  const before = await getBonusRule(db);
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(s.settings)
+      .values({ key: 'bonus_rule', value: next })
+      .onDuplicateKeyUpdate({ set: { value: next } });
+    await tx.insert(s.auditLogs).values({
+      userId: auth.userId,
+      action: 'settings.bonus',
+      entity: 'settings',
+      entityId: 'bonus_rule',
+      before,
+      after: next,
+      ip: ip.slice(0, 45),
+    });
+  });
+  return getBonusRule(db);
+}
+
 export async function getOrderFlowSettings(db: Db): Promise<OrderFlowSettings> {
   return { requireAdminConfirmation: await requireAdminConfirmation(db) };
 }

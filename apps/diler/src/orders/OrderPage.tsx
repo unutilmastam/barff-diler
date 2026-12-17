@@ -6,6 +6,8 @@ import {
   isApiError,
   useCatalogFormat,
   useSession,
+  BonusTag,
+  itemKey,
 } from '@barff/core';
 import {
   ORDER_STATUS_META,
@@ -160,7 +162,9 @@ function OrderDetails({ order }: { order: OrderDetail }) {
     startEdit(
       { id: order.id, number: order.number, version: order.version, shopId: order.shopId },
       Object.fromEntries(
-        order.items.map((i) => [i.productId, totalUnits(i.qtyPacks, i.qtyLoose, i.packSize)]),
+        order.items
+          .filter((i) => i.isBonus !== true)
+          .map((i) => [i.productId, totalUnits(i.qtyPacks, i.qtyLoose, i.packSize)]),
       ),
     );
     void navigate({ to: '/cart' });
@@ -342,13 +346,21 @@ function OrderDetails({ order }: { order: OrderDetail }) {
         <h2 className="font-heading text-md font-bold">{t('orders.items')}</h2>
         <ul className="flex flex-col divide-y divide-border">
           {order.items.map((i) => (
-            <li key={i.productId} className="flex items-center justify-between gap-3 py-2">
+            <li key={itemKey(i)} className="flex items-center justify-between gap-3 py-2">
               <span className="min-w-0">
                 <span className="block truncate font-semibold">
                   {itemName(i.name)} · {f.volume(i.volumeMl, i.measureUnit)}
                 </span>
                 <span className="block text-sm text-2 tabular-nums">
-                  {f.qty(i.qtyPacks, i.qtyLoose)} × {formatMoney(i.unitPrice)}
+                  {i.isBonus === true ? (
+                    <>
+                      {f.qty(i.qtyPacks, i.qtyLoose)} <BonusTag className="ml-1" />
+                    </>
+                  ) : (
+                    <>
+                      {f.qty(i.qtyPacks, i.qtyLoose)} × {formatMoney(i.unitPrice)}
+                    </>
+                  )}
                 </span>
               </span>
               <Money value={i.lineTotal} className="shrink-0 font-semibold" />

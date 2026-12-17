@@ -104,6 +104,8 @@ export const emailSchema = z
 export const userPrefsSchema = z.object({
   /** B71: agent — "Daftardan kiritish" rejimi. */
   ledgerMode: z.boolean().optional(),
+  /** B75: agent bonus funksiyasini yoqqan (admin ruxsat bergan bo'lsa). */
+  bonusMode: z.boolean().optional(),
 });
 export type UserPrefs = z.infer<typeof userPrefsSchema>;
 

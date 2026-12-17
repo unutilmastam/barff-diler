@@ -7,6 +7,8 @@ import {
   useAuth,
   useCatalogFormat,
   useSession,
+  BonusTag,
+  itemKey,
 } from '@barff/core';
 import {
   ORDER_STATUS_META,
@@ -457,8 +459,11 @@ function Detail({ detail }: { detail: AdminOrderDetail }) {
                     ? st.available >= totalUnits(it.qtyPacks, it.qtyLoose, it.packSize)
                     : false;
                   return (
-                    <tr key={it.productId} className="border-b border-border last:border-0">
-                      <td className="py-2 font-semibold">{itemName(it.name)}</td>
+                    <tr key={itemKey(it)} className="border-b border-border last:border-0">
+                      <td className="py-2 font-semibold">
+                        {itemName(it.name)}
+                        {it.isBonus === true ? <BonusTag className="ml-2" /> : null}
+                      </td>
                       <td className="py-2 pl-3 text-right whitespace-nowrap tabular-nums">
                         {fmt.qty(it.qtyPacks, it.qtyLoose)}
                       </td>

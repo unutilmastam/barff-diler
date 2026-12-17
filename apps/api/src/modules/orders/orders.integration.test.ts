@@ -66,7 +66,7 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
 
   const as = async (
     p: string,
-    method: 'GET' | 'POST' | 'PATCH',
+    method: 'GET' | 'POST' | 'PATCH' | 'PUT',
     path: string,
     payload?: unknown,
     headers: Record<string, string> = {},
@@ -636,6 +636,72 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
       ).toBe(400);
       expect((await as(ADMIN, 'POST', '/orders/ledger', ledgerBody())).statusCode).toBe(403);
       expect((await as(WAREHOUSE, 'POST', '/orders/ledger', ledgerBody())).statusCode).toBe(403);
+    });
+  });
+
+  describe('B75: bonus (N blokka M blok)', () => {
+    const rule = { enabled: true, everyPacks: 10, bonusPacks: 1 };
+
+    it('admin qoidani saqlaydi, agent config da ko‘rinadi; agent saqlay olmaydi', async () => {
+      expect((await as(AGENT1, 'PUT', '/admin/settings/bonus', rule)).statusCode).toBe(403);
+      const res = await as(ADMIN, 'PUT', '/admin/settings/bonus', rule);
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.json()).toEqual(rule);
+      const c = agentConfigSchema.parse((await as(AGENT1, 'GET', '/agent/config')).json());
+      expect(c.bonus).toEqual(rule);
+    });
+
+    it('applyBonus: har mahsulotga floor(qty/10)×1 bepul qator; summa o‘zgarmaydi', async () => {
+      await as(ADMIN, 'PUT', '/admin/settings/bonus', rule);
+      const o = await create({
+        items: [
+          { productId: pid(0), qtyPacks: 23 },
+          { productId: pid(1), qtyPacks: 9 },
+        ],
+        applyBonus: true,
+      });
+      const paid = o.items.filter((i) => !i.isBonus);
+      const bonus = o.items.filter((i) => i.isBonus);
+      expect(bonus).toHaveLength(1);
+      expect(bonus[0]).toMatchObject({
+        productId: pid(0),
+        qtyPacks: 2,
+        unitPrice: 0,
+        lineTotal: 0,
+      });
+      expect(o.total).toBe(paid.reduce((a, i) => a + i.lineTotal, 0));
+      expect(o.total).toBe(price(0) * 23 + price(1) * 9);
+
+      // Tahrir: miqdor o'zgarsa bonus qayta hisoblanadi; "berilmasin" — bonus yo'q.
+      const upd = await as(AGENT1, 'PATCH', `/orders/${o.id}`, {
+        items: [{ productId: pid(0), qtyPacks: 30 }],
+        deliveryDate: o.deliveryDate,
+        deliverySlot: o.deliverySlot,
+        paymentMethod: 'CASH',
+        version: o.version,
+        applyBonus: true,
+      });
+      expect(upd.statusCode, upd.body).toBe(200);
+      const u = orderDetailSchema.parse(upd.json());
+      expect(u.items.filter((i) => i.isBonus).map((i) => i.qtyPacks)).toEqual([3]);
+      const off = await as(AGENT1, 'PATCH', `/orders/${o.id}`, {
+        items: [{ productId: pid(0), qtyPacks: 30 }],
+        deliveryDate: o.deliveryDate,
+        deliverySlot: o.deliverySlot,
+        paymentMethod: 'CASH',
+        version: u.version,
+        applyBonus: false,
+      });
+      expect(orderDetailSchema.parse(off.json()).items.some((i) => i.isBonus)).toBe(false);
+    });
+
+    it('agent "bermayman" desa yoki admin taqiqlasa — bonus yo‘q', async () => {
+      await as(ADMIN, 'PUT', '/admin/settings/bonus', rule);
+      const a = await create({ items: [{ productId: pid(0), qtyPacks: 20 }] });
+      expect(a.items.some((i) => i.isBonus)).toBe(false);
+      await as(ADMIN, 'PUT', '/admin/settings/bonus', { ...rule, enabled: false });
+      const b = await create({ items: [{ productId: pid(0), qtyPacks: 20 }], applyBonus: true });
+      expect(b.items.some((i) => i.isBonus)).toBe(false);
     });
   });
 });

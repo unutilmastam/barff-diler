@@ -1,4 +1,11 @@
-import { errorMessage, OrderDocuments, useCatalogFormat, useSession } from '@barff/core';
+import {
+  BonusTag,
+  errorMessage,
+  itemKey,
+  OrderDocuments,
+  useCatalogFormat,
+  useSession,
+} from '@barff/core';
 import { FAIL_REASONS, formatMoney, type CourierTaskDetail, type FailReason } from '@barff/shared';
 import {
   Button,
@@ -205,7 +212,7 @@ function TaskView({ task, back }: { task: CourierTaskDetail; back: React.ReactNo
             </p>
             <ul className="divide-y divide-border">
               {task.items.map((it) => (
-                <li key={it.productId} className="flex items-center gap-3 py-2">
+                <li key={itemKey(it)} className="flex items-center gap-3 py-2">
                   <img
                     src={it.imageUrl}
                     alt=""
@@ -216,7 +223,7 @@ function TaskView({ task, back }: { task: CourierTaskDetail; back: React.ReactNo
                     <p className="truncate text-sm font-semibold text-1">{it.name}</p>
                     <p className="text-xs text-3">
                       {fmt.volume(it.volumeMl, it.measureUnit)} × {it.packSize} ·{' '}
-                      <Money value={it.unitPrice} />
+                      {it.isBonus === true ? <BonusTag /> : <Money value={it.unitPrice} />}
                     </p>
                   </div>
                   <span className="font-heading text-lg font-bold tabular-nums text-1">

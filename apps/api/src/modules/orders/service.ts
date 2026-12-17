@@ -1,6 +1,9 @@
 import {
   B10_SETTING_DEFAULTS,
   ErrorCode,
+  bonusPacksFor,
+  parseBonusRule,
+  type BonusRule,
   FINAL_STATUSES,
   OFFLINE_ORDER_MAX_AGE_H,
   OFFLINE_PRICE_POLICIES,
@@ -40,12 +43,25 @@ import {
   type orderTransitionSchema,
   type orderUpdateSchema,
 } from '@barff/shared';
-import { and, asc, desc, eq, inArray, isNull, notInArray, sql, sum, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  notInArray,
+  sql,
+  sum,
+  type SQL,
+} from 'drizzle-orm';
 import { applyToOrder, creditBlockReason } from '../finance/common';
 import { alias } from 'drizzle-orm/mysql-core';
 import type { z } from 'zod';
 import type { Db, DbExecutor } from '../../db/client';
 import * as s from '../../db/schema';
+import type { ProductSnapshot } from '../../db/schema';
 import { AppError } from '../../lib/errors';
 import { imageUrl } from '../../lib/files';
 import { scopedOrders, shopScope } from '../../lib/scope';
@@ -106,6 +122,7 @@ export async function agentConfig(db: DbExecutor): Promise<AgentConfig> {
     'receipt_default_width',
     'offline_price_policy',
     'order_comment_chips',
+    'bonus_rule',
   ]);
   const cutoff = m.get('order_cutoff_time');
   const days = m.get('working_days');
@@ -132,6 +149,48 @@ export async function agentConfig(db: DbExecutor): Promise<AgentConfig> {
     commentChips: strArray(m.get('order_comment_chips'), [
       ...B10_SETTING_DEFAULTS.order_comment_chips,
     ]),
+    bonus: parseBonusRule(m.get('bonus_rule')),
+  };
+}
+
+/**
+ * B75: bonus qatorlari (narxi 0). Admin ruxsati (`rule.enabled`) va so'ralgan bo'lsa (`apply`).
+ * Miqdorni faqat server hisoblaydi.
+ */
+function bonusRows(
+  rule: BonusRule,
+  apply: boolean,
+  orderId: number,
+  lines: Line[],
+): (typeof s.orderItems.$inferInsert)[] {
+  if (!apply || !rule.enabled) return [];
+  const rows: (typeof s.orderItems.$inferInsert)[] = [];
+  for (const l of lines) {
+    const packs = bonusPacksFor(l.qtyPacks, rule);
+    if (packs <= 0) continue;
+    rows.push({
+      orderId,
+      productId: l.product.id,
+      productSnapshot: snapshotOf(l.product),
+      qtyPacks: packs,
+      qtyLoose: 0,
+      packSize: l.product.packSize,
+      unitPrice: 0,
+      lineTotal: 0,
+      isBonus: true,
+    });
+  }
+  return rows;
+}
+
+function snapshotOf(p: PricedProduct): ProductSnapshot {
+  return {
+    slug: p.slug,
+    nameUz: p.nameUz,
+    nameRu: p.nameRu,
+    volumeMl: p.volumeMl,
+    measureUnit: p.measureUnit,
+    imageUrl: p.imageUrl,
   };
 }
 
@@ -515,6 +574,13 @@ export async function createOrder(
           lineTotal: lineTotalOf(l.qtyPacks, l.qtyLoose, l.unitPrice, l.product.packSize),
         })),
       );
+      const bonus = bonusRows(
+        cfg.bonus,
+        auth.role === 'AGENT' && input.applyBonus === true,
+        orderId,
+        lines,
+      );
+      if (bonus.length > 0) await tx.insert(s.orderItems).values(bonus);
       await tx.insert(s.orderEvents).values({
         orderId,
         fromStatus: null,
@@ -529,6 +595,7 @@ export async function createOrder(
           // "Magazindan uzoqda" — faqat admin ko'radi (docs/13 §5.5).
           ...(distance !== null ? { distanceM: distance, farFromShop: distance > farLimit } : {}),
           ...(prepaid ? { prepaid: { method: prepaid.method, amount: prepaid.amount } } : {}),
+          ...(bonus.length > 0 ? { bonusPacks: bonus.reduce((a, b) => a + b.qtyPacks, 0) } : {}),
         },
       });
       await tx.update(s.shops).set({ lastOrderAt: now }).where(eq(s.shops.id, shop.id));
@@ -916,6 +983,7 @@ export async function getOrder(db: Db, auth: AuthContext, publicId: string): Pro
       pickedQty: item.pickedQty,
       pickedLoose: item.pickedLoose,
       pickNote: item.pickNote,
+      isBonus: item.isBonus,
     })),
     events: outEvents,
     subtotal: order.subtotal,
@@ -1048,9 +1116,9 @@ export async function updateOrder(
     if (input.deliveryDate < toIsoDay(tashkentDate(now))) {
       throw unprocessable(ErrorCode.DELIVERY_DATE_UNAVAILABLE, 'Sana o‘tib ketgan');
     }
-  } else {
-    checkDelivery(await agentConfig(db), input.deliveryDate, input.deliverySlot, now, now);
   }
+  const cfg = await agentConfig(db);
+  if (!isManager) checkDelivery(cfg, input.deliveryDate, input.deliverySlot, now, now);
   const products = await pricedProducts(
     db,
     shop.priceListId,
@@ -1063,9 +1131,14 @@ export async function updateOrder(
       await db
         .select({ productId: s.orderItems.productId, unitPrice: s.orderItems.unitPrice })
         .from(s.orderItems)
-        .where(eq(s.orderItems.orderId, found.id))
+        .where(and(eq(s.orderItems.orderId, found.id), eq(s.orderItems.isBonus, false)))
     ).map((r) => [r.productId, r.unitPrice]),
   );
+  const [bonusCount] = await db
+    .select({ n: count() })
+    .from(s.orderItems)
+    .where(and(eq(s.orderItems.orderId, found.id), eq(s.orderItems.isBonus, true)));
+  const hadBonus = (bonusCount?.n ?? 0) > 0;
   const priced = lines.map((l) => ({
     ...l,
     unitPrice: isManager ? (frozen.get(l.product.id) ?? l.unitPrice) : l.unitPrice,
@@ -1133,6 +1206,14 @@ export async function updateOrder(
         lineTotal: lineTotalOf(l.qtyPacks, l.qtyLoose, l.unitPrice, l.product.packSize),
       })),
     );
+    // B75: bonus yangi miqdor bo'yicha qayta hisoblanadi. Admin "berilsinmi" demasa — avvalgidek.
+    const bonus = bonusRows(
+      cfg.bonus,
+      isManager ? (input.applyBonus ?? hadBonus) : input.applyBonus === true,
+      order.id,
+      priced,
+    );
+    if (bonus.length > 0) await tx.insert(s.orderItems).values(bonus);
     const shortages = held
       ? await applyStockEffect(tx, 'reserve', await orderStockLines(tx, order.id), stockOpts)
       : [];
