@@ -75,6 +75,8 @@ export interface CartState {
     lines: Record<string, number>,
   ) => void;
   cancelEdit: () => void;
+  /** B73: tahrirlashni to'xtatish, lekin mahsulotlar va magazin qoladi (yangi savdo bo'ladi). */
+  detachEdit: () => void;
 }
 
 export const useCartStore = create<CartState>()(
@@ -162,6 +164,9 @@ export const useCartStore = create<CartState>()(
       },
       cancelEdit: () => {
         set({ lines: {}, editing: null });
+      },
+      detachEdit: () => {
+        set({ editing: null, orderKey: newClientId() });
       },
     }),
     {

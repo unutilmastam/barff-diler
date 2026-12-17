@@ -16,6 +16,7 @@ import {
   REFRESH_COOKIE,
   REFRESH_TOKEN_TTL_SEC,
   updateMeRequestSchema,
+  type UserPrefs,
 } from '@barff/shared';
 import type { CookieSerializeOptions } from '@fastify/cookie';
 import { eq } from 'drizzle-orm';
@@ -395,7 +396,7 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
     },
     async (req) => {
       const userId = req.auth?.userId ?? 0;
-      const { locale, fullName, phone, email } = req.body;
+      const { locale, fullName, phone, email, prefs } = req.body;
       const personal = fullName !== undefined || phone !== undefined || email !== undefined;
       // Ism, telefon, pochta — faqat ADMIN o'zi (R16, B61). Xodimlarnikini admin Xodimlar sahifasida.
       if (personal && req.auth?.role !== 'ADMIN') {
@@ -422,9 +423,19 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
           throw AppError.conflict('Bu elektron pochta band', { field: 'email' });
         }
       }
+      let nextPrefs: UserPrefs | undefined;
+      if (prefs !== undefined) {
+        const [cur] = await d
+          .select({ prefs: s.users.prefs })
+          .from(s.users)
+          .where(eq(s.users.id, userId))
+          .limit(1);
+        nextPrefs = { ...(cur?.prefs ?? {}), ...prefs };
+      }
       await d
         .update(s.users)
         .set({
+          ...(nextPrefs !== undefined ? { prefs: nextPrefs } : {}),
           ...(locale !== undefined ? { locale } : {}),
           ...(fullName !== undefined ? { fullName } : {}),
           ...(phone !== undefined ? { phone } : {}),

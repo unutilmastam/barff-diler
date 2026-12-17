@@ -34,6 +34,7 @@ import {
   ACCESS_CODE_APPS,
   DEVICE_STATUSES,
   type ReceiptSnapshot,
+  type UserPrefs,
 } from '@barff/shared';
 import { sql } from 'drizzle-orm';
 import {
@@ -99,6 +100,8 @@ export const users = mysqlTable(
     fullName: varchar('full_name', { length: 120 }).notNull(),
     role: mysqlEnum('role', ROLE_VALUES).notNull(),
     avatarUrl: varchar('avatar_url', { length: 255 }),
+    /** B73: akkaunt sozlamalari (`userPrefsSchema`). */
+    prefs: json('prefs').$type<UserPrefs>(),
     locale: mysqlEnum('locale', LOCALES).notNull().default('uz'),
     telegramChatId: bigint('telegram_chat_id', { mode: 'number' }),
     telegramUsername: varchar('telegram_username', { length: 64 }),

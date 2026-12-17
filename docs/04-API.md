@@ -18,7 +18,7 @@
 | POST | `/auth/logout` | hamma | |
 | GET | `/auth/me` | hamma | |
 | POST | `/auth/change-password` | hamma | |
-| PATCH | `/auth/me` | hamma | `{locale?, fullName?, phone?, email?}` — til hamma uchun; ism, telefon va pochta faqat ADMIN (B25, R16, B61), boshqalar — 403. Band telefon/pochta — 409. `email: null` — olib tashlash |
+| PATCH | `/auth/me` | hamma | `{locale?, fullName?, phone?, email?}` — til hamma uchun; ism, telefon va pochta faqat ADMIN (B25, R16, B61), boshqalar — 403. Band telefon/pochta — 409. `email: null` — olib tashlash B73: `prefs` (`{ledgerMode?}`) — akkaunt sozlamalari, qisman birlashtiriladi; javobdagi `user.prefs`. |
 | POST | `/auth/password/forgot` | — | B61: `{email}` → doim `{ok:true}` (pochta borligi oshkor qilinmaydi). Faol foydalanuvchi va SMTP sozlangan bo'lsa — `<APP_URL><ilova>/reset-password?token=…` havolali xat. Token 32 bayt, bazada SHA-256, 30 daqiqa, bir marta; yangi so'rov eskisini bekor qiladi. IP va pochta bo'yicha 5 ta / 15 daq |
 | POST | `/auth/password/reset` | — | B61: `{token, newPassword}` → `{ok:true}`; barcha sessiyalar yopiladi, `mustChangePassword` o'chadi. Eskirgan/ishlatilgan — 400 |
 | GET / PUT / DELETE | `/admin/mail` | ADMIN | B61: SMTP sozlamasi `{host, port, secure, user, password?, fromName}`. Parol `SETTINGS_ENCRYPTION_KEY` bilan shifrlanadi, qaytarilmaydi (`hasPassword`) |

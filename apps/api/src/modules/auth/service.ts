@@ -34,6 +34,7 @@ export async function loadAuthUser(db: Db, userId: number): Promise<AuthUser | n
       mustChangePassword: s.users.mustChangePassword,
       avatarUrl: s.users.avatarUrl,
       email: s.users.email,
+      prefs: s.users.prefs,
     })
     .from(s.users)
     .where(eq(s.users.id, userId))
@@ -49,6 +50,7 @@ export async function loadAuthUser(db: Db, userId: number): Promise<AuthUser | n
     mustChangePassword: row.mustChangePassword,
     avatarUrl: row.avatarUrl,
     email: row.email,
+    prefs: row.prefs ?? {},
   };
 }
 

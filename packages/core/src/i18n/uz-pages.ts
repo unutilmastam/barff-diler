@@ -2756,6 +2756,9 @@ export const uzPages = {
     toggleOn: 'Yoqilgan — rasmiylashtirish eski savdoni bazaga saqlaydi',
     toggleOff: "Qog'ozdagi eski savdolarni kiritish uchun yoqing",
     banner: "Daftar rejimi: savdo omborga va kuryerga yuborilmaydi, yetkazilgan bo'lib saqlanadi",
+    editingWarn:
+      'Siz {{number}} buyurtmani tahrirlayapsiz — daftar rejimi faqat yangi savdoda ishlaydi',
+    asNew: 'Yangi daftar savdosi qilish',
     turnOff: "O'chirish",
     date: 'Sotilgan sana',
     dateHint: "Qog'ozdagi kun, oy, yil",

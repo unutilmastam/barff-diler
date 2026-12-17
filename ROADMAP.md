@@ -761,3 +761,10 @@ to'ladi, to'lganda OK belgisi chiqadi va oyna mayda zarrachalarga bo'linib sochi
 Faqat B72.
 ```
 
+## B73 — Daftar rejimi: tahrirlash holati va akkaunt sozlamasi
+```
+B73: talab (2026-12-17, video): daftar rejimi yoqilgan, lekin boshqa telefonda (shu login bilan)
+rasmiylashtirishda sana va "Bazaga saqlash" chiqmayapti — oddiy buyurtmadek ishlayapti.
+Faqat B73.
+```
+

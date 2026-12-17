@@ -1497,3 +1497,21 @@ qoladi va rasmiylashtirish shu magazinni ko'rsatadi. Bu to'g'ri xulq — o'zgart
 
 **Ochiq:** yo'q.
 
+## B73 — Daftar rejimi: tahrirlash holati va akkaunt sozlamasi
+
+**Sabab (videodan):** savat eski buyurtmani **tahrirlash** holatida qolgan ("BRF-261217-0001
+tahrirlanmoqda") — daftar rejimi faqat yangi savdoda ishlaydi, shuning uchun oddiy tahrir oynasi
+chiqqan. Qo'shimcha: B71 da sozlama faqat shu telefonda saqlanardi.
+
+**Qilindi:**
+- Daftar rejimi yoqiq va savat tahrirlashda bo'lsa — rasmiylashtirish va savatda ogohlantirish +
+  **"Yangi daftar savdosi qilish"** (tahrir uziladi, mahsulotlar va magazin qoladi, yangi kalit).
+- Sozlama endi **akkauntga** bog'liq: `users.prefs` (JSON, migratsiya `0029_b73_user_prefs`),
+  `PATCH /auth/me {prefs}` (qisman birlashtiriladi), `user.prefs` barcha login javoblarida. Bir login
+  bilan qaysi telefondan kirsa ham bir xil. B71 dagi qurilma belgisi server qiymati bo'lmasa
+  hisobga olinadi.
+- Testlar: API (prefs saqlanadi, yangi loginda qaytadi, til o'zgarganda yo'qolmaydi), diler
+  (tahrirlash → "Yangi daftar savdosi qilish" → sana chiqadi; Sozlamalar → PATCH /auth/me).
+
+**Ochiq:** yo'q.
+

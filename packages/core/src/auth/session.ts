@@ -5,6 +5,7 @@ import {
   authUserSchema,
   type AuthTokenResponse,
   type AuthUser,
+  type UserPrefs,
   type ChangePasswordRequest,
   type Locale,
   type LoginRequest,
@@ -267,6 +268,16 @@ export class AuthSession {
       body: { locale },
     });
     this.set({ status: 'authenticated', user });
+  }
+
+  /** B73: akkaunt sozlamalari (qisman yangilash) — barcha qurilmalarda bir xil. */
+  async updatePrefs(prefs: UserPrefs): Promise<AuthUser> {
+    const user = await this.request('/auth/me', authUserSchema, {
+      method: 'PATCH',
+      body: { prefs },
+    });
+    this.set({ status: 'authenticated', user });
+    return user;
   }
 
   /** R16: ADMIN o'z ismi va telefoni. */

@@ -1,6 +1,8 @@
-import { ListButtonRow, ListGroup, cn } from '@barff/ui';
+import { errorMessage, useSession } from '@barff/core';
+import { ListButtonRow, ListGroup, cn, toast } from '@barff/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { ChartNoAxesColumn, ChevronRight, NotebookPen } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { setLedgerMode, useLedgerMode } from '../orders/ledger-mode';
 
@@ -8,7 +10,11 @@ import { setLedgerMode, useLedgerMode } from '../orders/ledger-mode';
 export function AgentSettings() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const ledger = useLedgerMode();
+  const session = useSession();
+  const saved = useLedgerMode();
+  // Darhol javob (optimistik); server javobi kelguncha shu qiymat.
+  const [pending, setPending] = useState<boolean | null>(null);
+  const ledger = pending ?? saved;
   return (
     <>
       <ListGroup title={t('nav.stats')}>
@@ -44,8 +50,17 @@ export function AgentSettings() {
               />
             </span>
           }
+          disabled={pending !== null}
           onClick={() => {
-            setLedgerMode(!ledger);
+            const next = !ledger;
+            setPending(next);
+            setLedgerMode(session, next)
+              .catch((e: unknown) => {
+                toast.error(errorMessage(t, e));
+              })
+              .finally(() => {
+                setPending(null);
+              });
           }}
         />
       </ListGroup>

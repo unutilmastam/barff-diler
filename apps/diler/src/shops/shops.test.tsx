@@ -8,6 +8,7 @@ import { useCartStore } from '../cart/store';
 import { definition } from '../definition';
 
 const AGENT = fakeUser('AGENT');
+const LEDGER_AGENT = fakeUser('AGENT', { prefs: { ledgerMode: true } });
 
 function shop(over: Partial<Shop> & Pick<Shop, 'id' | 'name'>): Shop {
   return {
@@ -368,7 +369,6 @@ describe('Diler → Rasmiylashtirish: magazin tanlash (B67)', () => {
     );
   });
   it('B71: daftar rejimi — sana, qarz + qisman to‘lov → POST /orders/ledger', async () => {
-    localStorage.setItem('barff-ledger-mode', '1');
     useCartStore.setState({ shopId: NEAR.id });
     const saved = {
       id: '01ORDERLEDGER0000000000000',
@@ -414,6 +414,7 @@ describe('Diler → Rasmiylashtirish: magazin tanlash (B67)', () => {
     };
     const api = mockApi({
       ...routes(),
+      ...signedInRoutes(LEDGER_AGENT),
       [`GET /products?shopId=${NEAR.id}`]: routes()['GET /products'],
       'POST /orders/ledger': () => json(saved, 201),
       [`GET /orders/${saved.id}`]: () => json(saved),
@@ -439,6 +440,45 @@ describe('Diler → Rasmiylashtirish: magazin tanlash (B67)', () => {
     });
     expect(api.calls.some((c) => c.path === '/orders')).toBe(false);
     expect(await screen.findByText('Daftardagi savdo saqlandi')).toBeTruthy();
-    localStorage.removeItem('barff-ledger-mode');
+  });
+
+  it('B73: daftar rejimi + eski buyurtma tahrirlanmoqda → "Yangi daftar savdosi qilish"', async () => {
+    useCartStore.setState({
+      shopId: NEAR.id,
+      editing: { id: '01ORDEREDIT000000000000000', number: 'BRF-261217-0001', version: 1 },
+    });
+    mockApi({
+      ...routes(),
+      ...signedInRoutes(LEDGER_AGENT),
+      [`GET /products?shopId=${NEAR.id}`]: routes()['GET /products'],
+    });
+    start('/checkout');
+    expect(await screen.findByText(/BRF-261217-0001 buyurtmani tahrirlayapsiz/)).toBeTruthy();
+    expect(screen.queryByLabelText(/Sotilgan sana/, { selector: 'input' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Yangi daftar savdosi qilish' }));
+    expect(await screen.findByLabelText(/Sotilgan sana/, { selector: 'input' })).toBeTruthy();
+    expect(useCartStore.getState().editing).toBeNull();
+    expect(useCartStore.getState().lines).toEqual({ '01AAAAAAAAAAAAAAAAAAAAAAAA': 12 });
+  });
+
+  it('B73: Sozlamalar → "Daftardan kiritish" akkauntga saqlanadi (PATCH /auth/me)', async () => {
+    const api = mockApi({
+      ...routes(),
+      'PATCH /auth/me': () => json(LEDGER_AGENT),
+    });
+    start('/settings');
+    const row = await screen.findByRole('switch', { name: /Daftardan kiritish/ });
+    expect(row.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(row);
+    await waitFor(() => {
+      expect(api.calls.find((c) => c.method === 'PATCH')?.body).toEqual({
+        prefs: { ledgerMode: true },
+      });
+    });
+    await waitFor(() => {
+      expect(
+        screen.getByRole('switch', { name: /Daftardan kiritish/ }).getAttribute('aria-checked'),
+      ).toBe('true');
+    });
   });
 });

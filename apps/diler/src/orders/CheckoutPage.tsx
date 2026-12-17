@@ -350,6 +350,20 @@ function CheckoutForm({
         leading={<BackButton fallback="/cart" />}
       />
       <PageBody className="flex max-w-2xl flex-col gap-3 pb-6">
+        {ledgerSetting && editing && cart.editing ? (
+          <div
+            role="status"
+            className="flex flex-col gap-2 rounded-md border border-warning/40 bg-warning-soft p-3"
+          >
+            <p className="flex items-start gap-2 text-sm font-semibold text-1">
+              <NotebookPen aria-hidden className="mt-0.5 size-5 shrink-0 text-warning" />
+              {t('ledger.editingWarn', { number: cart.editing.number })}
+            </p>
+            <Button size="sm" onClick={cart.detachEdit}>
+              {t('ledger.asNew')}
+            </Button>
+          </div>
+        ) : null}
         {ledger ? (
           <div
             role="status"
@@ -361,7 +375,9 @@ function CheckoutForm({
               variant="ghost"
               size="sm"
               onClick={() => {
-                setLedgerMode(false);
+                setLedgerMode(session, false).catch((e: unknown) => {
+                  toast.error(errorMessage(t, e));
+                });
               }}
             >
               {t('ledger.turnOff')}

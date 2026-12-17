@@ -15,6 +15,7 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { catalogQuery } from '../catalog/api';
 import { serverShopId } from '../orders/api';
+import { useLedgerMode } from '../orders/ledger-mode';
 import { CartLines } from './CartLines';
 import { CartSummary } from './CartSummary';
 import { cartTotals, useCart } from './store';
@@ -24,6 +25,7 @@ export function CartPage() {
   const { t } = useTranslation();
   const session = useSession();
   const cart = useCart();
+  const ledger = useLedgerMode();
   const catalog = useQuery(catalogQuery(session, serverShopId(cart.shopId)));
   const items = catalog.data?.items ?? [];
   const totals = cartTotals(cart.lines, items);
@@ -85,6 +87,11 @@ export function CartPage() {
             <span className="flex-1 font-semibold">
               {t('orders.editing', { number: cart.editing.number })}
             </span>
+            {ledger ? (
+              <Button size="sm" variant="ghost" onClick={cart.detachEdit}>
+                {t('ledger.asNew')}
+              </Button>
+            ) : null}
             <Button size="sm" variant="ghost" onClick={cart.cancelEdit}>
               {t('orders.stopEditing')}
             </Button>

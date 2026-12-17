@@ -1,41 +1,34 @@
-import type { AuthSession } from '@barff/core';
+import { useAuth, type AuthSession } from '@barff/core';
 import { orderDetailSchema, type LedgerOrderCreate } from '@barff/shared';
-import { useSyncExternalStore } from 'react';
 
 /**
- * B71: "Daftardan kiritish" rejimi — Sozlamalarda yoqiladi (shu qurilmada). Yoqilganda
- * rasmiylashtirish qog'ozdagi eski savdoni saqlaydi (sana tanlanadi, omborga yuborilmaydi).
+ * B71/B73: "Daftardan kiritish" rejimi — akkaunt sozlamasi (`user.prefs.ledgerMode`), ya'ni bir
+ * login bilan qaysi telefondan kirsa ham bir xil. Yoqilganda rasmiylashtirish qog'ozdagi eski
+ * savdoni saqlaydi (sana tanlanadi, omborga yuborilmaydi).
  */
-const KEY = 'barff-ledger-mode';
-const listeners = new Set<() => void>();
+const LEGACY_KEY = 'barff-ledger-mode';
 
-export function ledgerModeOn(): boolean {
+function legacyOn(): boolean {
   try {
-    return localStorage.getItem(KEY) === '1';
+    return localStorage.getItem(LEGACY_KEY) === '1';
   } catch {
     return false;
   }
 }
 
-export function setLedgerMode(on: boolean): void {
-  try {
-    if (on) localStorage.setItem(KEY, '1');
-    else localStorage.removeItem(KEY);
-  } catch {
-    // Xotira yopiq (maxfiy rejim) — o'zgarmaydi.
-  }
-  for (const l of listeners) l();
-}
-
-function subscribe(l: () => void): () => void {
-  listeners.add(l);
-  return () => {
-    listeners.delete(l);
-  };
-}
-
 export function useLedgerMode(): boolean {
-  return useSyncExternalStore(subscribe, ledgerModeOn, () => false);
+  const { user } = useAuth();
+  // B71 da faqat shu qurilmada saqlangan — server qiymati bo'lmasa eski belgi hisobga olinadi.
+  return user?.prefs.ledgerMode ?? legacyOn();
+}
+
+export async function setLedgerMode(session: AuthSession, on: boolean): Promise<void> {
+  await session.updatePrefs({ ledgerMode: on });
+  try {
+    localStorage.removeItem(LEGACY_KEY);
+  } catch {
+    // Xotira yopiq — muhim emas, server qiymati ustun.
+  }
 }
 
 /** POST /orders/ledger — faqat onlayn (navbatga qo'yilmaydi). */

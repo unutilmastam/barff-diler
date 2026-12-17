@@ -100,6 +100,13 @@ export const emailSchema = z
   .max(254, 'Pochta juda uzun')
   .pipe(z.email("Pochta manzili noto'g'ri"));
 
+/** B73: foydalanuvchi sozlamalari — akkauntga bog'liq (qaysi qurilmadan kirsa ham bir xil). */
+export const userPrefsSchema = z.object({
+  /** B71: agent — "Daftardan kiritish" rejimi. */
+  ledgerMode: z.boolean().optional(),
+});
+export type UserPrefs = z.infer<typeof userPrefsSchema>;
+
 export const updateMeRequestSchema = z
   .object({
     locale: z.enum(LOCALES).optional(),
@@ -107,13 +114,16 @@ export const updateMeRequestSchema = z
     phone: uzPhoneSchema.optional(),
     /** B61: parolni tiklash pochtasi (faqat ADMIN). `null` — olib tashlash. */
     email: emailSchema.nullable().optional(),
+    /** B73: o'z sozlamalari (qisman — faqat berilgan kalitlar o'zgaradi). */
+    prefs: userPrefsSchema.optional(),
   })
   .refine(
     (v) =>
       v.locale !== undefined ||
       v.fullName !== undefined ||
       v.phone !== undefined ||
-      v.email !== undefined,
+      v.email !== undefined ||
+      v.prefs !== undefined,
     { error: "O'zgartirish yo'q" },
   );
 export type UpdateMeRequest = z.infer<typeof updateMeRequestSchema>;
@@ -131,6 +141,8 @@ export const authUserSchema = z.object({
   avatarUrl: z.string().nullable().default(null),
   /** B61: parolni tiklash pochtasi (faqat o'z profilida ko'rinadi). */
   email: z.string().nullable().default(null),
+  /** B73: akkaunt sozlamalari. */
+  prefs: userPrefsSchema.default({}),
 });
 export type AuthUser = z.infer<typeof authUserSchema>;
 

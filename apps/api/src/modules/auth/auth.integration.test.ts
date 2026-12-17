@@ -1,4 +1,10 @@
-import { ErrorCode, REFRESH_COOKIE, apiErrorSchema, authTokenResponseSchema } from '@barff/shared';
+import {
+  ErrorCode,
+  REFRESH_COOKIE,
+  apiErrorSchema,
+  authTokenResponseSchema,
+  authUserSchema,
+} from '@barff/shared';
 import { eq, isNull } from 'drizzle-orm';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -331,6 +337,39 @@ describe.skipIf(!url)('Auth API (MySQL)', () => {
       headers: { authorization: `Bearer ${admin.accessToken}` },
     });
     expect(a.json()).toMatchObject({ scoped: false, role: 'ADMIN' });
+    await app.close();
+  });
+
+  it('B73: prefs — akkauntga saqlanadi, qisman birlashtiriladi, yangi loginda qaytadi', async () => {
+    const agent = SEED_STAFF.find((u) => u.role === 'AGENT')?.phone ?? '';
+    const { accessToken } = await loginOk(agent);
+    const headers = { authorization: `Bearer ${accessToken}` };
+    const on = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/auth/me',
+      headers,
+      payload: { prefs: { ledgerMode: true } },
+    });
+    expect(on.statusCode, on.body).toBe(200);
+    expect(authUserSchema.parse(on.json()).prefs).toEqual({ ledgerMode: true });
+    // Boshqa qurilma: yangi login — o'sha sozlama.
+    const again = await loginOk(agent);
+    expect(again.user.prefs.ledgerMode).toBe(true);
+    // Til o'zgarsa prefs saqlanib qoladi.
+    await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/auth/me',
+      headers,
+      payload: { locale: 'ru' },
+    });
+    const me = authUserSchema.parse(
+      (await app.inject({ method: 'GET', url: '/api/v1/auth/me', headers })).json(),
+    );
+    expect(me.prefs.ledgerMode).toBe(true);
+    await database.db
+      .update(s.users)
+      .set({ prefs: null, locale: 'uz' })
+      .where(eq(s.users.phone, agent));
     await app.close();
   });
 
