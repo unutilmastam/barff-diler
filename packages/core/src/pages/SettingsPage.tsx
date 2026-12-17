@@ -1,6 +1,7 @@
 import { formatUzPhone, LOCALES, type Locale } from '@barff/shared';
 import {
   ConfirmDialog,
+  Icon,
   IconButton,
   ListButtonRow,
   ListGroup,
@@ -14,18 +15,7 @@ import {
   toast,
 } from '@barff/ui';
 import { useNavigate } from '@tanstack/react-router';
-import {
-  ChevronRight,
-  ChevronsUpDown,
-  Download,
-  HardDriveDownload,
-  KeyRound,
-  Languages,
-  LogOut,
-  Pencil,
-  RefreshCw,
-  SunMoon,
-} from 'lucide-react';
+import { ChevronRight, ChevronsUpDown, Pencil } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/context';
@@ -136,8 +126,8 @@ export function SettingsPage() {
 
         <ListGroup title={t('settings.appearance')}>
           <ListRow
-            icon={<Languages />}
-            iconTone="info"
+            icon={<Icon.SetLanguage />}
+            iconTone="sky"
             title={t('settings.language')}
             trailing={
               <label className="relative flex min-h-11 cursor-pointer items-center gap-1 pl-2 text-2 focus-within:text-1">
@@ -164,7 +154,7 @@ export function SettingsPage() {
             }
           />
           <ListRow
-            icon={<SunMoon />}
+            icon={<Icon.SetTheme />}
             iconTone="warning"
             title={t('settings.theme')}
             trailing={
@@ -188,13 +178,8 @@ export function SettingsPage() {
 
         <ListGroup>
           <ListButtonRow
-            icon={
-              <RefreshCw
-                className={checking ? 'motion-safe:animate-spin' : undefined}
-                aria-hidden
-              />
-            }
-            iconTone="primary"
+            icon={<Icon.SetUpdate className={checking ? 'motion-safe:animate-spin' : undefined} />}
+            iconTone="success"
             title={t('pwa.checkUpdate')}
             subtitle={
               checking
@@ -222,7 +207,7 @@ export function SettingsPage() {
         {isStandalone() ? null : (
           <ListGroup>
             <ListButtonRow
-              icon={<Download />}
+              icon={<Icon.SetInstall />}
               iconTone="primary"
               title={t('pwa.link')}
               trailing={<ChevronRight aria-hidden className="size-4.5" />}
@@ -236,8 +221,8 @@ export function SettingsPage() {
         {canArchiveDocs(user?.role) ? (
           <ListGroup>
             <ListButtonRow
-              icon={<HardDriveDownload />}
-              iconTone="info"
+              icon={<Icon.SetArchive />}
+              iconTone="teal"
               title={t('archive.title')}
               subtitle={archiveOn ? t('archive.rowOn') : t('archive.rowOff')}
               trailing={<ChevronRight aria-hidden className="size-4.5" />}
@@ -252,8 +237,8 @@ export function SettingsPage() {
 
         <ListGroup title={t('settings.security')}>
           <ListButtonRow
-            icon={<KeyRound />}
-            iconTone="neutral"
+            icon={<Icon.SetKey />}
+            iconTone="violet"
             title={t('password.title')}
             trailing={<ChevronRight aria-hidden className="size-4.5" />}
             onClick={() => {
@@ -261,7 +246,7 @@ export function SettingsPage() {
             }}
           />
           <ListButtonRow
-            icon={<LogOut />}
+            icon={<Icon.SetLogout />}
             danger
             title={t('settings.logout')}
             onClick={() => {

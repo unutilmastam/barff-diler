@@ -1559,3 +1559,21 @@ chiqqan. Qo'shimcha: B71 da sozlama faqat shu telefonda saqlanardi.
   rasmiylashtirish kartasi).
 
 **Ochiq:** SAVOLLAR #205–207.
+
+## B78 — Sozlamalar ikonkalari: rangli, soyali 3D, maxsus SVG
+
+**Qilindi:**
+- `IconTile3D` (`packages/ui`, `ListGroup`): 40 px gradient plitka — yuqorida yaltiroq qism, pastki
+  ichki soya (hajm), ostida plitka rangidagi soya, oq belgi (o'z soyasi bilan). `ListRow`/
+  `ListButtonRow` ikonkasi endi shu plitkada — barcha ilovalar Sozlamalarida.
+- Yangi ranglar: `--tile-*` tokenlari (`design/tokens.css`) — ikki mavzuda bir xil, yorqin.
+  Ohanglar: primary, info, warning, danger, neutral + success, teal, violet, pink, indigo, sky.
+- 17 ta yangi BARFF ikonkasi (`design/icons/set-*.svg`, ikki tonli: ichi yarim shaffof):
+  til, mavzu, bildirishnoma, push, Telegram, hamkasblar, yangilash, o'rnatish, arxiv, statistika,
+  daftar, bonus, parol, chiqish, ilova haqida, ovoz, kunlik maqsad.
+- Har qatorga o'z rangi: Til — havorang, Mavzu — sariq, Bildirishnomalar — pushti, Telegram —
+  havorang, Hamkasblar — indigo, Yangilash — yashil, O'rnatish — ko'k, Arxiv — moviy-yashil,
+  Statistika — ko'k, Daftar — sariq, Bonus — pushti, Parol — binafsha, Chiqish — qizil,
+  Versiya — moviy-yashil. Kuryer (ovoz, kunlik maqsad) va Admin tizim sozlamalari ham.
+
+**Ochiq:** yo'q.

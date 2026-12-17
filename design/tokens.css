@@ -48,6 +48,19 @@
   --juice-multifrukt: #F5B301;
   --juice-qulupnay:   #F0507A;
 
+  /* ---------- B78: Sozlamalar ikonka plitkalari (3D, ikki mavzuda bir xil) ---------- */
+  --tile-glyph:    #FFFFFF;
+  --tile-blue-1:   #4DA3FF;  --tile-blue-2:   #0B5ED7;
+  --tile-teal-1:   #2DD4BF;  --tile-teal-2:   #0B8F86;
+  --tile-green-1:  #4ADE80;  --tile-green-2:  #15803D;
+  --tile-amber-1:  #FFC43D;  --tile-amber-2:  #DB6E00;
+  --tile-red-1:    #FF6B6B;  --tile-red-2:    #C81E3A;
+  --tile-violet-1: #B39BFF;  --tile-violet-2: #6D28D9;
+  --tile-pink-1:   #FF7EB3;  --tile-pink-2:   #CF2167;
+  --tile-indigo-1: #8B95FF;  --tile-indigo-2: #3F37C9;
+  --tile-sky-1:    #5BD0FF;  --tile-sky-2:    #0A84C6;
+  --tile-slate-1:  #A3B1C6;  --tile-slate-2:  #4B5A70;
+
   /* ---------- Neytral (yorug') — mijoz §2 ---------- */
   --bg:          #F5F7FC;
   --bg-elevated: #FFFFFF;

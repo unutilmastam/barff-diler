@@ -1,7 +1,7 @@
 import { appAboutSchema, type AppAbout } from '@barff/shared';
-import { ListGroup, ListRow } from '@barff/ui';
+import { Icon, IconTile3D, ListGroup, ListRow } from '@barff/ui';
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import { ExternalLink, MessageCircle, Send, Smartphone } from 'lucide-react';
+import { ExternalLink, MessageCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CREATOR_TELEGRAM, telegramUrl } from '../about';
 import type { AuthSession } from '../auth/session';
@@ -33,12 +33,9 @@ export function AboutCard({ title, text, telegram }: AboutContent) {
   return (
     <ListGroup title={t('settings.about')}>
       <div className="flex gap-3 px-4 py-3.5">
-        <span
-          aria-hidden
-          className="grid size-8 shrink-0 place-items-center rounded-sm bg-primary-soft text-primary [&_svg]:size-4.5"
-        >
+        <IconTile3D tone="primary">
           <MessageCircle />
-        </span>
+        </IconTile3D>
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-semibold text-1">{title ?? t('settings.aboutTitle')}</p>
           <p className="mt-1 text-sm leading-snug whitespace-pre-line text-2">
@@ -53,12 +50,9 @@ export function AboutCard({ title, text, telegram }: AboutContent) {
           rel="noopener noreferrer"
           className="flex min-h-13 items-center gap-3 px-4 py-2 transition-colors duration-(--dur-fast) hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none active:bg-surface-3"
         >
-          <span
-            aria-hidden
-            className="grid size-8 shrink-0 place-items-center rounded-sm bg-info-soft text-info [&_svg]:size-4.5"
-          >
-            <Send />
-          </span>
+          <IconTile3D tone="sky">
+            <Icon.SetTelegram />
+          </IconTile3D>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[15px] font-medium text-1">
               {t('settings.aboutTelegram')}
@@ -69,7 +63,8 @@ export function AboutCard({ title, text, telegram }: AboutContent) {
         </a>
       ) : null}
       <ListRow
-        icon={<Smartphone />}
+        icon={<Icon.SetAbout />}
+        iconTone="teal"
         title={t('settings.version')}
         trailing={<span className="figure">{APP_VERSION}</span>}
       />

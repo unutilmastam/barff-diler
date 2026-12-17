@@ -1,8 +1,8 @@
 import { errorMessage, useSession } from '@barff/core';
-import { ListButtonRow, ListGroup, cn, toast } from '@barff/ui';
+import { Icon, ListButtonRow, ListGroup, cn, toast } from '@barff/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
-import { ChartNoAxesColumn, ChevronRight, Gift, NotebookPen } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { agentConfigQuery } from '../orders/api';
@@ -22,7 +22,7 @@ export function AgentSettings() {
     <>
       <ListGroup title={t('nav.stats')}>
         <ListButtonRow
-          icon={<ChartNoAxesColumn />}
+          icon={<Icon.SetStats />}
           iconTone="primary"
           title={t('nav.myStats')}
           trailing={<ChevronRight aria-hidden className="size-4.5" />}
@@ -33,8 +33,8 @@ export function AgentSettings() {
         <ListButtonRow
           role="switch"
           aria-checked={ledger}
-          icon={<NotebookPen />}
-          iconTone={ledger ? 'warning' : 'neutral'}
+          icon={<Icon.SetLedger />}
+          iconTone="warning"
           title={t('ledger.toggle')}
           subtitle={ledger ? t('ledger.toggleOn') : t('ledger.toggleOff')}
           trailing={<SwitchKnob on={ledger} />}
@@ -72,8 +72,8 @@ function BonusSetting() {
       <ListButtonRow
         role="switch"
         aria-checked={on}
-        icon={<Gift />}
-        iconTone={on ? 'primary' : 'neutral'}
+        icon={<Icon.SetGift />}
+        iconTone="pink"
         title={t('bonus.setting')}
         subtitle={t('bonus.settingHint', { every: rule.everyPacks, bonus: rule.bonusPacks })}
         trailing={<SwitchKnob on={on} />}

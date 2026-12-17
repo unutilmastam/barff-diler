@@ -23,15 +23,82 @@ export function ListGroup({ title, footer, className, children }: ListGroupProps
   );
 }
 
-export type ListIconTone = 'primary' | 'info' | 'warning' | 'danger' | 'neutral';
+export type ListIconTone =
+  | 'primary'
+  | 'info'
+  | 'warning'
+  | 'danger'
+  | 'neutral'
+  | 'success'
+  | 'teal'
+  | 'violet'
+  | 'pink'
+  | 'indigo'
+  | 'sky';
 
-const iconTone: Record<ListIconTone, string> = {
-  primary: 'bg-primary-soft text-primary',
-  info: 'bg-info-soft text-info',
-  warning: 'bg-warning-soft text-warning',
-  danger: 'bg-danger-soft text-danger',
-  neutral: 'bg-surface-2 text-2',
+/** B78: har ohang — 3D plitka gradienti (`--tile-*` tokenlari). */
+const TILE: Record<ListIconTone, string> = {
+  primary: 'blue',
+  info: 'indigo',
+  warning: 'amber',
+  danger: 'red',
+  neutral: 'slate',
+  success: 'green',
+  teal: 'teal',
+  violet: 'violet',
+  pink: 'pink',
+  indigo: 'indigo',
+  sky: 'sky',
 };
+
+/**
+ * B78: rangli 3D ikonka plitkasi — gradient, yuqorida yaltiroq, ostida rangli soya, oq belgi.
+ * Bir qarashda qaysi qator nima ekani ajralib turadi (iOS Sozlamalari kabi, lekin hajmli).
+ */
+export function IconTile3D({
+  tone = 'neutral',
+  children,
+  className,
+}: {
+  tone?: ListIconTone;
+  children: ReactNode;
+  className?: string;
+}) {
+  const c = TILE[tone];
+  const a = `var(--tile-${c}-1)`;
+  const b = `var(--tile-${c}-2)`;
+  return (
+    <span
+      aria-hidden
+      data-tile={c}
+      className={cn(
+        'relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg [&_svg]:relative [&_svg]:size-5.5',
+        className,
+      )}
+      style={{
+        backgroundImage: `linear-gradient(150deg, ${a}, ${b})`,
+        color: 'var(--tile-glyph)',
+        boxShadow: `0 6px 12px -4px color-mix(in srgb, ${b} 70%, transparent), 0 2px 3px -1px color-mix(in srgb, ${b} 45%, transparent), inset 0 1px 0 color-mix(in srgb, var(--tile-glyph) 55%, transparent), inset 0 -2px 0 color-mix(in srgb, ${b} 85%, transparent)`,
+      }}
+    >
+      <span
+        className="pointer-events-none absolute inset-x-0 top-0 h-1/2"
+        style={{
+          backgroundImage:
+            'linear-gradient(to bottom, color-mix(in srgb, var(--tile-glyph) 38%, transparent), transparent)',
+        }}
+      />
+      <span
+        className="relative grid place-items-center"
+        style={{
+          filter: `drop-shadow(0 1px 1px color-mix(in srgb, ${b} 90%, transparent))`,
+        }}
+      >
+        {children}
+      </span>
+    </span>
+  );
+}
 
 interface RowContentProps {
   icon?: ReactNode;
@@ -53,17 +120,7 @@ function RowContent({
 }: RowContentProps) {
   return (
     <>
-      {icon ? (
-        <span
-          aria-hidden
-          className={cn(
-            'grid size-8 shrink-0 place-items-center rounded-sm [&_svg]:size-4.5',
-            iconTone[danger ? 'danger' : tone],
-          )}
-        >
-          {icon}
-        </span>
-      ) : null}
+      {icon ? <IconTile3D tone={danger ? 'danger' : tone}>{icon}</IconTile3D> : null}
       <span className="min-w-0 flex-1">
         <span
           className={cn(

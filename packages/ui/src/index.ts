@@ -36,6 +36,7 @@ export { Switch, type SwitchProps } from './components/Switch';
 export {
   ChoiceList,
   type ChoiceListProps,
+  IconTile3D,
   ListButtonRow,
   ListGroup,
   ListRow,

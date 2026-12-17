@@ -785,3 +785,10 @@ Admin qoidani sozlaydi va agentlarga bonus tugmasini yoqib beradi/taqiqlaydi. Ag
 yoqadi; rasmiylashtirishda bonus chiqadi, agent shu magazinga bermasa — o'chiradi.
 Faqat B75.
 ```
+
+## B78 — Sozlamalar ikonkalari: rangli, soyali 3D, maxsus SVG
+```
+B78: talab (2026-12-17): Sozlamalar ichidagi ikonkalar ko'rimsiz — rangli, soya bilan 3D bo'lsin,
+bir qarashda nima ekani tushunarli bo'lsin; ikonkalar o'ziga xos, yangi SVG chizilsin.
+Faqat B78.
+```

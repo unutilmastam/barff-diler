@@ -16,6 +16,7 @@ import {
   Sheet,
   Skeleton,
   UserAvatar,
+  Icon,
 } from '@barff/ui';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -69,8 +70,8 @@ export function ColleaguesSection() {
     <>
       <ListGroup title={t('colleagues.title')}>
         <ListButtonRow
-          icon={<Users />}
-          iconTone="primary"
+          icon={<Icon.SetPeople />}
+          iconTone="indigo"
           title={t('colleagues.open')}
           subtitle={q.data ? t('colleagues.count', { count: others.length }) : null}
           trailing={

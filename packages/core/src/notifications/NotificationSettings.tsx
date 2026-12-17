@@ -8,10 +8,11 @@ import {
   ListRow,
   Switch,
   toast,
+  Icon,
 } from '@barff/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { ChevronRight, Inbox, Send, Smartphone } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../api/messages';
@@ -73,7 +74,7 @@ function PushRow() {
 
   return (
     <ListRow
-      icon={<Smartphone />}
+      icon={<Icon.SetPush />}
       iconTone="primary"
       title={t('notify.push')}
       subtitle={subtitle}
@@ -107,14 +108,19 @@ function TelegramRow() {
 
   if (me.isPending) {
     return (
-      <ListRow icon={<Send />} iconTone="info" title="Telegram" subtitle={t('common.loading')} />
+      <ListRow
+        icon={<Icon.SetTelegram />}
+        iconTone="sky"
+        title="Telegram"
+        subtitle={t('common.loading')}
+      />
     );
   }
   if (me.isError) {
     return (
       <ListButtonRow
-        icon={<Send />}
-        iconTone="info"
+        icon={<Icon.SetTelegram />}
+        iconTone="sky"
         title="Telegram"
         subtitle={t('notify.tgLoadError')}
         trailing={<span className="text-sm text-primary">{t('common.retry')}</span>}
@@ -126,8 +132,8 @@ function TelegramRow() {
   if (!data.available) {
     return (
       <ListRow
-        icon={<Send />}
-        iconTone="info"
+        icon={<Icon.SetTelegram />}
+        iconTone="sky"
         title="Telegram"
         subtitle={t('notify.tgNotAvailable')}
       />
@@ -137,8 +143,8 @@ function TelegramRow() {
     return (
       <>
         <ListRow
-          icon={<Send />}
-          iconTone="info"
+          icon={<Icon.SetTelegram />}
+          iconTone="sky"
           title="Telegram"
           subtitle={data.username ? `@${data.username}` : t('notify.tgConnected')}
           trailing={
@@ -175,8 +181,8 @@ function TelegramRow() {
   if (link) {
     return (
       <ListRow
-        icon={<Send />}
-        iconTone="info"
+        icon={<Icon.SetTelegram />}
+        iconTone="sky"
         title={t('notify.tgConnect')}
         subtitle={t('notify.tgOpenHint')}
         trailing={
@@ -197,8 +203,8 @@ function TelegramRow() {
   }
   return (
     <ListButtonRow
-      icon={<Send />}
-      iconTone="info"
+      icon={<Icon.SetTelegram />}
+      iconTone="sky"
       title={t('notify.tgConnect')}
       subtitle={t('notify.tgConnectText')}
       disabled={create.isPending}
@@ -217,8 +223,8 @@ export function NotificationSettings() {
   return (
     <ListGroup title={t('settings.notifications')}>
       <ListButtonRow
-        icon={<Inbox />}
-        iconTone="primary"
+        icon={<Icon.SetBell />}
+        iconTone="pink"
         title={t('notify.title')}
         trailing={<ChevronRight aria-hidden className="size-4.5" />}
         onClick={() => void navigate({ to: '/notifications' })}
