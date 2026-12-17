@@ -753,3 +753,11 @@ omborda ko'rinadi, kuryerga chiqmaydi.
 Faqat B71.
 ```
 
+## B72 — Yangilanish oynasi (shesterna, chiziq, OK, zarrachalar)
+```
+B72: talab (2026-12-17): ilova yangilanishi kelganda ekran o'rtasida chiroyli oyna — rangli
+shesterna ikonkasi va "Yangilash" tugmasi. Bosilganda shesterna aylanadi, chiziq 3 soniyada
+to'ladi, to'lganda OK belgisi chiqadi va oyna mayda zarrachalarga bo'linib sochilib yo'qoladi.
+Faqat B72.
+```
+

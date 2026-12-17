@@ -1479,3 +1479,21 @@ qoladi va rasmiylashtirish shu magazinni ko'rsatadi. Bu to'g'ri xulq — o'zgart
 
 **Ochiq:** SAVOLLAR #202–#204.
 
+## B72 — Yangilanish oynasi
+
+**Qilindi:**
+- Barcha ilovalarda yangi versiya chiqqanda kichik toast o'rniga **ekran o'rtasida oyna**
+  (`packages/core/src/pwa/UpdateDialog.tsx`, alohida chunk — bosh JS o'zgarmadi): rangli
+  (sharbat palitrasi + ilova rangi) plitkada katta va kichik shesterna, sarlavha, matn,
+  "Yangilash" va "Keyinroq".
+- "Yangilash": ikkala shesterna qarama-qarshi aylanadi, rangli chiziq **3 soniyada** to'ladi →
+  yashil **OK** belgisi "sakrab" chiqadi ("Tayyor!") → oyna xiralashib, ~80 ta rangli zarrachaga
+  bo'linib sochiladi → yangi versiya yuklanadi (`updateSW(true)`).
+- "Keyinroq" (yoki Esc): oyna yopiladi, pastda doimiy eslatma qoladi — undan oyna qayta ochiladi.
+  Avtomatik qayta yuklash yo'q (docs/08 §5).
+- `prefers-reduced-motion`: aylanish va zarrachalarsiz, oddiy so'nish. `alertdialog`, fokus
+  "Yangilash" da.
+- Testlar: core (3 s chiziq → OK → yangilash; "Keyinroq" yangilamaydi).
+
+**Ochiq:** yo'q.
+

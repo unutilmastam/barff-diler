@@ -7,6 +7,11 @@ export const uzPages = {
   pwa: {
     updateReady: 'Yangi versiya tayyor',
     update: 'Yangilash',
+    updateTitle: 'Yangi versiya tayyor',
+    updateText:
+      "Ilovaning yangi versiyasi chiqdi. Yangilash bir necha soniya oladi, ma'lumotlaringiz saqlanib qoladi.",
+    updating: 'Yangilanmoqda…',
+    updated: 'Tayyor!',
     bannerTitle: "Ilovani bosh ekranga qo'shing",
     bannerText: "To'liq ekranda, ilova kabi ochiladi",
     how: 'Qanday?',
