@@ -1701,3 +1701,9 @@ chiqqan. Qo'shimcha: B71 da sozlama faqat shu telefonda saqlanardi.
 bonusi kattasi olinadi (teng bo'lsa — har mahsulot bo'yicha). 10 blok Olma → 1 blok (avval 2).
 Agentdagi bonus mahsuloti tanlovi faqat "birga" qoidasi yutganda chiqadi. Admin izohi yangilandi.
 SAVOLLAR #215, #216 yopildi (javob: 1 blok; 3 kun).
+
+## B85 — "Olingan summa" maydoni oxirigacha o'chadi
+
+**Qilindi:** yangi buyurtma ("Hozir olindi") va daftar rejimidagi "Olingan summa" — bo'sh maydon endi
+bo'sh qoladi (avval to'liq summa qaytib kelardi). Tegilmagan bo'lsa — to'liq summa; bo'sh — 0
+(yangi buyurtmada summa yozilmaguncha yuborilmaydi, daftarda — hammasi qarz). Test qo'shildi.

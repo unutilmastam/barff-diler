@@ -857,3 +857,10 @@ B84: javob (2026-12-17): ikkala bonus qoidasi birga yoqilsa — qo'shilmasin, 1 
 berilsin. "Muddati yaqin" — 3 kun qoladi.
 Faqat B84.
 ```
+
+## B85 — "Olingan summa" maydoni oxirigacha o'chadi
+```
+B85: talab (2026-12-17): rasmiylashtirishda "Olingan summa" maydonidagi raqamlarni o'chirganda oxirgi
+raqam o'chmayapti (to'liq summa qaytib keladi) — oxirigacha o'chsin, yangi summa yozilsin.
+Faqat B85.
+```

@@ -451,7 +451,11 @@ describe('Diler → Rasmiylashtirish: magazin tanlash (B67)', () => {
     start('/checkout');
     const now = await screen.findByRole('radiogroup', { name: 'Hozir olindi' });
     fireEvent.click(within(now).getByRole('radio', { name: 'Naqd' }));
-    fireEvent.change(screen.getByLabelText('Olingan summa'), { target: { value: '500000' } });
+    // B85: maydon oxirigacha o'chadi (to'liq summa qaytib kelmaydi), keyin yangi summa yoziladi.
+    const input = screen.getByLabelText<HTMLInputElement>('Olingan summa');
+    fireEvent.change(input, { target: { value: '' } });
+    expect(input.value).toBe('');
+    fireEvent.change(input, { target: { value: '500000' } });
     expect(screen.getByTestId('checkout-debt-amount').textContent).toContain('700 000');
     const rest = screen.getByRole('radiogroup', { name: 'Qolgani' });
     expect(within(rest).getByRole('radio', { name: /Qarz/ }).getAttribute('aria-checked')).toBe(

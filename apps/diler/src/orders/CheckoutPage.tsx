@@ -208,13 +208,14 @@ function CheckoutForm({
   const [payChoice, setPayChoice] = useState<AgentPaymentMethod | null>(null);
   // B40: hozir olingan pul (naqd / karta), qolgani — `payment` bo'yicha.
   const [prepayMethod, setPrepayMethod] = useState<PrepayMethod | 'NONE'>('NONE');
-  const [prepayInput, setPrepayInput] = useState<number | null>(null);
+  // B85: `undefined` — agent tegmagan (to'liq summa); `null` — o'chirib tashlagan (bo'sh maydon).
+  const [prepayInput, setPrepayInput] = useState<number | null | undefined>(undefined);
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
   // B71: daftar rejimi — qog'ozdagi sana va o'sha kuni olingan pul.
   const today = toIsoDay(tashkentDate(now));
   const [soldOn, setSoldOn] = useState(today);
-  const [ledgerPaid, setLedgerPaid] = useState<number | null>(null);
+  const [ledgerPaid, setLedgerPaid] = useState<number | null | undefined>(undefined);
   const [ledgerMethod, setLedgerMethod] = useState<PrepayMethod>('CASH');
   const ledgerSetting = useLedgerMode();
   // B75: bonus — admin ruxsati + agent sozlamasi; shu magazinga berish-bermaslik agent qarori.
@@ -232,11 +233,12 @@ function CheckoutForm({
   const discount = ledger ? 0 : discountFor(cart.lines, products, config.discount);
   const payable = totals.sum - discount;
   // Kiritilmagan bo'lsa — to'liq summa.
-  const prepaid = prepayOn ? Math.min(prepayInput ?? payable, payable) : 0;
-  const prepayInvalid = prepayOn && (prepayInput === 0 || (prepayInput ?? 0) > payable);
+  const prepayRaw = prepayInput === undefined ? payable : (prepayInput ?? 0);
+  const prepaid = prepayOn ? Math.min(prepayRaw, payable) : 0;
+  const prepayInvalid = prepayOn && (prepayRaw === 0 || prepayRaw > payable);
   const rest = restToPay(payable, prepaid);
   // B83: daftar — olingan summa (kiritilmasa to'liq), qolgani avtomatik qarz.
-  const ledgerPaidNow = ledger ? (ledgerPaid ?? totals.sum) : 0;
+  const ledgerPaidNow = ledger ? (ledgerPaid === undefined ? totals.sum : (ledgerPaid ?? 0)) : 0;
   const ledgerPaidInvalid = ledgerPaidNow > totals.sum;
   const ledgerDebt = ledger ? restToPay(totals.sum, Math.min(ledgerPaidNow, totals.sum)) : 0;
   const payment: AgentPaymentMethod = ledger
@@ -595,7 +597,7 @@ function CheckoutForm({
             <div className="flex flex-col gap-2">
               <MoneyInput
                 label={t('ledger.paidAmount')}
-                value={ledgerPaid ?? totals.sum}
+                value={ledgerPaid === undefined ? totals.sum : ledgerPaid}
                 onValueChange={setLedgerPaid}
                 {...(ledgerPaidInvalid ? { error: t('ledger.paidInvalid') } : {})}
               />
@@ -670,7 +672,7 @@ function CheckoutForm({
                 <div className="flex flex-col gap-2">
                   <MoneyInput
                     label={t('orders.checkout.prepayAmount')}
-                    value={prepayInput ?? payable}
+                    value={prepayInput === undefined ? payable : prepayInput}
                     onValueChange={(v) => {
                       setPrepayInput(v);
                       setPayChoice(null);
