@@ -1,0 +1,1 @@
+import{On as e,mn as t}from"./index-D_kOIDN4.js";function n(n){return e(t,n)}export{n as t};

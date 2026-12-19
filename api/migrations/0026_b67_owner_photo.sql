@@ -1,0 +1,1 @@
+ALTER TABLE `shops` ADD `owner_photo_key` varchar(100);

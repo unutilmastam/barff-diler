@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/index-BebnaYeZ.css"])))=>i.map(i=>d[i]);
+import{n as e,t}from"./prefs-DU7Ie3jp.js";import{nn as n}from"./index-8xsk9_SS.js";function r(r){let i=!1,a=()=>{let a=r.getState().status;a===`anonymous`&&(i=!1),!i&&a===`authenticated`&&t(r.user?.role)&&e()&&(i=!0,n(()=>import(`./runner-ZCBnyVi6.js`).then(e=>{e.startDocArchive(r)}),__vite__mapDeps([0])))};r.subscribe(a),a()}export{r as bootDocArchive};

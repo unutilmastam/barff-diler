@@ -1,0 +1,1 @@
+import{Pt as e,et as t}from"./index-jIZSTIBe.js";var n=e();function r(e){return(0,n.jsxs)(t,{...e,children:[(0,n.jsx)(`rect`,{width:19,height:12,x:2.5,y:6,rx:2.5}),(0,n.jsx)(`circle`,{cx:12,cy:12,r:2.6}),(0,n.jsx)(`path`,{d:`M6 9.5v.01M18 14.5v.01`})]})}export{r as t};

@@ -1,0 +1,1 @@
+import{Mt as e,X as t}from"./index-B65NIXQf.js";var n=e();function r(e){return(0,n.jsxs)(t,{...e,children:[(0,n.jsx)(`circle`,{cx:12,cy:6,r:3}),(0,n.jsx)(`path`,{d:`M6 21v-2.5a5.5 5.5 0 0 1 5.5-5.5h1a5.5 5.5 0 0 1 5.5 5.5V21`}),(0,n.jsx)(`path`,{d:`m9.5 13 2.5 4 2.5-4`})]})}export{r as t};

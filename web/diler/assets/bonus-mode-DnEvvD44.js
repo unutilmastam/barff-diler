@@ -1,0 +1,1 @@
+import{Lt as e}from"./index-D_kOIDN4.js";function t(){return e().user?.prefs.bonusMode??!1}async function n(e,t){await e.updatePrefs({bonusMode:t})}export{t as n,n as t};

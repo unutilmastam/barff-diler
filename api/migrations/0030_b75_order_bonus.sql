@@ -1,0 +1,1 @@
+ALTER TABLE `order_items` ADD `is_bonus` boolean DEFAULT false NOT NULL;
