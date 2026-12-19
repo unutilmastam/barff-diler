@@ -929,3 +929,14 @@ B94: talab (2026-12-19): ilovaga biror narsa bo'lib ma'lumotlar yo'qolsa, zaxira
 qaytaradigan joy bo'lsin — o'ta ehtiyotkorlik bilan. To'liq katta zaxira faqat shu ilovada
 saqlansin va har kuni kompyuter papkasiga ham avtomatik yuklab borilsin. Faqat B94.
 ```
+
+## B95 — Davlat va domen cheklovi (SMY Control boshqaradi)
+```
+B95: talab (2026-12-19): xarita va magazinlar faqat O'zbekistonda; IP bo'yicha davlat bloklash;
+raqamlar faqat O'zbekiston raqami; domen faqat barff.uz. Davlatlarga ruxsat — O'zbekiston,
+Tojikiston, Rossiya (va boshqalar): o'chirilgan davlatda ilova ishlamaydi va "ilova yaratuvchisiga
+murojaat qiling" oynasi chiqadi. Hammasi SMY Control'dan yoqib-o'chiriladi. Cheklov SMY'dan
+tashqari barcha ilovalarga; egasi bloklangan davlatda bo'lsa ham SMY Control ishlayveradi.
+Faqat B95.
+```
+

@@ -33,6 +33,7 @@ import {
   updateSubscription,
   vendorSubscriptionQuery,
 } from '../api';
+import { RegionCard } from './RegionCard';
 
 function SettingsForm({ sub }: { sub: VendorSubscription }) {
   const { t } = useTranslation();
@@ -338,7 +339,7 @@ function NavToggle({ sub }: { sub: VendorSubscription }) {
   );
 }
 
-/** SMY Control → Boshqaruv: summa, imtiyozli kunlar, tarif; bloklash (docs/09 §7). */
+/** SMY Control → Boshqaruv: summa, imtiyozli kunlar, tarif; davlat/domen cheklovi (B95); bloklash (docs/09 §7). */
 export function ControlPage() {
   const { t } = useTranslation();
   const session = useSession();
@@ -362,6 +363,7 @@ export function ControlPage() {
         ) : (
           <>
             <SettingsForm key={sub.data.updatedAt} sub={sub.data} />
+            <RegionCard />
             <NavToggle sub={sub.data} />
             <AboutBlock />
             <DangerZone sub={sub.data} />

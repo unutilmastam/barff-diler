@@ -49,6 +49,12 @@ Holat **hisoblanadi**, alohida saqlanmaydi. Uni `paid_until`, `grace_days`, `man
 
 > Server ITcoDe'ning hostmaster.uz hostingida turadi. Mijozda server va `.env` ga kirish yo'q, shuning uchun himoya ishonchli. Agar kelajakda tizim mijozning o'z serveriga o'rnatilsa, qo'shimcha ravishda masofaviy tekshiruv (`license.itcode.uz`) qo'shiladi — B21+.
 
+## 3.1 Davlat va domen cheklovi (B95)
+SMY Control → Boshqaruv'dan: IP bo'yicha ruxsat etilgan davlatlar, faqat `barff.uz` domeni,
+xarita va magazinlar faqat O'zbekistonda. Bloklangan so'rov — `402` (`details.region`),
+`/license/status` → `SUSPENDED / REGION`; ilovalarda "ilova yaratuvchisiga murojaat qiling"
+ekrani. VENDOR (SMY Control) hech qachon bloklanmaydi.
+
 ## 4. Eslatmalar
 
 | Qachon | Kimga | Kanal |
@@ -112,6 +118,9 @@ VENDOR xabarlari ITcoDe'ning alohida boti orqali: `.env` da `VENDOR_BOT_TOKEN` v
 
 ## 8. Shartnoma uchun eslatma
 Huquqiy maslahat emas, faqat shartnomaga kiritish tavsiya etiladigan bandlar:
+- tizim faqat O'zbekiston Respublikasi hududida va `barff.uz` domenida ishlatiladi; boshqa davlat
+  yoki boshqa zavod/korxona uchun foydalanish alohida litsenziya bilan (B95 — SMY Control'da
+  davlat/domen cheklovi);
 - oylik summa, to'lov muddati, imtiyozli kunlar soni va to'xtatish sharti;
 - ma'lumotlar mijozniki, to'xtatilganda o'chirilmaydi;
 - shartnoma tugaganda ma'lumotlar eksport qilib beriladi (Excel/SQL);

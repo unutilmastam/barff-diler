@@ -153,6 +153,23 @@ describe('Obuna (docs/09)', () => {
     expect(await screen.findByText(/yetkazib beruvchi tomonidan/)).toBeTruthy();
   });
 
+  it('B95: ruxsat etilmagan davlat — barcha rollarga murojaat oynasi', async () => {
+    mockApi({
+      ...signedInRoutes(fakeUser('MANAGER')),
+      'GET /license/status': () =>
+        json({
+          ...status({ state: 'SUSPENDED', reason: 'REGION' }),
+          region: { blocked: 'COUNTRY', country: 'TJ', mapUzOnly: true },
+        }),
+    });
+    start('/');
+    expect(
+      await screen.findByRole('heading', { name: 'Bu hududda foydalanishga ruxsat berilmagan' }),
+    ).toBeTruthy();
+    expect(await screen.findByText(/Tojikiston/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Telegram/ })).toBeTruthy();
+  });
+
   it('/license/status xato bersa — ilova bloklanmaydi', async () => {
     mockApi(signedInRoutes(fakeUser('ADMIN')));
     start('/');

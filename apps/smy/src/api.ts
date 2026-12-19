@@ -4,8 +4,10 @@ import {
   subscriptionPaymentListSchema,
   vendorHealthSchema,
   vendorSubscriptionSchema,
+  vendorRegionSchema,
   vendorUsageSchema,
   type ExtendSubscriptionInput,
+  type RegionSettings,
   type UpdateSubscriptionInput,
   type UpdateAppAbout,
 } from '@barff/shared';
@@ -83,4 +85,15 @@ export function setSubscriptionNav(session: AuthSession, hidden: boolean) {
     method: 'PUT',
     body: { hidden },
   });
+}
+
+/** B95: davlat/domen/xarita cheklovi (SMY Control'ning o'ziga ta'sir qilmaydi). */
+export const vendorRegionQuery = (session: AuthSession) =>
+  queryOptions({
+    queryKey: [...VENDOR_KEY, 'region'],
+    queryFn: ({ signal }) => session.request('/vendor/region', vendorRegionSchema, { signal }),
+  });
+
+export function saveVendorRegion(session: AuthSession, body: RegionSettings) {
+  return session.request('/vendor/region', vendorRegionSchema, { method: 'PUT', body });
 }

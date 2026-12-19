@@ -19,6 +19,8 @@ export const SUBSCRIPTION_REASONS = [
   'GRACE_OVER',
   'MANUAL_LOCK',
   'TAMPER',
+  /** B95: ruxsat etilmagan davlat/domen — faqat `/license/status` javobida (SMY boshqaradi). */
+  'REGION',
 ] as const;
 export type SubscriptionReason = (typeof SUBSCRIPTION_REASONS)[number];
 

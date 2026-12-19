@@ -298,6 +298,19 @@ Obuna `SUSPENDED` bo'lsa, quyidagilardan boshqa **barcha** `/api/v1/*` so'rovlar
 - `GET /agent/home` → `bonus: { today, month, monthOrders }` (agent bergan bonus bloklari).
 - `bonusProductId` — har ikkala usulda: tanlansa butun bonus (kattasi) shu mahsulotdan bitta qatorda.
 
+### B95: davlat va domen cheklovi (faqat VENDOR boshqaradi)
+
+- `GET /vendor/region` → `{ settings: { ipCheck, countries: { UZ, TJ, RU, OTHER }, domainLock,
+  mapUzOnly }, you: { ip, country, host }, youWouldBeBlocked, dataDate, blocked: [{ at, ip,
+  country, host, reason: COUNTRY|DOMAIN, path }] }`.
+- `PUT /vendor/region` (body — `settings`) → shu javob; audit `vendor.region`.
+- Cheklov: VENDOR bo'lmagan har so'rov (obuna istisnolaridan tashqari) — `402
+  SUBSCRIPTION_EXPIRED`, `details: { region: COUNTRY|DOMAIN, country }`.
+- `GET /license/status` → qo'shimcha `region: { blocked, country, mapUzOnly }`; bloklangan
+  bo'lsa `state: SUSPENDED, reason: REGION`.
+- `POST /shops`, `PATCH /shops/:id` — `mapUzOnly` yoqiq bo'lsa nuqta O'zbekistondan tashqarida —
+  400 `VALIDATION_ERROR`.
+
 ### B94: zaxira nusxalar (faqat ADMIN)
 
 - `GET /admin/backups` → `{ items: [{ name, bytes, createdAt }], keep, nextAutoAt, busy }`.

@@ -1,6 +1,8 @@
 import { setupRoutes } from './modules/setup/routes';
 import { backupRoutes } from './modules/backup/routes';
 import { AppError } from './lib/errors';
+import { RegionService } from './modules/license/region';
+import { regionPlugin } from './plugins/region';
 import { autoBackupIfDue, isRestoring } from './modules/backup/service';
 import cookie from '@fastify/cookie';
 import { API_PREFIX } from '@barff/shared';
@@ -86,6 +88,8 @@ export interface BuildAppOptions {
   geo?: GeoService | null;
   /** Obuna xizmati (testlarda soxta vaqt/xabarchi bilan). Standart — baza bo'lsa yaratiladi. */
   license?: LicenseService | null;
+  /** B95: davlat cheklovi (testlarda production rejimi bilan). */
+  region?: RegionService | null;
   /** Testlar: soxta Telegram Bot API va push xizmati. */
   telegramCall?: TelegramCall;
   pushFetch?: PushFetch;
@@ -190,6 +194,15 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
           })
         : null;
   await app.register(subscriptionPlugin, { license });
+  // B95: davlat/domen cheklovi (SMY Control boshqaradi; VENDOR hech qachon bloklanmaydi).
+  await app.register(regionPlugin, {
+    region:
+      options.region !== undefined
+        ? options.region
+        : database
+          ? new RegionService(database.db, { production: env.NODE_ENV === 'production' })
+          : null,
+  });
 
   // Bildirishnomalar va Telegram bot (B16).
   setNotifyAppUrl(env.APP_URL);

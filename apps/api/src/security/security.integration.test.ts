@@ -76,6 +76,8 @@ const EXPECTED: Record<string, string> = {
   'POST /vendor/subscription/unlock': 'V',
   'GET /vendor/payments': 'V',
   'GET /vendor/usage': 'V',
+  'GET /vendor/region': 'V',
+  'PUT /vendor/region': 'V',
   'GET /vendor/health': 'V',
   'GET /vendor/payments/:id/receipt.pdf': 'VA',
   'GET /categories': 'AMWCXOG',

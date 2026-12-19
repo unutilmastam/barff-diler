@@ -256,6 +256,8 @@ export interface MapViewProps {
   lines?: readonly MapLine[];
   /** Issiqlik qatlami (sotuv zichligi). */
   heat?: readonly MapHeatPoint[];
+  /** B95: xaritani shu to'rtburchak ichida ushlash: [[g'arb, janub], [sharq, shimol]]. */
+  restrictArea?: [[number, number], [number, number]];
 }
 
 type LoadState =
@@ -506,6 +508,7 @@ export function MapView({
   onVehicleClick,
   lines,
   heat,
+  restrictArea,
 }: MapViewProps) {
   const labels = { ...DEFAULT_LABELS, ...labelsOverride };
   const containerRef = useRef<HTMLDivElement>(null);
@@ -529,7 +532,7 @@ export function MapView({
   const emitUnavailable = useEffectEvent(() => {
     onUnavailable?.();
   });
-  const [initial] = useState(() => ({ center, zoom }));
+  const [initial] = useState(() => ({ center, zoom, restrictArea }));
   const [mode, setModeState] = useState<MapMode>(savedMode);
   const [mapEpoch, setMapEpoch] = useState(0);
   const setMode = (m: MapMode) => {
@@ -570,6 +573,8 @@ export function MapView({
       {
         location: { center: [start.center.lng, start.center.lat], zoom: start.zoom },
         behaviors: interactive ? ['drag', 'pinchZoom', 'scrollZoom', 'dblClick'] : [],
+        // B95: SMY Control "faqat O'zbekiston" — xarita mamlakat chegarasidan chiqmaydi.
+        ...(start.restrictArea ? { restrictMapArea: start.restrictArea } : {}),
         theme: MAP_THEME,
         copyrightsPosition: 'bottom left',
       },

@@ -6,10 +6,12 @@ import {
   shopDuplicateDetailsSchema,
   formatDistance,
   toE164UzPhone,
+  UZ_MAP_BOUNDS,
   type Shop,
   type ShopDuplicateCandidate,
   type ShopPatch,
 } from '@barff/shared';
+import { z } from 'zod';
 import {
   AddressPicker,
   Button,
@@ -22,7 +24,7 @@ import {
   toast,
   type AddressPickerResult,
 } from '@barff/ui';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { MapPin, Pencil } from 'lucide-react';
 import { useMemo, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -75,6 +77,10 @@ function initialLocation(shop: Shop | null): AddressPickerResult | null {
  * AddressPicker (GPS avtomatik), mo'ljal, rasm. Saqlashda server dublikatni tekshiradi
  * (409 SHOP_DUPLICATE_SUSPECT) → [Ha, shuni tanlash] / [Yo'q, yangi].
  */
+const mapOnlySchema = z.object({
+  region: z.object({ mapUzOnly: z.boolean() }).optional(),
+});
+
 export function ShopFormSheet({
   open,
   onOpenChange,
@@ -151,6 +157,12 @@ function ShopForm({
   const session = useSession();
   const { user } = useAuth();
   const qc = useQueryClient();
+  // B95: SMY "xarita faqat O'zbekiston" yoqilgan bo'lsa — xarita chegarasi (server baribir tekshiradi).
+  const region = useQuery({
+    queryKey: ['license', 'map', user?.id],
+    queryFn: ({ signal }) => session.request('/license/status', mapOnlySchema, { signal }),
+    staleTime: 60_000,
+  });
   const labels = useMapLabels();
   const geocoder = useMemo(() => shopGeocoder(session), [session]);
   const editing = mode.kind === 'edit' ? mode.shop : null;
@@ -347,6 +359,8 @@ function ShopForm({
             }
             // Diler magazin ichida turibdi — joylashuv avtomatik (docs/13 §5.1 B.4).
             autoLocate={!location}
+            // B95: SMY Control "faqat O'zbekiston" — xarita mamlakatdan chiqmaydi.
+            {...(region.data?.region?.mapUzOnly ? { restrictArea: UZ_MAP_BOUNDS } : {})}
             labels={labels.picker}
             onConfirm={(r) => {
               setLocation(r);

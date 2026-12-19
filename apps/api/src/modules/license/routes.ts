@@ -1,13 +1,15 @@
 import {
   appAboutSchema,
   extendSubscriptionSchema,
-  licenseStatusSchema,
+  licenseStatusRegionSchema,
   lockSubscriptionSchema,
   subscriptionNavSchema,
   subscriptionPaymentListSchema,
   updateAppAboutSchema,
+  regionSettingsSchema,
   updateSubscriptionSchema,
   vendorHealthSchema,
+  vendorRegionSchema,
   vendorSubscriptionSchema,
   vendorUsageSchema,
 } from '@barff/shared';
@@ -23,6 +25,12 @@ import * as usage from './usage';
 
 function license(req: FastifyRequest) {
   const svc = req.server.license;
+  if (!svc) throw AppError.serviceUnavailable();
+  return svc;
+}
+
+function regionOf(req: FastifyRequest) {
+  const svc = req.server.region;
   if (!svc) throw AppError.serviceUnavailable();
   return svc;
 }
@@ -53,10 +61,20 @@ export const licenseRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
       schema: {
         tags: ['license'],
         summary: 'Obuna holati (hamma). Summa — faqat ADMIN/OWNER/VENDOR',
-        response: { 200: licenseStatusSchema },
+        response: { 200: licenseStatusRegionSchema },
       },
     },
-    async (req) => license(req).licenseStatus(authOf(req).role),
+    async (req) => {
+      const status = await license(req).licenseStatus(authOf(req).role);
+      const region = req.server.region;
+      // B95: VENDOR (SMY) hech qachon bloklanmaydi.
+      if (!region || authOf(req).role === 'VENDOR') return status;
+      const info = await region.publicInfo(clientIp(req), req.hostname);
+      // Bloklangan — ilovalar to'xtatilgan holat ekranini ko'rsatadi (reason: REGION).
+      return info.blocked
+        ? { ...status, state: 'SUSPENDED' as const, reason: 'REGION' as const, region: info }
+        : { ...status, region: info };
+    },
   );
 
   app.get(
@@ -101,6 +119,41 @@ export const licenseRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
     },
     async (req) =>
       saveAbout(db(req).db, req.body, { userId: authOf(req).userId, ip: clientIp(req) }),
+  );
+
+  // B95: davlat va domen cheklovi — faqat SMY Control.
+  app.get(
+    '/vendor/region',
+    {
+      preHandler: requireRole('VENDOR'),
+      schema: {
+        tags: ['vendor'],
+        summary: 'Davlat/domen cheklovi: sozlamalar, sizning IP, bloklangan urinishlar',
+        response: { 200: vendorRegionSchema },
+      },
+    },
+    async (req) => {
+      const region = regionOf(req);
+      return region.vendorView(await region.settings(), clientIp(req), req.hostname);
+    },
+  );
+
+  app.put(
+    '/vendor/region',
+    {
+      preHandler: requireRole('VENDOR'),
+      schema: {
+        tags: ['vendor'],
+        summary: 'Davlat/domen cheklovini saqlash (SMY ilovasining o‘ziga ta’sir qilmaydi)',
+        body: regionSettingsSchema,
+        response: { 200: vendorRegionSchema },
+      },
+    },
+    async (req) => {
+      const region = regionOf(req);
+      const saved = await region.save(req.body, { userId: authOf(req).userId, ip: clientIp(req) });
+      return region.vendorView(saved, clientIp(req), req.hostname);
+    },
   );
 
   app.get(

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { BarffApp, createBarffApp } from '@barff/core';
 import { anonymousRoutes, fakeUser, json, mockApi, signedInRoutes } from '@barff/core/test';
-import type { VendorSubscription } from '@barff/shared';
+import type { VendorRegion, VendorSubscription } from '@barff/shared';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -67,7 +67,34 @@ function vendorRoutes(extra: Parameters<typeof mockApi>[0] = {}) {
         errors24h: 0,
         lastMigration: '0004_b07_subscription',
       }),
+    'GET /vendor/region': () => json(region()),
     ...extra,
+  };
+}
+
+function region(over: Partial<VendorRegion['settings']> = {}, ip = '213.230.64.10'): VendorRegion {
+  const settings = {
+    ipCheck: false,
+    countries: { UZ: true, TJ: false, RU: false, OTHER: false },
+    domainLock: true,
+    mapUzOnly: true,
+    ...over,
+  };
+  return {
+    settings,
+    you: { ip, country: 'UZ', host: 'diler.barff.uz' },
+    youWouldBeBlocked: false,
+    dataDate: '2026-12-19',
+    blocked: [
+      {
+        at: '2026-12-19T07:00:00.000Z',
+        ip: '5.8.1.1',
+        country: 'TJ',
+        host: 'diler.barff.uz',
+        reason: 'COUNTRY',
+        path: '/products',
+      },
+    ],
   };
 }
 
@@ -219,6 +246,40 @@ describe('SMY Control', () => {
         text: null,
         telegram: '@MOCK_yordam',
       });
+    });
+  });
+
+  it('B95: Boshqaruv → davlat cheklovi: sizning davlat, IP tekshiruvi yoqiladi (PUT /vendor/region)', async () => {
+    const user = userEvent.setup();
+    let current = region();
+    const { calls } = mockApi(
+      vendorRoutes({
+        'GET /vendor/region': () => json(current),
+        'PUT /vendor/region': (init) => {
+          current = {
+            ...region(),
+            settings: JSON.parse(init?.body as string) as VendorRegion['settings'],
+          };
+          return json(current);
+        },
+      }),
+    );
+    start('/control');
+    expect(await screen.findByText('Davlat va domen cheklovi')).toBeTruthy();
+    expect(screen.getByText('213.230.64.10')).toBeTruthy();
+    // Bloklangan urinish ro'yxatda.
+    expect(screen.getByText(/5\.8\.1\.1/)).toBeTruthy();
+    const sw = screen.getByRole('switch', { name: 'IP bo‘yicha davlat tekshiruvi' });
+    expect(sw.getAttribute('aria-checked')).toBe('false');
+    await user.click(sw);
+    await waitFor(() => {
+      expect(sw.getAttribute('aria-checked')).toBe('true');
+    });
+    expect(calls.find((c) => c.method === 'PUT' && c.path === '/vendor/region')?.body).toEqual({
+      ipCheck: true,
+      countries: { UZ: true, TJ: false, RU: false, OTHER: false },
+      domainLock: true,
+      mapUzOnly: true,
     });
   });
 });

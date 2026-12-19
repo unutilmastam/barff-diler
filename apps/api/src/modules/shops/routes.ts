@@ -20,6 +20,7 @@ import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginCallbackZod, ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { AppError } from '../../lib/errors';
+import { inUzbekistan } from '../../lib/geo';
 import {
   imageUrl,
   PHOTO_CONTENT_TYPES,
@@ -54,6 +55,18 @@ export interface ShopRoutesOptions {
 }
 
 /** docs/13 §11: /shops, /geo/*. */
+/** B95: SMY Control "faqat O'zbekiston" yoqqan bo'lsa — magazin nuqtasi O'zbekiston hududida. */
+async function assertShopLocation(req: FastifyRequest, lat?: number, lng?: number) {
+  if (lat === undefined || lng === undefined) return;
+  const region = req.server.region;
+  if (!region || !(await region.settings()).mapUzOnly) return;
+  if (!inUzbekistan(lat, lng)) {
+    throw AppError.badRequest('Magazin manzili O‘zbekiston Respublikasi hududida bo‘lishi kerak', {
+      field: 'location',
+    });
+  }
+}
+
 export const shopRoutes: FastifyPluginCallbackZod<ShopRoutesOptions> = (app, opts, done) => {
   const geo = () => {
     if (!opts.geo) throw AppError.serviceUnavailable();
@@ -166,6 +179,7 @@ export const shopRoutes: FastifyPluginCallbackZod<ShopRoutesOptions> = (app, opt
       config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
     },
     async (req, reply) => {
+      await assertShopLocation(req, req.body.lat, req.body.lng);
       const r = await svc.createShop(db(req), authOf(req), req.body, (k) => opts.photos.exists(k));
       return reply.status(r.created ? 201 : 200).send(r.shop);
     },
@@ -184,8 +198,12 @@ export const shopRoutes: FastifyPluginCallbackZod<ShopRoutesOptions> = (app, opt
         response: { 200: shopPatchResponseSchema },
       },
     },
-    async (req) =>
-      svc.patchShop(db(req), authOf(req), req.params.id, req.body, (k) => opts.photos.exists(k)),
+    async (req) => {
+      await assertShopLocation(req, req.body.lat, req.body.lng);
+      return svc.patchShop(db(req), authOf(req), req.params.id, req.body, (k) =>
+        opts.photos.exists(k),
+      );
+    },
   );
 
   /* -------------------------------------------------------------- rasm */

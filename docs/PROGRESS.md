@@ -1779,6 +1779,34 @@ Ilgari `working_days` standart [1..6] edi (yakshanba yopiq) va o'zgartirish joyi
 - e2e `diler-bonus.spec.ts`. Admin `board.test.tsx` — sekin CI uchun birinchi kutish 10 s
   (B90 CI shu testda vaqtdan o'tib qolgan edi).
 
+## B95 — Davlat va domen cheklovi (SMY Control)
+
+**Qilindi:**
+- **SMY Control → Boshqaruv → "Davlat va domen cheklovi"** kartasi: siz hozir qaysi davlat/IP/
+  domendan kirganingiz; kalitlar — IP bo'yicha davlat tekshiruvi, ruxsat etilgan davlatlar
+  (O'zbekiston, Tojikiston, Rossiya, "Boshqa davlatlar va VPN"), "Faqat barff.uz domenida",
+  "Xarita va magazinlar faqat O'zbekistonda"; bloklangan urinishlar ro'yxati (oxirgi 50).
+  Sozlamalar siz turgan joyni bloklasa — ogohlantirish (SMY baribir ishlaydi).
+- **Server** (`plugins/region.ts`): har API so'rovida IP davlati (ipverse/rir-ip, CC0 —
+  `scripts/geo-update.mjs` bilan yangilanadi) va domen tekshiriladi. Bloklansa — `402
+  SUBSCRIPTION_EXPIRED` (`details.region`), ilova holatni qayta so'raydi; `/license/status` →
+  `state: SUSPENDED, reason: REGION, region: {blocked, country}`. **VENDOR (SMY Control)
+  hech qachon bloklanmaydi**; kirish (`/auth/*`), `/health`, `/license/status` — ochiq.
+- **Bloklangan ekran** (barcha rollar, barcha ilovalar): "Bu hududda foydalanishga ruxsat
+  berilmagan … ilova yaratuvchisiga murojaat qiling" (domen uchun alohida matn), telefon va
+  Telegram tugmalari, "Qayta tekshirish", "Chiqish" — 3 tilda.
+- **Xarita**: magazin manzili tanlashda xarita O'zbekiston chegarasida; server yangi/tahrirlangan
+  magazin nuqtasini O'zbekiston chegarasi (Natural Earth, anklavlar bilan) bo'yicha tekshiradi —
+  tashqarida bo'lsa 400.
+- **Telefon raqamlari** — avvaldan faqat +998 (o'zgarmadi).
+- Diler boshlang'ich JS o'zgarmadi (179.94 KB): tafsilot faqat kerakli ekranlarda o'qiladi.
+- Testlar: `geo.test.ts`, `region.integration.test.ts` (domen, Rossiya bloki, VENDOR Rossiyadan
+  ishlaydi, magazin Dushanbeda — 400), xavfsizlik xaritasi, SMY va License testlari.
+
+**Qoldi / cheklov:** IP tekshiruvi standartda o'chiq — SMY'da "Davlat: O'zbekiston" ko'rinishini
+tekshirib, keyin yoqiladi (SAVOLLAR #222). VPN bilan O'zbekiston IP'si orqali kirishni texnik
+to'liq to'xtatib bo'lmaydi — domen qulfi va shartnoma asosiy himoya.
+
 ## B94 — Zaxira nusxalar: avtomatik, tiklash, kompyuter papkasi
 
 **Qilindi:**

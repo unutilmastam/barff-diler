@@ -8,3 +8,6 @@ pnpm-lock.yaml
 *.md
 design/
 assets/
+# B95: avtomatik yaratilgan geo ma'lumotlari
+apps/api/src/lib/geo/ip-data.ts
+apps/api/src/lib/geo/uz-border.ts

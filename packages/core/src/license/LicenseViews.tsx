@@ -1,6 +1,9 @@
 import { VENDOR_CONTACT, formatMoney, type LicenseStatus, type Role } from '@barff/shared';
+import { z } from 'zod';
 import { Button, SubscriptionBanner, SuspendedScreen } from '@barff/ui';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/context';
 import { formatIsoDay, formatTashkentDate } from './api';
@@ -76,6 +79,9 @@ export function LicenseSuspendedView({ license }: { license: LicenseState }) {
     </Button>
   );
 
+  // B95: ruxsat etilmagan davlat yoki domen — hamma rol uchun bir xil ekran.
+  if (status?.reason === 'REGION') return <RegionBlockedView license={license} logout={logout} />;
+
   if (!admin) {
     return (
       <SuspendedScreen
@@ -135,6 +141,50 @@ export function LicenseSuspendedView({ license }: { license: LicenseState }) {
             ),
           }
         : {})}
+    />
+  );
+}
+
+// B95: `/license/status` dagi davlat tafsiloti (to'liq sxema shared/region.ts da — server uchun;
+// bu yerda kichik qism, alohida JS bo'lagi paydo bo'lmasligi uchun).
+const regionInfoSchema = z.object({
+  region: z.object({ blocked: z.string().nullable(), country: z.string().nullable() }).optional(),
+});
+
+/** B95: SMY Control o'chirgan davlat yoki begona domen — ilova yaratuvchisiga murojaat. */
+function RegionBlockedView({ license, logout }: { license: LicenseState; logout: ReactNode }) {
+  const { t } = useTranslation();
+  const { session, user } = useAuth();
+  const q = useQuery({
+    queryKey: ['license', 'region', user?.id],
+    queryFn: ({ signal }) => session.request('/license/status', regionInfoSchema, { signal }),
+  });
+  const reg = q.data?.region;
+  const c = reg?.country;
+  const country =
+    c === 'UZ' || c === 'TJ' || c === 'RU'
+      ? t(`license.region.country.${c}`)
+      : t('license.region.country.OTHER');
+  const domain = reg?.blocked === 'DOMAIN';
+  return (
+    <SuspendedScreen
+      title={domain ? t('license.region.domainTitle') : t('license.region.countryTitle')}
+      description={
+        domain ? t('license.region.domainText') : t('license.region.countryText', { country })
+      }
+      contact={{
+        phoneHref: `tel:${VENDOR_CONTACT.phone}`,
+        phoneLabel: t('license.call'),
+        telegramHref: `https://t.me/${VENDOR_CONTACT.telegram}`,
+        telegramLabel: t('license.telegram'),
+      }}
+      onRetry={() => {
+        license.refetch();
+        void q.refetch();
+      }}
+      retrying={license.checking || q.isFetching}
+      retryLabel={t('license.retry')}
+      secondaryAction={logout}
     />
   );
 }

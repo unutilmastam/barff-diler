@@ -97,6 +97,8 @@ export interface AddressPickerProps {
   onConfirm: (result: AddressPickerResult) => void;
   labels?: Partial<AddressPickerLabels>;
   className?: string;
+  /** B95: xarita faqat shu hudud ichida (masalan, O'zbekiston). */
+  restrictArea?: [[number, number], [number, number]];
 }
 
 type Resolve =
@@ -117,6 +119,7 @@ export function AddressPicker({
   onConfirm,
   labels: labelsOverride,
   className,
+  restrictArea,
 }: AddressPickerProps) {
   const labels = { ...DEFAULT_LABELS, ...labelsOverride };
   const mapRef = useRef<MapViewHandle>(null);
@@ -367,6 +370,7 @@ export function AddressPicker({
           center={point}
           zoom={initial.addressText ? 17 : 16}
           mapRef={mapRef}
+          {...(restrictArea ? { restrictArea } : {})}
           me={me}
           onLocate={locate}
           labels={{ locate: labels.locate, ...labels.map }}
