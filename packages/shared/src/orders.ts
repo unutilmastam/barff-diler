@@ -256,6 +256,9 @@ export const ledgerOrderCreateSchema = z
     paymentMethod: z.enum(AGENT_PAYMENT_METHODS),
     prepaid: prepaidInputSchema.optional(),
     comment: orderBodyBase.shape.comment,
+    /** B96: bonus daftardan kiritishda ham (admin ruxsati bo'lsa, miqdorni server hisoblaydi). */
+    applyBonus: orderBodyBase.shape.applyBonus,
+    bonusProductId: orderBodyBase.shape.bonusProductId,
   })
   .refine((v) => Boolean(v.shopId) !== Boolean(v.shopClientId), {
     error: 'shopId yoki shopClientId (bittasi)',

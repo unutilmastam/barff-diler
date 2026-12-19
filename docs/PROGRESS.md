@@ -1779,6 +1779,17 @@ Ilgari `working_days` standart [1..6] edi (yakshanba yopiq) va o'zgartirish joyi
 - e2e `diler-bonus.spec.ts`. Admin `board.test.tsx` — sekin CI uchun birinchi kutish 10 s
   (B90 CI shu testda vaqtdan o'tib qolgan edi).
 
+## B96 — Bonus daftardan kiritishda ham
+
+**Qilindi:** Agent "Daftardan kiritish" rejimida rasmiylashtirishda bonus bloki endi chiqadi
+(admin bonusni yoqqan va agent sozlamasida yoqiq bo'lsa) — "berilsin/berilmasin" va mahsulot
+tanlovi oddiy buyurtmadagidek. Server `POST /orders/ledger` ham `applyBonus`, `bonusProductId`
+qabul qiladi, bonus qatorlarini (narxi 0) qoida bo'yicha o'zi hisoblaydi; summa o'zgarmaydi.
+Test: `orders.integration.test.ts` (B96).
+
+**Qoldi:** yo'q. Daftar buyurtmasi qoldiqqa ta'sir qilmaydi — bonus bloklari ham qoldiqdan
+chiqmaydi (B71 qoidasi).
+
 ## B95 — Davlat va domen cheklovi (SMY Control)
 
 **Qilindi:**

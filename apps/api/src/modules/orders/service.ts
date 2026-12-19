@@ -701,11 +701,14 @@ export async function createLedgerOrder(
     });
   }
   const shop = await resolveShop(db, auth, input);
-  const products = await pricedProducts(
-    db,
-    shop.priceListId,
-    input.items.map((i) => i.productId),
-  );
+  const [products, cfg] = await Promise.all([
+    pricedProducts(
+      db,
+      shop.priceListId,
+      input.items.map((i) => i.productId),
+    ),
+    agentConfig(db),
+  ]);
   const { lines } = priceLines(input.items, products, 'current', false);
   const { total } = orderTotals(
     lines.map((l) => ({
@@ -785,7 +788,20 @@ export async function createLedgerOrder(
           lineTotal: lineTotalOf(l.qtyPacks, l.qtyLoose, l.unitPrice, l.product.packSize),
         })),
       );
-      const meta = { ledger: true, soldOn: input.soldOn };
+      // B96: bonus — oddiy buyurtmadagidek (admin ruxsati + agent so'rovi), narxi 0.
+      const bonus = bonusRows(
+        cfg.bonus,
+        input.applyBonus === true,
+        orderId,
+        lines,
+        input.bonusProductId,
+      );
+      if (bonus.length > 0) await tx.insert(s.orderItems).values(bonus);
+      const meta = {
+        ledger: true,
+        soldOn: input.soldOn,
+        ...(bonus.length > 0 ? { bonusPacks: bonus.reduce((a, b) => a + b.qtyPacks, 0) } : {}),
+      };
       await tx.insert(s.orderEvents).values([
         {
           orderId,

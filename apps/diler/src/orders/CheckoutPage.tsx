@@ -253,7 +253,7 @@ function CheckoutForm({
   const paidNow = ledger ? Math.min(ledgerPaidNow, totals.sum) : prepaid;
   const creditBlocked = !ledger && payment === 'CREDIT' && rest > creditLeft;
   const soldOnInvalid = ledger && !isLedgerDayAllowed(soldOn, now);
-  const bonusOn = bonusEnabled(config.bonus) && bonusSetting && !ledger;
+  const bonusOn = bonusEnabled(config.bonus) && bonusSetting;
   const packsOf = Object.entries(cart.lines).map(([productId, units]) => ({
     productId,
     qtyPacks: splitUnits(units, products.find((p) => p.id === productId)?.packSize ?? 1).packs,
@@ -311,6 +311,9 @@ function CheckoutForm({
             ? { prepaid: { method: ledgerMethod, amount: ledgerPaidNow } }
             : {}),
           comment: comment.trim() || null,
+          // B96: bonus daftardan kiritishda ham.
+          applyBonus: bonusOn && giveBonus,
+          ...(bonusOn && giveBonus && bonusPick ? { bonusProductId: bonusPick } : {}),
         });
         cart.completed();
         void qc.invalidateQueries({ queryKey: ['agent'] });

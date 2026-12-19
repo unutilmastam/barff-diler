@@ -701,6 +701,30 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
       expect(orderDetailSchema.parse(off.json()).items.some((i) => i.isBonus)).toBe(false);
     });
 
+    it('B96: daftardan kiritishda ham bonus; summa o‘zgarmaydi, so‘ralmasa — yo‘q', async () => {
+      await as(ADMIN, 'PUT', '/admin/settings/bonus', rule);
+      const body = {
+        shopId,
+        soldOn: '2026-12-01',
+        items: [{ productId: pid(0), qtyPacks: 21 }],
+        paymentMethod: 'CASH',
+      };
+      const res = await as(AGENT1, 'POST', '/orders/ledger', {
+        ...body,
+        clientId: ulid(),
+        applyBonus: true,
+      });
+      expect(res.statusCode, res.body).toBe(201);
+      const o = orderDetailSchema.parse(res.json());
+      expect(o.source).toBe('LEDGER');
+      expect(
+        o.items.filter((i) => i.isBonus).map((i) => [i.productId, i.qtyPacks, i.lineTotal]),
+      ).toEqual([[pid(0), 2, 0]]);
+      expect(o.total).toBe(price(0) * 21);
+      const none = await as(AGENT1, 'POST', '/orders/ledger', { ...body, clientId: ulid() });
+      expect(orderDetailSchema.parse(none.json()).items.some((i) => i.isBonus)).toBe(false);
+    });
+
     it('B81: "barcha mahsulot birga" — jami bloklar; eng ko‘p olingan yoki tanlangan mahsulot', async () => {
       const order = { product: off, order: on };
       expect((await as(ADMIN, 'PUT', '/admin/settings/bonus', order)).statusCode).toBe(200);

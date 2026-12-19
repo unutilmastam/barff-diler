@@ -940,3 +940,8 @@ tashqari barcha ilovalarga; egasi bloklangan davlatda bo'lsa ham SMY Control ish
 Faqat B95.
 ```
 
+## B96 — Bonus daftardan kiritishda ham
+```
+B96: talab (2026-12-19): bonus daftardan kiritish rejimida ishlamayapti — u yerda ham ishlasin.
+Faqat B96.
+```
