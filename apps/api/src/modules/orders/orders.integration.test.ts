@@ -813,6 +813,37 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
     });
   });
 
+  describe('B90: ish vaqti', () => {
+    it('admin ish kunlarini, qabul soatini, oraliqlarni o‘zgartiradi; agent config da ko‘rinadi', async () => {
+      const before = (await as(ADMIN, 'GET', '/admin/settings/schedule')).json<unknown>();
+      const next = {
+        workingDays: [7, 1, 2, 3, 4, 5, 6],
+        orderCutoffTime: '18:30',
+        deliverySlots: ['14:00-18:00', '09:00-13:00'],
+      };
+      expect((await as(AGENT1, 'PUT', '/admin/settings/schedule', next)).statusCode).toBe(403);
+      const bad = await as(ADMIN, 'PUT', '/admin/settings/schedule', { ...next, workingDays: [] });
+      expect(bad.statusCode).toBe(400);
+      const badSlot = await as(ADMIN, 'PUT', '/admin/settings/schedule', {
+        ...next,
+        deliverySlots: ['18:00-09:00'],
+      });
+      expect(badSlot.statusCode).toBe(400);
+      const res = await as(ADMIN, 'PUT', '/admin/settings/schedule', next);
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.json()).toEqual({
+        workingDays: [1, 2, 3, 4, 5, 6, 7],
+        orderCutoffTime: '18:30',
+        deliverySlots: ['09:00-13:00', '14:00-18:00'],
+      });
+      const c = agentConfigSchema.parse((await as(AGENT1, 'GET', '/agent/config')).json());
+      expect(c.workingDays).toEqual([1, 2, 3, 4, 5, 6, 7]);
+      expect(c.orderCutoffTime).toBe('18:30');
+      expect(c.deliverySlots).toEqual(['09:00-13:00', '14:00-18:00']);
+      expect((await as(ADMIN, 'PUT', '/admin/settings/schedule', before)).statusCode).toBe(200);
+    });
+  });
+
   describe('B76: chegirma (mahsulot foizi + blok pog‘onasi)', () => {
     it('admin saqlaydi; agent saqlay olmaydi; config da ko‘rinadi', async () => {
       const rule = { enabled: true, products: [{ productId: pid(0), pct: 10 }], tiers: [] };

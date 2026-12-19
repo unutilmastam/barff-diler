@@ -22,6 +22,7 @@ import { ChevronRight, FileSpreadsheet, Mail } from 'lucide-react';
 import { useState, type ReactNode, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { OrderFlowCard } from './OrderFlowCard';
+import { ScheduleCard } from './ScheduleCard';
 import { BonusCard } from './BonusCard';
 import { DiscountCard } from './DiscountCard';
 import { RequisitesCard } from './RequisitesCard';
@@ -85,6 +86,7 @@ export function SystemSettingsPage() {
           hint={t('setup.linkHint')}
         />
         <OrderFlowCard />
+        <ScheduleCard />
         <BonusCard />
         <DiscountCard />
         {body}

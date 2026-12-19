@@ -1754,3 +1754,11 @@ yana oddiy lucide va BARFF ikonkalarida; `icons3d` plagini, generator, `--tile-*
   buyurtmalar soni, bugungi bonus.
 - Testlar: `discount.test.ts` (tanlangan mahsulot), `orders.integration.test.ts` (bonus nakladnoy,
   reestr, agent kartasi), xavfsizlik xaritasi.
+
+## B90 — Ish vaqti sozlamasi
+
+**Qilindi:** Admin → Tizim sozlamalari → "Ish vaqti" kartasi: yetkazish kunlari (Du…Ya, belgilanmagan
+kun — dam olish), "Bugun" uchun qabul tugash soati, yetkazish vaqt oraliqlari (qo'shish/o'chirish).
+Faqat ADMIN saqlaydi (menejer, direktor ko'radi), auditga yoziladi. API `GET/PUT
+/admin/settings/schedule`; agent ilovasi `GET /agent/config` orqali darhol yangi kunlarni ko'radi.
+Ilgari `working_days` standart [1..6] edi (yakshanba yopiq) va o'zgartirish joyi yo'q edi.

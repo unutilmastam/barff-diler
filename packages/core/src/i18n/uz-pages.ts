@@ -2887,7 +2887,32 @@ export const uzPages = {
     colBonus: 'Bonus',
     colSum: 'Summa',
     listTitle: 'Nakladnoylar ({{count}})',
-  }, // B89: berilgan bonuslar.
+  },
+  // B90: ish vaqti.
+  schedule: {
+    title: 'Ish vaqti',
+    hint: 'Agent faqat shu kunlar va vaqtlarga yetkazishni tanlaydi',
+    days: 'Yetkazish kunlari',
+    daysHint: 'Belgilanmagan kun — dam olish kuni, u kunga buyurtma olinmaydi',
+    cutoff: '"Bugun" uchun qabul tugash soati',
+    cutoffHint: 'Shu soatdan keyin "Bugun" tanlanmaydi — eng yaqini ertaga',
+    slots: 'Yetkazish vaqt oraliqlari',
+    from: 'Boshlanishi',
+    to: 'Tugashi',
+    addSlot: "Oraliq qo'shish",
+    removeSlot: "Oraliqni o'chirish",
+    dayShort: { d1: 'Du', d2: 'Se', d3: 'Ch', d4: 'Pa', d5: 'Ju', d6: 'Sh', d7: 'Ya' },
+    dayLong: {
+      d1: 'Dushanba',
+      d2: 'Seshanba',
+      d3: 'Chorshanba',
+      d4: 'Payshanba',
+      d5: 'Juma',
+      d6: 'Shanba',
+      d7: 'Yakshanba',
+    },
+  },
+  // B89: berilgan bonuslar.
   bonuses: {
     title: 'Bonuslar',
     loadError: 'Bonuslar yuklanmadi',

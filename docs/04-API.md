@@ -298,6 +298,12 @@ Obuna `SUSPENDED` bo'lsa, quyidagilardan boshqa **barcha** `/api/v1/*` so'rovlar
 - `GET /agent/home` → `bonus: { today, month, monthOrders }` (agent bergan bonus bloklari).
 - `bonusProductId` — har ikkala usulda: tanlansa butun bonus (kattasi) shu mahsulotdan bitta qatorda.
 
+### B90: ish vaqti
+
+- `GET /admin/settings/schedule` (ADMIN, MANAGER, OWNER), `PUT` (ADMIN, auditga yoziladi) →
+  `{ workingDays: number[] (1 = dushanba … 7 = yakshanba, kamida 1), orderCutoffTime: "HH:MM",
+  deliverySlots: ["09:00-12:00", …] (1–8 ta) }`. Agent `GET /agent/config` da shu qiymatlar.
+
 ### B81: bonus usuli
 
 - `bonusRule.scope`: `product` | `order` (standart `product`). `GET/PUT /admin/settings/bonus`, `GET /agent/config`.

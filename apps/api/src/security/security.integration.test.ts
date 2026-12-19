@@ -133,6 +133,8 @@ const EXPECTED: Record<string, string> = {
   'PUT /admin/settings/orders': 'A',
   'GET /admin/settings/bonus': 'AMO',
   'PUT /admin/settings/bonus': 'A',
+  'GET /admin/settings/schedule': 'AMO',
+  'PUT /admin/settings/schedule': 'A',
   'GET /admin/settings/discount': 'AMO',
   'PUT /admin/settings/discount': 'A',
   'GET /warehouse/queue': 'AMWO',

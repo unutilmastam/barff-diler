@@ -7,6 +7,7 @@ import {
   adminOrderNoteSchema,
   adminOrdersQuerySchema,
   orderFlowSettingsSchema,
+  scheduleSettingsSchema,
   bonusRuleSchema,
   discountRuleSchema,
   orderForceStatusSchema,
@@ -571,6 +572,34 @@ export const orderRoutes: FastifyPluginCallbackZod<OrderRoutesOptions> = (app, o
       },
     },
     async (req) => receipts.updateDiscountRule(db(req), authOf(req), req.ip, req.body),
+  );
+
+  /* B90: ish vaqti — ish kunlari, qabul tugash soati, yetkazish oraliqlari. */
+  app.get(
+    '/admin/settings/schedule',
+    {
+      preHandler: requireRole('ADMIN', 'MANAGER', 'OWNER'),
+      schema: {
+        tags: ['orders'],
+        summary: 'Ish vaqti (ish kunlari, qabul tugash soati, yetkazish oraliqlari)',
+        response: { 200: scheduleSettingsSchema },
+      },
+    },
+    async (req) => receipts.getScheduleSettings(db(req)),
+  );
+
+  app.put(
+    '/admin/settings/schedule',
+    {
+      preHandler: requireRole('ADMIN'),
+      schema: {
+        tags: ['orders'],
+        summary: 'Ish vaqtini saqlash (faqat ADMIN, auditga yoziladi)',
+        body: scheduleSettingsSchema,
+        response: { 200: scheduleSettingsSchema },
+      },
+    },
+    async (req) => receipts.updateScheduleSettings(db(req), authOf(req), req.ip, req.body),
   );
 
   done();

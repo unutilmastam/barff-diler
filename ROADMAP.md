@@ -895,3 +895,10 @@ berilgani hisoblansin; agent ilovasida bonus berish/bermaslik va qaysi mahsulotd
 bonus asosiy nakladnoyda bo'lmasin — alohida bonus nakladnoy chiqsin. Agent bosh ekranidagi
 kartochkalar orasida "Bonuslar" kartasi. Faqat B89.
 ```
+
+## B90 — Ish vaqti sozlamasi
+```
+B90: talab (2026-12-19): ish vaqtini qayerdan to'g'rilash mumkin — hozir ertaga yetkazish uchun faqat
+dushanba tanlanyapti (yakshanba standart dam olish kuni, admin ilovasida o'zgartiradigan joy yo'q edi).
+Admin → Tizim sozlamalari → "Ish vaqti". Faqat B90.
+```

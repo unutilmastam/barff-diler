@@ -13,6 +13,7 @@ import {
   type ReceiptMethod,
   type ReceiptSettings,
   type ReceiptSnapshot,
+  type ScheduleSettings,
 } from '@barff/shared';
 import { and, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/mysql-core';
@@ -429,4 +430,48 @@ export async function updateOrderFlowSettings(
     });
   }
   return getOrderFlowSettings(db);
+}
+
+/* B90: ish vaqti — ish kunlari, "bugun" qabul tugash soati, yetkazish oraliqlari. */
+export async function getScheduleSettings(db: Db): Promise<ScheduleSettings> {
+  const c = await agentConfig(db);
+  return {
+    workingDays: [...c.workingDays].sort((a, b) => a - b),
+    orderCutoffTime: c.orderCutoffTime,
+    deliverySlots: c.deliverySlots,
+  };
+}
+
+export async function updateScheduleSettings(
+  db: Db,
+  auth: AuthContext,
+  ip: string,
+  input: ScheduleSettings,
+): Promise<ScheduleSettings> {
+  const before = await getScheduleSettings(db);
+  const next: ScheduleSettings = {
+    workingDays: [...input.workingDays].sort((a, b) => a - b),
+    orderCutoffTime: input.orderCutoffTime,
+    deliverySlots: [...input.deliverySlots].sort(),
+  };
+  const rows: [string, unknown][] = [
+    ['working_days', next.workingDays],
+    ['order_cutoff_time', next.orderCutoffTime],
+    ['delivery_slots', next.deliverySlots],
+  ];
+  await db.transaction(async (tx) => {
+    for (const [key, value] of rows) {
+      await tx.insert(s.settings).values({ key, value }).onDuplicateKeyUpdate({ set: { value } });
+    }
+    await tx.insert(s.auditLogs).values({
+      userId: auth.userId,
+      action: 'settings.schedule',
+      entity: 'settings',
+      entityId: 'schedule',
+      before,
+      after: next,
+      ip: ip.slice(0, 45),
+    });
+  });
+  return getScheduleSettings(db);
 }

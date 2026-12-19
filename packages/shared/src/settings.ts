@@ -35,3 +35,27 @@ export const orderFlowSettingsSchema = z.object({
   requireAdminConfirmation: z.boolean(),
 });
 export type OrderFlowSettings = z.infer<typeof orderFlowSettingsSchema>;
+
+/**
+ * B90: Admin → Tizim sozlamalari → Ish vaqti: qaysi kunlari yetkaziladi (1 = dushanba … 7 =
+ * yakshanba), "bugun" uchun buyurtma qabul qilish tugash soati va yetkazish vaqt oraliqlari.
+ */
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Vaqt: SS:DD');
+export const scheduleSettingsSchema = z.object({
+  workingDays: z
+    .array(z.number().int().min(1).max(7))
+    .min(1, 'Kamida bitta ish kuni')
+    .max(7)
+    .refine((d) => new Set(d).size === d.length, { error: 'Kunlar takrorlanmasin' }),
+  orderCutoffTime: hhmm,
+  deliverySlots: z
+    .array(
+      z
+        .string()
+        .regex(/^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$/, 'Oraliq: 09:00-12:00')
+        .refine((v) => v.slice(0, 5) < v.slice(6), { error: 'Boshlanish tugashdan oldin bo‘lsin' }),
+    )
+    .min(1, 'Kamida bitta vaqt oralig‘i')
+    .max(8),
+});
+export type ScheduleSettings = z.infer<typeof scheduleSettingsSchema>;
