@@ -23,6 +23,8 @@ export interface SetupRoutesOptions {
   /** Tozalashdan oldingi zaxira uchun (null — DATABASE_URL yo'q, tozalash o'chiq). */
   databaseUrl: string | null;
   backupDir: string;
+  /** B93: tozalashda ish fayllari (rasm, imzo) ham o'chadi. */
+  uploadDir?: string;
 }
 
 function database(req: FastifyRequest) {
@@ -169,6 +171,7 @@ export const setupRoutes: FastifyPluginCallbackZod<SetupRoutesOptions> = (app, o
         authOf(req),
         req.ip,
         req.body.keep,
+        opts.uploadDir,
       );
     },
   );

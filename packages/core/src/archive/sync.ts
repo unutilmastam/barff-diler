@@ -6,6 +6,8 @@ import {
   archiveHas,
   archivePut,
   getOrderMeta,
+  clearArchive,
+  EMPTY_STATE,
   getState,
   putOrderMeta,
   setState,
@@ -53,6 +55,15 @@ export async function syncDocuments(
         docManifestSchema,
         signal ? { signal } : {},
       );
+      // B93: admin "Hammasini tozalash" qilgan — eski chek/nakladnoylar qurilmada qolmaydi.
+      if (m.resetAt && m.resetAt !== (state.resetAt ?? null)) {
+        await clearArchive();
+        state = await setState({ ...EMPTY_STATE, owner: state.owner, resetAt: m.resetAt });
+        files = 0;
+        orders = 0;
+        page = -1;
+        continue;
+      }
       for (const item of m.items) {
         if (signal?.aborted) break;
         const prev = await getOrderMeta(item.orderId);

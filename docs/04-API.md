@@ -298,6 +298,14 @@ Obuna `SUSPENDED` bo'lsa, quyidagilardan boshqa **barcha** `/api/v1/*` so'rovlar
 - `GET /agent/home` → `bonus: { today, month, monthOrders }` (agent bergan bonus bloklari).
 - `bonusProductId` — har ikkala usulda: tanlansa butun bonus (kattasi) shu mahsulotdan bitta qatorda.
 
+### B93: to'liq tozalash — ish izlari
+
+- `POST /admin/data-reset` endi har doim: `doc_counters` (nakladnoy raqami 1 dan), `auth_throttle`,
+  `password_resets`, `audit_logs` (faqat `setup.full_reset` yozuvi qoladi) va yuklangan ish fayllari
+  (yuk/yetkazish rasmi, imzo, xarajat cheki). Qolgan magazinlar: `balance=0`, `creditBlocked=false`.
+- `GET /documents/manifest` → `resetAt: string|null` — oxirgi to'liq tozalash vaqti; qurilma arxivi
+  shu o'zgarsa o'zini tozalaydi.
+
 ### B92: tanlab tozalash
 
 - `GET /admin/data-reset` → qo'shimcha `chat` (xabarlar soni), `stock` (qoldig'i bor pozitsiyalar).

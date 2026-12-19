@@ -3,6 +3,7 @@
  * Import — hammasi yoki hech narsa: bitta qatorda xato bo'lsa bazaga hech narsa yozilmaydi.
  */
 import {
+  RESET_MARKER_KEY,
   IMPORT_COLUMNS,
   latinToCyrillic,
   productImportRowSchema,
@@ -23,6 +24,8 @@ import {
 } from '@barff/shared';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { RowDataPacket } from 'mysql2';
+import { rm } from 'node:fs/promises';
+import { join, resolve, sep } from 'node:path';
 import type { z } from 'zod';
 import type { Database, Db, DbExecutor } from '../../db/client';
 import { backupDatabase } from '../../db/backup';
@@ -418,6 +421,20 @@ const HISTORY_TABLES = [
 /** B65: to'liq tozalashda qo'shimcha — ichki chat. */
 const RESET_EXTRA_TABLES = ['chat_reads', 'chat_messages'] as const;
 
+/** B93: ish izlari — hujjat raqamlari, kirish urinishlari, parol tiklash, "Faoliyat" jurnali. */
+const RESET_TRACE_TABLES = [
+  'doc_counters',
+  'auth_throttle',
+  'password_resets',
+  'audit_logs',
+] as const;
+
+/** B93: faqat buyurtma/xarajat ishiga tegishli fayl papkalari (UPLOAD_DIR ichida). */
+const RESET_WORK_FOLDERS = ['packed', 'proofs', 'signatures', 'expenses'] as const;
+/** Yuklangan fayl kaliti: `<papka>/<ULID>.<ext>` (seed MOCK rasmlari — `mock-…`, tegilmaydi). */
+const UPLOAD_KEY_RE =
+  /^(?:\/api\/v1\/files\/)?(shops|products|avatars)\/[0-9A-HJKMNP-TV-Z]{26}\.(webp|png|jpg)$/;
+
 const MOCK_SHOP = sql`${s.shops.name} LIKE '%MOCK%'`;
 const MOCK_PRODUCT = sql`(${s.products.isMock} = 1 OR ${s.products.nameUz} LIKE '%MOCK%')`;
 const mockUser = (selfId: number) =>
@@ -539,9 +556,13 @@ export async function resetAll(
   auth: AuthContext,
   ip: string,
   keepList: readonly ResetKeepKey[] = RESET_KEEP_DEFAULT,
+  /** B93: yuklangan fayllar papkasi (rasm, imzo, xarajat cheki) — ular ham o'chadi. */
+  uploadDir?: string,
 ): Promise<ResetResult> {
   const { db } = database;
   const keep = new Set(keepList);
+  /** Tranzaksiyadan keyin o'chiriladigan fayllar (kalitlar: `<papka>/<nom>`). */
+  const fileKeys: string[] = [];
   const before = await resetSummary(db);
   const backup = await backupDatabase(databaseUrl, backupDir, { keep: Number.MAX_SAFE_INTEGER });
   let users = 0;
@@ -551,12 +572,19 @@ export async function resetAll(
       for (const t of RESET_EXTRA_TABLES) await tx.execute(sql`DELETE FROM ${sql.identifier(t)}`);
     }
     for (const t of HISTORY_TABLES) await tx.execute(sql`DELETE FROM ${sql.identifier(t)}`);
+    // B93: ish izlari — nakladnoy/hujjat raqamlari 1 dan, kirish urinishlari, "Faoliyat" jurnali
+    // (oxirida faqat shu tozalash yozuvi qoladi).
+    for (const t of RESET_TRACE_TABLES) await tx.execute(sql`DELETE FROM ${sql.identifier(t)}`);
     await tx.update(s.cashAccounts).set({ balance: 0 });
 
     if (keep.has('shops')) {
-      // Buyurtma va to'lovlar o'chdi — magazin qarzi va oxirgi buyurtma sanasi ham nolga.
-      await tx.update(s.shops).set({ balance: 0, lastOrderAt: null });
+      // Buyurtma va to'lovlar o'chdi — magazin hisobi toza: qarz 0, blok yo'q, oxirgi buyurtma yo'q.
+      await tx.update(s.shops).set({ balance: 0, lastOrderAt: null, creditBlocked: false });
     } else {
+      const photos = await tx
+        .select({ a: s.shops.photoKey, b: s.shops.ownerPhotoKey })
+        .from(s.shops);
+      for (const p of photos) for (const k of [p.a, p.b]) if (k) fileKeys.push(k);
       await tx.execute(sql`DELETE FROM addresses`);
       await tx.delete(s.shops);
     }
@@ -564,13 +592,14 @@ export async function resetAll(
     if (!keep.has('staff')) {
       // Yumshoq o'chirish (audit tarixi bog'langan qoladi); o'zi va SMY qoladi.
       const rows = await tx
-        .select({ id: s.users.id })
+        .select({ id: s.users.id, avatar: s.users.avatarUrl })
         .from(s.users)
         .where(
           sql`${s.users.deletedAt} IS NULL AND ${s.users.id} <> ${auth.userId} AND ${s.users.role} <> 'VENDOR'`,
         );
       const ids = rows.map((u) => u.id);
       users = ids.length;
+      for (const u of rows) if (u.avatar) fileKeys.push(u.avatar);
       if (ids.length > 0) {
         const list = sql.join(
           ids.map((id) => sql`${id}`),
@@ -585,12 +614,21 @@ export async function resetAll(
         }
         await tx
           .update(s.users)
-          .set({ deletedAt: new Date(), isActive: false, phone: null, login: null })
+          .set({
+            deletedAt: new Date(),
+            isActive: false,
+            phone: null,
+            login: null,
+            email: null,
+            avatarUrl: null,
+          })
           .where(sql`${s.users.id} IN (${list})`);
       }
     }
 
     if (!keep.has('products')) {
+      const imgs = await tx.select({ k: s.products.imageUrl }).from(s.products);
+      for (const p of imgs) fileKeys.push(p.k);
       // Qoldiq va narx qatorlari mahsulot bilan birga o'chadi (cascade).
       await tx.delete(s.products);
       await tx.execute(sql`DELETE FROM categories`);
@@ -601,12 +639,33 @@ export async function resetAll(
       await tx.update(s.stock).set({ onHand: 0, reserved: 0 });
     }
 
+    // B93: qurilmalardagi hujjat arxivi shu belgidan eskirganini biladi va tozalanadi.
+    const resetAt = new Date().toISOString();
+    await tx
+      .insert(s.settings)
+      .values({ key: RESET_MARKER_KEY, value: resetAt })
+      .onDuplicateKeyUpdate({ set: { value: resetAt } });
+
     await audit(tx, auth, ip, 'setup.full_reset', {
       ...before,
       keep: [...keep],
       backup: backup.file,
     });
   });
+
+  // B93: ish fayllari (yuk, yetkazish rasmi, imzo, xarajat cheki) — har doim; magazin, mahsulot,
+  // xodim rasmlari — o'chganlariniki. Baza allaqachon toza: fayl o'chmasa ham xato emas.
+  if (uploadDir) {
+    const root = resolve(uploadDir);
+    for (const folder of RESET_WORK_FOLDERS) {
+      await rm(join(root, folder), { recursive: true, force: true }).catch(() => undefined);
+    }
+    for (const key of fileKeys) {
+      const path = resolve(root, key.replace(/^\/api\/v1\/files\//, ''));
+      if (!path.startsWith(`${root}${sep}`) || !UPLOAD_KEY_RE.test(key)) continue;
+      await rm(path, { force: true }).catch(() => undefined);
+    }
+  }
 
   return {
     backupFile: backup.file,

@@ -330,6 +330,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       await api.register(setupRoutes, {
         databaseUrl: env.DATABASE_URL ?? null,
         backupDir: backupDir(env),
+        uploadDir: uploads.dir,
       });
     },
     { prefix: API_PREFIX },

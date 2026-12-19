@@ -1779,6 +1779,21 @@ Ilgari `working_days` standart [1..6] edi (yakshanba yopiq) va o'zgartirish joyi
 - e2e `diler-bonus.spec.ts`. Admin `board.test.tsx` — sekin CI uchun birinchi kutish 10 s
   (B90 CI shu testda vaqtdan o'tib qolgan edi).
 
+## B93 — To'liq tozalash: barcha ish izlari
+
+**Qilindi:** "Hammasini noldan boshlash" endi ish izini to'liq o'chiradi: buyurtmalar, cheklar,
+nakladnoylar (bonus nakladnoylari ham), yetkazish rasmlari, imzolar, yuk va xarajat rasmlari
+(`uploads/packed|proofs|signatures|expenses` papkalari), nakladnoy raqami hisoblagichi (`doc_counters`
+— raqamlar yana 1 dan), kirish urinishlari, parol tiklash so'rovlari va faoliyat (audit) jurnali —
+faqat tozalash yozuvining o'zi qoladi. O'chgan magazin/mahsulot/xodim rasmlari ham diskdan o'chadi
+(yo'l tekshiruvi bilan). Magazinlar qoldirilsa — hisobi 0, qarz bloki olinadi, oxirgi buyurtma
+sanasi tozalanadi. Telefonlardagi hujjat arxivi (B63): server `settings.setup.reset_at` belgisini
+manifestda (`resetAt`) beradi — o'zgarsa qurilma arxivi o'zi tozalanadi. Admin matni 3 tilda
+yangilandi. Testlar: `setup.integration.test.ts` (fayl, hisoblagich, audit, blok, manifest),
+`archive.test.ts` (qurilma arxivi tozalanishi).
+
+**Qoldi:** yo'q.
+
 ## B92 — Tanlab tozalash
 
 **Qilindi:** Admin → Tizim sozlamalari → Ma'lumotlar → "Hammasini noldan boshlash": endi har bir

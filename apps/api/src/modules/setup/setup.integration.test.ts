@@ -1,6 +1,7 @@
 import {
   authTokenResponseSchema,
   importReportSchema,
+  docManifestSchema,
   IMPORT_COLUMNS,
   mockPurgeResultSchema,
   mockSummarySchema,
@@ -10,13 +11,13 @@ import {
 } from '@barff/shared';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
-import { mkdtempSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { RowDataPacket } from 'mysql2';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../app';
-import { loadEnv } from '../../config';
+import { loadEnv, uploadDir } from '../../config';
 import { listBackups } from '../../db/backup';
 import { createDatabase, type Database } from '../../db/client';
 import { runMigrations } from '../../db/migrate';
@@ -410,6 +411,14 @@ describe.skipIf(!url)('Ishga tushirish: Excel import va MOCK tozalash (B20, MySQ
     await seed(database, { reset: true, log: () => undefined });
     tokens.clear();
     await database.db.update(s.stock).set({ onHand: 40 });
+    // B93: ish izlari — yetkazish rasmi fayli, nakladnoy hisoblagichi, audit, magazin bloki.
+    const uploads = uploadDir(loadEnv({ NODE_ENV: 'test', DATABASE_URL: url })).dir;
+    const proof = join(uploads, 'proofs', 'B93-test.webp');
+    mkdirSync(dirname(proof), { recursive: true });
+    writeFileSync(proof, 'x');
+    await database.db.insert(s.docCounters).values({ name: 'invoice', seq: 57 });
+    await database.db.update(s.shops).set({ creditBlocked: true, balance: 123_000 });
+    await as(ADMIN, 'GET', '/admin/data-reset');
     const before = resetSummarySchema.parse((await as(ADMIN, 'GET', '/admin/data-reset')).json());
     expect(before.stock).toBeGreaterThan(0);
     const res = await as(ADMIN, 'POST', '/admin/data-reset', {
@@ -437,6 +446,17 @@ describe.skipIf(!url)('Ishga tushirish: Excel import va MOCK tozalash (B20, MySQ
     expect(shops.every((x) => x.balance === 0 && x.assignedAgentId === null)).toBe(true);
     const stock = await database.db.select().from(s.stock);
     expect(stock.every((x) => x.onHand === 40 && x.reserved === 0)).toBe(true);
+    expect(shops.every((x) => !x.creditBlocked)).toBe(true);
+    expect(existsSync(proof)).toBe(false);
+    expect(await database.db.select().from(s.docCounters)).toHaveLength(0);
+    const logs = await database.db.select({ action: s.auditLogs.action }).from(s.auditLogs);
+    expect(logs.map((l) => l.action)).toEqual(['setup.full_reset']);
+    // Qurilma arxivi uchun belgi: manifest bo'sh va `resetAt` bor.
+    const manifest = docManifestSchema.parse(
+      (await as(ADMIN, 'GET', '/documents/manifest')).json(),
+    );
+    expect(manifest.items).toHaveLength(0);
+    expect(manifest.resetAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     await orphans();
 
     // 2) Hech narsa belgilanmagan — mahsulot, kategoriya, magazin, xodim o'chadi.

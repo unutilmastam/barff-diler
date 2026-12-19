@@ -709,7 +709,7 @@ export const uzPages = {
       stays: 'qoladi',
       goes: "o'chadi",
       always:
-        "Har doim o'chadi: buyurtmalar, yetkazishlar, to'lovlar, kassa, qarzlar, bildirishnomalar. Har doim qoladi: siz (admin), sozlamalar, narx ro'yxatlari, obuna. Mahsulot o'chsa — qoldiq ham o'chadi.",
+        "Har doim o'chadi: buyurtmalar, cheklar, nakladnoylar, bonuslar, yetkazish rasmlari va imzolar, to'lovlar, kassa, qarzlar, bildirishnomalar, faoliyat jurnali; nakladnoy raqami 1 dan boshlanadi; telefonlardagi saqlangan hujjatlar ham o'chadi. Har doim qoladi: siz (admin), sozlamalar, narx ro'yxatlari, obuna. Mahsulot o'chsa — qoldiq ham o'chadi. Magazin qolsa — uning hisobi va qarzi 0 bo'ladi.",
       historyShort: "buyurtma va to'lov tarixi",
       button: 'Noldan boshlash',
       confirmTitle: "Ma'lumotlar o'chirilsinmi?",

@@ -915,3 +915,10 @@ bonus ma'lumoti va nakladnoy olish. Faqat B91.
 B92: talab (2026-12-19): ilovadagi barcha narsalarni tozalash vaqtida tanlash huquqi bo'lsin —
 masalan mahsulotlar va xodimlar belgilab qoldiriladi, boshqa hammasi tozalanadi. Faqat B92.
 ```
+
+## B93 — To'liq tozalash: barcha ish izlari
+```
+B93: talab (2026-12-19): tozalashda ilovada qilingan hamma ish o'chsin — chek, nakladnoy, hammasi;
+magazinlar (mijozlar) qoldirilsa ham ulardagi barcha buyurtma va cheklar o'chsin, hisoblari nol
+bo'lsin. Faqat B93.
+```

@@ -25,6 +25,8 @@ export interface ArchiveState {
   error: string | null;
   /** Arxiv egasi (foydalanuvchi ID) — boshqa xodim kirsa arxiv tozalanadi. */
   owner: string | null;
+  /** B93: server tozalangan vaqt — boshqacha bo'lsa arxiv eskirgan. */
+  resetAt?: string | null;
 }
 
 export const EMPTY_STATE: ArchiveState = {

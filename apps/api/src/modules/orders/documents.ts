@@ -1,6 +1,7 @@
 import {
   DOC_MANIFEST_DEFAULT_DAYS,
   DOC_MANIFEST_LIMIT,
+  RESET_MARKER_KEY,
   type DocFile,
   type DocManifest,
   type DocManifestQuery,
@@ -21,6 +22,16 @@ import { deliveryProofOf, requireAdminConfirmation } from './service';
  * o'zgartirmaydi — receipts.ts), shuning uchun yangi chek ham manifestga tushadi.
  */
 const changedAtSql = sql<Date>`GREATEST(${s.orders.updatedAt}, COALESCE((SELECT MAX(${s.receipts.createdAt}) FROM ${s.receipts} WHERE ${s.receipts.orderId} = ${s.orders.id}), ${s.orders.updatedAt}))`;
+
+/** B93: oxirgi to'liq tozalash vaqti (`settings`), yo'q bo'lsa `null`. */
+async function lastResetAt(db: Db): Promise<string | null> {
+  const [row] = await db
+    .select({ value: s.settings.value })
+    .from(s.settings)
+    .where(eq(s.settings.key, RESET_MARKER_KEY))
+    .limit(1);
+  return typeof row?.value === 'string' ? row.value : null;
+}
 
 export async function documentManifest(
   db: Db,
@@ -56,7 +67,10 @@ export async function documentManifest(
     .orderBy(asc(changedAtSql), asc(s.orders.publicId))
     .limit(limit);
 
-  if (rows.length === 0) return { items: [], next: null, serverTime: now.toISOString() };
+  const resetAt = await lastResetAt(db);
+  if (rows.length === 0) {
+    return { items: [], next: null, serverTime: now.toISOString(), resetAt };
+  }
 
   const ids = rows.map((r) => r.id);
   const [files, events, receipts, adminGate] = await Promise.all([
@@ -112,5 +126,6 @@ export async function documentManifest(
     items,
     next: rows.length === limit && last ? { since: last.updatedAt, after: last.orderId } : null,
     serverTime: now.toISOString(),
+    resetAt,
   };
 }

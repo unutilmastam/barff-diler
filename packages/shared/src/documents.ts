@@ -49,5 +49,10 @@ export const docManifestSchema = z.object({
   /** Keyingi so'rov uchun: `since` + `after`. `null` — oxiriga yetildi. */
   next: z.object({ since: z.string(), after: z.string() }).nullable(),
   serverTime: z.string(),
+  /** B93: oxirgi "Hammasini tozalash" vaqti — o'zgarsa qurilma arxivi tozalanadi. */
+  resetAt: z.string().nullable().default(null),
 });
 export type DocManifest = z.infer<typeof docManifestSchema>;
+
+/** B93: `settings` kaliti — oxirgi to'liq tozalash vaqti (ISO). */
+export const RESET_MARKER_KEY = 'setup.reset_at';

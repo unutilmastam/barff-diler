@@ -46,8 +46,9 @@ function installCaches() {
 
 const receipt = { id: 'R1', kind: 'ORDER', code: 'ABCDEFGHJK', path: '/c/ABCDEFGHJK' } as Receipt;
 
-function manifest(updatedAt: string): DocManifest {
+function manifest(updatedAt: string, resetAt: string | null = null): DocManifest {
   return {
+    resetAt,
     items: [
       {
         orderId: '01J00000000000000000000001',
@@ -138,6 +139,20 @@ describe('B63 hujjatlar arxivi', () => {
     } as unknown as AuthSession;
     await expect(syncDocuments(off)).rejects.toThrow();
     expect((await getState()).error).toBe('network');
+  });
+
+  it('B93: server tozalansa — qurilmadagi eski hujjatlar o‘chadi', async () => {
+    let m = manifest('2026-12-15T05:00:00.000Z');
+    const { session } = fakeSession(() => m);
+    await syncDocuments(session);
+    expect(await archiveGet('/files/proofs/a.jpg')).not.toBeNull();
+    m = { items: [], next: null, serverTime: '2026-12-16T05:00:00.000Z', resetAt: 'R1' };
+    const st = await syncDocuments(session);
+    expect(st.orders).toBe(0);
+    expect(st.cursor).toBeNull();
+    expect(st.resetAt).toBe('R1');
+    expect(await archiveGet('/files/proofs/a.jpg')).toBeNull();
+    expect(await archivedReceipts('01J00000000000000000000001')).toBeNull();
   });
 
   it('tozalash', async () => {
