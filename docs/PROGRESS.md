@@ -1778,3 +1778,15 @@ Ilgari `working_days` standart [1..6] edi (yakshanba yopiq) va o'zgartirish joyi
 - `/bonuses` — agent faqat o'z bonuslarini ko'radi (xavfsizlik xaritasi, integratsion test).
 - e2e `diler-bonus.spec.ts`. Admin `board.test.tsx` — sekin CI uchun birinchi kutish 10 s
   (B90 CI shu testda vaqtdan o'tib qolgan edi).
+
+## B92 — Tanlab tozalash
+
+**Qilindi:** Admin → Tizim sozlamalari → Ma'lumotlar → "Hammasini noldan boshlash": endi har bir
+bo'lim uchun "qoladi / o'chadi" tugmasi — Xodimlar, Mahsulotlar, Magazinlar (mijozlar), Ombor
+qoldig'i, Ichki chat (standart: xodimlar va mahsulotlar qoladi). Har bir bo'limda nechta yozuv borligi
+ko'rinadi; tasdiq oynasida aynan nima o'chishi ro'yxati. Buyurtma, to'lov, kassa, qarz tarixi har
+doim o'chadi; tozalayotgan admin, SMY, sozlamalar, narx ro'yxatlari, obuna, audit har doim qoladi.
+Avval zaxira nusxa olinadi. Mahsulot o'chsa — kategoriya va qoldiq ham o'chadi; magazinlar qolsa —
+qarzi 0, biriktirilgan agent (o'chgan bo'lsa) olib tashlanadi. Xodimlar yumshoq o'chiriladi
+(audit tarixi saqlanadi). Testlar: `setup.integration.test.ts` (2 holat + FK yetim tekshiruvi),
+`data-reset.test.tsx`.

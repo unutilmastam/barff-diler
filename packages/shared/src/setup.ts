@@ -229,6 +229,15 @@ export type MockPurgeResult = z.infer<typeof mockPurgeResultSchema>;
 /* B65: to'liq tozalash — faqat xodimlar va mahsulotlar qoladi. */
 export const FULL_RESET_CONFIRM = 'NOLDAN';
 
+/**
+ * B92: tozalashda nima qoladi — admin belgilaydi. Belgilanmagani o'chadi. Buyurtma, to'lov, kassa,
+ * qarz, yetkazish tarixi har doim o'chadi; sozlamalar, obuna va audit jurnali har doim qoladi.
+ */
+export const RESET_KEEP_KEYS = ['staff', 'products', 'shops', 'stock', 'chat'] as const;
+export type ResetKeepKey = (typeof RESET_KEEP_KEYS)[number];
+/** Oldingi (B65) xatti-harakat: xodimlar va mahsulotlar qoladi. */
+export const RESET_KEEP_DEFAULT: readonly ResetKeepKey[] = ['staff', 'products'];
+
 /** To'liq tozalashdan oldin ko'rinadigan sonlar. */
 export const resetSummarySchema = z.object({
   orders: z.number().int(),
@@ -236,6 +245,9 @@ export const resetSummarySchema = z.object({
   shops: z.number().int(),
   users: z.number().int(),
   products: z.number().int(),
+  /** B92: chat xabarlari va qoldig'i bor mahsulot pozitsiyalari. */
+  chat: z.number().int().default(0),
+  stock: z.number().int().default(0),
 });
 export type ResetSummary = z.infer<typeof resetSummarySchema>;
 
@@ -243,10 +255,21 @@ export const resetInputSchema = z.object({
   confirm: z.literal(FULL_RESET_CONFIRM, {
     error: `Tasdiq uchun ${FULL_RESET_CONFIRM} deb yozing`,
   }),
+  /** B92: qoldiriladiganlar (yuborilmasa — xodimlar va mahsulotlar). */
+  keep: z
+    .array(z.enum(RESET_KEEP_KEYS))
+    .max(RESET_KEEP_KEYS.length)
+    .default([...RESET_KEEP_DEFAULT]),
 });
 
 export const resetResultSchema = z.object({
   backupFile: z.string(),
-  deleted: resetSummarySchema.pick({ orders: true, payments: true, shops: true }),
+  deleted: resetSummarySchema.pick({ orders: true, payments: true, shops: true }).extend({
+    /** B92: o'chirilgan xodim, mahsulot, chat xabarlari soni. */
+    users: z.number().int().default(0),
+    products: z.number().int().default(0),
+    chat: z.number().int().default(0),
+  }),
+  keep: z.array(z.enum(RESET_KEEP_KEYS)).default([]),
 });
 export type ResetResult = z.infer<typeof resetResultSchema>;

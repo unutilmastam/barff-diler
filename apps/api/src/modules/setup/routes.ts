@@ -154,14 +154,22 @@ export const setupRoutes: FastifyPluginCallbackZod<SetupRoutesOptions> = (app, o
       preHandler: requireRole('ADMIN'),
       schema: {
         tags: ['admin'],
-        summary: 'To‘liq tozalash (avval zaxira). Xodimlar va mahsulotlar qoladi. Tasdiq: NOLDAN',
+        summary:
+          'To‘liq tozalash (avval zaxira). `keep` — nima qoladi (standart: xodimlar, mahsulotlar). Tasdiq: NOLDAN',
         body: resetInputSchema,
         response: { 200: resetResultSchema },
       },
     },
     async (req) => {
       if (!opts.databaseUrl) throw AppError.serviceUnavailable('Baza ulanmagan');
-      return svc.resetAll(database(req), opts.databaseUrl, opts.backupDir, authOf(req), req.ip);
+      return svc.resetAll(
+        database(req),
+        opts.databaseUrl,
+        opts.backupDir,
+        authOf(req),
+        req.ip,
+        req.body.keep,
+      );
     },
   );
 

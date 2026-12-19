@@ -298,6 +298,15 @@ Obuna `SUSPENDED` bo'lsa, quyidagilardan boshqa **barcha** `/api/v1/*` so'rovlar
 - `GET /agent/home` → `bonus: { today, month, monthOrders }` (agent bergan bonus bloklari).
 - `bonusProductId` — har ikkala usulda: tanlansa butun bonus (kattasi) shu mahsulotdan bitta qatorda.
 
+### B92: tanlab tozalash
+
+- `GET /admin/data-reset` → qo'shimcha `chat` (xabarlar soni), `stock` (qoldig'i bor pozitsiyalar).
+- `POST /admin/data-reset` `{ confirm: "NOLDAN", keep?: ("staff"|"products"|"shops"|"stock"|"chat")[] }`
+  (standart `["staff","products"]` — B65 xatti-harakati). Buyurtma/to'lov/kassa/qarz tarixi har doim
+  o'chadi; tozalayotgan admin, SMY, sozlamalar, narx ro'yxatlari, obuna, audit har doim qoladi.
+  Mahsulot o'chsa — kategoriyalar va qoldiq ham. Javob: `{ backupFile, keep, deleted: { orders,
+  payments, shops, users, products, chat } }`.
+
 ### B91: bonus qiymati, agent bonuslari
 
 - `GET /bonuses` — endi AGENT ham (faqat o'z buyurtmalari). `lines[].unitPrice`, `lines[].value`,

@@ -354,6 +354,8 @@ describe.skipIf(!url)('Ishga tushirish: Excel import va MOCK tozalash (B20, MySQ
       shops: 0,
       users: before.users,
       products: before.products,
+      chat: 0,
+      stock: 0,
     });
     const stock = await database.db.select().from(s.stock);
     expect(stock.every((r) => r.onHand === 0 && r.reserved === 0)).toBe(true);
@@ -380,5 +382,77 @@ describe.skipIf(!url)('Ishga tushirish: Excel import va MOCK tozalash (B20, MySQ
     } finally {
       conn.release();
     }
+  });
+  it('B92: tanlab tozalash — belgilanganlar qoladi, qolgani o‘chadi; FK yetim yo‘q', async () => {
+    const orphans = async () => {
+      const conn = await database.pool.getConnection();
+      try {
+        const [fks] = await conn.query<RowDataPacket[]>(
+          `SELECT TABLE_NAME t, COLUMN_NAME c, REFERENCED_TABLE_NAME rt, REFERENCED_COLUMN_NAME rc
+             FROM information_schema.KEY_COLUMN_USAGE
+            WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL`,
+        );
+        for (const fk of fks) {
+          const [[r]] = await conn.query<RowDataPacket[]>(
+            'SELECT COUNT(*) n FROM ?? x LEFT JOIN ?? y ON x.?? = y.?? WHERE x.?? IS NOT NULL AND y.?? IS NULL',
+            [fk.t, fk.rt, fk.c, fk.rc, fk.c, fk.rc],
+          );
+          expect(Number(r?.n), `${String(fk.t)}.${String(fk.c)}`).toBe(0);
+        }
+      } finally {
+        conn.release();
+      }
+    };
+    const liveUsers = () =>
+      database.db.select({ role: s.users.role }).from(s.users).where(isNull(s.users.deletedAt));
+
+    // 1) Mahsulot, qoldiq, magazin qoladi; xodimlar o'chadi (o'zi va SMY qoladi).
+    await seed(database, { reset: true, log: () => undefined });
+    tokens.clear();
+    await database.db.update(s.stock).set({ onHand: 40 });
+    const before = resetSummarySchema.parse((await as(ADMIN, 'GET', '/admin/data-reset')).json());
+    expect(before.stock).toBeGreaterThan(0);
+    const res = await as(ADMIN, 'POST', '/admin/data-reset', {
+      confirm: 'NOLDAN',
+      keep: ['products', 'stock', 'shops'],
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    const r = resetResultSchema.parse(res.json());
+    expect(r.keep).toEqual(['products', 'shops', 'stock']);
+    expect(r.deleted.shops).toBe(0);
+    expect(r.deleted.users).toBeGreaterThan(0);
+    const after = resetSummarySchema.parse((await as(ADMIN, 'GET', '/admin/data-reset')).json());
+    expect(after).toMatchObject({
+      orders: 0,
+      payments: 0,
+      shops: before.shops,
+      products: before.products,
+      stock: before.stock,
+      chat: 0,
+    });
+    const users = await liveUsers();
+    expect(users.every((u) => u.role === 'ADMIN' || u.role === 'VENDOR')).toBe(true);
+    expect(users.filter((u) => u.role === 'ADMIN')).toHaveLength(1);
+    const shops = await database.db.select().from(s.shops);
+    expect(shops.every((x) => x.balance === 0 && x.assignedAgentId === null)).toBe(true);
+    const stock = await database.db.select().from(s.stock);
+    expect(stock.every((x) => x.onHand === 40 && x.reserved === 0)).toBe(true);
+    await orphans();
+
+    // 2) Hech narsa belgilanmagan — mahsulot, kategoriya, magazin, xodim o'chadi.
+    await seed(database, { reset: true, log: () => undefined });
+    tokens.clear();
+    const res2 = await as(ADMIN, 'POST', '/admin/data-reset', { confirm: 'NOLDAN', keep: [] });
+    expect(res2.statusCode, res2.body).toBe(200);
+    const after2 = resetSummarySchema.parse((await as(ADMIN, 'GET', '/admin/data-reset')).json());
+    expect(after2).toMatchObject({ orders: 0, shops: 0, products: 0, stock: 0, chat: 0 });
+    expect(await database.db.select().from(s.categories)).toHaveLength(0);
+    expect((await liveUsers()).every((u) => u.role === 'ADMIN' || u.role === 'VENDOR')).toBe(true);
+    expect((await as(ADMIN, 'GET', '/admin/products')).statusCode).toBe(200);
+    await orphans();
+    expect(
+      (await as(ADMIN, 'POST', '/admin/data-reset', { confirm: 'NOLDAN', keep: ['xyz'] }))
+        .statusCode,
+    ).toBe(400);
   });
 });

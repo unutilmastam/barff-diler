@@ -909,3 +909,9 @@ B91: talab (2026-12-19): agent ilovasidagi bonus kartasida bonus bloklari narxi 
 (10 blok bonus — shu 10 blok narxi); kartaga bosilganda yangi "Bonuslar" oynasi ochilsin — to'liq
 bonus ma'lumoti va nakladnoy olish. Faqat B91.
 ```
+
+## B92 — Tanlab tozalash
+```
+B92: talab (2026-12-19): ilovadagi barcha narsalarni tozalash vaqtida tanlash huquqi bo'lsin —
+masalan mahsulotlar va xodimlar belgilab qoldiriladi, boshqa hammasi tozalanadi. Faqat B92.
+```

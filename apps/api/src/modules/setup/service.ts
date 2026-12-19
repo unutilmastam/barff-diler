@@ -14,6 +14,9 @@ import {
   type MockPurgeResult,
   type MockSummary,
   type ProductImportRow,
+  RESET_KEEP_DEFAULT,
+  RESET_KEEP_KEYS,
+  type ResetKeepKey,
   type ResetResult,
   type ResetSummary,
   type ShopImportRow,
@@ -517,14 +520,17 @@ export async function resetSummary(db: DbExecutor): Promise<ResetSummary> {
     shops: await count(db, 'shops'),
     users: await count(db, 'users', live),
     products: await count(db, 'products', live),
+    chat: await count(db, 'chat_messages'),
+    stock: await count(db, 'stock', sql`on_hand > 0`),
   };
 }
 
 /**
- * To'liq tozalash (ishga tushirish, faqat ADMIN): avval zaxira; keyin buyurtma, to'lov, kassa,
- * qarz, yetkazish, chat, bildirishnoma tarixi va barcha magazinlar o'chadi; kassa balanslari va
- * ombor qoldig'i 0. Xodimlar, mahsulotlar, kategoriyalar, narxlar, sozlamalar, obuna qoladi.
- * Audit jurnali qoladi (kim, qachon tozalagani yoziladi).
+ * To'liq tozalash (ishga tushirish, faqat ADMIN): avval zaxira; buyurtma, to'lov, kassa, qarz,
+ * yetkazish va bildirishnoma tarixi har doim o'chadi, kassa balanslari 0. B92: qolganini admin
+ * tanlaydi (`keep`): xodimlar, mahsulotlar (kategoriyalar bilan), magazinlar, ombor qoldig'i, chat.
+ * Tozalayotgan admin va SMY (ilova yaratuvchisi) hech qachon o'chmaydi. Sozlamalar, obuna, narx
+ * ro'yxatlari va audit jurnali qoladi (kim, qachon, nimani qoldirib tozalagani yoziladi).
  */
 export async function resetAll(
   database: Database,
@@ -532,23 +538,86 @@ export async function resetAll(
   backupDir: string,
   auth: AuthContext,
   ip: string,
+  keepList: readonly ResetKeepKey[] = RESET_KEEP_DEFAULT,
 ): Promise<ResetResult> {
   const { db } = database;
+  const keep = new Set(keepList);
   const before = await resetSummary(db);
   const backup = await backupDatabase(databaseUrl, backupDir, { keep: Number.MAX_SAFE_INTEGER });
+  let users = 0;
 
   await db.transaction(async (tx) => {
-    for (const t of RESET_EXTRA_TABLES) await tx.execute(sql`DELETE FROM ${sql.identifier(t)}`);
+    if (!keep.has('chat')) {
+      for (const t of RESET_EXTRA_TABLES) await tx.execute(sql`DELETE FROM ${sql.identifier(t)}`);
+    }
     for (const t of HISTORY_TABLES) await tx.execute(sql`DELETE FROM ${sql.identifier(t)}`);
-    await tx.execute(sql`DELETE FROM addresses`);
-    await tx.delete(s.shops);
     await tx.update(s.cashAccounts).set({ balance: 0 });
-    await tx.update(s.stock).set({ onHand: 0, reserved: 0 });
-    await audit(tx, auth, ip, 'setup.full_reset', { ...before, backup: backup.file });
+
+    if (keep.has('shops')) {
+      // Buyurtma va to'lovlar o'chdi — magazin qarzi va oxirgi buyurtma sanasi ham nolga.
+      await tx.update(s.shops).set({ balance: 0, lastOrderAt: null });
+    } else {
+      await tx.execute(sql`DELETE FROM addresses`);
+      await tx.delete(s.shops);
+    }
+
+    if (!keep.has('staff')) {
+      // Yumshoq o'chirish (audit tarixi bog'langan qoladi); o'zi va SMY qoladi.
+      const rows = await tx
+        .select({ id: s.users.id })
+        .from(s.users)
+        .where(
+          sql`${s.users.deletedAt} IS NULL AND ${s.users.id} <> ${auth.userId} AND ${s.users.role} <> 'VENDOR'`,
+        );
+      const ids = rows.map((u) => u.id);
+      users = ids.length;
+      if (ids.length > 0) {
+        const list = sql.join(
+          ids.map((id) => sql`${id}`),
+          sql`, `,
+        );
+        await tx.execute(sql`DELETE FROM refresh_tokens WHERE user_id IN (${list})`);
+        await tx.execute(sql`DELETE FROM push_subscriptions WHERE user_id IN (${list})`);
+        if (keep.has('shops')) {
+          await tx.execute(
+            sql`UPDATE shops SET assigned_agent_id = NULL WHERE assigned_agent_id IN (${list})`,
+          );
+        }
+        await tx
+          .update(s.users)
+          .set({ deletedAt: new Date(), isActive: false, phone: null, login: null })
+          .where(sql`${s.users.id} IN (${list})`);
+      }
+    }
+
+    if (!keep.has('products')) {
+      // Qoldiq va narx qatorlari mahsulot bilan birga o'chadi (cascade).
+      await tx.delete(s.products);
+      await tx.execute(sql`DELETE FROM categories`);
+    } else if (keep.has('stock')) {
+      // Buyurtmalar o'chdi — band qilingan miqdor bo'shaydi, qoldiq o'zi saqlanadi.
+      await tx.update(s.stock).set({ reserved: 0 });
+    } else {
+      await tx.update(s.stock).set({ onHand: 0, reserved: 0 });
+    }
+
+    await audit(tx, auth, ip, 'setup.full_reset', {
+      ...before,
+      keep: [...keep],
+      backup: backup.file,
+    });
   });
 
   return {
     backupFile: backup.file,
-    deleted: { orders: before.orders, payments: before.payments, shops: before.shops },
+    keep: RESET_KEEP_KEYS.filter((k) => keep.has(k)),
+    deleted: {
+      orders: before.orders,
+      payments: before.payments,
+      shops: keep.has('shops') ? 0 : before.shops,
+      users,
+      products: keep.has('products') ? 0 : before.products,
+      chat: keep.has('chat') ? 0 : before.chat,
+    },
   };
 }

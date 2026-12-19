@@ -5,10 +5,18 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { describe, expect, it } from 'vitest';
 import { definition } from '../definition';
 
-/** B65: Tizim sozlamalari → Ma'lumotlar → "Hammasini noldan boshlash". */
+/** B65/B92: Tizim sozlamalari → Ma'lumotlar → "Hammasini noldan boshlash" (nima qolishini tanlash). */
 describe('B65: to‘liq tozalash', () => {
-  it('sonlarni ko‘rsatadi; NOLDAN yozilmasa yubormaydi; yozilsa POST', async () => {
-    let summary = { orders: 12, payments: 5, shops: 30, users: 9, products: 14 };
+  it('tanlov: standart — xodim va mahsulot; magazin qo‘shiladi, xodim olinadi; NOLDAN bilan POST', async () => {
+    let summary = {
+      orders: 12,
+      payments: 5,
+      shops: 30,
+      users: 9,
+      products: 14,
+      chat: 3,
+      stock: 7,
+    };
     const api = mockApi({
       ...signedInRoutes(fakeUser('ADMIN')),
       'GET /admin/mock-data': () =>
@@ -33,10 +41,25 @@ describe('B65: to‘liq tozalash', () => {
     window.history.replaceState(null, '', '/system-settings/data');
     render(<BarffApp ctx={createBarffApp(definition, '/')} />);
     expect(await screen.findByText('Hammasini noldan boshlash')).toBeTruthy();
-    expect(screen.getByText(/9 ta xodim, 14 ta mahsulot/)).toBeTruthy();
+    const card = screen.getByTestId('reset-card');
+    const sw = (name: string) => within(card).getByRole('switch', { name });
+    expect(sw('Xodimlar').getAttribute('aria-checked')).toBe('true');
+    expect(sw('Mahsulotlar').getAttribute('aria-checked')).toBe('true');
+    expect(sw('Magazinlar (mijozlar)').getAttribute('aria-checked')).toBe('false');
+    expect(within(card).getByText(/9 ta · qoladi/)).toBeTruthy();
+    expect(within(card).getByText(/30 ta · o‘chadi|30 ta · o'chadi/)).toBeTruthy();
+    // Magazinlar qolsin, xodimlar o'chsin.
+    fireEvent.click(sw('Magazinlar (mijozlar)'));
+    fireEvent.click(sw('Xodimlar'));
+    expect(sw('Magazinlar (mijozlar)').getAttribute('aria-checked')).toBe('true');
+    // Mahsulot o'chsa — qoldiqni qoldirib bo'lmaydi.
+    fireEvent.click(sw('Mahsulotlar'));
+    expect((sw("Ombor qoldig'i") as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(sw('Mahsulotlar'));
 
     fireEvent.click(screen.getByRole('button', { name: 'Noldan boshlash' }));
     const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText(/xodimlar/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Noldan boshlash' }));
     await new Promise((r) => setTimeout(r, 50));
     expect(api.calls.some((c) => c.path === '/admin/data-reset' && c.method === 'POST')).toBe(
@@ -48,7 +71,7 @@ describe('B65: to‘liq tozalash', () => {
     await waitFor(() => {
       expect(
         api.calls.find((c) => c.path === '/admin/data-reset' && c.method === 'POST')?.body,
-      ).toEqual({ confirm: 'NOLDAN' });
+      ).toEqual({ confirm: 'NOLDAN', keep: ['products', 'shops'] });
     });
   });
 });

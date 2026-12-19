@@ -2,6 +2,8 @@ import { errorMessage, useSession, type AuthSession } from '@barff/core';
 import {
   FULL_RESET_CONFIRM,
   MOCK_PURGE_CONFIRM,
+  RESET_KEEP_DEFAULT,
+  RESET_KEEP_KEYS,
   importReportSchema,
   mockPurgeResultSchema,
   mockSummarySchema,
@@ -9,6 +11,7 @@ import {
   resetSummarySchema,
   type ImportKind,
   type ImportReport,
+  type ResetKeepKey,
 } from '@barff/shared';
 import {
   Button,
@@ -19,12 +22,25 @@ import {
   PageBody,
   PageHeader,
   Skeleton,
+  Switch,
   toast,
 } from '@barff/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ArrowLeft, CircleAlert, CircleCheck, Download, FileUp, Trash2 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  CircleAlert,
+  CircleCheck,
+  Download,
+  FileUp,
+  MessagesSquare,
+  Package,
+  Store,
+  Trash2,
+  UsersRound,
+  Warehouse,
+} from 'lucide-react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -317,19 +333,31 @@ function PurgeCard() {
   );
 }
 
-/** B65: to'liq tozalash — faqat xodimlar va mahsulotlar qoladi, ombor qoldig'i 0. */
+const KEEP_ICON: Record<ResetKeepKey, ReactNode> = {
+  staff: <UsersRound aria-hidden />,
+  products: <Package aria-hidden />,
+  shops: <Store aria-hidden />,
+  stock: <Warehouse aria-hidden />,
+  chat: <MessagesSquare aria-hidden />,
+};
+
+/**
+ * B65/B92: to'liq tozalash — admin nimani qoldirishni belgilaydi (standart: xodimlar va
+ * mahsulotlar), qolgan hammasi o'chadi. Buyurtma/to'lov/kassa/qarz tarixi har doim o'chadi.
+ */
 function ResetCard() {
   const { t } = useTranslation();
   const session = useSession();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState('');
+  const [keep, setKeep] = useState<ResetKeepKey[]>([...RESET_KEEP_DEFAULT]);
   const summary = useQuery({
     queryKey: ['admin', 'data-reset'],
     queryFn: ({ signal }) => session.request('/admin/data-reset', resetSummarySchema, { signal }),
   });
 
-  if (summary.isPending) return <Skeleton className="h-40" />;
+  if (summary.isPending) return <Skeleton className="h-72" />;
   if (summary.isError) {
     return (
       <ErrorState
@@ -342,12 +370,30 @@ function ResetCard() {
     );
   }
   const s = summary.data;
+  const counts: Record<ResetKeepKey, number> = {
+    staff: s.users,
+    products: s.products,
+    shops: s.shops,
+    stock: s.stock,
+    chat: s.chat,
+  };
+  // Mahsulot o'chsa — qoldiq ham o'chadi.
+  const kept = (k: ResetKeepKey) =>
+    keep.includes(k) && (k !== 'stock' || keep.includes('products'));
+  const removed = RESET_KEEP_KEYS.filter((k) => !kept(k));
+
+  const toggle = (k: ResetKeepKey, on: boolean) => {
+    setKeep((all) => (on ? [...all.filter((x) => x !== k), k] : all.filter((x) => x !== k)));
+  };
 
   const reset = async () => {
     try {
       const r = await session.request('/admin/data-reset', resetResultSchema, {
         method: 'POST',
-        body: { confirm: confirm.trim().toUpperCase() },
+        body: {
+          confirm: confirm.trim().toUpperCase(),
+          keep: RESET_KEEP_KEYS.filter((k) => kept(k)),
+        },
       });
       toast.success(t('setup.reset.done', { file: r.backupFile.split('/').pop() ?? '' }));
       setOpen(false);
@@ -362,15 +408,14 @@ function ResetCard() {
   const rows: [string, number][] = [
     [t('setup.purge.orders'), s.orders],
     [t('setup.purge.payments'), s.payments],
-    [t('setup.reset.shops'), s.shops],
   ];
   return (
-    <Card className="flex flex-col gap-3 border-danger/40">
+    <Card className="flex flex-col gap-3 border-danger/40" data-testid="reset-card">
       <div>
         <h2 className="font-heading text-md font-bold">{t('setup.reset.title')}</h2>
         <p className="text-sm text-2">{t('setup.reset.hint')}</p>
       </div>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
         {rows.map(([label, n]) => (
           <div key={label} className="flex justify-between gap-2">
             <dt className="text-2">{label}</dt>
@@ -378,9 +423,48 @@ function ResetCard() {
           </div>
         ))}
       </dl>
-      <p className="text-sm text-2">
-        {t('setup.reset.keeps', { users: s.users, products: s.products })}
-      </p>
+
+      <fieldset className="flex flex-col gap-1 rounded-lg border border-border p-3">
+        <legend className="px-1 text-[15px] font-semibold">{t('setup.reset.keepTitle')}</legend>
+        <p className="mb-1 text-sm text-2">{t('setup.reset.keepHint')}</p>
+        {RESET_KEEP_KEYS.map((k) => {
+          const disabled = k === 'stock' && !keep.includes('products');
+          return (
+            <label
+              key={k}
+              className="flex min-h-13 cursor-pointer items-center gap-3 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+              aria-disabled={disabled || undefined}
+            >
+              <span
+                className={
+                  kept(k)
+                    ? 'grid size-9 shrink-0 place-items-center rounded-md bg-success-soft text-success [&_svg]:size-5'
+                    : 'grid size-9 shrink-0 place-items-center rounded-md bg-danger-soft text-danger [&_svg]:size-5'
+                }
+              >
+                {KEEP_ICON[k]}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-medium">{t(`setup.reset.keep.${k}`)}</span>
+                <span className="block text-sm text-2">
+                  {t('setup.reset.count', { count: counts[k] })} ·{' '}
+                  {kept(k) ? t('setup.reset.stays') : t('setup.reset.goes')}
+                </span>
+              </span>
+              <Switch
+                aria-label={t(`setup.reset.keep.${k}`)}
+                checked={kept(k)}
+                disabled={disabled}
+                onCheckedChange={(on) => {
+                  toggle(k, on);
+                }}
+              />
+            </label>
+          );
+        })}
+      </fieldset>
+      <p className="text-sm text-2">{t('setup.reset.always')}</p>
+
       <Button
         variant="danger"
         className="self-start"
@@ -399,7 +483,13 @@ function ResetCard() {
         }}
         tone="danger"
         title={t('setup.reset.confirmTitle')}
-        description={t('setup.reset.confirmText', { word: FULL_RESET_CONFIRM })}
+        description={t('setup.reset.confirmText', {
+          word: FULL_RESET_CONFIRM,
+          list: [
+            t('setup.reset.historyShort'),
+            ...removed.map((k) => t(`setup.reset.keep.${k}`).toLowerCase()),
+          ].join(', '),
+        })}
         confirmLabel={t('setup.reset.button')}
         cancelLabel={t('common.cancel')}
         onConfirm={() => {

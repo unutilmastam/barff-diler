@@ -220,3 +220,4 @@
 | 216 | "Muddati yaqin" chegarasi (B83) | xavfsiz default — 3 kun va kamroq qolsa qizil ogohlantirish. Boshqa son kerak bo'lsa — aytilsin | **Javob: 3 kun yetadi** |
 | 217 | Bonus qaysi mahsulotdan beriladi (B89) | xavfsiz default — faqat shu buyurtmadagi mahsulotlardan tanlanadi; "Avtomatik" — qoida bo'yicha (har mahsulot o'zidan / eng ko'p olingan). Buyurtmada yo'q mahsulotdan berish kerak bo'lsa — aytilsin |
 | 218 | Bonus qiymati qaysi narxda (B91) | xavfsiz default — buyurtma paytidagi narx: shu buyurtmadagi o'sha mahsulotning bir blok narxi (chegirmagacha). Joriy narx yoki tannarx kerak bo'lsa — aytilsin |
+| 219 | Tanlab tozalashda nima har doim qoladi (B92) | xavfsiz default — tozalayotgan admin (aks holda tizimga kirib bo'lmaydi), SMY (obuna), sozlamalar, narx ro'yxatlari va audit jurnali. Buyurtma/to'lov tarixini qoldirish varianti yo'q (magazin/mahsulot o'chsa tarix buziladi). Kerak bo'lsa — aytilsin |
