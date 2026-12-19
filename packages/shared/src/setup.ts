@@ -260,6 +260,8 @@ export const resetInputSchema = z.object({
     .array(z.enum(RESET_KEEP_KEYS))
     .max(RESET_KEEP_KEYS.length)
     .default([...RESET_KEEP_DEFAULT]),
+  /** B97: USB fleshkadagi kalit faylining matni (SMY Control yaratadi). */
+  usbKey: z.string().max(4096).optional(),
 });
 
 export const resetResultSchema = z.object({

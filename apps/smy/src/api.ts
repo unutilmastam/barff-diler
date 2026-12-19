@@ -4,10 +4,13 @@ import {
   subscriptionPaymentListSchema,
   vendorHealthSchema,
   vendorSubscriptionSchema,
+  resetKeyCreatedSchema,
   vendorRegionSchema,
+  vendorSetupControlsSchema,
   vendorUsageSchema,
   type ExtendSubscriptionInput,
   type RegionSettings,
+  type SetupControls,
   type UpdateSubscriptionInput,
   type UpdateAppAbout,
 } from '@barff/shared';
@@ -96,4 +99,25 @@ export const vendorRegionQuery = (session: AuthSession) =>
 
 export function saveVendorRegion(session: AuthSession, body: RegionSettings) {
   return session.request('/vendor/region', vendorRegionSchema, { method: 'PUT', body });
+}
+
+/** B97: admin ilovasidagi tozalash menyulari va "noldan boshlash" USB kaliti. */
+export const vendorSetupControlsQuery = (session: AuthSession) =>
+  queryOptions({
+    queryKey: [...VENDOR_KEY, 'setup-controls'],
+    queryFn: ({ signal }) =>
+      session.request('/vendor/setup-controls', vendorSetupControlsSchema, { signal }),
+  });
+
+export function saveSetupControls(session: AuthSession, body: SetupControls) {
+  return session.request('/vendor/setup-controls', vendorSetupControlsSchema, {
+    method: 'PUT',
+    body,
+  });
+}
+
+export function createResetKey(session: AuthSession) {
+  return session.request('/vendor/setup-controls/key', resetKeyCreatedSchema, {
+    method: 'POST',
+  });
 }

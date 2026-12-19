@@ -1779,6 +1779,27 @@ Ilgari `working_days` standart [1..6] edi (yakshanba yopiq) va o'zgartirish joyi
 - e2e `diler-bonus.spec.ts`. Admin `board.test.tsx` — sekin CI uchun birinchi kutish 10 s
   (B90 CI shu testda vaqtdan o'tib qolgan edi).
 
+## B97 — Tozalash menyulari SMY'dan, "Noldan boshlash" USB fleshka kaliti bilan
+
+**Qilindi:**
+- **SMY Control → Boshqaruv → "Tozalash menyulari"**: "Sinov ma'lumotlarini tozalash" va
+  "Hammasini noldan boshlash" kalitlari. O'chirilgani admin ilovasida ko'rinmaydi, server ham
+  bajarmaydi (403). Standart — ikkalasi yoqiq.
+- **USB fleshka kaliti**: SMY'da "Kalit faylini yaratish" → `BARFF-NOLDAN-KALIT.key` yuklanadi
+  (faqat bir marta). Bazada kalitning o'zi emas, faqat SHA-256 izi saqlanadi; yangi kalit —
+  eskisi bekor. Tozalashda kalit o'chmaydi.
+- **Admin → Ma'lumotlar → Hammasini noldan boshlash**: "Fleshkadan kalitni tanlash" — fayl
+  tanlanmasa, oyna yopilsa, fayl noto'g'ri yoki SMY'da kalit yaratilmagan bo'lsa: "USB fleshkada
+  noldan boshlash tizimi o'rnatilmagan yoki ilova fleshkani ko'rmayapti. Iltimos, ilova
+  yaratuvchisi SMY TECHNOLOGY ga murojaat qiling" (telefon, Telegram). Kalitsiz tugma faol emas;
+  server ham tekshiradi (`usbKey`, 403 `details.usbKey`).
+- Testlar: `setup.integration.test.ts` (B97), xavfsizlik xaritasi, admin `data-reset.test.tsx`,
+  SMY testi.
+
+**Cheklov:** brauzer (PWA) telefonga ulangan fleshkani o'zi aniqlay olmaydi — foydalanuvchi
+fayl tanlash oynasida fleshkani ochib, kalit faylini tanlaydi (iPhone "Fayllar", Android
+"Fayl menejeri"). Rufus shart emas — fayl oddiy nusxalanadi (SAVOLLAR #224).
+
 ## B96 — Bonus daftardan kiritishda ham
 
 **Qilindi:** Agent "Daftardan kiritish" rejimida rasmiylashtirishda bonus bloki endi chiqadi

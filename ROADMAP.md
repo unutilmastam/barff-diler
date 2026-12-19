@@ -945,3 +945,12 @@ Faqat B95.
 B96: talab (2026-12-19): bonus daftardan kiritish rejimida ishlamayapti — u yerda ham ishlasin.
 Faqat B96.
 ```
+
+## B97 — Tozalash menyulari SMY'dan + "Noldan boshlash" USB fleshka kaliti bilan
+```
+B97: talab (2026-12-19): "Sinov ma'lumotlarini tozalash" va "Hammasini noldan boshlash" menyulari
+SMY Control'dan yoqilsin/o'chirilsin. Noldan boshlash faqat alohida USB fleshka bilan ishlasin;
+fleshka ko'rinmasa yoki tizim o'rnatilmagan bo'lsa — "ilova yaratuvchisi SMY TECHNOLOGY ga
+murojaat qiling" yozuvi chiqsin. Faqat B97.
+```
+

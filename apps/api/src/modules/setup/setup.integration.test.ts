@@ -9,6 +9,7 @@ import {
   resetSummarySchema,
   type ImportKind,
 } from '@barff/shared';
+import bcrypt from 'bcryptjs';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
@@ -26,6 +27,8 @@ import { DEFAULT_SEED_PASSWORD, seed } from '../../db/seed';
 import { SEED_STAFF } from '../../db/seed-data';
 import { renderXlsx } from '../../lib/xlsx';
 import { readXlsx } from '../../lib/xlsx-read';
+import { ulid } from '../../lib/ulid';
+import { createResetKey } from './controls';
 
 const url = process.env.TEST_DATABASE_URL;
 const phone = (key: string) => SEED_STAFF.find((u) => u.key === key)?.phone ?? '';
@@ -74,6 +77,7 @@ describe.skipIf(!url)('Ishga tushirish: Excel import va MOCK tozalash (B20, MySQ
       url: '/api/v1/auth/login',
       payload: { phone: p, password: DEFAULT_SEED_PASSWORD },
     });
+    if (res.statusCode !== 200) throw new Error(`login ${p}: ${res.body}`);
     const t = authTokenResponseSchema.parse(res.json()).accessToken;
     tokens.set(p, t);
     return t;
@@ -85,6 +89,9 @@ describe.skipIf(!url)('Ishga tushirish: Excel import va MOCK tozalash (B20, MySQ
       headers: { authorization: `Bearer ${await token(p)}` },
       ...(payload === undefined ? {} : { payload: payload as Record<string, unknown> }),
     });
+  // B97: noldan boshlash — USB fleshkadagi kalit (SMY Control yaratadi).
+  const usbKey = async () =>
+    (await createResetKey(database.db, { userId: 1, ip: '127.0.0.1' })).content;
   const upload = async (kind: ImportKind, file: Buffer, dryRun: boolean) => {
     const res = await app.inject({
       method: 'POST',
@@ -344,7 +351,10 @@ describe.skipIf(!url)('Ishga tushirish: Excel import va MOCK tozalash (B20, MySQ
       403,
     );
 
-    const res = await as(ADMIN, 'POST', '/admin/data-reset', { confirm: 'NOLDAN' });
+    const res = await as(ADMIN, 'POST', '/admin/data-reset', {
+      confirm: 'NOLDAN',
+      usbKey: await usbKey(),
+    });
     expect(res.statusCode, res.body).toBe(200);
     expect(resetResultSchema.parse(res.json()).deleted.shops).toBe(before.shops);
 
@@ -423,6 +433,7 @@ describe.skipIf(!url)('Ishga tushirish: Excel import va MOCK tozalash (B20, MySQ
     expect(before.stock).toBeGreaterThan(0);
     const res = await as(ADMIN, 'POST', '/admin/data-reset', {
       confirm: 'NOLDAN',
+      usbKey: await usbKey(),
       keep: ['products', 'stock', 'shops'],
     });
     expect(res.statusCode, res.body).toBe(200);
@@ -462,7 +473,11 @@ describe.skipIf(!url)('Ishga tushirish: Excel import va MOCK tozalash (B20, MySQ
     // 2) Hech narsa belgilanmagan — mahsulot, kategoriya, magazin, xodim o'chadi.
     await seed(database, { reset: true, log: () => undefined });
     tokens.clear();
-    const res2 = await as(ADMIN, 'POST', '/admin/data-reset', { confirm: 'NOLDAN', keep: [] });
+    const res2 = await as(ADMIN, 'POST', '/admin/data-reset', {
+      confirm: 'NOLDAN',
+      usbKey: await usbKey(),
+      keep: [],
+    });
     expect(res2.statusCode, res2.body).toBe(200);
     const after2 = resetSummarySchema.parse((await as(ADMIN, 'GET', '/admin/data-reset')).json());
     expect(after2).toMatchObject({ orders: 0, shops: 0, products: 0, stock: 0, chat: 0 });
@@ -471,8 +486,112 @@ describe.skipIf(!url)('Ishga tushirish: Excel import va MOCK tozalash (B20, MySQ
     expect((await as(ADMIN, 'GET', '/admin/products')).statusCode).toBe(200);
     await orphans();
     expect(
-      (await as(ADMIN, 'POST', '/admin/data-reset', { confirm: 'NOLDAN', keep: ['xyz'] }))
-        .statusCode,
+      (
+        await as(ADMIN, 'POST', '/admin/data-reset', {
+          confirm: 'NOLDAN',
+          usbKey: await usbKey(),
+          keep: ['xyz'],
+        })
+      ).statusCode,
     ).toBe(400);
+  });
+
+  it('B97: SMY Control menyularni o‘chiradi; noldan boshlash faqat USB kalit bilan', async () => {
+    const VENDOR = '+998917111911';
+    const [had] = await database.db
+      .select({ id: s.users.id })
+      .from(s.users)
+      .where(eq(s.users.phone, VENDOR));
+    if (!had) {
+      await database.db.insert(s.users).values({
+        publicId: ulid(),
+        phone: VENDOR,
+        passwordHash: await bcrypt.hash(DEFAULT_SEED_PASSWORD, 4),
+        fullName: 'MOCK SMY',
+        role: 'VENDOR',
+      });
+    }
+    const put = (body: unknown) =>
+      app.inject({
+        method: 'PUT',
+        url: '/api/v1/vendor/setup-controls',
+        headers: { authorization: `Bearer ${tokens.get(VENDOR) ?? ''}` },
+        payload: body as Record<string, unknown>,
+      });
+    await token(VENDOR);
+    // Admin SMY sozlamasini o'zgartira olmaydi.
+    expect(
+      (
+        await app.inject({
+          method: 'PUT',
+          url: '/api/v1/vendor/setup-controls',
+          headers: { authorization: `Bearer ${await token(ADMIN)}` },
+          payload: { mockPurge: false, fullReset: false },
+        })
+      ).statusCode,
+    ).toBe(403);
+
+    // Kalit hali yo'q — NOT_SET.
+    await database.db.delete(s.settings).where(eq(s.settings.key, 'vendor.reset_key'));
+    expect((await as(ADMIN, 'GET', '/admin/setup-controls')).json()).toEqual({
+      mockPurge: true,
+      fullReset: true,
+      usbKey: false,
+    });
+    const notSet = await as(ADMIN, 'POST', '/admin/data-reset', { confirm: 'NOLDAN' });
+    expect(notSet.statusCode).toBe(403);
+    expect(notSet.json()).toMatchObject({ error: { details: { usbKey: 'NOT_SET' } } });
+
+    // SMY yangi kalit yaratadi — fayl matni bir marta.
+    const created = await as(VENDOR, 'POST', '/vendor/setup-controls/key');
+    expect(created.statusCode, created.body).toBe(201);
+    const file = created.json<{ content: string; fileName: string }>().content;
+    expect(file.startsWith('BARFF-NOLDAN-KALIT v1')).toBe(true);
+    expect((await as(ADMIN, 'GET', '/admin/setup-controls')).json()).toMatchObject({
+      usbKey: true,
+    });
+
+    const missing = await as(ADMIN, 'POST', '/admin/data-reset', { confirm: 'NOLDAN' });
+    expect(missing.json()).toMatchObject({ error: { details: { usbKey: 'MISSING' } } });
+    const wrong = await as(ADMIN, 'POST', '/admin/data-reset', {
+      confirm: 'NOLDAN',
+      usbKey: file.replace(/key: (\S)/, (_m, c: string) => `key: ${c === 'A' ? 'B' : 'A'}`),
+    });
+    expect(wrong.statusCode).toBe(403);
+    expect(wrong.json()).toMatchObject({ error: { details: { usbKey: 'INVALID' } } });
+    const junk = await as(ADMIN, 'POST', '/admin/data-reset', {
+      confirm: 'NOLDAN',
+      usbKey: 'salom',
+    });
+    expect(junk.json()).toMatchObject({ error: { details: { usbKey: 'INVALID' } } });
+
+    // To'g'ri kalit — ishlaydi; kalit tozalashdan keyin ham saqlanadi.
+    const ok = await as(ADMIN, 'POST', '/admin/data-reset', { confirm: 'NOLDAN', usbKey: file });
+    expect(ok.statusCode, ok.body).toBe(200);
+    expect((await as(ADMIN, 'GET', '/admin/setup-controls')).json()).toMatchObject({
+      usbKey: true,
+    });
+
+    // Yangi kalit — eskisi bekor.
+    await as(VENDOR, 'POST', '/vendor/setup-controls/key');
+    const old = await as(ADMIN, 'POST', '/admin/data-reset', { confirm: 'NOLDAN', usbKey: file });
+    expect(old.json()).toMatchObject({ error: { details: { usbKey: 'INVALID' } } });
+
+    // Menyular o'chirilsa — server ham rad etadi.
+    const saved = await put({ mockPurge: false, fullReset: false });
+    expect(saved.statusCode, saved.body).toBe(200);
+    expect((await as(ADMIN, 'GET', '/admin/setup-controls')).json()).toMatchObject({
+      mockPurge: false,
+      fullReset: false,
+    });
+    const purge = await as(ADMIN, 'POST', '/admin/mock-data/purge', { confirm: 'TOZALASH' });
+    expect(purge.statusCode).toBe(403);
+    expect(purge.json()).toMatchObject({ error: { details: { disabled: 'mockPurge' } } });
+    const reset = await as(ADMIN, 'POST', '/admin/data-reset', {
+      confirm: 'NOLDAN',
+      usbKey: await usbKey(),
+    });
+    expect(reset.json()).toMatchObject({ error: { details: { disabled: 'fullReset' } } });
+    expect((await put({ mockPurge: true, fullReset: true })).statusCode).toBe(200);
   });
 });

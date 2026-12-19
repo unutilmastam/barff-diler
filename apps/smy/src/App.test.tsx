@@ -4,7 +4,7 @@ import { anonymousRoutes, fakeUser, json, mockApi, signedInRoutes } from '@barff
 import type { VendorRegion, VendorSubscription } from '@barff/shared';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { definition } from './definition';
 
 function start(path = '/') {
@@ -68,6 +68,8 @@ function vendorRoutes(extra: Parameters<typeof mockApi>[0] = {}) {
         lastMigration: '0004_b07_subscription',
       }),
     'GET /vendor/region': () => json(region()),
+    'GET /vendor/setup-controls': () =>
+      json({ mockPurge: true, fullReset: true, keyCreatedAt: null }),
     ...extra,
   };
 }
@@ -281,5 +283,52 @@ describe('SMY Control', () => {
       domainLock: true,
       mapUzOnly: true,
     });
+  });
+
+  it('B97: tozalash menyusi o‘chiriladi; USB kalit fayli yaratiladi', async () => {
+    const user = userEvent.setup();
+    let current = { mockPurge: true, fullReset: true, keyCreatedAt: null as string | null };
+    const created: string[] = [];
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => undefined }),
+    );
+    const { calls } = mockApi(
+      vendorRoutes({
+        'GET /vendor/setup-controls': () => json(current),
+        'PUT /vendor/setup-controls': (init) => {
+          current = { ...current, ...(JSON.parse(init?.body as string) as object) };
+          return json(current);
+        },
+        'POST /vendor/setup-controls/key': () => {
+          created.push('x');
+          return json(
+            {
+              fileName: 'BARFF-NOLDAN-KALIT.key',
+              content: 'BARFF-NOLDAN-KALIT v1\nkey: abc\n',
+              createdAt: '2026-12-19T10:00:00.000Z',
+            },
+            201,
+          );
+        },
+      }),
+    );
+    start('/control');
+    expect(await screen.findByText('Tozalash menyulari')).toBeTruthy();
+    expect(screen.getByText(/Kalit hali yaratilmagan/)).toBeTruthy();
+    const sw = screen.getByRole('switch', { name: 'Hammasini noldan boshlash' });
+    await user.click(sw);
+    await waitFor(() => {
+      expect(sw.getAttribute('aria-checked')).toBe('false');
+    });
+    expect(
+      calls.find((c) => c.method === 'PUT' && c.path === '/vendor/setup-controls')?.body,
+    ).toEqual({
+      mockPurge: true,
+      fullReset: false,
+    });
+    await user.click(screen.getByRole('button', { name: 'Kalit faylini yaratish' }));
+    expect(await screen.findByText(/Kalit yaratilgan: 19\.12\.2026/)).toBeTruthy();
+    expect(created).toHaveLength(1);
   });
 });

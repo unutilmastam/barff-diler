@@ -298,6 +298,17 @@ Obuna `SUSPENDED` bo'lsa, quyidagilardan boshqa **barcha** `/api/v1/*` so'rovlar
 - `GET /agent/home` → `bonus: { today, month, monthOrders }` (agent bergan bonus bloklari).
 - `bonusProductId` — har ikkala usulda: tanlansa butun bonus (kattasi) shu mahsulotdan bitta qatorda.
 
+### B97: tozalash menyulari va USB kalit
+
+- `GET /admin/setup-controls` (ADMIN) → `{ mockPurge, fullReset, usbKey }`.
+- `GET/PUT /vendor/setup-controls` (VENDOR) → `{ mockPurge, fullReset, keyCreatedAt }`; PUT body
+  `{ mockPurge, fullReset }`, audit `vendor.setup_controls`.
+- `POST /vendor/setup-controls/key` (VENDOR) → 201 `{ fileName, content, createdAt }` — yangi
+  kalit (eskisi bekor), `cache-control: no-store`, audit `vendor.reset_key`.
+- `POST /admin/mock-data/purge` — menyu o'chiq bo'lsa 403 `details.disabled`.
+- `POST /admin/data-reset` — qo'shimcha `usbKey` (kalit fayli matni); o'chiq — 403
+  `details.disabled`; kalit yo'q/noto'g'ri — 403 `details.usbKey: NOT_SET|MISSING|INVALID`.
+
 ### B95: davlat va domen cheklovi (faqat VENDOR boshqaradi)
 
 - `GET /vendor/region` → `{ settings: { ipCheck, countries: { UZ, TJ, RU, OTHER }, domainLock,

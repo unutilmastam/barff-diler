@@ -33,6 +33,7 @@ import {
   updateSubscription,
   vendorSubscriptionQuery,
 } from '../api';
+import { CleanupCard } from './CleanupCard';
 import { RegionCard } from './RegionCard';
 
 function SettingsForm({ sub }: { sub: VendorSubscription }) {
@@ -364,6 +365,7 @@ export function ControlPage() {
           <>
             <SettingsForm key={sub.data.updatedAt} sub={sub.data} />
             <RegionCard />
+            <CleanupCard />
             <NavToggle sub={sub.data} />
             <AboutBlock />
             <DangerZone sub={sub.data} />

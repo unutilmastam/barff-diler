@@ -4,7 +4,10 @@ import {
   MOCK_PURGE_CONFIRM,
   RESET_KEEP_DEFAULT,
   RESET_KEEP_KEYS,
+  VENDOR_CONTACT,
+  adminSetupControlsSchema,
   importReportSchema,
+  parseResetKeyFile,
   mockPurgeResultSchema,
   mockSummarySchema,
   resetResultSchema,
@@ -32,6 +35,9 @@ import {
   CircleAlert,
   CircleCheck,
   Download,
+  KeyRound,
+  Phone,
+  Send,
   FileUp,
   MessagesSquare,
   Package,
@@ -40,7 +46,7 @@ import {
   UsersRound,
   Warehouse,
 } from 'lucide-react';
-import { useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -83,8 +89,7 @@ export function DataSetupPage() {
       />
       <PageBody className="flex max-w-2xl flex-col gap-4 pb-6">
         <ImportCard kind="shops" />
-        <PurgeCard />
-        <ResetCard />
+        <CleanupCards />
       </PageBody>
     </>
   );
@@ -345,10 +350,160 @@ const KEEP_ICON: Record<ResetKeepKey, ReactNode> = {
  * B65/B92: to'liq tozalash — admin nimani qoldirishni belgilaydi (standart: xodimlar va
  * mahsulotlar), qolgan hammasi o'chadi. Buyurtma/to'lov/kassa/qarz tarixi har doim o'chadi.
  */
-function ResetCard() {
+/** B97: qaysi tozalash bo'limi ko'rinadi — SMY Control hal qiladi (server ham tekshiradi). */
+function CleanupCards() {
+  const { t } = useTranslation();
+  const session = useSession();
+  const controls = useQuery({
+    queryKey: ['admin', 'setup-controls'],
+    queryFn: ({ signal }) =>
+      session.request('/admin/setup-controls', adminSetupControlsSchema, { signal }),
+  });
+  if (controls.isPending) return <Skeleton className="h-40" />;
+  if (controls.isError) {
+    return (
+      <ErrorState
+        title={t('setup.purge.loadError')}
+        description={errorMessage(t, controls.error)}
+        retryLabel={t('common.retry')}
+        retrying={controls.isFetching}
+        onRetry={() => void controls.refetch()}
+      />
+    );
+  }
+  const c = controls.data;
+  if (!c.mockPurge && !c.fullReset) {
+    return <p className="text-sm text-2">{t('setup.disabled')}</p>;
+  }
+  return (
+    <>
+      {c.mockPurge ? <PurgeCard /> : null}
+      {c.fullReset ? <ResetCard usbReady={c.usbKey} /> : null}
+    </>
+  );
+}
+
+function usbKeyError(e: unknown): boolean {
+  if (typeof e !== 'object' || e === null || !('details' in e)) return false;
+  const d = e.details;
+  return typeof d === 'object' && d !== null && 'usbKey' in d;
+}
+
+/** B97: USB fleshkadagi kalit fayli — tanlanmasa yoki noto'g'ri bo'lsa murojaat oynasi. */
+function UsbKeyStep({
+  usbReady,
+  keyText,
+  failed,
+  onKey,
+  onFail,
+}: {
+  usbReady: boolean;
+  keyText: string | null;
+  failed: boolean;
+  onKey: (text: string) => void;
+  onFail: () => void;
+}) {
+  const { t } = useTranslation();
+  const input = useRef<HTMLInputElement>(null);
+  // Fayl tanlash oynasi yopilsa (fleshka ko'rinmadi) — murojaat oynasi.
+  useEffect(() => {
+    const el = input.current;
+    if (!el) return;
+    el.addEventListener('cancel', onFail);
+    return () => {
+      el.removeEventListener('cancel', onFail);
+    };
+  }, [onFail]);
+  const showError = failed || !usbReady;
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
+      <div className="flex items-center gap-2">
+        <KeyRound aria-hidden className="size-5 text-primary" />
+        <h3 className="text-[15px] font-semibold">{t('setup.usb.title')}</h3>
+      </div>
+      <p className="text-sm text-2">{t('setup.usb.hint')}</p>
+      <input
+        ref={input}
+        type="file"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden
+        data-testid="usb-key-input"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (!file || file.size > 4096) {
+            onFail();
+            return;
+          }
+          void file.text().then(
+            (text) => {
+              if (parseResetKeyFile(text)) onKey(text);
+              else onFail();
+            },
+            () => {
+              onFail();
+            },
+          );
+        }}
+      />
+      {keyText && !failed ? (
+        <p className="flex items-center gap-2 text-sm font-semibold text-success" role="status">
+          <CircleCheck aria-hidden className="size-5" />
+          {t('setup.usb.ok')}
+        </p>
+      ) : null}
+      {showError ? (
+        <div role="alert" className="flex flex-col gap-2 rounded-md bg-danger-soft p-3 text-danger">
+          <p className="flex items-center gap-2 font-semibold">
+            <CircleAlert aria-hidden className="size-5 shrink-0" />
+            {t('setup.usb.errorTitle')}
+          </p>
+          <p className="text-sm">{t('setup.usb.errorText')}</p>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={`tel:${VENDOR_CONTACT.phone}`}
+              className="inline-flex min-h-11 items-center gap-2 rounded-md px-3 font-semibold underline underline-offset-4 focus-visible:shadow-ring focus-visible:outline-none"
+            >
+              <Phone aria-hidden className="size-4.5" />
+              {t('setup.usb.call')}
+            </a>
+            <a
+              href={`https://t.me/${VENDOR_CONTACT.telegram}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md px-3 font-semibold underline underline-offset-4 focus-visible:shadow-ring focus-visible:outline-none"
+            >
+              <Send aria-hidden className="size-4.5" />
+              {t('setup.usb.telegram')}
+            </a>
+          </div>
+        </div>
+      ) : null}
+      <Button
+        variant="secondary"
+        className="self-start"
+        iconLeft={<KeyRound aria-hidden className="size-4.5" />}
+        onClick={() => {
+          input.current?.click();
+        }}
+      >
+        {keyText && !failed ? t('setup.usb.change') : t('setup.usb.pick')}
+      </Button>
+    </div>
+  );
+}
+
+function ResetCard({ usbReady }: { usbReady: boolean }) {
   const { t } = useTranslation();
   const session = useSession();
   const qc = useQueryClient();
+  const [keyText, setKeyText] = useState<string | null>(null);
+  const [keyFailed, setKeyFailed] = useState(false);
+  const failKey = useCallback(() => {
+    setKeyText(null);
+    setKeyFailed(true);
+  }, []);
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState('');
   const [keep, setKeep] = useState<ResetKeepKey[]>([...RESET_KEEP_DEFAULT]);
@@ -393,6 +548,7 @@ function ResetCard() {
         body: {
           confirm: confirm.trim().toUpperCase(),
           keep: RESET_KEEP_KEYS.filter((k) => kept(k)),
+          ...(keyText ? { usbKey: keyText } : {}),
         },
       });
       toast.success(t('setup.reset.done', { file: r.backupFile.split('/').pop() ?? '' }));
@@ -400,10 +556,15 @@ function ResetCard() {
       setConfirm('');
       await qc.invalidateQueries();
     } catch (e) {
+      if (usbKeyError(e)) {
+        setKeyFailed(true);
+        setOpen(false);
+      }
       toast.error(errorMessage(t, e));
       throw e;
     }
   };
+  const keyOk = usbReady && keyText !== null && !keyFailed;
 
   const rows: [string, number][] = [
     [t('setup.purge.orders'), s.orders],
@@ -465,9 +626,21 @@ function ResetCard() {
       </fieldset>
       <p className="text-sm text-2">{t('setup.reset.always')}</p>
 
+      <UsbKeyStep
+        usbReady={usbReady}
+        keyText={keyText}
+        failed={keyFailed}
+        onKey={(text) => {
+          setKeyText(text);
+          setKeyFailed(false);
+        }}
+        onFail={failKey}
+      />
+
       <Button
         variant="danger"
         className="self-start"
+        disabled={!keyOk}
         iconLeft={<Trash2 aria-hidden className="size-4.5" />}
         onClick={() => {
           setOpen(true);
