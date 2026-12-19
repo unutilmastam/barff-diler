@@ -28,6 +28,7 @@ import {
   ChevronDown,
   ChevronRight,
   Clock3,
+  Gift,
   HandCoins,
   Search,
   Store,
@@ -203,6 +204,27 @@ function HeroSlider({ data, dateText }: { data: AgentHome; dateText: string }) {
       foot: (
         <span className="text-[13px] font-medium text-plan-card-muted">
           {t('home.todayOrders', { count: data.today.orders })}
+        </span>
+      ),
+      img: juiceB,
+    },
+    {
+      // B89: agent bergan bonuslar — shu oy jami blok, bugungisi.
+      key: 'bonus',
+      icon: <Gift aria-hidden />,
+      title: t('home.bonuses'),
+      sub: t('home.bonusMonth', { count: data.bonus.monthOrders }),
+      value: (
+        <span
+          data-testid="home-bonus"
+          className="font-heading text-[34px] leading-none font-extrabold tabular-nums md:text-5xl"
+        >
+          {t('units.packs', { count: data.bonus.month })}
+        </span>
+      ),
+      foot: (
+        <span className="text-[13px] font-medium text-plan-card-muted">
+          {t('home.bonusToday', { count: data.bonus.today })}
         </span>
       ),
       img: juiceB,

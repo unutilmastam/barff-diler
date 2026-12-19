@@ -6,6 +6,7 @@ import {
   ChartNoAxesCombined,
   Contact,
   FileClock,
+  Gift,
   HandCoins,
   LayoutDashboard,
   Settings,
@@ -50,6 +51,7 @@ const StaffPage = lazyPage(() => import('./users/StaffPage'), 'StaffPage');
 const TelegramPage = lazyPage(() => import('./settings/TelegramPage'), 'TelegramPage');
 const MailPage = lazyPage(() => import('./settings/MailPage'), 'MailPage');
 const RegisterPage = lazyPage(() => import('./invoices/RegisterPage'), 'RegisterPage');
+const BonusesPage = lazyPage(() => import('./invoices/BonusesPage'), 'BonusesPage');
 // B80: analitika — @barff/core/analytics (faqat kerakli ilovada, alohida chunk).
 const AnalyticsPage = lazyPage(() => import('@barff/core/analytics'), 'AnalyticsPage');
 const DataSetupPage = lazyPage(() => import('./settings/DataSetupPage'), 'DataSetupPage');
@@ -114,6 +116,15 @@ export const definition: AppDefinition = {
           icon: <Icon.SetInvoice aria-hidden />,
           roles: [ADMIN, MANAGER, ACCOUNTANT, OWNER],
           component: InvoicesPage,
+        },
+        {
+          // B89: berilgan bonuslar — oy/davr jami, mahsulot bo'yicha, alohida bonus nakladnoy.
+          key: 'bonuses',
+          to: '/bonuses',
+          label: 'nav.bonuses',
+          icon: <Gift aria-hidden />,
+          roles: [ADMIN, MANAGER, ACCOUNTANT, OWNER],
+          component: BonusesPage,
         },
         {
           // B80: analitika — moliya, top mahsulotlar, faol magazinlar va agentlar.

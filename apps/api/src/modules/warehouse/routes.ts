@@ -202,6 +202,35 @@ export const warehouseRoutes: FastifyPluginCallbackZod<WarehouseRoutesOptions> =
     },
   );
 
+  // B89: bonus nakladnoyi — faqat bonus qatorlari (asosiy nakladnoyda bonus yo'q).
+  app.get(
+    '/orders/:id/bonus-invoice.pdf',
+    {
+      preHandler: requireRole(
+        'WAREHOUSE',
+        'ADMIN',
+        'MANAGER',
+        'ACCOUNTANT',
+        'OWNER',
+        'COURIER',
+        'AGENT',
+      ),
+      schema: { tags: ['warehouse'], summary: 'Bonus nakladnoy (PDF, A4)', params: idParams },
+    },
+    async (req, reply) => {
+      const data = await svc.invoiceData(db(req), authOf(req), req.params.id, { bonus: true });
+      const pdf = await renderInvoicePdf(data);
+      return reply
+        .header('content-type', 'application/pdf')
+        .header(
+          'content-disposition',
+          `inline; filename="bonus-nakladnoy-${invoiceLabel(data)}.pdf"`,
+        )
+        .header('cache-control', 'private, no-store')
+        .send(Buffer.from(pdf));
+    },
+  );
+
   /* -------------------------------------------------------------- qoldiq */
 
   app.get(

@@ -627,6 +627,7 @@ export async function invoiceData(
   db: Db,
   auth: AuthContext,
   publicId: string,
+  opts: { bonus?: boolean } = {},
 ): Promise<InvoiceData> {
   const adminGate = await requireAdminConfirmation(db);
   // B44: kuryer — faqat o'ziga biriktirilgan, agent — faqat o'z buyurtmasi nakladnoyi.
@@ -656,7 +657,11 @@ export async function invoiceData(
     companyRequisites(db),
   ]);
   const o = row.order;
+  // B89: bonus asosiy nakladnoyga kirmaydi — alohida bonus nakladnoyida.
+  const wanted = items.filter((i) => i.isBonus === (opts.bonus ?? false));
+  if (opts.bonus && wanted.length === 0) throw AppError.notFound("Bu buyurtmada bonus yo'q");
   return {
+    ...(opts.bonus ? { bonus: true } : {}),
     number: o.number,
     invoiceNo: o.invoiceNo,
     createdAt: o.createdAt,
@@ -670,8 +675,8 @@ export async function invoiceData(
     deliverySlot: o.deliverySlot,
     paymentMethod: o.paymentMethod,
     comment: o.comment,
-    lines: items.map((i) => ({
-      name: i.isBonus ? `${i.productSnapshot.nameUz} (bonus)` : i.productSnapshot.nameUz,
+    lines: wanted.map((i) => ({
+      name: i.productSnapshot.nameUz,
       volumeMl: i.productSnapshot.volumeMl,
       measureUnit: i.productSnapshot.measureUnit ?? 'ml',
       packSize: i.packSize,
@@ -680,8 +685,8 @@ export async function invoiceData(
       unitPrice: i.unitPrice,
       lineTotal: i.lineTotal,
     })),
-    subtotal: o.subtotal,
-    discount: o.discount,
-    total: o.total,
+    subtotal: opts.bonus ? 0 : o.subtotal,
+    discount: opts.bonus ? 0 : o.discount,
+    total: opts.bonus ? 0 : o.total,
   };
 }

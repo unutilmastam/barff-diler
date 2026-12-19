@@ -58,6 +58,7 @@ export function bonusPacksFor(qtyPacks: number, part: BonusPart): number {
  * `product` — har mahsulotga o'zidan; `order` — jami bloklar bo'yicha `pick` mahsulotiga
  * (savatda bo'lsa), aks holda eng ko'p olingan mahsulotga.
  * B84: ikkalasi yoqilsa — qo'shilmaydi, jami bonusi kattasi beriladi (teng bo'lsa — `product`).
+ * B89: agent mahsulot tanlasa (`pick`, savatda bo'lsa) — butun bonus o'sha mahsulotdan, bitta qator.
  */
 export function computeBonus(
   items: readonly { productId: string; qtyPacks: number }[],
@@ -80,7 +81,9 @@ export function computeBonus(
   const orderLines =
     together > 0 && target ? [{ productId: target.productId, packs: together }] : [];
   const sum = (l: { packs: number }[]) => l.reduce((a, x) => a + x.packs, 0);
-  return sum(orderLines) > sum(perProduct) ? orderLines : perProduct;
+  const best = sum(orderLines) > sum(perProduct) ? orderLines : perProduct;
+  const packs = sum(best);
+  return chosen && packs > 0 ? [{ productId: chosen.productId, packs }] : best;
 }
 
 /** JSON (settings jadvali, eski ko'rinish ham) → qoida; buzuq bo'lsa standart. */

@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
  * B81/B82: "barcha mahsulot birga" — jami bloklar bo'yicha, agent bonus mahsulotini tanlaydi.
  * Ikki qoida alohida yoqiladi, birga ham ishlaydi (qatorlar qo'shiladi).
  * Agent shu magazinga bermaslikni tanlasa — o'chiradi. Miqdorni server qayta hisoblaydi.
+ * B89: bonus qaysi mahsulotdan — har doim tanlanadi ("Avtomatik" yoki savatdagi mahsulot).
  */
 export function BonusBlock({
   rule,
@@ -23,29 +24,16 @@ export function BonusBlock({
   products: CatalogProduct[];
   give: boolean;
   onGiveChange: (on: boolean) => void;
-  /** B81: "barcha mahsulot birga" — bonus qaysi mahsulotdan (bo'lmasa eng ko'p olingani). */
+  /** B89: bonus qaysi mahsulotdan (`undefined` — avtomatik: qoida bo'yicha). */
   pick: string | undefined;
-  onPickChange: (productId: string) => void;
+  onPickChange: (productId: string | undefined) => void;
 }) {
   const { t, i18n } = useTranslation();
   const lines = computeBonus(items, rule, pick);
-  // B82: ikki qoida alohida yoqiladi; "barcha mahsulot birga" yoqilgan bo'lsa — tanlov chiplari.
   const together = rule.order.enabled;
-  const choices = together ? items.filter((i) => i.qtyPacks > 0) : [];
-  const totalPacks = choices.reduce((a, i) => a + i.qtyPacks, 0);
-  // B84: ikkalasi yoqilsa kattasi beriladi — tanlov chiplari faqat "birga" qoidasi yutsa.
-  const sumOf = (l: { packs: number }[]) => l.reduce((a, x) => a + x.packs, 0);
-  const orderOn =
-    together &&
-    totalPacks >= rule.order.everyPacks &&
-    sumOf(computeBonus(items, { ...rule, product: { ...rule.product, enabled: false } })) >
-      sumOf(computeBonus(items, { ...rule, order: { ...rule.order, enabled: false } }));
-  const target =
-    choices.find((c) => c.productId === pick) ??
-    choices.reduce<(typeof choices)[number] | undefined>(
-      (b, i) => (b === undefined || i.qtyPacks > b.qtyPacks ? i : b),
-      undefined,
-    );
+  // B89: tanlov — savatdagi mahsulotlar (2 va undan ko'p bo'lsa).
+  const choices = items.filter((i) => i.qtyPacks > 0);
+  const picked = choices.some((c) => c.productId === pick) ? pick : undefined;
   const total = lines.reduce((a, l) => a + l.packs, 0);
   const nameOf = (id: string) => {
     const p = products.find((x) => x.id === id);
@@ -102,7 +90,7 @@ export function BonusBlock({
               </li>
             ))}
           </ul>
-          {orderOn && give && choices.length > 1 ? (
+          {give && choices.length > 1 ? (
             <div className="flex flex-col gap-1.5">
               <p className="text-sm font-medium text-1">{t('bonus.pickProduct')}</p>
               <div
@@ -110,10 +98,18 @@ export function BonusBlock({
                 role="group"
                 aria-label={t('bonus.pickProduct')}
               >
+                <Chip
+                  selected={picked === undefined}
+                  onClick={() => {
+                    onPickChange(undefined);
+                  }}
+                >
+                  {t('bonus.pickAuto')}
+                </Chip>
                 {choices.map((c) => (
                   <Chip
                     key={c.productId}
-                    selected={target?.productId === c.productId}
+                    selected={picked === c.productId}
                     onClick={() => {
                       onPickChange(c.productId);
                     }}

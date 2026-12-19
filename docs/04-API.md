@@ -286,6 +286,18 @@ Obuna `SUSPENDED` bo'lsa, quyidagilardan boshqa **barcha** `/api/v1/*` so'rovlar
 - `GET /invoices/register?from=YYYY-MM-DD&to=YYYY-MM-DD&format=json|xlsx|pdf` (ADMIN, MANAGER,
   ACCOUNTANT, OWNER) — davr ≤ 366 kun; bekor qilingan/rad etilganlar kirmaydi.
 
+### B89: bonuslar bo'limi
+
+- `GET /orders/:id/invoice.pdf` — endi bonus qatorlarisiz (faqat pullik mahsulotlar).
+- `GET /orders/:id/bonus-invoice.pdf` (`invoice.pdf` bilan bir xil rollar va ko'rish doirasi) —
+  "BONUS NAKLADNOY № …", faqat bonus qatorlari; bonus bo'lmasa 404.
+- `GET /bonuses?from&to&format=json|xlsx|pdf` (ADMIN, MANAGER, ACCOUNTANT, OWNER) → `{ from, to,
+  orders: [{ orderId, invoiceNo, number, createdAt, shopName, agentName, status, packs, lines }],
+  products: [{ productId, name, volumeMl, measureUnit, packs, orders }], totals: { orders, shops,
+  packs } }`. Bekor/rad qilinganlar kirmaydi.
+- `GET /agent/home` → `bonus: { today, month, monthOrders }` (agent bergan bonus bloklari).
+- `bonusProductId` — har ikkala usulda: tanlansa butun bonus (kattasi) shu mahsulotdan bitta qatorda.
+
 ### B81: bonus usuli
 
 - `bonusRule.scope`: `product` | `order` (standart `product`). `GET/PUT /admin/settings/bonus`, `GET /agent/config`.

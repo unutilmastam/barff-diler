@@ -51,6 +51,8 @@ export interface InvoiceData {
   subtotal: number;
   discount: number;
   total: number;
+  /** B89: bonus nakladnoyi (faqat bonus qatorlari, bepul) — sarlavha va izoh boshqacha. */
+  bonus?: boolean;
 }
 
 const PAY_LABEL: Record<string, string> = {
@@ -118,7 +120,7 @@ export async function renderInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
   const { PDFDocument, rgb } = await import('pdf-lib');
   const doc = await PDFDocument.create();
   const label = invoiceLabel(data);
-  doc.setTitle(`Nakladnoy № ${label}`);
+  doc.setTitle(`${data.bonus ? 'Bonus nakladnoy' : 'Nakladnoy'} № ${label}`);
   doc.setAuthor(data.requisites.name);
   doc.setProducer('BARFF Diler');
   const fonts = await embedPdfFonts(doc);
@@ -184,7 +186,12 @@ export async function renderInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
       });
     }
     y -= 14;
-    centerText(`YUK XATI (NAKLADNOY) № ${label}`, 15, bold, accent);
+    centerText(
+      data.bonus ? `BONUS NAKLADNOY № ${label}` : `YUK XATI (NAKLADNOY) № ${label}`,
+      15,
+      bold,
+      accent,
+    );
     y -= 16;
     centerText(`Sana: ${uzLongDate(data.createdAt)}`, 10);
     y -= 20;
@@ -325,6 +332,16 @@ export async function renderInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
     if (data.discount > 0) {
       sumRow('Chegirma:', '', `-${formatMoney(data.discount, false)}`, false);
       sumRow("To'lanadi:", '', formatMoney(data.total, false), true);
+    }
+    if (data.bonus) {
+      y -= 13;
+      text(
+        'Bonus mahsulotlar bepul beriladi va asosiy nakladnoyga kirmaydi.',
+        left,
+        8.5,
+        regular,
+        muted,
+      );
     }
     if (data.comment) {
       y -= 13;

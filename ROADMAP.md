@@ -887,3 +887,11 @@ Faqat B87.
 B88: talab (2026-12-19): admin ilovasidagi 3D ikonkalar yoqmadi — oldingi stilga qaytarilsin.
 Faqat B88.
 ```
+
+## B89 — Bonuslar bo'limi
+```
+B89: talab (2026-12-19): har bir berilgan bonus alohida joyga tushsin, oy oxirida nechta blok bonus
+berilgani hisoblansin; agent ilovasida bonus berish/bermaslik va qaysi mahsulotdan berish tanlansin;
+bonus asosiy nakladnoyda bo'lmasin — alohida bonus nakladnoy chiqsin. Agent bosh ekranidagi
+kartochkalar orasida "Bonuslar" kartasi. Faqat B89.
+```

@@ -84,3 +84,54 @@ export type InvoiceRegister = z.infer<typeof invoiceRegisterSchema>;
 
 /** Reestrga kirmaydigan holatlar (bekor qilingan / rad etilgan). */
 export const INVOICE_REGISTER_EXCLUDED = ['REJECTED', 'CANCELLED'] as const;
+
+/* ------------------------------------------------------------------ B89: bonuslar */
+
+/** B89: berilgan bonuslar reestri — davr (oy) bo'yicha, `format=json|xlsx|pdf`. */
+export const bonusReportQuerySchema = invoiceRegisterQuerySchema;
+export type BonusReportQuery = InvoiceRegisterQuery;
+
+export const bonusReportOrderSchema = z.object({
+  orderId: z.string(),
+  invoiceNo: z.number().int().nullable(),
+  number: z.string(),
+  createdAt: z.string(),
+  shopName: z.string(),
+  agentName: z.string().nullable(),
+  status: z.enum(ORDER_STATUS_VALUES),
+  /** Shu buyurtmadagi jami bonus bloklar. */
+  packs: z.number().int(),
+  lines: z.array(
+    z.object({
+      productId: z.string(),
+      name: z.string(),
+      volumeMl: z.number().int(),
+      measureUnit: measureUnitSchema,
+      packs: z.number().int(),
+    }),
+  ),
+});
+export type BonusReportOrder = z.infer<typeof bonusReportOrderSchema>;
+
+export const bonusReportSchema = z.object({
+  from: isoDaySchema,
+  to: isoDaySchema,
+  orders: z.array(bonusReportOrderSchema),
+  /** Mahsulot bo'yicha jami bonus bloklar. */
+  products: z.array(
+    z.object({
+      productId: z.string(),
+      name: z.string(),
+      volumeMl: z.number().int(),
+      measureUnit: measureUnitSchema,
+      packs: z.number().int(),
+      orders: z.number().int(),
+    }),
+  ),
+  totals: z.object({
+    orders: z.number().int(),
+    shops: z.number().int(),
+    packs: z.number().int(),
+  }),
+});
+export type BonusReport = z.infer<typeof bonusReportSchema>;

@@ -1,4 +1,6 @@
 import {
+  bonusReportQuerySchema,
+  bonusReportSchema,
   invoiceListQuerySchema,
   invoiceListSchema,
   invoiceRegisterQuerySchema,
@@ -141,6 +143,94 @@ export const invoiceRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
           ...r.products.map(
             (p, n) =>
               `${String(n + 1)}. ${svc.productLabel(p)} — ${svc.packsLabel(p.packs, p.loose)}${p.bonusPacks > 0 ? ` (+${String(p.bonusPacks)} bonus)` : ''} — ${svc.formatMoney(p.sum)}`,
+          ),
+        ],
+        signatures: ['Tuzdi: F.I.Sh., imzo', 'Qabul qildi (direktor): F.I.Sh., imzo'],
+      });
+      return sendFile(reply, pdf, 'application/pdf', `${file}.pdf`);
+    },
+  );
+
+  // B89: berilgan bonuslar reestri (oy oxirida jami bonus bloklar) — rahbariyat.
+  app.get(
+    '/bonuses',
+    {
+      preHandler: requireRole('ADMIN', 'MANAGER', 'ACCOUNTANT', 'OWNER'),
+      schema: {
+        tags,
+        summary: 'Berilgan bonuslar (davr): `format=json`, `xlsx` yoki `pdf`',
+        querystring: bonusReportQuerySchema,
+      },
+    },
+    async (req, reply) => {
+      const r = await svc.bonusReport(db(req), req.query);
+      if (req.query.format === 'json') return bonusReportSchema.parse(r);
+      const period = svc.registerPeriod(r);
+      const file = `bonus-reestr-${r.from}${r.from === r.to ? '' : `_${r.to}`}`;
+      const label = (l: { name: string; volumeMl: number; measureUnit: 'ml' | 'g' }) =>
+        svc.productLabel({ ...l, productId: '', packs: 0, loose: 0, bonusPacks: 0, sum: 0 });
+      const linesText = (o: (typeof r.orders)[number]) =>
+        o.lines.map((l) => `${label(l)} — ${String(l.packs)}`).join('; ');
+      const no = (o: (typeof r.orders)[number]) =>
+        o.invoiceNo != null ? String(o.invoiceNo) : o.number;
+      if (req.query.format === 'xlsx') {
+        const data = renderXlsx({
+          name: 'Bonuslar',
+          preface: [
+            `Berilgan bonuslar · ${period}`,
+            `Buyurtma: ${String(r.totals.orders)} · magazin: ${String(r.totals.shops)} · ${String(r.totals.packs)} blok bonus`,
+          ],
+          header: ['№', 'Sana', 'Magazin', 'Agent', 'Bonus mahsulot', 'Blok'],
+          rows: [
+            ...r.orders.map((o) => [
+              no(o),
+              o.createdAt.slice(0, 10),
+              o.shopName,
+              o.agentName ?? '',
+              linesText(o),
+              o.packs,
+            ]),
+            ['', '', 'JAMI', '', '', r.totals.packs],
+            ['', '', '', '', '', ''],
+            ['', 'Mahsulot bo‘yicha', '', 'Buyurtma', '', 'Blok'],
+            ...r.products.map((p, n) => [n + 1, label(p), '', p.orders, '', p.packs]),
+          ],
+          widths: [10, 14, 30, 22, 44, 10],
+        });
+        return sendFile(reply, data, XLSX_CONTENT_TYPE, `${file}.xlsx`);
+      }
+      const requisites = await companyRequisites(db(req));
+      const pdf = await renderTablePdf({
+        title: 'BERILGAN BONUSLAR REESTRI',
+        subtitle: period,
+        company: requisites.name,
+        fields: [
+          ['Buyurtmalar', String(r.totals.orders)],
+          ['Magazinlar', String(r.totals.shops)],
+          ['Jami bonus', `${String(r.totals.packs)} blok`],
+        ],
+        columns: [
+          { title: '№', width: 1.1 },
+          { title: 'Sana', width: 1.5 },
+          { title: 'Magazin', width: 2.8 },
+          { title: 'Agent', width: 1.9 },
+          { title: 'Bonus mahsulot', width: 3.6 },
+          { title: 'Blok', width: 0.9, align: 'right' },
+        ],
+        rows: r.orders.map((o) => [
+          no(o),
+          o.createdAt.slice(0, 10).split('-').reverse().join('.'),
+          o.shopName,
+          o.agentName ?? '',
+          linesText(o),
+          String(o.packs),
+        ]),
+        totals: ['', '', 'JAMI', '', '', String(r.totals.packs)],
+        notes: [
+          'Mahsulot bo‘yicha:',
+          ...r.products.map(
+            (p, n) =>
+              `${String(n + 1)}. ${label(p)} — ${String(p.packs)} blok (${String(p.orders)} buyurtma)`,
           ),
         ],
         signatures: ['Tuzdi: F.I.Sh., imzo', 'Qabul qildi (direktor): F.I.Sh., imzo'],

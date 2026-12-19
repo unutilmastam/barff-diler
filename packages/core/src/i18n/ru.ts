@@ -445,6 +445,7 @@ export const ru: Messages = {
     analytics: 'Аналитика',
     debts: 'Долги',
     invoices: 'Накладные',
+    bonuses: 'Бонусы',
     sent: 'Отправленные',
     homePage: 'Главная',
     newOrder: 'Новый заказ',
@@ -841,6 +842,9 @@ export const ru: Messages = {
     yesterday: 'Вчера: {{amount}}',
     weekSales: 'Продажи за неделю',
     weekOrders: 'Последние 7 дней · {{count}} заказов',
+    bonuses: 'Бонусы',
+    bonusMonth: 'Этот месяц · в {{count}} заказах',
+    bonusToday: 'Сегодня: +{{count}} блок',
     todayOrders: 'Сегодня {{count}} заказов',
     activeNow: 'Активные заказы',
     deliveredToday: 'Доставлено сегодня: {{count}}',
@@ -1133,6 +1137,7 @@ export const ru: Messages = {
     title: 'Документы',
     hint: 'Накладная и чеки хранятся здесь — в любой момент PDF, принтер или картинка',
     invoice: 'Накладная',
+    bonusInvoice: 'Бонусная накладная',
     invoiceHint: 'Складская накладная · A4',
     ORDER: 'Чек заказа',
     DELIVERY: 'Чек доставки (продажи)',
@@ -2973,6 +2978,7 @@ export const ru: Messages = {
       'Например: если магазин берёт всего {{every}} блоков любых товаров — {{bonus}} блок, {{every2}} блоков — {{bonus2}} блока бонусом. Товар для бонуса выбирает агент (иначе — самый покупаемый).',
     needMoreOrder: 'Для бонуса нужно всего не меньше {{every}} блоков',
     pickProduct: 'Каким товаром дать бонус',
+    pickAuto: 'Автоматически',
     // B82: ikki mustaqil qoida.
     adminHint:
       'Два правила — каждое включается отдельно. Если включены оба, не суммируются — даётся больший.',
@@ -3031,7 +3037,23 @@ export const ru: Messages = {
     colBonus: 'Бонус',
     colSum: 'Сумма',
     listTitle: 'Накладные ({{count}})',
+  }, // B89: выданные бонусы.
+  bonuses: {
+    title: 'Бонусы',
+    loadError: 'Бонусы не загрузились',
+    emptyTitle: 'За этот период бонусов нет',
+    emptyText: 'Если агент даст бонус в заказе, он появится здесь',
+    kpiPacks: 'Всего бонус (блок)',
+    kpiOrders: 'Заказы',
+    kpiShops: 'Магазины',
+    byProduct: 'По товарам',
+    colProduct: 'Товар',
+    colOrders: 'Заказов',
+    colPacks: 'Блок',
+    listTitle: 'Выданные бонусы ({{count}})',
+    openInvoice: 'Бонусная накладная',
   },
+
   // B80: аналитика.
   analytics: {
     title: 'Аналитика',

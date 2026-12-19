@@ -73,6 +73,27 @@ describe('B75: bonus', () => {
     expect(computeBonus(items.slice(0, 1), rule)).toEqual([]);
   });
 
+  it('B89: agent tanlagan mahsulotdan — butun bonus bitta qatorda', () => {
+    const items = [
+      { productId: 'a', qtyPacks: 25 },
+      { productId: 'b', qtyPacks: 12 },
+    ];
+    // Har mahsulot: 2 + 1 = 3 blok → hammasi "b" dan.
+    expect(computeBonus(items, { product: ON, order: OFF }, 'b')).toEqual([
+      { productId: 'b', packs: 3 },
+    ]);
+    // Tanlanmasa — har mahsulot o'zidan.
+    expect(computeBonus(items, { product: ON, order: OFF })).toEqual([
+      { productId: 'a', packs: 2 },
+      { productId: 'b', packs: 1 },
+    ]);
+    // Savatda yo'q mahsulot tanlansa — e'tiborsiz; bonus bo'lmasa — bo'sh.
+    expect(computeBonus(items, { product: ON, order: OFF }, 'zz')).toHaveLength(2);
+    expect(
+      computeBonus([{ productId: 'a', qtyPacks: 3 }], { product: ON, order: OFF }, 'a'),
+    ).toEqual([]);
+  });
+
   it('B84: ikkalasi yoqilsa — qo‘shilmaydi, kattasi; eski ko‘rinish o‘qiladi', () => {
     const items = [
       { productId: 'a', qtyPacks: 12 },

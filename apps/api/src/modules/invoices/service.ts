@@ -2,6 +2,7 @@ import {
   INVOICE_REGISTER_EXCLUDED,
   formatAmount,
   formatMoney,
+  type BonusReport,
   type InvoiceList,
   type InvoiceListItem,
   type InvoiceListQuery,
@@ -208,6 +209,99 @@ export async function invoiceRegister(
       packs: invoices.reduce((a, r) => a + r.packs, 0),
       discount: rows.reduce((a, r) => a + r.discount, 0),
       sum: invoices.reduce((a, r) => a + r.total, 0),
+    },
+  };
+}
+
+/**
+ * B89: berilgan bonuslar — davrdagi har bir buyurtmaning bonus qatorlari (bekor qilingan /
+ * rad etilganlarsiz), mahsulot bo'yicha va jami. Oy oxirida "nechta blok bonus berildi".
+ */
+export async function bonusReport(
+  db: Db,
+  query: Pick<InvoiceRegisterQuery, 'from' | 'to'>,
+): Promise<BonusReport> {
+  const rows = await db
+    .select({
+      orderId: s.orders.publicId,
+      invoiceNo: s.orders.invoiceNo,
+      number: s.orders.number,
+      createdAt: s.orders.createdAt,
+      shopId: s.orders.shopId,
+      shopName: s.shops.name,
+      agentName: agentU.fullName,
+      status: s.orders.status,
+      productId: s.products.publicId,
+      snapshot: s.orderItems.productSnapshot,
+      packs: s.orderItems.qtyPacks,
+    })
+    .from(s.orderItems)
+    .innerJoin(s.orders, eq(s.orders.id, s.orderItems.orderId))
+    .innerJoin(s.shops, eq(s.shops.id, s.orders.shopId))
+    .innerJoin(s.products, eq(s.products.id, s.orderItems.productId))
+    .leftJoin(agentU, eq(agentU.id, s.orders.agentId))
+    .where(
+      and(
+        eq(s.orderItems.isBonus, true),
+        isNull(s.orders.deletedAt),
+        notInArray(s.orders.status, [...INVOICE_REGISTER_EXCLUDED]),
+        gte(s.orders.createdAt, dayStart(query.from)),
+        lt(s.orders.createdAt, dayEnd(query.to)),
+      ),
+    )
+    .orderBy(asc(s.orders.createdAt), asc(s.orderItems.id));
+
+  const orders = new Map<string, BonusReport['orders'][number]>();
+  const products = new Map<string, BonusReport['products'][number] & { ids: Set<string> }>();
+  const shops = new Set<number>();
+  for (const r of rows) {
+    shops.add(r.shopId);
+    const line = {
+      productId: r.productId,
+      name: r.snapshot.nameUz,
+      volumeMl: r.snapshot.volumeMl,
+      measureUnit: r.snapshot.measureUnit === 'g' ? ('g' as const) : ('ml' as const),
+      packs: r.packs,
+    };
+    const o = orders.get(r.orderId) ?? {
+      orderId: r.orderId,
+      invoiceNo: r.invoiceNo,
+      number: r.number,
+      createdAt: r.createdAt.toISOString(),
+      shopName: r.shopName,
+      agentName: r.agentName,
+      status: r.status,
+      packs: 0,
+      lines: [],
+    };
+    o.packs += r.packs;
+    o.lines.push(line);
+    orders.set(r.orderId, o);
+    const p = products.get(r.productId) ?? { ...line, packs: 0, orders: 0, ids: new Set<string>() };
+    p.packs += r.packs;
+    p.ids.add(r.orderId);
+    p.orders = p.ids.size;
+    products.set(r.productId, p);
+  }
+  const list = [...orders.values()];
+  return {
+    from: query.from,
+    to: query.to,
+    orders: list,
+    products: [...products.values()]
+      .map((p) => ({
+        productId: p.productId,
+        name: p.name,
+        volumeMl: p.volumeMl,
+        measureUnit: p.measureUnit,
+        packs: p.packs,
+        orders: p.orders,
+      }))
+      .sort((a, b) => b.packs - a.packs),
+    totals: {
+      orders: list.length,
+      shops: shops.size,
+      packs: list.reduce((a, o) => a + o.packs, 0),
     },
   };
 }

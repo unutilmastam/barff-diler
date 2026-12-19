@@ -112,6 +112,33 @@ async function weekExtras(db: Db, auth: AuthContext, now: Date) {
   };
 }
 
+/** B89: agent bergan bonus bloklari — bugun va oy boshidan (Toshkent), bekor qilinganlarsiz. */
+async function bonusTotals(db: Db, auth: AuthContext, now: Date) {
+  const t = tashkentDate(now);
+  const monthStart = new Date(Date.UTC(t.y, t.m - 1, 1) - 5 * 60 * 60 * 1000);
+  const dayStart = tashkentDayStart(now);
+  const [row] = await db
+    .select({
+      month: sql<number>`COALESCE(SUM(${s.orderItems.qtyPacks}), 0)`.mapWith(Number),
+      today:
+        sql<number>`COALESCE(SUM(CASE WHEN ${s.orders.createdAt} >= ${dayStart} THEN ${s.orderItems.qtyPacks} ELSE 0 END), 0)`.mapWith(
+          Number,
+        ),
+      monthOrders: sql<number>`COUNT(DISTINCT ${s.orders.id})`.mapWith(Number),
+    })
+    .from(s.orderItems)
+    .innerJoin(s.orders, eq(s.orders.id, s.orderItems.orderId))
+    .where(
+      and(
+        mineWhere(auth),
+        COUNTED,
+        eq(s.orderItems.isBonus, true),
+        gte(s.orders.createdAt, monthStart),
+      ),
+    );
+  return { today: row?.today ?? 0, month: row?.month ?? 0, monthOrders: row?.monthOrders ?? 0 };
+}
+
 /** GET /agent/home (docs/13 §2). */
 export async function agentHome(
   db: Db,
@@ -119,7 +146,7 @@ export async function agentHome(
   near: { lat: number; lng: number } | undefined,
   now = new Date(),
 ): Promise<AgentHome> {
-  const [today, yesterday, active, [activeCount], nearby, week, extra] = await Promise.all([
+  const [today, yesterday, active, [activeCount], nearby, week, extra, bonus] = await Promise.all([
     periodTotals(db, auth, tashkentDayStart(now), tashkentDayStart(now, 1)),
     periodTotals(db, auth, tashkentDayStart(now, -1), tashkentDayStart(now)),
     orderSummaries(db, and(mineWhere(auth), ACTIVE), { limit: 5 }),
@@ -132,6 +159,7 @@ export async function agentHome(
       : Promise.resolve({ items: [] }),
     agentStats(db, auth, 'week', now),
     weekExtras(db, auth, now),
+    bonusTotals(db, auth, now),
   ]);
   return {
     today,
@@ -147,6 +175,7 @@ export async function agentHome(
       newShops: extra.shops.get(d.date) ?? 0,
       delivered: extra.delivered.get(d.date) ?? 0,
     })),
+    bonus,
   };
 }
 

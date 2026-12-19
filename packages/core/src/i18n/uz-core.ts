@@ -66,6 +66,7 @@ export const uzCore = {
     analytics: 'Analitika',
     debts: 'Qarzlar',
     invoices: 'Nakladnoylar',
+    bonuses: 'Bonuslar',
     sent: 'Yuborilganlar',
     homePage: 'Bosh sahifa',
     newOrder: 'Yangi buyurtma',

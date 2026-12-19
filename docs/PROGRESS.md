@@ -1738,3 +1738,19 @@ tashlanadi (plitka ichida plitka bo'lmaydi), plitkali ikonka eng kami 22 px. `Ic
 **Qilindi:** mijoz talabi bilan B87 (admin 3D ikonkalari) to'liq qaytarildi (`git revert`): admin
 yana oddiy lucide va BARFF ikonkalarida; `icons3d` plagini, generator, `--tile-*-3` tokenlari va
 `IconTile` atributi olib tashlandi. Boshqa ilovalar o'zgarmadi.
+
+## B89 — Bonuslar bo'limi
+
+**Qilindi:**
+- Agent: rasmiylashtirishda "Bonus berish" kaliti + "Qaysi mahsulotdan" tanlovi (Avtomatik yoki
+  buyurtmadagi mahsulotlardan biri) — har ikkala bonus usulida. Tanlansa butun bonus shu mahsulotdan
+  (`computeBonus` — `pick`).
+- Asosiy nakladnoyda bonus qatorlari yo'q. Har buyurtmaga alohida "BONUS NAKLADNOY"
+  (`/orders/:id/bonus-invoice.pdf`, bepul, izoh bilan).
+- Admin → "Bonuslar" (yangi menyu): davr (standart — shu oy) bo'yicha jami bonus blok, buyurtmalar,
+  magazinlar; mahsulot bo'yicha; berilgan bonuslar ro'yxati — bosilsa bonus nakladnoy (ko'rish,
+  printer, rasm, PDF). Reestr PDF va Excel.
+- Agent bosh ekrani slayderida "Haftalik savdo" dan keyin "Bonuslar" kartasi: shu oy jami blok,
+  buyurtmalar soni, bugungi bonus.
+- Testlar: `discount.test.ts` (tanlangan mahsulot), `orders.integration.test.ts` (bonus nakladnoy,
+  reestr, agent kartasi), xavfsizlik xaritasi.

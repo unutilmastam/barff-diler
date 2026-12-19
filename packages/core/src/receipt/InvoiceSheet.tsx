@@ -22,21 +22,24 @@ export function InvoiceSheet({
   orderId,
   number,
   onClose,
+  bonus = false,
 }: {
   orderId: string;
   number: string;
   onClose: () => void;
+  /** B89: alohida bonus nakladnoyi (`bonus-invoice.pdf`). */
+  bonus?: boolean;
 }) {
   const { t } = useTranslation();
   const session = useSession();
   const [busy, setBusy] = useState(false);
   const pages = useQuery({
-    queryKey: ['invoice-pages', orderId],
+    queryKey: ['invoice-pages', orderId, bonus],
     gcTime: 0,
     retry: 1,
     queryFn: async ({ signal }): Promise<Pages> => {
       const pdf = await session.download(
-        `/orders/${encodeURIComponent(orderId)}/invoice.pdf`,
+        `/orders/${encodeURIComponent(orderId)}/${bonus ? 'bonus-invoice' : 'invoice'}.pdf`,
         signal,
       );
       const { pdfToPngPages } = await import('./pdf-image');
@@ -70,7 +73,11 @@ export function InvoiceSheet({
     try {
       const { stackPng } = await import('./pdf-image');
       const png = await stackPng(data.pngs);
-      const r = await shareOrDownload(png, `nakladnoy-${number}.png`, number);
+      const r = await shareOrDownload(
+        png,
+        `${bonus ? 'bonus-nakladnoy' : 'nakladnoy'}-${number}.png`,
+        number,
+      );
       if (r === 'downloaded') toast.success(t('docs.imageSaved'));
     } catch (e) {
       toast.error(errorMessage(t, e));
@@ -86,7 +93,7 @@ export function InvoiceSheet({
         if (!o) onClose();
       }}
       side="bottom"
-      title={t('docs.invoice')}
+      title={bonus ? t('docs.bonusInvoice') : t('docs.invoice')}
       description={`№ ${number}`}
       className="max-h-[92dvh]"
     >

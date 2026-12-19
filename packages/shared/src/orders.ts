@@ -481,6 +481,14 @@ export const agentHomeSchema = z.object({
   yesterday: agentTodaySchema.optional(),
   /** B41: oxirgi 7 kun — har kun (eskidan → bugun), planshet grafiklari uchun. */
   days: z.array(agentTodaySchema.extend({ date: z.string() })).default([]),
+  /** B89: agent bergan bonuslar (blok) — bugun va shu oy (oy boshidan), shu oydagi buyurtmalar. */
+  bonus: z
+    .object({
+      today: z.number().int(),
+      month: z.number().int(),
+      monthOrders: z.number().int(),
+    })
+    .default({ today: 0, month: 0, monthOrders: 0 }),
 });
 export type AgentHome = z.infer<typeof agentHomeSchema>;
 

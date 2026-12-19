@@ -446,6 +446,7 @@ export const uzCyrl: Messages = {
     analytics: 'Аналитика',
     debts: 'Қарзлар',
     invoices: 'Накладнойлар',
+    bonuses: 'Бонуслар',
     sent: 'Юборилганлар',
     homePage: 'Бош саҳифа',
     newOrder: 'Янги буюртма',
@@ -842,6 +843,9 @@ export const uzCyrl: Messages = {
     yesterday: 'Кеча: {{amount}}',
     weekSales: 'Ҳафталик савдо',
     weekOrders: 'Охирги 7 кун · {{count}} та буюртма',
+    bonuses: 'Бонуслар',
+    bonusMonth: 'Шу ой · {{count}} та буюртмада',
+    bonusToday: 'Бугун: +{{count}} блок',
     todayOrders: 'Бугун {{count}} та буюртма',
     activeNow: 'Фаол буюртмалар',
     deliveredToday: 'Бугун етказилди: {{count}}',
@@ -1131,6 +1135,7 @@ export const uzCyrl: Messages = {
     title: 'Ҳужжатлар',
     hint: 'Накладной ва чеклар шу ерда сақланади — исталган вақт PDF, принтер ёки расм',
     invoice: 'Накладной',
+    bonusInvoice: 'Бонус накладной',
     invoiceHint: 'Омбор юк хати · A4',
     ORDER: 'Буюртма чеки',
     DELIVERY: 'Етказиш (сотув) чеки',
@@ -2962,6 +2967,7 @@ export const uzCyrl: Messages = {
       'Масалан: магазин қайси маҳсулот бўлса ҳам жами {{every}} блок олса — {{bonus}} блок, {{every2}} блок олса — {{bonus2}} блок бонус. Бонус маҳсулотини агент танлайди (бўлмаса — энг кўп олингани).',
     needMoreOrder: 'Бонус учун жами камида {{every}} блок керак',
     pickProduct: 'Бонус қайси маҳсулотдан берилсин',
+    pickAuto: 'Автоматик',
     // B82: ikki mustaqil qoida.
     adminHint:
       'Икки қоида — ҳар бири алоҳида ёқилади. Иккаласи ёқилса, қўшилмайди — каттаси берилади.',
@@ -3019,7 +3025,23 @@ export const uzCyrl: Messages = {
     colBonus: 'Бонус',
     colSum: 'Сумма',
     listTitle: 'Накладнойлар ({{count}})',
+  }, // B89: берилган бонуслар.
+  bonuses: {
+    title: 'Бонуслар',
+    loadError: 'Бонуслар юкланмади',
+    emptyTitle: 'Бу даврда бонус берилмаган',
+    emptyText: 'Агент буюртмада бонус берса, у шу ерга тушади',
+    kpiPacks: 'Жами бонус (блок)',
+    kpiOrders: 'Буюртмалар',
+    kpiShops: 'Магазинлар',
+    byProduct: 'Маҳсулот бўйича',
+    colProduct: 'Маҳсулот',
+    colOrders: 'Буюртма',
+    colPacks: 'Блок',
+    listTitle: 'Берилган бонуслар ({{count}})',
+    openInvoice: 'Бонус накладной',
   },
+
   // B80: аналитика.
   analytics: {
     title: 'Аналитика',

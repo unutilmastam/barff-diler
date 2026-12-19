@@ -1,5 +1,6 @@
 import {
   agentConfigSchema,
+  bonusReportSchema,
   agentHomeSchema,
   agentStatsSchema,
   apiErrorSchema,
@@ -751,6 +752,55 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
         [pid(0), 2],
       ]);
       await as(ADMIN, 'PUT', '/admin/settings/bonus', rule);
+    });
+
+    it('B89: tanlangan mahsulotdan butun bonus; alohida bonus nakladnoy va bonuslar reestri', async () => {
+      await as(ADMIN, 'PUT', '/admin/settings/bonus', rule);
+      // 25 + 12 → har biridan 2 + 1 = 3 blok; agent pid1 ni tanladi → hammasi pid1 dan.
+      const o = await create({
+        items: [
+          { productId: pid(0), qtyPacks: 25 },
+          { productId: pid(1), qtyPacks: 12 },
+        ],
+        applyBonus: true,
+        bonusProductId: pid(1),
+      });
+      expect(o.items.filter((i) => i.isBonus).map((i) => [i.productId, i.qtyPacks])).toEqual([
+        [pid(1), 3],
+      ]);
+      const inv = await as(ADMIN, 'GET', `/orders/${o.id}/invoice.pdf`);
+      expect(inv.statusCode).toBe(200);
+      const binv = await as(ADMIN, 'GET', `/orders/${o.id}/bonus-invoice.pdf`);
+      expect(binv.statusCode, binv.body).toBe(200);
+      expect(binv.headers['content-type']).toContain('application/pdf');
+      expect((await as(AGENT1, 'GET', `/orders/${o.id}/bonus-invoice.pdf`)).statusCode).toBe(200);
+      // Bonussiz buyurtmada bonus nakladnoy yo'q.
+      const plain = await create({ items: [{ productId: pid(0), qtyPacks: 9 }] });
+      expect((await as(ADMIN, 'GET', `/orders/${plain.id}/bonus-invoice.pdf`)).statusCode).toBe(
+        404,
+      );
+
+      const day = (d: number) =>
+        new Date(Date.now() + 5 * 3_600_000 + d * 86_400_000).toISOString().slice(0, 10);
+      const q = `/bonuses?from=${day(-1)}&to=${day(1)}`;
+      expect((await as(AGENT1, 'GET', q)).statusCode).toBe(403);
+      const res = await as(ADMIN, 'GET', q);
+      expect(res.statusCode, res.body).toBe(200);
+      const r = bonusReportSchema.parse(res.json());
+      const row = r.orders.find((x) => x.orderId === o.id);
+      expect(row?.packs).toBe(3);
+      expect(row?.lines.map((l) => l.productId)).toEqual([pid(1)]);
+      expect(r.orders.some((x) => x.orderId === plain.id)).toBe(false);
+      expect(r.totals.packs).toBe(r.orders.reduce((a, x) => a + x.packs, 0));
+      expect(r.products.find((p) => p.productId === pid(1))?.packs).toBeGreaterThanOrEqual(3);
+      // Agent bosh ekrani: "Bonuslar" kartasi.
+      const home = agentHomeSchema.parse((await as(AGENT1, 'GET', '/agent/home')).json());
+      expect(home.bonus.today).toBeGreaterThanOrEqual(3);
+      expect(home.bonus.month).toBeGreaterThanOrEqual(home.bonus.today);
+      expect(home.bonus.monthOrders).toBeGreaterThanOrEqual(1);
+      for (const format of ['pdf', 'xlsx']) {
+        expect((await as(ADMIN, 'GET', `${q}&format=${format}`)).statusCode).toBe(200);
+      }
     });
 
     it('agent "bermayman" desa yoki admin taqiqlasa — bonus yo‘q', async () => {

@@ -560,6 +560,9 @@ export const uzPages = {
     yesterday: 'Kecha: {{amount}}',
     weekSales: 'Haftalik savdo',
     weekOrders: 'Oxirgi 7 kun · {{count}} ta buyurtma',
+    bonuses: 'Bonuslar',
+    bonusMonth: 'Shu oy · {{count}} ta buyurtmada',
+    bonusToday: 'Bugun: +{{count}} blok',
     todayOrders: 'Bugun {{count}} ta buyurtma',
     activeNow: 'Faol buyurtmalar',
     deliveredToday: 'Bugun yetkazildi: {{count}}',
@@ -852,6 +855,7 @@ export const uzPages = {
     title: 'Hujjatlar',
     hint: 'Nakladnoy va cheklar shu yerda saqlanadi — istalgan vaqt PDF, printer yoki rasm',
     invoice: 'Nakladnoy',
+    bonusInvoice: 'Bonus nakladnoy',
     invoiceHint: 'Ombor yuk xati · A4',
     ORDER: 'Buyurtma cheki',
     DELIVERY: 'Yetkazish (sotuv) cheki',
@@ -2822,6 +2826,7 @@ export const uzPages = {
       "Masalan: magazin qaysi mahsulot bo'lsa ham jami {{every}} blok olsa — {{bonus}} blok, {{every2}} blok olsa — {{bonus2}} blok bonus. Bonus mahsulotini agent tanlaydi (bo'lmasa — eng ko'p olingani).",
     needMoreOrder: 'Bonus uchun jami kamida {{every}} blok kerak',
     pickProduct: 'Bonus qaysi mahsulotdan berilsin',
+    pickAuto: 'Avtomatik',
     // B82: ikki mustaqil qoida.
     adminHint:
       "Ikki qoida — har biri alohida yoqiladi. Ikkalasi yoqilsa, qo'shilmaydi — kattasi beriladi.",
@@ -2882,7 +2887,23 @@ export const uzPages = {
     colBonus: 'Bonus',
     colSum: 'Summa',
     listTitle: 'Nakladnoylar ({{count}})',
+  }, // B89: berilgan bonuslar.
+  bonuses: {
+    title: 'Bonuslar',
+    loadError: 'Bonuslar yuklanmadi',
+    emptyTitle: 'Bu davrda bonus berilmagan',
+    emptyText: 'Agent buyurtmada bonus bersa, u shu yerga tushadi',
+    kpiPacks: 'Jami bonus (blok)',
+    kpiOrders: 'Buyurtmalar',
+    kpiShops: 'Magazinlar',
+    byProduct: 'Mahsulot bo‘yicha',
+    colProduct: 'Mahsulot',
+    colOrders: 'Buyurtma',
+    colPacks: 'Blok',
+    listTitle: 'Berilgan bonuslar ({{count}})',
+    openInvoice: 'Bonus nakladnoy',
   },
+
   // B80: analitika.
   analytics: {
     title: 'Analitika',
