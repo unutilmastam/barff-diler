@@ -1732,3 +1732,9 @@ tashlanadi (plitka ichida plitka bo'lmaydi), plitkali ikonka eng kami 22 px. `Ic
 `data-icon-tile` atributi. Testlarda (vitest) plagin o'chiq — CI sekinlashmasin; `render.test.tsx` 3D qobiqni tekshiradi. Boshqa 4 ilova o'zgarmadi.
 **Eslatma:** yangi lucide ikonka ishlatilsa — `node scripts/gen-icons3d.mjs` qayta ishga tushiriladi
 (aks holda adminda oddiy lucide ikonka chiqadi).
+
+## B88 — B87 bekor qilindi
+
+**Qilindi:** mijoz talabi bilan B87 (admin 3D ikonkalari) to'liq qaytarildi (`git revert`): admin
+yana oddiy lucide va BARFF ikonkalarida; `icons3d` plagini, generator, `--tile-*-3` tokenlari va
+`IconTile` atributi olib tashlandi. Boshqa ilovalar o'zgarmadi.

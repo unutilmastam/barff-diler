@@ -60,10 +60,6 @@
   --tile-indigo-1: #8B95FF;  --tile-indigo-2: #3F37C9;
   --tile-sky-1:    #5BD0FF;  --tile-sky-2:    #0A84C6;
   --tile-slate-1:  #A3B1C6;  --tile-slate-2:  #4B5A70;
-  /* B87: admin 3D ikonkalari — plitka qalinligi va soyasi uchun uchinchi (eng to'q) ohang. */
-  --tile-blue-3: #073E91; --tile-teal-3: #065E58; --tile-green-3: #0B5427; --tile-amber-3: #8F4700;
-  --tile-red-3: #7F1024; --tile-violet-3: #46168F; --tile-pink-3: #86123F; --tile-indigo-3: #27218A;
-  --tile-sky-3: #065784; --tile-slate-3: #2C3646;
 
   /* ---------- Neytral (yorug') — mijoz §2 ---------- */
   --bg:          #F5F7FC;

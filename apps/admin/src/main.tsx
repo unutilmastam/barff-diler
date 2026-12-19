@@ -1,5 +1,4 @@
 import '@barff/ui/styles.css';
-import './icons3d/icons3d.css';
 import { BarffApp, checkForUpdatesHourly, createBarffApp, showUpdateReady } from '@barff/core';
 import { UIProvider, initTheme } from '@barff/ui';
 import { StrictMode, Suspense, lazy, startTransition } from 'react';

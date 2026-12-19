@@ -881,3 +881,9 @@ rangli hajmli plitka, yaltiroq, soya; kichik belgilar plitkasiz; "Tahrirlash" �
 Namunalar mijozga yuborildi va tasdiqlandi ("qo'sh"). Faqat admin; boshqa ilovalar o'zgarmaydi.
 Faqat B87.
 ```
+
+## B88 — B87 bekor: admin ikonkalari oldingi ko'rinishga qaytdi
+```
+B88: talab (2026-12-19): admin ilovasidagi 3D ikonkalar yoqmadi — oldingi stilga qaytarilsin.
+Faqat B88.
+```
