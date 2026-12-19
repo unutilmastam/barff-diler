@@ -29,6 +29,7 @@ export function IconTile({
   return (
     <span
       aria-hidden
+      data-icon-tile
       className={cn(
         'grid shrink-0 place-items-center',
         shape === 'circle' ? 'rounded-full' : size === 'sm' ? 'rounded-sm' : 'rounded-md',

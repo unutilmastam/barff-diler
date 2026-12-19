@@ -873,3 +873,11 @@ Yangi buyurtma tepasidagi magazin yonidagi "O'zgartirish" — rangli, soyali, fo
 oxiriga yetganda ekran o'rtasida fonsiz 3D "yuborildi" ikonkasi chiqsin.
 Faqat B86.
 ```
+
+## B87 — Admin ilovasida barcha ikonkalar 3D
+```
+B87: talab (2026-12-19): admin ilovasidagi barcha ikonkalar (175 ta) yangi 3D ko'rinishda —
+rangli hajmli plitka, yaltiroq, soya; kichik belgilar plitkasiz; "Tahrirlash" — ixcham doira.
+Namunalar mijozga yuborildi va tasdiqlandi ("qo'sh"). Faqat admin; boshqa ilovalar o'zgarmaydi.
+Faqat B87.
+```

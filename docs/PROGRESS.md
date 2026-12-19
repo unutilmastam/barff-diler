@@ -1717,3 +1717,18 @@ Katalog `ShopBar` — "O'zgartirish" rangli (gradient) tabletka, soya bilan. `Sw
 soya, surilgan sari iz rangi aylanadi (hue-rotate). Yuborilgach — `sent-burst.ts` (lazy, React'siz)
 ekran o'rtasida fonsiz 3D ikonka (yozuvsiz), halqa va zarrachalar.
 Harakat kamaytirilgan bo'lsa — animatsiyasiz. Test: nakladnoy PDF 1 varaq.
+
+## B87 — Admin ilovasida barcha ikonkalar 3D
+
+**Qilindi:** mijoz tasdiqlagan 3D namunalar admin ilovasiga ulandi. `scripts/gen-icons3d.mjs` —
+admin/core/ui kodidagi barcha lucide importlari (156) va `design/icons` (40) ro'yxati →
+`apps/admin/src/icons3d/icons.gen.json` (nom, tur, rang, belgi shakli). `render.tsx` — bitta 3D
+qobiq (plitka / plitkasiz bo'rtiq belgi / ixcham doira), ranglar `--tile-*-1/2/3` tokenlari
+(`--tile-*-3` qo'shildi), har nusxada `useId` bilan noyob gradient id. `apps/admin/vite.config.ts`
+`icons3d` plagini faqat admin build'ida `lucide-react` va `@barff/ui` Icon.* ni har ikonka alohida
+virtual modul (moduleSideEffects: false) qilib almashtiradi — sahifa bo'laklariga bo'linadi, admin
+boshlang'ich JS 179.2 → 178.6 KB. `icons3d.css` — 3D ikonka atrofidagi eski plitka foni olib
+tashlanadi (plitka ichida plitka bo'lmaydi), plitkali ikonka eng kami 22 px. `IconTile` ga
+`data-icon-tile` atributi. Boshqa 4 ilova o'zgarmadi.
+**Eslatma:** yangi lucide ikonka ishlatilsa — `node scripts/gen-icons3d.mjs` qayta ishga tushiriladi
+(aks holda adminda oddiy lucide ikonka chiqadi).

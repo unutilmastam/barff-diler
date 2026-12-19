@@ -1,0 +1,29 @@
+/*
+ * B87: 3D ikonka o'z rangli plitkasiga ega — uni o'rab turgan oddiy plitka fonini olib tashlaymiz
+ * (aks holda "plitka ichida plitka"), ikonka esa butun joyni egallaydi.
+ */
+[data-tile]:has([data-icon3d='t']),
+[data-icon-tile]:has(> [data-icon3d='t']) {
+  background: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+/* Sozlamalar plitkasi (IconTile3D): yaltiroq qatlam va soya filtri kerak emas. */
+[data-tile]:has([data-icon3d='t']) > span:first-child {
+  display: none;
+}
+[data-tile]:has([data-icon3d='t']) > span:last-child {
+  width: 100%;
+  height: 100%;
+  filter: none !important;
+}
+[data-tile] [data-icon3d='t'],
+[data-icon-tile] > [data-icon3d='t'] {
+  width: 100% !important;
+  height: 100% !important;
+}
+/* Plitkali ikonka 22 px dan kichik bo'lsa belgisi o'qilmaydi — eng kami 22 px. */
+[data-icon3d='t'] {
+  min-width: 22px;
+  min-height: 22px;
+}
