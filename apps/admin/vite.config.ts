@@ -72,7 +72,8 @@ export default defineConfig({
   base: BASE,
   define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   plugins: [
-    icons3d(),
+    // Testlarda (vitest) oddiy ikonkalar — 3D faqat ko'rinish, CI'da sovuq yuklanishni sekinlashtiradi.
+    process.env.VITEST ? null : icons3d(),
     zodSlim(),
     react(),
     tailwindcss(),

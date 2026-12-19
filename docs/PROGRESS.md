@@ -1729,6 +1729,6 @@ qobiq (plitka / plitkasiz bo'rtiq belgi / ixcham doira), ranglar `--tile-*-1/2/3
 virtual modul (moduleSideEffects: false) qilib almashtiradi — sahifa bo'laklariga bo'linadi, admin
 boshlang'ich JS 179.2 → 178.6 KB. `icons3d.css` — 3D ikonka atrofidagi eski plitka foni olib
 tashlanadi (plitka ichida plitka bo'lmaydi), plitkali ikonka eng kami 22 px. `IconTile` ga
-`data-icon-tile` atributi. Boshqa 4 ilova o'zgarmadi.
+`data-icon-tile` atributi. Testlarda (vitest) plagin o'chiq — CI sekinlashmasin; `render.test.tsx` 3D qobiqni tekshiradi. Boshqa 4 ilova o'zgarmadi.
 **Eslatma:** yangi lucide ikonka ishlatilsa — `node scripts/gen-icons3d.mjs` qayta ishga tushiriladi
 (aks holda adminda oddiy lucide ikonka chiqadi).
