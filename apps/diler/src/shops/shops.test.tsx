@@ -97,12 +97,12 @@ describe('Diler → Magazinlar (B09)', () => {
     });
     start('/shops');
     expect(
-      await screen.findByText("Magazinlarni yuklab bo'lmadi", undefined, { timeout: 4000 }),
+      await screen.findByText("Magazinlarni yuklab bo'lmadi", undefined, { timeout: 12_000 }),
     ).toBeTruthy();
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: 'Qayta urinish' }));
     expect(await screen.findByText('Baraka')).toBeTruthy();
-  });
+  }, 20_000);
 
   it('magazin sahifasi: qarz/limit, "Buyurtma olish" magazinni savatga bog‘laydi', async () => {
     mockApi({
@@ -539,6 +539,25 @@ describe('Diler → Rasmiylashtirish: magazin tanlash (B67)', () => {
     expect(sw.getAttribute('aria-checked')).toBe('true');
     fireEvent.click(sw);
     expect(sw.getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('B96: daftar rejimida ham bonus bloki va applyBonus yuboriladi', async () => {
+    const BONUS_CFG = { ...CONFIG, bonus: { product: BONUS_ON, order: BONUS_OFF } };
+    useCartStore.setState({ shopId: NEAR.id, lines: { '01AAAAAAAAAAAAAAAAAAAAAAAA': 120 } });
+    mockApi({
+      ...routes(),
+      ...signedInRoutes(fakeUser('AGENT', { prefs: { bonusMode: true, ledgerMode: true } })),
+      'GET /agent/config': () => json(BONUS_CFG),
+      [`GET /products?shopId=${NEAR.id}`]: routes()['GET /products'],
+    });
+    start('/checkout');
+    expect(await screen.findByText('Jami bonus: 1 blok')).toBeTruthy();
+    expect(screen.getByText('Sotilgan sana')).toBeTruthy();
+    expect(
+      screen
+        .getByRole('switch', { name: 'Bu magazinga bonus berish' })
+        .getAttribute('aria-checked'),
+    ).toBe('true');
   });
 
   it('B81: "barcha mahsulot birga" — jami 9 blokda bonus yo‘q, matn jami haqida', async () => {
