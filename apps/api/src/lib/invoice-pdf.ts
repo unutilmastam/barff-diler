@@ -323,13 +323,19 @@ export async function renderInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
       }
       hline(y);
     };
-    sumRow(
-      'JAMI:',
-      loose > 0 ? `${String(packs)}+${String(loose)}d` : String(packs),
-      formatMoney(data.subtotal, false),
-      data.discount === 0,
-    );
-    if (data.discount > 0) {
+    if (data.bonus) {
+      // B91: bonus — qiymati ko'rsatiladi, to'lanmaydi.
+      sumRow('Bonus qiymati:', String(packs), formatMoney(data.subtotal, false), false);
+      sumRow("To'lanadi:", '', '0', true);
+    } else {
+      sumRow(
+        'JAMI:',
+        loose > 0 ? `${String(packs)}+${String(loose)}d` : String(packs),
+        formatMoney(data.subtotal, false),
+        data.discount === 0,
+      );
+    }
+    if (!data.bonus && data.discount > 0) {
       sumRow('Chegirma:', '', `-${formatMoney(data.discount, false)}`, false);
       sumRow("To'lanadi:", '', formatMoney(data.total, false), true);
     }

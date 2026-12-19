@@ -5,3 +5,4 @@
 export { ReceiptSheet } from './ReceiptSheet';
 export { createReceipt, markPrinted, publicReceiptUrl } from './api';
 export { InvoiceSheet } from './InvoiceSheet';
+export { shareOrDownload } from './share';

@@ -487,8 +487,11 @@ export const agentHomeSchema = z.object({
       today: z.number().int(),
       month: z.number().int(),
       monthOrders: z.number().int(),
+      /** B91: bonus qiymati (so'm) — shu oy va bugun. */
+      monthValue: moneySchema.default(0),
+      todayValue: moneySchema.default(0),
     })
-    .default({ today: 0, month: 0, monthOrders: 0 }),
+    .default({ today: 0, month: 0, monthOrders: 0, monthValue: 0, todayValue: 0 }),
 });
 export type AgentHome = z.infer<typeof agentHomeSchema>;
 

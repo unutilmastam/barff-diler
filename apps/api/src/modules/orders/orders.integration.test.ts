@@ -783,13 +783,23 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
       const day = (d: number) =>
         new Date(Date.now() + 5 * 3_600_000 + d * 86_400_000).toISOString().slice(0, 10);
       const q = `/bonuses?from=${day(-1)}&to=${day(1)}`;
-      expect((await as(AGENT1, 'GET', q)).statusCode).toBe(403);
+      // B91: agent — faqat o'z bonuslari; boshqa agent bu buyurtmani ko'rmaydi.
+      const mine = bonusReportSchema.parse((await as(AGENT1, 'GET', q)).json());
+      expect(mine.orders.find((x) => x.orderId === o.id)?.value).toBe(price(1) * 3);
+      const other = await as(phone('agent2'), 'GET', q);
+      expect(other.statusCode).toBe(200);
+      expect(bonusReportSchema.parse(other.json()).orders.some((x) => x.orderId === o.id)).toBe(
+        false,
+      );
       const res = await as(ADMIN, 'GET', q);
       expect(res.statusCode, res.body).toBe(200);
       const r = bonusReportSchema.parse(res.json());
       const row = r.orders.find((x) => x.orderId === o.id);
       expect(row?.packs).toBe(3);
       expect(row?.lines.map((l) => l.productId)).toEqual([pid(1)]);
+      expect(row?.lines[0]?.unitPrice).toBe(price(1));
+      expect(row?.value).toBe(price(1) * 3);
+      expect(r.totals.value).toBe(r.orders.reduce((a, x) => a + x.value, 0));
       expect(r.orders.some((x) => x.orderId === plain.id)).toBe(false);
       expect(r.totals.packs).toBe(r.orders.reduce((a, x) => a + x.packs, 0));
       expect(r.products.find((p) => p.productId === pid(1))?.packs).toBeGreaterThanOrEqual(3);
@@ -798,6 +808,8 @@ describe.skipIf(!url)('Buyurtmalar API (MySQL)', () => {
       expect(home.bonus.today).toBeGreaterThanOrEqual(3);
       expect(home.bonus.month).toBeGreaterThanOrEqual(home.bonus.today);
       expect(home.bonus.monthOrders).toBeGreaterThanOrEqual(1);
+      expect(home.bonus.todayValue).toBeGreaterThanOrEqual(price(1) * 3);
+      expect(home.bonus.monthValue).toBeGreaterThanOrEqual(home.bonus.todayValue);
       for (const format of ['pdf', 'xlsx']) {
         expect((await as(ADMIN, 'GET', `${q}&format=${format}`)).statusCode).toBe(200);
       }

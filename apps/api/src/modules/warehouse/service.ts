@@ -660,6 +660,15 @@ export async function invoiceData(
   // B89: bonus asosiy nakladnoyga kirmaydi — alohida bonus nakladnoyida.
   const wanted = items.filter((i) => i.isBonus === (opts.bonus ?? false));
   if (opts.bonus && wanted.length === 0) throw AppError.notFound("Bu buyurtmada bonus yo'q");
+  // B91: bonus qiymati — shu buyurtmadagi pullik qatorning bir blok narxi bo'yicha.
+  const paidPrice = new Map(
+    items.filter((i) => !i.isBonus).map((i) => [i.productId, i.unitPrice] as const),
+  );
+  const priceOf = (i: (typeof items)[number]) =>
+    i.isBonus ? (paidPrice.get(i.productId) ?? 0) : i.unitPrice;
+  const totalOf = (i: (typeof items)[number]) =>
+    i.isBonus ? i.qtyPacks * priceOf(i) : i.lineTotal;
+  const bonusValue = wanted.reduce((a, i) => a + totalOf(i), 0);
   return {
     ...(opts.bonus ? { bonus: true } : {}),
     number: o.number,
@@ -682,10 +691,10 @@ export async function invoiceData(
       packSize: i.packSize,
       qtyPacks: i.qtyPacks,
       qtyLoose: i.qtyLoose,
-      unitPrice: i.unitPrice,
-      lineTotal: i.lineTotal,
+      unitPrice: priceOf(i),
+      lineTotal: totalOf(i),
     })),
-    subtotal: opts.bonus ? 0 : o.subtotal,
+    subtotal: opts.bonus ? bonusValue : o.subtotal,
     discount: opts.bonus ? 0 : o.discount,
     total: opts.bonus ? 0 : o.total,
   };

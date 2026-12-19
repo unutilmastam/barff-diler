@@ -1762,3 +1762,19 @@ kun — dam olish), "Bugun" uchun qabul tugash soati, yetkazish vaqt oraliqlari 
 Faqat ADMIN saqlaydi (menejer, direktor ko'radi), auditga yoziladi. API `GET/PUT
 /admin/settings/schedule`; agent ilovasi `GET /agent/config` orqali darhol yangi kunlarni ko'radi.
 Ilgari `working_days` standart [1..6] edi (yakshanba yopiq) va o'zgartirish joyi yo'q edi.
+
+## B91 — Agent bonuslari: qiymat va alohida oyna
+
+**Qilindi:**
+- Bonus qiymati: bonus blok × shu buyurtmadagi o'sha mahsulotning bir blok narxi (bonus qatorida narx
+  0 saqlanadi, shuning uchun pullik qatordan olinadi).
+- Agent bosh ekranidagi "Bonuslar" kartasi: shu oy blok, "Qiymati: … so'm", bugungi bonus,
+  "Batafsil"; butun karta bosiladi → to'liq "Bonuslar" oynasi (pastdan ochiladi, alohida lazy
+  bo'lak — boshlang'ich JS oshmaydi; alohida marshrut 180 KB chegarasidan oshirardi).
+- Agent "Bonuslar" oynasi: davr (Bugun / 7 kun / Shu oy / O'tgan oy), jami blok va qiymati,
+  buyurtma va magazinlar soni, mahsulot bo'yicha, berilgan bonuslar ro'yxati — bosilsa bonus
+  nakladnoy (ko'rish, printer, rasm, PDF); PDF hisobot va Excel (ulashish yoki saqlash).
+- Admin "Bonuslar" reestri va bonus nakladnoyda ham qiymat ("To'lanadi: 0").
+- `/bonuses` — agent faqat o'z bonuslarini ko'radi (xavfsizlik xaritasi, integratsion test).
+- e2e `diler-bonus.spec.ts`. Admin `board.test.tsx` — sekin CI uchun birinchi kutish 10 s
+  (B90 CI shu testda vaqtdan o'tib qolgan edi).

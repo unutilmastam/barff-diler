@@ -219,3 +219,4 @@
 | 215 | Ikkala bonus qoidasi birga yoqilsa (B82) | xavfsiz default — qo'shiladi: 12 blok Olma + 8 blok Anor → Olmaga +1 (o'zidan) va jami 20 → +2 = Olma +3. Faqat bittasi (kattasi) berilishi kerak bo'lsa — aytilsin | **Javob (2026-12-17): kattasi, 1 blok — B84** |
 | 216 | "Muddati yaqin" chegarasi (B83) | xavfsiz default — 3 kun va kamroq qolsa qizil ogohlantirish. Boshqa son kerak bo'lsa — aytilsin | **Javob: 3 kun yetadi** |
 | 217 | Bonus qaysi mahsulotdan beriladi (B89) | xavfsiz default — faqat shu buyurtmadagi mahsulotlardan tanlanadi; "Avtomatik" — qoida bo'yicha (har mahsulot o'zidan / eng ko'p olingan). Buyurtmada yo'q mahsulotdan berish kerak bo'lsa — aytilsin |
+| 218 | Bonus qiymati qaysi narxda (B91) | xavfsiz default — buyurtma paytidagi narx: shu buyurtmadagi o'sha mahsulotning bir blok narxi (chegirmagacha). Joriy narx yoki tannarx kerak bo'lsa — aytilsin |

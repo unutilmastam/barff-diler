@@ -902,3 +902,10 @@ B90: talab (2026-12-19): ish vaqtini qayerdan to'g'rilash mumkin — hozir ertag
 dushanba tanlanyapti (yakshanba standart dam olish kuni, admin ilovasida o'zgartiradigan joy yo'q edi).
 Admin → Tizim sozlamalari → "Ish vaqti". Faqat B90.
 ```
+
+## B91 — Agent bonuslari: qiymat va alohida oyna
+```
+B91: talab (2026-12-19): agent ilovasidagi bonus kartasida bonus bloklari narxi ham hisoblansin
+(10 blok bonus — shu 10 blok narxi); kartaga bosilganda yangi "Bonuslar" oynasi ochilsin — to'liq
+bonus ma'lumoti va nakladnoy olish. Faqat B91.
+```

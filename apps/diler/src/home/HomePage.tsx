@@ -33,7 +33,15 @@ import {
   Search,
   Store,
 } from 'lucide-react';
-import { useContext, useRef, useState, type ReactNode, type SubmitEvent } from 'react';
+import {
+  lazy,
+  Suspense,
+  useContext,
+  useRef,
+  useState,
+  type ReactNode,
+  type SubmitEvent,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { agentHomeQuery } from '../orders/api';
 import { homeDate } from './date';
@@ -44,6 +52,7 @@ import { compactMoney, deltaPercent, orderTime, shortWeekday } from './format';
  * sarlavha (logo, qidiruv — planshet, qo'ng'iroqcha, avatar), "Bugungi reja" slayderi,
  * 4 ta ko'rsatkich, "So'nggi buyurtmalar" va planshetda "Savdo dinamikasi".
  */
+
 export function HomePage() {
   const { t, i18n } = useTranslation();
   const session = useSession();
@@ -168,10 +177,14 @@ function HomeHeader() {
 
 /* ------------------------------------------------------------------ slayder */
 
+/** B91: "Bonuslar" oynasi — alohida bo'lak, kartani bosganda yuklanadi. */
+const BonusesSheet = lazy(() => import('./BonusesPage').then((m) => ({ default: m.BonusesSheet })));
+
 function HeroSlider({ data, dateText }: { data: AgentHome; dateText: string }) {
   const { t } = useTranslation();
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
+  const [bonusOpen, setBonusOpen] = useState(false);
 
   const yesterday = data.yesterday?.amount ?? data.week.at(-2) ?? 0;
   const weekTotal =
@@ -209,8 +222,9 @@ function HeroSlider({ data, dateText }: { data: AgentHome; dateText: string }) {
       img: juiceB,
     },
     {
-      // B89: agent bergan bonuslar — shu oy jami blok, bugungisi.
+      // B89/B91: agent bergan bonuslar — shu oy jami blok va qiymati; bosilsa "Bonuslar" sahifasi.
       key: 'bonus',
+      opens: true,
       icon: <Gift aria-hidden />,
       title: t('home.bonuses'),
       sub: t('home.bonusMonth', { count: data.bonus.monthOrders }),
@@ -223,9 +237,21 @@ function HeroSlider({ data, dateText }: { data: AgentHome; dateText: string }) {
         </span>
       ),
       foot: (
-        <span className="text-[13px] font-medium text-plan-card-muted">
-          {t('home.bonusToday', { count: data.bonus.today })}
-        </span>
+        <>
+          <span
+            data-testid="home-bonus-value"
+            className="inline-flex min-h-8 items-center rounded-full bg-header-chip px-3 text-[13px] font-bold text-plan-card-fg tabular-nums"
+          >
+            {t('home.bonusValue', { amount: formatMoney(data.bonus.monthValue) })}
+          </span>
+          <span className="text-[13px] font-medium text-plan-card-muted">
+            {t('home.bonusToday', { count: data.bonus.today })}
+          </span>
+          <span className="inline-flex items-center gap-0.5 text-[13px] font-bold text-primary dark:text-plan-card-fg">
+            {t('home.bonusMore')}
+            <ChevronRight aria-hidden className="size-4" />
+          </span>
+        </>
       ),
       img: juiceB,
     },
@@ -280,6 +306,18 @@ function HeroSlider({ data, dateText }: { data: AgentHome; dateText: string }) {
             aria-label={t('home.slide', { n: i + 1, total: slides.length })}
             className="relative w-full shrink-0 snap-center overflow-hidden rounded-2xl bg-plan-card p-5 text-plan-card-fg shadow-md md:min-h-60 md:p-7"
           >
+            {'opens' in s ? (
+              <button
+                type="button"
+                aria-label={s.title}
+                aria-haspopup="dialog"
+                data-testid={`slide-open-${s.key}`}
+                onClick={() => {
+                  setBonusOpen(true);
+                }}
+                className="absolute inset-0 z-10 cursor-pointer rounded-2xl focus-visible:shadow-ring focus-visible:outline-none"
+              />
+            ) : null}
             <img
               src={s.img}
               alt=""
@@ -328,6 +366,15 @@ function HeroSlider({ data, dateText }: { data: AgentHome; dateText: string }) {
           </button>
         ))}
       </div>
+      {bonusOpen ? (
+        <Suspense fallback={null}>
+          <BonusesSheet
+            onClose={() => {
+              setBonusOpen(false);
+            }}
+          />
+        </Suspense>
+      ) : null}
     </section>
   );
 }

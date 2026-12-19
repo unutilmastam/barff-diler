@@ -20,6 +20,7 @@ import { shopScope } from '../../lib/scope';
 import type { AuthContext } from '../../plugins/auth';
 import { agentCanSeeAllShops } from '../catalog/service';
 import { listShops, syncShops } from '../shops/service';
+import { bonusUnitPriceSql } from '../invoices/service';
 import { agentConfig, orderSummaries } from './service';
 
 /** Toshkent kunining boshi (UTC instant). */
@@ -125,6 +126,14 @@ async function bonusTotals(db: Db, auth: AuthContext, now: Date) {
           Number,
         ),
       monthOrders: sql<number>`COUNT(DISTINCT ${s.orders.id})`.mapWith(Number),
+      monthValue:
+        sql<number>`COALESCE(SUM(${s.orderItems.qtyPacks} * ${bonusUnitPriceSql}), 0)`.mapWith(
+          Number,
+        ),
+      todayValue:
+        sql<number>`COALESCE(SUM(CASE WHEN ${s.orders.createdAt} >= ${dayStart} THEN ${s.orderItems.qtyPacks} * ${bonusUnitPriceSql} ELSE 0 END), 0)`.mapWith(
+          Number,
+        ),
     })
     .from(s.orderItems)
     .innerJoin(s.orders, eq(s.orders.id, s.orderItems.orderId))
@@ -136,7 +145,13 @@ async function bonusTotals(db: Db, auth: AuthContext, now: Date) {
         gte(s.orders.createdAt, monthStart),
       ),
     );
-  return { today: row?.today ?? 0, month: row?.month ?? 0, monthOrders: row?.monthOrders ?? 0 };
+  return {
+    today: row?.today ?? 0,
+    month: row?.month ?? 0,
+    monthOrders: row?.monthOrders ?? 0,
+    monthValue: row?.monthValue ?? 0,
+    todayValue: row?.todayValue ?? 0,
+  };
 }
 
 /** GET /agent/home (docs/13 §2). */

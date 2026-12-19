@@ -155,7 +155,8 @@ export const invoiceRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
   app.get(
     '/bonuses',
     {
-      preHandler: requireRole('ADMIN', 'MANAGER', 'ACCOUNTANT', 'OWNER'),
+      // B91: agent ham — faqat o'z buyurtmalaridagi bonuslar.
+      preHandler: requireRole('ADMIN', 'MANAGER', 'ACCOUNTANT', 'OWNER', 'AGENT'),
       schema: {
         tags,
         summary: 'Berilgan bonuslar (davr): `format=json`, `xlsx` yoki `pdf`',
@@ -163,7 +164,12 @@ export const invoiceRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
       },
     },
     async (req, reply) => {
-      const r = await svc.bonusReport(db(req), req.query);
+      const auth = authOf(req);
+      const r = await svc.bonusReport(
+        db(req),
+        req.query,
+        auth.role === 'AGENT' ? auth.userId : undefined,
+      );
       if (req.query.format === 'json') return bonusReportSchema.parse(r);
       const period = svc.registerPeriod(r);
       const file = `bonus-reestr-${r.from}${r.from === r.to ? '' : `_${r.to}`}`;
@@ -178,9 +184,9 @@ export const invoiceRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
           name: 'Bonuslar',
           preface: [
             `Berilgan bonuslar · ${period}`,
-            `Buyurtma: ${String(r.totals.orders)} · magazin: ${String(r.totals.shops)} · ${String(r.totals.packs)} blok bonus`,
+            `Buyurtma: ${String(r.totals.orders)} · magazin: ${String(r.totals.shops)} · ${String(r.totals.packs)} blok bonus · ${svc.formatMoney(r.totals.value)}`,
           ],
-          header: ['№', 'Sana', 'Magazin', 'Agent', 'Bonus mahsulot', 'Blok'],
+          header: ['№', 'Sana', 'Magazin', 'Agent', 'Bonus mahsulot', 'Blok', 'Qiymati (so‘m)'],
           rows: [
             ...r.orders.map((o) => [
               no(o),
@@ -189,13 +195,14 @@ export const invoiceRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
               o.agentName ?? '',
               linesText(o),
               o.packs,
+              o.value,
             ]),
-            ['', '', 'JAMI', '', '', r.totals.packs],
-            ['', '', '', '', '', ''],
-            ['', 'Mahsulot bo‘yicha', '', 'Buyurtma', '', 'Blok'],
-            ...r.products.map((p, n) => [n + 1, label(p), '', p.orders, '', p.packs]),
+            ['', '', 'JAMI', '', '', r.totals.packs, r.totals.value],
+            ['', '', '', '', '', '', ''],
+            ['', 'Mahsulot bo‘yicha', '', 'Buyurtma', '', 'Blok', 'Qiymati (so‘m)'],
+            ...r.products.map((p, n) => [n + 1, label(p), '', p.orders, '', p.packs, p.value]),
           ],
-          widths: [10, 14, 30, 22, 44, 10],
+          widths: [10, 14, 30, 22, 44, 10, 16],
         });
         return sendFile(reply, data, XLSX_CONTENT_TYPE, `${file}.xlsx`);
       }
@@ -208,14 +215,16 @@ export const invoiceRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
           ['Buyurtmalar', String(r.totals.orders)],
           ['Magazinlar', String(r.totals.shops)],
           ['Jami bonus', `${String(r.totals.packs)} blok`],
+          ['Bonus qiymati', svc.formatMoney(r.totals.value)],
         ],
         columns: [
           { title: '№', width: 1.1 },
           { title: 'Sana', width: 1.5 },
           { title: 'Magazin', width: 2.8 },
-          { title: 'Agent', width: 1.9 },
-          { title: 'Bonus mahsulot', width: 3.6 },
-          { title: 'Blok', width: 0.9, align: 'right' },
+          { title: 'Agent', width: 1.7 },
+          { title: 'Bonus mahsulot', width: 3 },
+          { title: 'Blok', width: 0.8, align: 'right' },
+          { title: 'Qiymati', width: 1.6, align: 'right' },
         ],
         rows: r.orders.map((o) => [
           no(o),
@@ -224,8 +233,17 @@ export const invoiceRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
           o.agentName ?? '',
           linesText(o),
           String(o.packs),
+          svc.formatMoney(o.value, false),
         ]),
-        totals: ['', '', 'JAMI', '', '', String(r.totals.packs)],
+        totals: [
+          '',
+          '',
+          'JAMI',
+          '',
+          '',
+          String(r.totals.packs),
+          svc.formatMoney(r.totals.value, false),
+        ],
         notes: [
           'Mahsulot bo‘yicha:',
           ...r.products.map(

@@ -108,8 +108,14 @@ export const bonusReportOrderSchema = z.object({
       volumeMl: z.number().int(),
       measureUnit: measureUnitSchema,
       packs: z.number().int(),
+      /** B91: bir blok narxi (shu buyurtmadagi pullik qatordan; topilmasa 0). */
+      unitPrice: money,
+      /** B91: bonus qiymati = blok × narx (bepul berilgan mahsulot summasi). */
+      value: money,
     }),
   ),
+  /** B91: shu buyurtma bonusining jami qiymati. */
+  value: money,
 });
 export type BonusReportOrder = z.infer<typeof bonusReportOrderSchema>;
 
@@ -126,12 +132,14 @@ export const bonusReportSchema = z.object({
       measureUnit: measureUnitSchema,
       packs: z.number().int(),
       orders: z.number().int(),
+      value: money,
     }),
   ),
   totals: z.object({
     orders: z.number().int(),
     shops: z.number().int(),
     packs: z.number().int(),
+    value: money,
   }),
 });
 export type BonusReport = z.infer<typeof bonusReportSchema>;

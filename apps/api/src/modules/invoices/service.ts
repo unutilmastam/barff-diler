@@ -34,6 +34,14 @@ import { requireAdminConfirmation } from '../orders/service';
 import { warehouseInvoiceStatuses } from '../warehouse/service';
 
 const agentU = alias(s.users, 'inv_agent');
+/**
+ * B91: bonus qatorining bir blok narxi — shu buyurtmadagi o'sha mahsulotning pullik qatoridan
+ * (bonus qatorida narx 0 saqlanadi). Pullik qator bo'lmasa (eski buyurtma) — 0.
+ */
+export const bonusUnitPriceSql =
+  sql<number>`COALESCE((SELECT MAX(paid_item.unit_price) FROM ${s.orderItems} AS paid_item WHERE paid_item.order_id = ${s.orderItems.orderId} AND paid_item.product_id = ${s.orderItems.productId} AND paid_item.is_bonus = false), 0)`.mapWith(
+    Number,
+  );
 
 const packsSql =
   sql`(SELECT COALESCE(SUM(${s.orderItems.qtyPacks}), 0) FROM ${s.orderItems} WHERE ${s.orderItems.orderId} = ${s.orders.id} AND ${s.orderItems.isBonus} = false)`.mapWith(
@@ -220,6 +228,8 @@ export async function invoiceRegister(
 export async function bonusReport(
   db: Db,
   query: Pick<InvoiceRegisterQuery, 'from' | 'to'>,
+  /** B91: agent — faqat o'z buyurtmalari. */
+  agentUserId?: number,
 ): Promise<BonusReport> {
   const rows = await db
     .select({
@@ -234,6 +244,7 @@ export async function bonusReport(
       productId: s.products.publicId,
       snapshot: s.orderItems.productSnapshot,
       packs: s.orderItems.qtyPacks,
+      unitPrice: bonusUnitPriceSql,
     })
     .from(s.orderItems)
     .innerJoin(s.orders, eq(s.orders.id, s.orderItems.orderId))
@@ -244,6 +255,7 @@ export async function bonusReport(
       and(
         eq(s.orderItems.isBonus, true),
         isNull(s.orders.deletedAt),
+        agentUserId !== undefined ? eq(s.orders.agentId, agentUserId) : undefined,
         notInArray(s.orders.status, [...INVOICE_REGISTER_EXCLUDED]),
         gte(s.orders.createdAt, dayStart(query.from)),
         lt(s.orders.createdAt, dayEnd(query.to)),
@@ -262,6 +274,8 @@ export async function bonusReport(
       volumeMl: r.snapshot.volumeMl,
       measureUnit: r.snapshot.measureUnit === 'g' ? ('g' as const) : ('ml' as const),
       packs: r.packs,
+      unitPrice: r.unitPrice,
+      value: r.packs * r.unitPrice,
     };
     const o = orders.get(r.orderId) ?? {
       orderId: r.orderId,
@@ -272,13 +286,25 @@ export async function bonusReport(
       agentName: r.agentName,
       status: r.status,
       packs: 0,
+      value: 0,
       lines: [],
     };
     o.packs += r.packs;
+    o.value += line.value;
     o.lines.push(line);
     orders.set(r.orderId, o);
-    const p = products.get(r.productId) ?? { ...line, packs: 0, orders: 0, ids: new Set<string>() };
+    const p = products.get(r.productId) ?? {
+      productId: line.productId,
+      name: line.name,
+      volumeMl: line.volumeMl,
+      measureUnit: line.measureUnit,
+      packs: 0,
+      orders: 0,
+      value: 0,
+      ids: new Set<string>(),
+    };
     p.packs += r.packs;
+    p.value += line.value;
     p.ids.add(r.orderId);
     p.orders = p.ids.size;
     products.set(r.productId, p);
@@ -296,12 +322,14 @@ export async function bonusReport(
         measureUnit: p.measureUnit,
         packs: p.packs,
         orders: p.orders,
+        value: p.value,
       }))
       .sort((a, b) => b.packs - a.packs),
     totals: {
       orders: list.length,
       shops: shops.size,
       packs: list.reduce((a, o) => a + o.packs, 0),
+      value: list.reduce((a, o) => a + o.value, 0),
     },
   };
 }
