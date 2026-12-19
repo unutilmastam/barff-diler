@@ -45,6 +45,13 @@ if (import.meta.env.DEV && /\/dev\/ui\/?$/.test(window.location.pathname)) {
     { once: true },
   );
 
+  // B94: zaxirani kompyuter papkasiga har kuni saqlash — alohida chunk, bo'sh vaqtda.
+  setTimeout(() => {
+    void import('./backup/folder').then((m) => {
+      m.startBackupFolder(ctx.session);
+    });
+  }, 8000);
+
   // Transition — birinchi chizish bo'laklarga bo'linadi (uzun vazifa yo'q, docs/15 §C).
   const appRoot = createRoot(root);
   startTransition(() => {

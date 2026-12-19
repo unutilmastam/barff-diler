@@ -922,3 +922,10 @@ B93: talab (2026-12-19): tozalashda ilovada qilingan hamma ish o'chsin — chek,
 magazinlar (mijozlar) qoldirilsa ham ulardagi barcha buyurtma va cheklar o'chsin, hisoblari nol
 bo'lsin. Faqat B93.
 ```
+
+## B94 — Zaxira nusxalar: avtomatik, tiklash, kompyuter papkasi
+```
+B94: talab (2026-12-19): ilovaga biror narsa bo'lib ma'lumotlar yo'qolsa, zaxira fayli orqali
+qaytaradigan joy bo'lsin — o'ta ehtiyotkorlik bilan. To'liq katta zaxira faqat shu ilovada
+saqlansin va har kuni kompyuter papkasiga ham avtomatik yuklab borilsin. Faqat B94.
+```

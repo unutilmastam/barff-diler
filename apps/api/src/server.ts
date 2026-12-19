@@ -16,13 +16,14 @@ import { realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildApp, loggerOptions } from './app';
-import { backupDir, licenseSecret, loadEnv } from './config';
+import { backupDir, licenseSecret, loadEnv, uploadDir } from './config';
 import { backupDatabase, listBackups, restoreDatabase } from './db/backup';
 import { createDatabase } from './db/client';
 import { createAdmin, createAdminInputSchema } from './db/create-admin';
 import { CLI_USER_ROLES, createUser, createUserInputSchema, parseUserArgs } from './db/create-user';
 import { createVendor, createVendorInputSchema, parseVendorArgs } from './db/create-vendor';
 import { runMigrations } from './db/migrate';
+import { autoBackupIfDue } from './modules/backup/service';
 import { seed } from './db/seed';
 import { listenTarget, loadEnvFileInto } from './lib/runtime';
 import { telegramVendorNotifier } from './lib/vendor-telegram';
@@ -203,9 +204,9 @@ async function main() {
         console.error('--keep musbat butun son bo‘lishi kerak');
         process.exit(1);
       }
-      const r = await backupDatabase(requireDbUrl(), dir, { keep });
+      const r = await backupDatabase(requireDbUrl(), dir, { keep, uploadDir: uploadDir(env).dir });
       console.log(
-        `Zaxira tayyor: ${r.file} (${String(r.tables)} jadval, ${String(r.rows)} qator, ${(r.bytes / 1024).toFixed(0)} KB)`,
+        `Zaxira tayyor: ${r.file} (${String(r.tables)} jadval, ${String(r.rows)} qator, ${String(r.files)} rasm, ${(r.bytes / 1024).toFixed(0)} KB)`,
       );
       if (r.removed.length > 0) console.log(`Eski zaxiralar o‘chirildi: ${r.removed.join(', ')}`);
       return;
@@ -228,11 +229,15 @@ async function main() {
       }
       const url = requireDbUrl();
       // Xato tiklashdan qaytish uchun — avval joriy holat.
-      const safety = await backupDatabase(url, backupDir(env), { keep: Number.MAX_SAFE_INTEGER });
+      const uploads = uploadDir(env).dir;
+      const safety = await backupDatabase(url, backupDir(env), {
+        keep: Number.MAX_SAFE_INTEGER,
+        uploadDir: uploads,
+      });
       console.log(`Joriy holat saqlandi: ${safety.file}`);
-      const r = await restoreDatabase(url, file);
+      const r = await restoreDatabase(url, file, { uploadDir: uploads });
       console.log(
-        `Tiklandi: ${file} (${String(r.statements)} buyruq). Serverni qayta ishga tushiring.`,
+        `Tiklandi: ${file} (${String(r.statements)} buyruq, ${String(r.files)} rasm). Serverni qayta ishga tushiring.`,
       );
       return;
     }
@@ -281,6 +286,26 @@ async function main() {
         };
         setTimeout(tick, 30_000).unref();
         setInterval(tick, 60 * 60 * 1000).unref();
+      }
+      // B94: kunlik zaxira — soatiga tekshiriladi, 24 soatda bir olinadi (baza + rasmlar).
+      if (env.DATABASE_URL) {
+        const backupCfg = {
+          databaseUrl: env.DATABASE_URL,
+          dir: backupDir(env),
+          uploadDir: uploadDir(env).dir,
+          keep: env.BACKUP_KEEP,
+        };
+        const backupTick = () => {
+          autoBackupIfDue(backupCfg)
+            .then((r) => {
+              if (r) app.log.info(`Kunlik zaxira: ${r.name} (${String(r.bytes)} bayt)`);
+            })
+            .catch((err: unknown) => {
+              app.log.error({ err }, 'kunlik zaxira xatosi');
+            });
+        };
+        setTimeout(backupTick, 120_000).unref();
+        setInterval(backupTick, 60 * 60 * 1000).unref();
       }
       // Jonli kuzatuv (B15): har daqiqa "signal yo'q"; kuniga bir — eski nuqtalarni tozalash.
       if (database) {

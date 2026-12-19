@@ -8,13 +8,16 @@
 import {
   createReadStream,
   createWriteStream,
+  existsSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   renameSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { createInterface } from 'node:readline';
 import { once } from 'node:events';
 import { createGunzip, createGzip } from 'node:zlib';
@@ -22,6 +25,45 @@ import mysql, { type Connection, type RowDataPacket } from 'mysql2/promise';
 
 export const BACKUP_PREFIX = 'barff-';
 export const BACKUP_SUFFIX = '.sql.gz';
+/** Zaxira fayl nomi (yo'l emas): faqat shu ko'rinish qabul qilinadi. */
+export const BACKUP_NAME_RE = /^barff-\d{8}-\d{6}\.sql\.gz$/;
+/** B94: zaxira ichidagi rasm fayli: `-- fayl <nisbiy yo'l> <base64>`. */
+const FILE_LINE = '-- fayl ';
+/** Rasm papkasidagi nisbiy yo'l: harf/raqam/._- , 4 darajagacha, `..` yo'q. */
+const FILE_PATH_RE = /^[A-Za-z0-9_-][A-Za-z0-9._-]*(?:\/[A-Za-z0-9_-][A-Za-z0-9._-]*){0,3}$/;
+/** Bitta rasm fayli ≤ 20 MB (kattasi zaxiraga kirmaydi — bu rasm emas). */
+const FILE_MAX_BYTES = 20 * 1024 * 1024;
+
+/** Rasm papkasidagi barcha fayllar (nisbiy yo'l, `/` bilan). */
+function walkUploads(root: string, rel = '', depth = 0): string[] {
+  if (depth > 3) return [];
+  let names: string[];
+  try {
+    names = readdirSync(join(root, rel)).sort();
+  } catch {
+    return [];
+  }
+  const out: string[] = [];
+  for (const n of names) {
+    const r = rel ? `${rel}/${n}` : n;
+    let st;
+    try {
+      st = statSync(join(root, r));
+    } catch {
+      continue;
+    }
+    if (st.isDirectory()) out.push(...walkUploads(root, r, depth + 1));
+    else if (
+      st.isFile() &&
+      st.size <= FILE_MAX_BYTES &&
+      FILE_PATH_RE.test(r) &&
+      !n.endsWith('.part')
+    ) {
+      out.push(r);
+    }
+  }
+  return out;
+}
 /** Bitta INSERT taxminan shu hajmgacha (max_allowed_packet cPanel'da kichik bo'lishi mumkin). */
 const INSERT_BYTES = 512 * 1024;
 const PAGE = 1000;
@@ -57,6 +99,8 @@ export interface BackupResult {
   file: string;
   tables: number;
   rows: number;
+  /** B94: zaxiraga kirgan rasm fayllari soni. */
+  files: number;
   bytes: number;
   removed: string[];
 }
@@ -65,10 +109,16 @@ export interface BackupResult {
 export async function backupDatabase(
   url: string,
   dir: string,
-  opts: { keep?: number; now?: Date } = {},
+  opts: { keep?: number; now?: Date; uploadDir?: string } = {},
 ): Promise<BackupResult> {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const file = join(dir, `${BACKUP_PREFIX}${stamp(opts.now ?? new Date())}${BACKUP_SUFFIX}`);
+  // B94: bir soniyada ikki zaxira (masalan, tiklash oldidan joriy holat) bir-birining ustiga
+  // yozilmasin — nom band bo'lsa keyingi soniya olinadi.
+  let at = (opts.now ?? new Date()).getTime();
+  const nameAt = (ms: number) =>
+    join(dir, `${BACKUP_PREFIX}${stamp(new Date(ms))}${BACKUP_SUFFIX}`);
+  while (existsSync(nameAt(at)) || existsSync(`${nameAt(at)}.part`)) at += 1000;
+  const file = nameAt(at);
   const tmp = `${file}.part`;
   const gzip = createGzip({ level: 9 });
   const out = createWriteStream(tmp, { mode: 0o600 });
@@ -79,6 +129,7 @@ export async function backupDatabase(
 
   const conn = await connect(url);
   let rowsTotal = 0;
+  let filesTotal = 0;
   let list: string[];
   try {
     // Bir lahzadagi izchil nusxa (InnoDB).
@@ -126,8 +177,22 @@ export async function backupDatabase(
       }
     }
     await write('SET FOREIGN_KEY_CHECKS = 1;');
-    await write('-- tugadi');
     await conn.query('COMMIT');
+    // B94: rasmlar (mahsulot, magazin, xodim, yetkazish rasmi, imzo) — "-- tugadi" dan oldin,
+    // shunda chala yozilgan fayl baribir "buzilgan" deb aniqlanadi.
+    if (opts.uploadDir) {
+      for (const rel of walkUploads(opts.uploadDir)) {
+        let data: Buffer;
+        try {
+          data = readFileSync(join(opts.uploadDir, rel));
+        } catch {
+          continue;
+        }
+        await write(`${FILE_LINE}${rel} ${data.toString('base64')}`);
+        filesTotal += 1;
+      }
+    }
+    await write('-- tugadi');
   } catch (err) {
     gzip.destroy();
     out.destroy();
@@ -142,7 +207,14 @@ export async function backupDatabase(
   renameSync(tmp, file);
 
   const removed = rotateBackups(dir, opts.keep ?? 14);
-  return { file, tables: list.length, rows: rowsTotal, bytes: statSync(file).size, removed };
+  return {
+    file,
+    tables: list.length,
+    rows: rowsTotal,
+    files: filesTotal,
+    bytes: statSync(file).size,
+    removed,
+  };
 }
 
 /** Eng yangi `keep` ta zaxiradan tashqarisini o'chiradi (faqat `barff-*.sql.gz`). */
@@ -167,26 +239,100 @@ export function listBackups(dir: string): string[] {
     .reverse();
 }
 
-/** Zaxiradan tiklash: fayldagi buyruqlarni ketma-ket bajaradi (jadvallar qayta yaratiladi). */
-export async function restoreDatabase(url: string, file: string): Promise<{ statements: number }> {
+export interface BackupCheck {
+  /** Zaxira olingan vaqt (sarlavhadan, ISO) yoki `null`. */
+  createdAt: string | null;
+  tables: number;
+  files: number;
+}
+
+const HEADER = '-- BARFF Diler zaxira nusxasi';
+
+async function* backupLines(file: string): AsyncGenerator<string> {
+  const lines = createInterface({
+    input: createReadStream(file).pipe(createGunzip()),
+    crlfDelay: Infinity,
+  });
+  for await (const line of lines) yield line;
+}
+
+/**
+ * B94: zaxirani tekshirish — tiklashdan OLDIN, bazaga tegmasdan: sarlavha, oxiri ("-- tugadi"),
+ * gzip butunligi. Begona yoki chala fayl — xato.
+ */
+export async function verifyBackup(file: string): Promise<BackupCheck> {
+  let header: string | null = null;
+  let complete = false;
+  let tables = 0;
+  let files = 0;
+  try {
+    for await (const line of backupLines(file)) {
+      if (header === null) {
+        if (!line.startsWith(HEADER)) throw new BackupFileError('Bu BARFF zaxira fayli emas');
+        header = line;
+        continue;
+      }
+      if (complete) continue;
+      if (line === '-- tugadi') complete = true;
+      else if (line.startsWith('CREATE TABLE')) tables += 1;
+      else if (line.startsWith(FILE_LINE)) files += 1;
+    }
+  } catch (e) {
+    if (e instanceof BackupFileError) throw e;
+    throw new BackupFileError('Zaxira fayli buzilgan yoki BARFF zaxirasi emas');
+  }
+  if (header === null) throw new BackupFileError("Zaxira fayli bo'sh");
+  if (!complete) throw new BackupFileError('Zaxira fayli oxirigacha yozilmagan (buzilgan)');
+  if (tables === 0) throw new BackupFileError('Zaxirada jadval yo‘q');
+  const at = /· (\d{4}-\d{2}-\d{2}T[\d:.]+Z) ·/.exec(header)?.[1] ?? null;
+  return { createdAt: at, tables, files };
+}
+
+/** Zaxira fayli yaroqsiz (foydalanuvchiga ko'rsatiladigan xabar). */
+export class BackupFileError extends Error {}
+
+/**
+ * Zaxiradan tiklash: fayldagi buyruqlarni ketma-ket bajaradi (jadvallar qayta yaratiladi).
+ * B94: `uploadDir` berilsa — zaxiradagi rasmlar ham joyiga yoziladi (mavjudlari o'chirilmaydi).
+ */
+export async function restoreDatabase(
+  url: string,
+  file: string,
+  opts: { uploadDir?: string } = {},
+): Promise<{ statements: number; files: number }> {
+  // Avval to'liq tekshiruv: buzilgan fayl bazaga umuman tegmaydi.
+  await verifyBackup(file);
   const conn = await connect(url);
   let statements = 0;
+  let files = 0;
   let header = false;
   let complete = false;
+  const root = opts.uploadDir ? resolve(opts.uploadDir) : null;
   try {
-    const lines = createInterface({
-      input: createReadStream(file).pipe(createGunzip()),
-      crlfDelay: Infinity,
-    });
-    for await (const line of lines) {
+    for await (const line of backupLines(file)) {
       if (!header) {
-        if (!line.startsWith('-- BARFF Diler zaxira nusxasi')) {
-          throw new Error('Bu BARFF zaxira fayli emas');
-        }
+        if (!line.startsWith(HEADER)) throw new Error('Bu BARFF zaxira fayli emas');
         header = true;
         continue;
       }
-      if (line === '-- tugadi') complete = true;
+      if (complete) continue;
+      if (line === '-- tugadi') {
+        complete = true;
+        continue;
+      }
+      if (line.startsWith(FILE_LINE)) {
+        if (!root) continue;
+        const rest = line.slice(FILE_LINE.length);
+        const gap = rest.indexOf(' ');
+        const rel = gap > 0 ? rest.slice(0, gap) : '';
+        if (!FILE_PATH_RE.test(rel)) continue;
+        const target = resolve(root, rel);
+        if (!target.startsWith(root + sep)) continue;
+        mkdirSync(dirname(target), { recursive: true });
+        writeFileSync(target, Buffer.from(rest.slice(gap + 1), 'base64'), { mode: 0o644 });
+        files += 1;
+        continue;
+      }
       if (line === '' || line.startsWith('-- ')) continue;
       await conn.query(line);
       statements += 1;
@@ -197,5 +343,5 @@ export async function restoreDatabase(url: string, file: string): Promise<{ stat
     await conn.query('SET FOREIGN_KEY_CHECKS = 1').catch(() => undefined);
     await conn.end();
   }
-  return { statements };
+  return { statements, files };
 }

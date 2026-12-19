@@ -60,6 +60,16 @@ describe.skipIf(!url)('Zaxira nusxa: backup → o‘zgartirish → restore (B20,
     expect(await snapshot()).toEqual(before);
   });
 
+  it('B94: bir soniyada ikki zaxira — ustiga yozilmaydi', async () => {
+    const own = mkdtempSync(join(tmpdir(), 'barff-same-'));
+    const now = new Date('2026-12-11T10:00:00Z');
+    const a = await backupDatabase(url ?? '', own, { now });
+    const b = await backupDatabase(url ?? '', own, { now });
+    expect(a.file.endsWith('barff-20261211-100000.sql.gz')).toBe(true);
+    expect(b.file.endsWith('barff-20261211-100001.sql.gz')).toBe(true);
+    expect(listBackups(own)).toHaveLength(2);
+  });
+
   it('eski zaxiralar aylanadi: eng yangi N tasi qoladi', () => {
     const rot = mkdtempSync(join(tmpdir(), 'barff-rot-'));
     for (const d of ['20261201', '20261202', '20261203', '20261204']) {

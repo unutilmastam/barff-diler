@@ -298,6 +298,18 @@ Obuna `SUSPENDED` bo'lsa, quyidagilardan boshqa **barcha** `/api/v1/*` so'rovlar
 - `GET /agent/home` → `bonus: { today, month, monthOrders }` (agent bergan bonus bloklari).
 - `bonusProductId` — har ikkala usulda: tanlansa butun bonus (kattasi) shu mahsulotdan bitta qatorda.
 
+### B94: zaxira nusxalar (faqat ADMIN)
+
+- `GET /admin/backups` → `{ items: [{ name, bytes, createdAt }], keep, nextAutoAt, busy }`.
+- `POST /admin/backups` → 201 `{ name, bytes, createdAt, tables, rows, files }` (baza + rasmlar).
+- `GET /admin/backups/:name` → `application/gzip` fayl. Nom faqat `barff-YYYYMMDD-HHMMSS.sql.gz`.
+- `POST /admin/backups/:name/restore` `{ confirm: "TIKLASH", password }` → `{ restored,
+  safetyBackup, statements, files }`. Avval tekshiruv va joriy holat zaxirasi; tiklash paytida
+  boshqa so'rovlar 503; keyin migratsiyalar.
+- `POST /admin/backups/upload` (xom `application/gzip`, ≤ 500 MB) → 201 `{ name, bytes, createdAt,
+  takenAt, tables, files }`; begona/chala fayl — 400, saqlanmaydi.
+- Kunlik avtomatik zaxira: API jarayoni (soatiga) va `/cron/tick`.
+
 ### B93: to'liq tozalash — ish izlari
 
 - `POST /admin/data-reset` endi har doim: `doc_counters` (nakladnoy raqami 1 dan), `auth_throttle`,

@@ -273,3 +273,63 @@ export const resetResultSchema = z.object({
   keep: z.array(z.enum(RESET_KEEP_KEYS)).default([]),
 });
 export type ResetResult = z.infer<typeof resetResultSchema>;
+
+/* ------------------------------------------------------------------ B94: zaxira nusxalar */
+
+/** Tiklash tasdig'i (katta harflar bilan yoziladi). */
+export const BACKUP_RESTORE_CONFIRM = 'TIKLASH';
+/** Server shuncha soatda bir o'zi zaxira oladi. */
+export const BACKUP_AUTO_HOURS = 24;
+/** Fayldan tiklash: eng katta zaxira fayli. */
+export const BACKUP_UPLOAD_MAX_BYTES = 500 * 1024 * 1024;
+
+export const backupItemSchema = z.object({
+  /** `barff-YYYYMMDD-HHMMSS.sql.gz` */
+  name: z.string(),
+  bytes: z.number().int().nonnegative(),
+  /** Fayl nomidagi vaqt (UTC, ISO). */
+  createdAt: z.string(),
+});
+export type BackupItem = z.infer<typeof backupItemSchema>;
+
+export const backupListSchema = z.object({
+  items: z.array(backupItemSchema),
+  /** Serverda nechta eng yangi zaxira saqlanadi. */
+  keep: z.number().int(),
+  /** Keyingi avtomatik zaxira taxminan qachon (ISO) — `null`: hozir navbatda. */
+  nextAutoAt: z.string().nullable(),
+  /** Hozir zaxira olinmoqda yoki tiklanmoqda. */
+  busy: z.enum(['backup', 'restore']).nullable(),
+});
+export type BackupList = z.infer<typeof backupListSchema>;
+
+export const backupCreateResultSchema = backupItemSchema.extend({
+  tables: z.number().int(),
+  rows: z.number().int(),
+  files: z.number().int(),
+});
+export type BackupCreateResult = z.infer<typeof backupCreateResultSchema>;
+
+export const backupRestoreInputSchema = z.object({
+  confirm: z.literal(BACKUP_RESTORE_CONFIRM),
+  /** Admin paroli — qayta tasdiq. */
+  password: z.string().min(1).max(200),
+});
+export type BackupRestoreInput = z.infer<typeof backupRestoreInputSchema>;
+
+export const backupRestoreResultSchema = z.object({
+  restored: z.string(),
+  /** Tiklashdan oldingi holat shu nomda saqlandi (xato bo'lsa — shu bilan qaytariladi). */
+  safetyBackup: z.string(),
+  statements: z.number().int(),
+  files: z.number().int(),
+});
+export type BackupRestoreResult = z.infer<typeof backupRestoreResultSchema>;
+
+export const backupUploadResultSchema = backupItemSchema.extend({
+  /** Zaxira asl olingan vaqt (fayl ichidan) — `null` bo'lishi mumkin. */
+  takenAt: z.string().nullable(),
+  tables: z.number().int(),
+  files: z.number().int(),
+});
+export type BackupUploadResult = z.infer<typeof backupUploadResultSchema>;

@@ -1,4 +1,10 @@
-# Zaxira nusxa va tiklash (B20)
+# Zaxira nusxa va tiklash (B20, B94)
+
+> **B94 dan boshlab hammasi admin ilovasida:** Tizim sozlamalari → **Zaxira nusxalar**. Server har
+> kuni o'zi to'liq zaxira oladi (baza + rasmlar) — cron sozlash shart emas. Shu sahifada: yuklab
+> olish, kompyuter papkasiga har kuni avtomatik saqlash, kompyuterdagi fayldan qaytarish va tiklash
+> (`TIKLASH` so'zi + parol; tiklashdan oldin joriy holat alohida saqlanadi). Quyidagi cPanel usuli —
+> zaxira yo'li sifatida qoladi (masalan, ilova umuman ochilmasa).
 
 Baza har kecha avtomatik zaxiralanadi. Hammasi cPanel'ning o'zida: **Cron Jobs** va **Terminal**.
 Kompyuter kerak emas — telefondagi brauzerda cPanel ochiladi.

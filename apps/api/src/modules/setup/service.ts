@@ -564,7 +564,11 @@ export async function resetAll(
   /** Tranzaksiyadan keyin o'chiriladigan fayllar (kalitlar: `<papka>/<nom>`). */
   const fileKeys: string[] = [];
   const before = await resetSummary(db);
-  const backup = await backupDatabase(databaseUrl, backupDir, { keep: Number.MAX_SAFE_INTEGER });
+  // B94: rasmlar ham zaxiraga kiradi — tozalashda o'chadigan fayllar qaytariladigan bo'lsin.
+  const backup = await backupDatabase(databaseUrl, backupDir, {
+    keep: Number.MAX_SAFE_INTEGER,
+    ...(uploadDir ? { uploadDir } : {}),
+  });
   let users = 0;
 
   await db.transaction(async (tx) => {

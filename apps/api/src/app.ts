@@ -1,4 +1,7 @@
 import { setupRoutes } from './modules/setup/routes';
+import { backupRoutes } from './modules/backup/routes';
+import { AppError } from './lib/errors';
+import { autoBackupIfDue, isRestoring } from './modules/backup/service';
 import cookie from '@fastify/cookie';
 import { API_PREFIX } from '@barff/shared';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
@@ -159,6 +162,14 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   });
 
   await app.register(errorHandlerPlugin, { exposeInternal: env.NODE_ENV !== 'production' });
+  // B94: zaxiradan tiklash paytida baza yarim holatda — hech kim yozmasin/o'qimasin.
+  app.addHook('onRequest', (req, _reply, done) => {
+    if (isRestoring() && !req.url.endsWith('/health')) {
+      done(AppError.serviceUnavailable('Ma’lumotlar zaxiradan tiklanmoqda — bir daqiqadan keyin'));
+      return;
+    }
+    done();
+  });
   await app.register(securityPlugin, { rateLimitMax: env.RATE_LIMIT_MAX });
   await app.register(cookie);
   await app.register(authPlugin, { tokens: new TokenService(authSecrets(env)) });
@@ -256,6 +267,19 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
           await trackingTick(database.db);
         }
         out.dispatch = await notify.dispatcher.run();
+        // B94: kunlik zaxira (jarayon uxlab qolsa ham cron orqali).
+        if (env.DATABASE_URL) {
+          const b = await autoBackupIfDue({
+            databaseUrl: env.DATABASE_URL,
+            dir: backupDir(env),
+            uploadDir: uploads.dir,
+            keep: env.BACKUP_KEEP,
+          }).catch((err: unknown) => {
+            app.log.error({ err }, 'kunlik zaxira xatosi');
+            return null;
+          });
+          if (b) out.backup = b.name;
+        }
         return out;
       }
     : null;
@@ -331,6 +355,12 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         databaseUrl: env.DATABASE_URL ?? null,
         backupDir: backupDir(env),
         uploadDir: uploads.dir,
+      });
+      await api.register(backupRoutes, {
+        databaseUrl: env.DATABASE_URL ?? null,
+        dir: backupDir(env),
+        uploadDir: uploads.dir,
+        keep: env.BACKUP_KEEP,
       });
     },
     { prefix: API_PREFIX },

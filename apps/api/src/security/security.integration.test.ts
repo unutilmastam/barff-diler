@@ -1,5 +1,8 @@
 import bcrypt from 'bcryptjs';
 import type { FastifyInstance } from 'fastify';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../app';
 import { loadEnv } from '../config';
@@ -130,6 +133,11 @@ const EXPECTED: Record<string, string> = {
   'POST /admin/mock-data/purge': 'A',
   'GET /admin/data-reset': 'A',
   'POST /admin/data-reset': 'A',
+  'GET /admin/backups': 'A',
+  'POST /admin/backups': 'A',
+  'GET /admin/backups/:name': 'A',
+  'POST /admin/backups/:name/restore': 'A',
+  'POST /admin/backups/upload': 'A',
   'PUT /admin/settings/orders': 'A',
   'GET /admin/settings/bonus': 'AMO',
   'PUT /admin/settings/bonus': 'A',
@@ -316,7 +324,14 @@ describe.skipIf(!url)('Xavfsizlik: endpoint × rol (B20, MySQL)', () => {
       role: 'VENDOR',
     });
     app = await buildApp({
-      env: loadEnv({ NODE_ENV: 'test', RATE_LIMIT_MAX: '1000000' }),
+      // B94: zaxira endpointlari haqiqiy baza manzili va vaqtinchalik papka bilan.
+      env: loadEnv({
+        NODE_ENV: 'test',
+        RATE_LIMIT_MAX: '1000000',
+        DATABASE_URL: url,
+        BACKUP_DIR: mkdtempSync(join(tmpdir(), 'barff-sec-backups-')),
+        UPLOAD_DIR: mkdtempSync(join(tmpdir(), 'barff-sec-uploads-')),
+      }),
       database,
       logger: false,
       onRoute: (r) => {

@@ -18,7 +18,7 @@ import {
 } from '@barff/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ChevronRight, FileSpreadsheet, Mail } from 'lucide-react';
+import { ChevronRight, DatabaseBackup, FileSpreadsheet, Mail } from 'lucide-react';
 import { useState, type ReactNode, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { OrderFlowCard } from './OrderFlowCard';
@@ -79,6 +79,13 @@ export function SystemSettingsPage() {
           hint={t('mail.subtitle')}
         />
         <SettingsLink
+          to="/system-settings/backup"
+          icon={<DatabaseBackup />}
+          tone="indigo"
+          title={t('backup.title')}
+          hint={t('backup.linkHint')}
+        />
+        <SettingsLink
           to="/system-settings/data"
           icon={<FileSpreadsheet />}
           tone="success"
@@ -103,7 +110,11 @@ function SettingsLink({
   title,
   hint,
 }: {
-  to: '/system-settings/telegram' | '/system-settings/mail' | '/system-settings/data';
+  to:
+    | '/system-settings/telegram'
+    | '/system-settings/mail'
+    | '/system-settings/data'
+    | '/system-settings/backup';
   icon: ReactNode;
   tone: ListIconTone;
   title: string;

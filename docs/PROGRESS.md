@@ -1779,6 +1779,32 @@ Ilgari `working_days` standart [1..6] edi (yakshanba yopiq) va o'zgartirish joyi
 - e2e `diler-bonus.spec.ts`. Admin `board.test.tsx` — sekin CI uchun birinchi kutish 10 s
   (B90 CI shu testda vaqtdan o'tib qolgan edi).
 
+## B94 — Zaxira nusxalar: avtomatik, tiklash, kompyuter papkasi
+
+**Qilindi:**
+- **Server o'zi har kuni zaxira oladi** (cPanel cron sozlash shart emas): API jarayoni soatiga
+  tekshiradi, `/api/v1/cron/tick` ham; eng yangi zaxira 23 soatdan eski bo'lsa — yangisi.
+  Eng yangi `BACKUP_KEEP` (14) tasi saqlanadi. Papka `public_html` dan tashqarida, `600`.
+- **To'liq zaxira**: baza + barcha yuklangan rasmlar (mahsulot, magazin, xodim, yetkazish rasmi,
+  imzo, xarajat cheki) bitta `barff-YYYYMMDD-HHMMSS.sql.gz` faylida (`-- fayl <yo'l> <base64>`
+  qatorlari "-- tugadi" dan oldin — chala fayl baribir aniqlanadi). Eski CLI tiklash ham o'qiydi.
+- **Admin → Tizim sozlamalari → Zaxira nusxalar**: ro'yxat (vaqt, hajm), "Hozir zaxira olish",
+  "Yuklab olish", "Tiklash", "Kompyuterdagi zaxiradan qaytarish" (fayl yuklanadi va tekshiriladi).
+- **Tiklash ehtiyot choralari**: faqat ADMIN; `TIKLASH` so'zi + admin paroli; fayl avval to'liq
+  tekshiriladi (bazaga tegmasdan); tiklashdan oldin joriy holat alohida zaxiraga olinadi; tiklash
+  paytida API boshqa so'rovlarga 503 beradi; bir vaqtda bitta ish; tiklangach migratsiyalar
+  (eski versiya zaxirasi); fayl nomi qat'iy naqsh — papkadan chiqib bo'lmaydi; audit yoziladi.
+- **Kompyuter papkasiga har kuni**: kompyuterdagi Chrome/Edge'da bir marta papka tanlanadi; admin
+  ilovasi ochiq bo'lgan har kuni eng yangi zaxira `BARFF zaxira/` ga o'zi yoziladi (hajmi
+  tekshiriladi, papkadan hech narsa o'chirilmaydi).
+- Tozalash (B93) oldidan olinadigan zaxiraga ham rasmlar kiradi.
+- Testlar: `backup.integration.test.ts` (rol, olish, yuklab olish, buzib tiklash — baza va rasm,
+  parol/tasdiq, begona/chala fayl, kunlik avtomatik), xavfsizlik xaritasi, `backup.test.tsx`.
+
+**Qoldi / cheklov:** papkaga avtomatik yozish faqat kompyuter brauzerida va admin ilovasi ochiq
+bo'lganda ishlaydi (brauzer yopiq bo'lsa yozib bo'lmaydi — keyingi ochilishda yoziladi). Telefonda
+"Yuklab olish" tugmasi.
+
 ## B93 — To'liq tozalash: barcha ish izlari
 
 **Qilindi:** "Hammasini noldan boshlash" endi ish izini to'liq o'chiradi: buyurtmalar, cheklar,

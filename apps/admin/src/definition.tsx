@@ -55,6 +55,7 @@ const BonusesPage = lazyPage(() => import('./invoices/BonusesPage'), 'BonusesPag
 // B80: analitika — @barff/core/analytics (faqat kerakli ilovada, alohida chunk).
 const AnalyticsPage = lazyPage(() => import('@barff/core/analytics'), 'AnalyticsPage');
 const DataSetupPage = lazyPage(() => import('./settings/DataSetupPage'), 'DataSetupPage');
+const BackupPage = lazyPage(() => import('./backup/BackupPage'), 'BackupPage');
 const SystemSettingsPage = lazyPage(
   () => import('./settings/SystemSettingsPage'),
   'SystemSettingsPage',
@@ -310,6 +311,13 @@ export const definition: AppDefinition = {
     {
       path: '/system-settings/data',
       component: DataSetupPage,
+      navKey: 'systemSettings',
+      roles: [ADMIN],
+    },
+    // B94: zaxira nusxalar.
+    {
+      path: '/system-settings/backup',
+      component: BackupPage,
       navKey: 'systemSettings',
       roles: [ADMIN],
     },
