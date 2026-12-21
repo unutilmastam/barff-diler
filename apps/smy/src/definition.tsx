@@ -1,7 +1,17 @@
 import { SettingsPage, type AppDefinition, lazyPage } from '@barff/core';
-import { ChartColumn, ReceiptText, Settings, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import {
+  ChartColumn,
+  House,
+  ReceiptText,
+  Settings,
+  ShieldCheck,
+  SlidersHorizontal,
+} from 'lucide-react';
+import { FaceIdSettings } from './face/FaceIdSettingsLazy';
 
 // Marshrut bo'yicha kod bo'lish (docs/15 §C.1).
+const HomePage = lazyPage(() => import('./home/HomePage'), 'HomePage');
+const AppDetailPage = lazyPage(() => import('./home/AppDetailPage'), 'AppDetailPage');
 const ControlPage = lazyPage(() => import('./control/ControlPage'), 'ControlPage');
 const PaymentsPage = lazyPage(() => import('./payments/PaymentsPage'), 'PaymentsPage');
 const SubscriptionPage = lazyPage(
@@ -9,32 +19,47 @@ const SubscriptionPage = lazyPage(
   'SubscriptionPage',
 );
 const UsagePage = lazyPage(() => import('./usage/UsagePage'), 'UsagePage');
+// B98: o'z kirish oynasi (Face ID) — BARFF ilovalarinikidan farqli.
+const SmyLoginPage = lazyPage(() => import('./login/SmyLoginPage'), 'SmyLoginPage');
 
 /**
  * SMY Control (`/smy/`, faqat VENDOR) — 5-ilova, docs/00 §2, docs/09 §7.
- * Obuna holati va uzaytirish, to'lovlar + kvitansiya, statistika, boshqaruv (bloklash).
- * Portalda ko'rsatilmaydi; belgi o'rniga to'liq "SMY TECHNOLOGY" logotipi.
+ * B98: qora + yashil neon boshqaruv pulti (mijoz namunasi), Face ID bilan kirish.
+ * Bosh sahifa → Obuna → (o'rtada) Boshqaruv → Statistika → Sozlamalar.
  */
 export const definition: AppDefinition = {
   id: 'smy',
   icon: <ShieldCheck aria-hidden />,
-  tagline: 'SMY TECHNOLOGY — obuna va tizim holati.',
+  tagline: 'SMY TECHNOLOGY — Smart Management System.',
+  loginPage: SmyLoginPage,
+  settingsExtra: FaceIdSettings,
+  themeButton: false,
+  tabBar: 'accent',
+  tabs: ['home', 'subscription', 'control', 'usage', 'settings'],
   groups: [
     {
       items: [
         {
-          key: 'subscription',
+          key: 'home',
           to: '/',
+          label: 'nav.homePage',
+          icon: <House aria-hidden />,
+          component: HomePage,
+        },
+        {
+          key: 'subscription',
+          to: '/subscription',
           label: 'nav.subscription',
           icon: <ShieldCheck aria-hidden />,
           component: SubscriptionPage,
         },
         {
-          key: 'payments',
-          to: '/payments',
-          label: 'nav.subscriptionPayments',
-          icon: <ReceiptText aria-hidden />,
-          component: PaymentsPage,
+          key: 'control',
+          to: '/control',
+          label: 'nav.control',
+          icon: <SlidersHorizontal aria-hidden />,
+          component: ControlPage,
+          primary: true,
         },
         {
           key: 'usage',
@@ -44,11 +69,11 @@ export const definition: AppDefinition = {
           component: UsagePage,
         },
         {
-          key: 'control',
-          to: '/control',
-          label: 'nav.control',
-          icon: <SlidersHorizontal aria-hidden />,
-          component: ControlPage,
+          key: 'payments',
+          to: '/payments',
+          label: 'nav.subscriptionPayments',
+          icon: <ReceiptText aria-hidden />,
+          component: PaymentsPage,
         },
         {
           key: 'settings',
@@ -60,4 +85,5 @@ export const definition: AppDefinition = {
       ],
     },
   ],
+  routes: [{ path: '/apps/$id', component: AppDetailPage, navKey: 'home' }],
 };

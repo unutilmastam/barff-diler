@@ -954,3 +954,9 @@ fleshka ko'rinmasa yoki tizim o'rnatilmagan bo'lsa — "ilova yaratuvchisi SMY T
 murojaat qiling" yozuvi chiqsin. Faqat B97.
 ```
 
+## B98 — SMY Control: neon dizayn, o'z kirish oynasi, Face ID
+```
+B98: talab (2026-12-21): SMY Control'ni namunadagi rasm (qora + yashil neon "Smart Management
+System") bo'yicha qayta tuzish, funksiyalarni haqiqiy boshqaruv tizimidek joylash; videodagidek
+Face ID bilan kirish; kirish bo'limi BARFF ilovalarinikidan farqli, o'ziga xos bo'lsin. Faqat B98.
+```

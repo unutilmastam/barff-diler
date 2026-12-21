@@ -1,11 +1,40 @@
 // @vitest-environment jsdom
 import { BarffApp, createBarffApp } from '@barff/core';
-import { anonymousRoutes, fakeUser, json, mockApi, signedInRoutes } from '@barff/core/test';
+import {
+  anonymousRoutes,
+  fakeUser,
+  json,
+  mockApi,
+  signedInRoutes,
+  tokenResponse,
+} from '@barff/core/test';
 import type { VendorRegion, VendorSubscription } from '@barff/shared';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { definition } from './definition';
+
+// B98: Face ID — brauzer kutubxonasi soxtalashtiriladi (tizim oynasi jsdom'da yo'q).
+const startAuthentication = vi.fn();
+vi.mock('@simplewebauthn/browser', () => ({
+  startAuthentication: (...a: unknown[]) => startAuthentication(...a) as unknown,
+  startRegistration: vi.fn(),
+}));
+
+const authResponse = {
+  id: 'Y3JlZA',
+  rawId: 'Y3JlZA',
+  type: 'public-key',
+  clientExtensionResults: {},
+  response: { clientDataJSON: 'a', authenticatorData: 'b', signature: 'c' },
+};
+
+function stubFaceIdDevice() {
+  localStorage.setItem('smy.faceid', '1');
+  vi.stubGlobal('PublicKeyCredential', {
+    isUserVerifyingPlatformAuthenticatorAvailable: () => Promise.resolve(true),
+  });
+}
 
 function start(path = '/') {
   window.history.replaceState(null, '', path);
@@ -101,12 +130,118 @@ function region(over: Partial<VendorRegion['settings']> = {}, ip = '213.230.64.1
 }
 
 describe('SMY Control', () => {
-  it('kirmagan — login sahifasi ilova nomi bilan (B35: SMY belgisi yo‘q)', async () => {
+  it('B98: kirmagan — SMY o‘z kirish oynasi (BARFF ko‘rinishi emas); Face ID yoqilmagan', async () => {
     mockApi(anonymousRoutes());
     start();
-    expect(await screen.findByRole('heading', { name: 'Kirish' })).toBeTruthy();
-    expect(screen.getAllByText('SMY Control').length).toBeGreaterThan(0);
-    expect(document.querySelector('[data-smy-mark]')).toBeNull();
+    expect(await screen.findByRole('heading', { name: 'Boshqaruv tizimiga kirish' })).toBeTruthy();
+    expect(screen.getByText('Smart Management System')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Kirish' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Face ID bilan kirish' })).toBeNull();
+  });
+
+  it('B98: parol bilan kirish → «Ochildi» → bosh sahifa', async () => {
+    const user = userEvent.setup();
+    const vendor = fakeUser('VENDOR');
+    const { calls } = mockApi({
+      ...vendorRoutes(),
+      ...anonymousRoutes(),
+      'POST /auth/login': () => json(tokenResponse(vendor)),
+    });
+    start('/login');
+    await user.type(await screen.findByLabelText(/Telefon/), '901234567');
+    await user.type(screen.getByLabelText(/^Parol/, { selector: 'input' }), 'secret123');
+    await user.click(screen.getByRole('button', { name: 'Tizimga kirish' }));
+    expect(await screen.findByText('Ochildi')).toBeTruthy();
+    expect(calls.find((c) => c.path === '/auth/login')?.body).toMatchObject({ app: 'smy' });
+    expect(
+      await screen.findByText('Barcha xizmatlar barqaror ishlayapti', {}, { timeout: 6000 }),
+    ).toBeTruthy();
+  });
+
+  it('B98: Face ID bilan kirish (passkey) — chipta va imzo serverga', async () => {
+    const user = userEvent.setup();
+    stubFaceIdDevice();
+    startAuthentication.mockResolvedValueOnce(authResponse);
+    const vendor = fakeUser('VENDOR');
+    const { calls } = mockApi({
+      ...vendorRoutes(),
+      ...anonymousRoutes(),
+      'POST /auth/passkey/login/options': () =>
+        json({ options: { challenge: 'Q0hBTExFTkdF', rpId: 'localhost' }, ticket: 'x'.repeat(40) }),
+      'POST /auth/passkey/login/verify': () => json(tokenResponse(vendor)),
+    });
+    start('/login');
+    await user.click(await screen.findByRole('button', { name: 'Face ID bilan kirish' }));
+    await waitFor(() => {
+      expect(calls.some((c) => c.path === '/auth/passkey/login/verify')).toBe(true);
+    });
+    expect(calls.find((c) => c.path === '/auth/passkey/login/verify')?.body).toMatchObject({
+      ticket: 'x'.repeat(40),
+      response: { id: 'Y3JlZA' },
+    });
+    expect(
+      await screen.findByText('Barcha xizmatlar barqaror ishlayapti', {}, { timeout: 6000 }),
+    ).toBeTruthy();
+  });
+
+  it('B98: Face ID bekor qilinsa — xabar va «Parol bilan kirish»', async () => {
+    const user = userEvent.setup();
+    stubFaceIdDevice();
+    startAuthentication.mockRejectedValueOnce(
+      Object.assign(new Error('cancel'), { name: 'NotAllowedError' }),
+    );
+    mockApi({
+      ...anonymousRoutes(),
+      'POST /auth/passkey/login/options': () =>
+        json({ options: { challenge: 'Q0hBTExFTkdF' }, ticket: 'y'.repeat(40) }),
+    });
+    start('/login');
+    await user.click(await screen.findByRole('button', { name: 'Face ID bilan kirish' }));
+    expect(await screen.findByText('Face ID bekor qilindi')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Parol bilan kirish' }));
+    expect(screen.queryByText('Face ID bekor qilindi')).toBeNull();
+  });
+
+  it('B98: bosh sahifa — tizim holati, ko‘rsatkichlar, ilovalar; ilova tafsiloti', async () => {
+    const user = userEvent.setup();
+    mockApi(vendorRoutes());
+    start();
+    expect(await screen.findByText('Barcha xizmatlar barqaror ishlayapti')).toBeTruthy();
+    expect(await screen.findByText('42')).toBeTruthy();
+    expect(await screen.findByText('BARFF (MOCK)')).toBeTruthy();
+    expect(await screen.findByText('Xodimlar: 7')).toBeTruthy();
+    await user.click(screen.getByRole('link', { name: /Agent/ }));
+    expect(await screen.findByText('BARFF Agent')).toBeTruthy();
+    expect(screen.getByText('/diler/')).toBeTruthy();
+  });
+
+  it('B98: Sozlamalar → Face ID qurilmalari, o‘chirish', async () => {
+    const user = userEvent.setup();
+    const { calls } = mockApi(
+      vendorRoutes({
+        'GET /auth/passkeys': () =>
+          json({
+            items: [
+              {
+                id: '01PASSKEY00000000000000000',
+                label: 'iPhone',
+                createdAt: '2026-12-20T07:00:00.000Z',
+                lastUsedAt: null,
+              },
+            ],
+          }),
+        'DELETE /auth/passkeys/01PASSKEY00000000000000000': () => json({ ok: true }),
+      }),
+    );
+    start('/settings');
+    expect(await screen.findByText('iPhone')).toBeTruthy();
+    expect(screen.getByText("Bu qurilma yoki brauzer Face ID'ni qo'llamaydi")).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: "O'chirish" }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: "O'chirish" }));
+    await waitFor(() => {
+      expect(calls.some((c) => c.method === 'DELETE')).toBe(true);
+    });
   });
 
   it('VENDOR — menyu', async () => {
@@ -116,7 +251,7 @@ describe('SMY Control', () => {
     const labels = within(nav)
       .getAllByRole('link')
       .map((el) => el.textContent);
-    expect(labels).toEqual(['Obuna', "To'lovlar", 'Statistika', 'Boshqaruv', 'Sozlamalar']);
+    expect(labels).toEqual(['Bosh sahifa', 'Obuna', 'Boshqaruv', 'Statistika', 'Sozlamalar']);
   });
 
   it.each(['ADMIN', 'AGENT', 'OWNER'] as const)(
@@ -140,7 +275,7 @@ describe('SMY Control', () => {
           json(sub({ paidUntil: '2027-04-30T18:59:59.000Z', daysLeft: 108 })),
       }),
     );
-    start();
+    start('/subscription');
     expect(await screen.findByText('31.01.2027 gacha')).toBeTruthy();
     expect(screen.getByText('BARFF (MOCK)')).toBeTruthy();
     expect(screen.getByText('Uzaytirildi')).toBeTruthy();

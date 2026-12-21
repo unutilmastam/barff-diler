@@ -490,6 +490,7 @@ export async function purgeMock(
         sql`, `,
       );
       await tx.execute(sql`DELETE FROM refresh_tokens WHERE user_id IN (${list})`);
+      await tx.execute(sql`DELETE FROM passkeys WHERE user_id IN (${list})`);
       await tx.execute(sql`DELETE FROM push_subscriptions WHERE user_id IN (${list})`);
       await tx.execute(
         sql`UPDATE shops SET assigned_agent_id = NULL WHERE assigned_agent_id IN (${list})`,
@@ -610,6 +611,7 @@ export async function resetAll(
           sql`, `,
         );
         await tx.execute(sql`DELETE FROM refresh_tokens WHERE user_id IN (${list})`);
+        await tx.execute(sql`DELETE FROM passkeys WHERE user_id IN (${list})`);
         await tx.execute(sql`DELETE FROM push_subscriptions WHERE user_id IN (${list})`);
         if (keep.has('shops')) {
           await tx.execute(

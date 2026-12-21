@@ -37,6 +37,7 @@ import { normalizeApiUrl } from './lib/runtime';
 import { TokenService } from './lib/tokens';
 import type { RateGuard } from './lib/throttle';
 import { passwordResetRoutes } from './modules/auth/password-reset';
+import { passkeyRoutes } from './modules/auth/passkey';
 import { authRoutes } from './modules/auth/routes';
 import { mailRoutes } from './modules/mail/routes';
 import { MailService, type MailSend } from './modules/mail/service';
@@ -310,6 +311,11 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         accessCodeRequired: accessCodeRequired(env),
         avatars: new AvatarStore(uploads.dir),
         ...(options.loginThrottle ? { loginThrottle: options.loginThrottle } : {}),
+      });
+      await api.register(passkeyRoutes, {
+        secureCookie: env.NODE_ENV === 'production',
+        production: env.NODE_ENV === 'production',
+        appUrl: env.APP_URL,
       });
       await api.register(passwordResetRoutes, {
         mail,

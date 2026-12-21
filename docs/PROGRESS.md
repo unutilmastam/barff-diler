@@ -1779,6 +1779,33 @@ Ilgari `working_days` standart [1..6] edi (yakshanba yopiq) va o'zgartirish joyi
 - e2e `diler-bonus.spec.ts`. Admin `board.test.tsx` — sekin CI uchun birinchi kutish 10 s
   (B90 CI shu testda vaqtdan o'tib qolgan edi).
 
+## B98 — SMY Control qayta dizayn: qora + yashil neon, o'z kirish oynasi, Face ID
+
+**Qilindi**
+- Mijoz namunasi ("SMY Control — Smart Management System") bo'yicha SMY to'liq qayta bezaldi:
+  `<html data-accent="smy">` — qora fon + yashil neon tokenlar (`design/tokens.css`, `--smy-*`),
+  yorug'/qorong'i tanlovidan qat'i nazar bir xil; animatsiyalar `apps/smy/src/smy.css`
+  (`prefers-reduced-motion` hisobga olingan).
+- Tuzilma: Bosh sahifa (tizim holati + server tokchasi, ko'rsatkichlar: magazin, agent, faol
+  foydalanuvchi, ishlash vaqti — zavod daromadi yo'q; loyiha/obuna kartasi; "Ilovalar" — Admin,
+  Agent, Ombor, Kuryer, "Faol" belgisi va xodimlar soni; tezkor amallar) → `/apps/$id` ilova
+  tafsiloti (holat, ko'rsatkichlar, amallar, manzil/versiya/migratsiya). Pastki panel: Bosh sahifa,
+  Obuna, (o'rtada) Boshqaruv, Statistika, Sozlamalar; To'lovlar — tezkor amallar va menyuda.
+- O'z kirish oynasi (`AppDefinition.loginPage`, core): neon panjara, SMY belgisi, telefon/login +
+  parol, "Face ID bilan kirish". BARFF kirish oynasi SMY'da ishlatilmaydi.
+- Face ID — WebAuthn passkey (`@simplewebauthn/server` + `/browser`, sof JS, lazy): serverda
+  `passkeys` jadvali, imzolangan bir martalik chipta, faqat VENDOR. Animatsiya (video bo'yicha):
+  skaner (yuz chizig'i, burchaklar, to'r, nur) → tekshiruv halqasi → "Ochildi" → logotip ilovaga.
+  Sessiya animatsiyadan keyin qo'llanadi (`AuthSession.apply` ochiq qilindi).
+- Parol bilan kirgandan keyin bosh sahifada "Face ID yoqilsinmi?" kartasi; Sozlamalar → Face ID:
+  qurilmalar ro'yxati, qo'shish, o'chirish.
+- Testlar: API `passkey.integration.test.ts` (oqim, bir martalik chipta, VENDOR emas — rad),
+  xavfsizlik xaritasi (6 endpoint), SMY 17 test (kirish, Face ID, bekor qilish, bosh sahifa,
+  tafsilot, sozlamalar).
+
+**Qoldi / eslatma**
+- Face ID har bir telefonda bir marta yoqiladi (parol bilan kirib → "Yoqish"). Faqat HTTPS'da.
+
 ## B97 — Tozalash menyulari SMY'dan, "Noldan boshlash" USB fleshka kaliti bilan
 
 **Qilindi:**

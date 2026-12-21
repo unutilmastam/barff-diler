@@ -1329,3 +1329,28 @@ export const receipts = mysqlTable(
   },
   (t) => [index('receipts_order_idx').on(t.orderId, t.kind)],
 );
+
+/* ------------------------------------------------------------------ B98: passkey (Face ID) */
+
+/**
+ * B98: WebAuthn passkey — SMY Control'ga Face ID / Touch ID bilan kirish (faqat VENDOR).
+ * Maxfiy kalit qurilmada qoladi; bazada faqat ochiq kalit (base64url) va hisoblagich.
+ */
+export const passkeys = mysqlTable(
+  'passkeys',
+  {
+    id: id(),
+    publicId: publicId(),
+    userId: fk('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    credentialId: varchar('credential_id', { length: 255 }).notNull().unique(),
+    publicKey: text('public_key').notNull(),
+    counter: int('counter', { unsigned: true }).notNull().default(0),
+    transports: json('transports').$type<string[]>(),
+    label: varchar('label', { length: 120 }).notNull(),
+    lastUsedAt: utc('last_used_at'),
+    ...timestamps,
+  },
+  (t) => [index('passkeys_user_idx').on(t.userId)],
+);

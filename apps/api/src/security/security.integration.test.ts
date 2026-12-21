@@ -39,6 +39,10 @@ const PUBLIC_REASON: Record<string, string> = {
   'POST /auth/password/forgot':
     'B61: parolni unutdim — javob doim bir xil, IP/pochta cheklovi, xat faqat pochta egasiga',
   'POST /auth/password/reset': 'B61: faqat pochtadagi bir martalik token bilan (30 daq)',
+  'POST /auth/passkey/login/options':
+    'B98: Face ID — faqat tasodifiy challenge va imzolangan chipta (rate-limit)',
+  'POST /auth/passkey/login/verify':
+    'B98: Face ID — WebAuthn imzosi tekshiriladi, faqat VENDOR, challenge bir martalik',
   'POST /cron/tick': 'CRON_KEY bilan himoyalangan (yo‘q bo‘lsa 404)',
   'GET /cron/tick': 'CRON_KEY bilan himoyalangan (yo‘q bo‘lsa 404)',
 };
@@ -54,6 +58,12 @@ const EXPECTED: Record<string, string> = {
   'POST /auth/device/appeal': PUBLIC,
   'POST /auth/password/forgot': PUBLIC,
   'POST /auth/password/reset': PUBLIC,
+  'POST /auth/passkey/login/options': PUBLIC,
+  'POST /auth/passkey/login/verify': PUBLIC,
+  'POST /auth/passkey/register/options': 'V',
+  'POST /auth/passkey/register/verify': 'V',
+  'GET /auth/passkeys': 'V',
+  'DELETE /auth/passkeys/:id': 'V',
   'POST /auth/me/avatar': 'AMXO',
   'DELETE /auth/me/avatar': 'AMXO',
   'POST /admin/users/:id/access-code': 'A',

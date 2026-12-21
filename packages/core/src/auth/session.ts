@@ -107,7 +107,8 @@ export class AuthSession {
     for (const fn of this.listeners) fn();
   }
 
-  private apply(res: AuthTokenResponse) {
+  /** B98: tayyor token javobini qo'llash (SMY: Face ID bilan kirish). */
+  apply(res: AuthTokenResponse) {
     this.accessToken = res.accessToken;
     this.set({ status: 'authenticated', user: res.user });
     this.schedule(res.expiresIn * 1000);

@@ -76,6 +76,8 @@ export interface AppDefinition {
   tabBar?: 'plain' | 'accent';
   /** B41: planshetda ham pastki panel (rail o'rniga) — Agent. */
   tabletTabs?: boolean;
+  /** B98: ilovaning o'z kirish sahifasi (SMY Control — Face ID bilan, BARFF ko'rinishidan farqli). */
+  loginPage?: ComponentType;
 }
 
 export interface AppProfileLink {

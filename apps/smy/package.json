@@ -14,6 +14,7 @@
     "@barff/core": "workspace:*",
     "@barff/shared": "workspace:*",
     "@barff/ui": "workspace:*",
+    "@simplewebauthn/browser": "^13.3.0",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-router": "^1.171.0",
     "lucide-react": "^1.89.0",

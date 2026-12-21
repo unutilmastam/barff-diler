@@ -30,13 +30,13 @@ describe.skipIf(!url)('MySQL: migratsiya + MOCK seed', () => {
     await database.close();
   });
 
-  it('barcha 59 jadval (B77: doc_counters; B64: xodim naqdi topshirish va xodim qarzlari; B61: parolni tiklash havolalari; B57: qarz muddati o‘zgarishlari; B54: chat xabarlari, o‘qilganlik; B52: kamomad xabarlari; B27: Telegram rol kalitlari, kalit seanslari, shaxsiy marshrutlar; B25: staff_devices; B17: kassalar, harakatlar, xarajatlar, taqsimlash, Z-hisobot; B16: bildirishnoma belgilari, Telegram 6 jadval; v2: shops, dealer* yo‘q; B07: obuna; B09: geo, so‘rovlar; B10: cheklar, faoliyat, hisoblagich; B14: courier_live; B15: positions, tracking_alerts, order_tracking) + migratsiya jurnali, utf8mb4_unicode_ci', async () => {
+  it('barcha 60 jadval (B98: passkeys; B77: doc_counters; B64: xodim naqdi topshirish va xodim qarzlari; B61: parolni tiklash havolalari; B57: qarz muddati o‘zgarishlari; B54: chat xabarlari, o‘qilganlik; B52: kamomad xabarlari; B27: Telegram rol kalitlari, kalit seanslari, shaxsiy marshrutlar; B25: staff_devices; B17: kassalar, harakatlar, xarajatlar, taqsimlash, Z-hisobot; B16: bildirishnoma belgilari, Telegram 6 jadval; v2: shops, dealer* yo‘q; B07: obuna; B09: geo, so‘rovlar; B10: cheklar, faoliyat, hisoblagich; B14: courier_live; B15: positions, tracking_alerts, order_tracking) + migratsiya jurnali, utf8mb4_unicode_ci', async () => {
     const [rows] = await database.pool.query(
       `SELECT TABLE_NAME AS name, TABLE_COLLATION AS coll FROM information_schema.tables
        WHERE table_schema = DATABASE()`,
     );
     const tables = rows as { name: string; coll: string }[];
-    expect(tables.filter((t) => t.name !== '__drizzle_migrations')).toHaveLength(59);
+    expect(tables.filter((t) => t.name !== '__drizzle_migrations')).toHaveLength(60);
     const names = tables.map((t) => t.name);
     expect(names).toContain('shops');
     expect(names.filter((n) => n.startsWith('dealer'))).toEqual([]);

@@ -1,0 +1,188 @@
+/*
+ * B98: SMY Control — neon boshqaruv pulti animatsiyalari (faqat SMY, lazy sahifalar bilan yuklanadi).
+ * Ranglar faqat design/tokens.css dagi `--smy-*` o'zgaruvchilaridan.
+ */
+
+/* Fon: harakatlanuvchi neon panjara + yuqoridan nur. */
+.smy-backdrop {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(60% 45% at 50% 0%, var(--smy-neon-soft), transparent 70%),
+    linear-gradient(var(--smy-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--smy-grid) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    32px 32px,
+    32px 32px;
+  animation: smy-grid-pan 18s linear infinite;
+}
+@keyframes smy-grid-pan {
+  to {
+    background-position:
+      0 0,
+      0 32px,
+      32px 0;
+  }
+}
+
+.smy-card {
+  background: var(--smy-card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+}
+.smy-hero {
+  background: var(--smy-hero);
+  border: 1px solid var(--smy-neon-line);
+  box-shadow: var(--smy-glow-soft);
+}
+.smy-glow-text {
+  color: var(--smy-neon);
+  text-shadow: var(--smy-glow);
+}
+.smy-dot {
+  background: var(--smy-neon);
+  box-shadow: var(--smy-glow);
+  animation: smy-blink 2.4s ease-in-out infinite;
+}
+@keyframes smy-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Server tokchasidagi chiroqlar ketma-ket yonadi. */
+.smy-led {
+  fill: var(--smy-led-off);
+  animation: smy-led 2.8s ease-in-out infinite;
+}
+@keyframes smy-led {
+  0%,
+  60%,
+  100% {
+    fill: var(--smy-led-off);
+  }
+  20%,
+  40% {
+    fill: var(--smy-neon);
+  }
+}
+
+/* ---------------- Face ID animatsiyasi ---------------- */
+.smy-face-box {
+  position: relative;
+  width: 11rem;
+  height: 11rem;
+}
+.smy-face-mesh {
+  position: absolute;
+  inset: 12%;
+  border-radius: 45%;
+  background-image: radial-gradient(var(--smy-neon-line) 1.2px, transparent 1.4px);
+  background-size: 10px 10px;
+  mask-image: radial-gradient(closest-side, black 55%, transparent 100%);
+  animation: smy-mesh 1.6s ease-in-out infinite;
+}
+@keyframes smy-mesh {
+  50% {
+    opacity: 0.45;
+    transform: scale(0.97);
+  }
+}
+.smy-scanline {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--smy-neon);
+  box-shadow: var(--smy-glow);
+  animation: smy-scan 1.5s ease-in-out infinite alternate;
+}
+@keyframes smy-scan {
+  from {
+    top: 10%;
+  }
+  to {
+    top: 88%;
+  }
+}
+.smy-bracket {
+  stroke: var(--smy-neon);
+  filter: drop-shadow(0 0 6px var(--smy-neon-line));
+}
+.smy-spin {
+  transform-origin: 50% 50%;
+  animation: smy-spin 0.9s linear infinite;
+}
+@keyframes smy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.smy-draw {
+  stroke-dasharray: 60;
+  stroke-dashoffset: 60;
+  animation: smy-draw 0.45s 0.15s ease-out forwards;
+}
+@keyframes smy-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.smy-pop {
+  animation: smy-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+@keyframes smy-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+.smy-shake {
+  animation: smy-shake 0.45s ease-in-out;
+}
+@keyframes smy-shake {
+  20%,
+  60% {
+    transform: translateX(-8px);
+  }
+  40%,
+  80% {
+    transform: translateX(8px);
+  }
+}
+/* "Ochildi"dan keyin logotip kattalashib ilovaga o'tadi. */
+.smy-burst {
+  animation: smy-burst 0.7s ease-in forwards;
+}
+@keyframes smy-burst {
+  60% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .smy-backdrop,
+  .smy-dot,
+  .smy-led,
+  .smy-face-mesh,
+  .smy-scanline,
+  .smy-spin,
+  .smy-pop,
+  .smy-shake,
+  .smy-burst {
+    animation: none;
+  }
+  .smy-draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .smy-scanline {
+    top: 50%;
+  }
+}

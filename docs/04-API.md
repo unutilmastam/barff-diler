@@ -298,6 +298,21 @@ Obuna `SUSPENDED` bo'lsa, quyidagilardan boshqa **barcha** `/api/v1/*` so'rovlar
 - `GET /agent/home` → `bonus: { today, month, monthOrders }` (agent bergan bonus bloklari).
 - `bonusProductId` — har ikkala usulda: tanlansa butun bonus (kattasi) shu mahsulotdan bitta qatorda.
 
+### B98: Face ID (WebAuthn passkey) — faqat SMY Control (VENDOR)
+
+- `POST /auth/passkey/register/options` (VENDOR) → `{ options, ticket }` — brauzerga
+  `PublicKeyCredentialCreationOptionsJSON` (platform, `userVerification: required`); `ticket` —
+  imzolangan 5 daqiqalik chipta (challenge serverda saqlanmaydi).
+- `POST /auth/passkey/register/verify` (VENDOR) body `{ ticket, response, label? }` → 201
+  `{ id, label, createdAt, lastUsedAt }`; audit `passkey.create`. Chipta bir martalik.
+- `POST /auth/passkey/login/options` (ochiq, rate-limit) → `{ options, ticket }`.
+- `POST /auth/passkey/login/verify` (ochiq, 10/daq) body `{ ticket, response }` → `/auth/login`
+  javobi bilan bir xil (+ refresh cookie). Faqat VENDOR kaliti; xato — 401 `INVALID_CREDENTIALS`.
+- `GET /auth/passkeys` (VENDOR) → `{ items }`; `DELETE /auth/passkeys/:id` (VENDOR, faqat o'ziniki)
+  → `{ ok }`, audit `passkey.delete`.
+- `rpID` — so'rov domeni (`diler.barff.uz`), origin `https://<domen>`. Jadval: `passkeys`
+  (migratsiya `0032_b98_passkeys`).
+
 ### B97: tozalash menyulari va USB kalit
 
 - `GET /admin/setup-controls` (ADMIN) → `{ mockPurge, fullReset, usbKey }`.

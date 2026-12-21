@@ -40,5 +40,6 @@ export * from './board';
 export * from './setup';
 export * from './reset-key';
 export * from './region';
+export * from './passkey';
 export * from './plate';
 export * from './documents';

@@ -85,6 +85,7 @@ const ALL_TABLES = [
   'shops',
   'price_lists',
   'refresh_tokens',
+  'passkeys',
   'staff_devices',
   'shortage_reports',
   'chat_reads',

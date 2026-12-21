@@ -85,4 +85,35 @@ export class TokenService {
   hashDeviceToken(token: string): string {
     return createHmac('sha256', this.refreshSecret).update(`device:v1:${token}`).digest('hex');
   }
+
+  /**
+   * B98: passkey (WebAuthn) "chiptasi" — challenge serverda saqlanmaydi, imzolangan holda
+   * mijozga beriladi (5 daq). Auditoriya boshqa — access token o'rnida ishlamaydi.
+   */
+  signPasskeyTicket(data: { challenge: string; purpose: 'register' | 'login'; uid?: number }) {
+    return new SignJWT({ c: data.challenge, ...(data.uid === undefined ? {} : { u: data.uid }) })
+      .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
+      .setIssuer(ISSUER)
+      .setAudience(`barff-passkey-${data.purpose}`)
+      .setIssuedAt()
+      .setExpirationTime('5m')
+      .sign(this.accessKey);
+  }
+
+  async verifyPasskeyTicket(
+    ticket: string,
+    purpose: 'register' | 'login',
+  ): Promise<{ challenge: string; uid: number | null } | null> {
+    try {
+      const { payload } = await jwtVerify(ticket, this.accessKey, {
+        issuer: ISSUER,
+        audience: `barff-passkey-${purpose}`,
+        algorithms: ['HS256'],
+      });
+      if (typeof payload.c !== 'string') return null;
+      return { challenge: payload.c, uid: typeof payload.u === 'number' ? payload.u : null };
+    } catch {
+      return null;
+    }
+  }
 }
