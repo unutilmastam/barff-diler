@@ -13,6 +13,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { definition } from './definition';
+import { lockStore } from './face/lock';
 
 // B98: Face ID — brauzer kutubxonasi soxtalashtiriladi (tizim oynasi jsdom'da yo'q).
 const startAuthentication = vi.fn();
@@ -96,6 +97,29 @@ function vendorRoutes(extra: Parameters<typeof mockApi>[0] = {}) {
         errors24h: 0,
         lastMigration: '0004_b07_subscription',
       }),
+    'GET /vendor/system': () =>
+      json({
+        checkedAt: '2026-12-21T10:00:00.000Z',
+        disk: {
+          usedBytes: 5 * 1024 ** 3,
+          totalBytes: 10 * 1024 ** 3,
+          source: 'quota',
+          files: { used: 12000, limit: 250000 },
+        },
+        memory: {
+          usedBytes: 256 * 1024 ** 2,
+          totalBytes: 1024 ** 3,
+          appBytes: 120 * 1024 ** 2,
+          source: 'cgroup',
+        },
+        cpu: { load1: 0.4, cores: 2 },
+        storage: {
+          databaseBytes: 40 * 1024 ** 2,
+          uploadsBytes: 300 * 1024 ** 2,
+          backupsBytes: null,
+        },
+        node: 'v22.0.0',
+      }),
     'GET /vendor/region': () => json(region()),
     'GET /vendor/setup-controls': () =>
       json({ mockPurge: true, fullReset: true, keyCreatedAt: null }),
@@ -130,16 +154,17 @@ function region(over: Partial<VendorRegion['settings']> = {}, ip = '213.230.64.1
 }
 
 describe('SMY Control', () => {
-  it('B98: kirmagan — SMY o‘z kirish oynasi (BARFF ko‘rinishi emas); Face ID yoqilmagan', async () => {
+  it('B99: kirmagan — SMY konsol kirish oynasi (BARFF ko‘rinishi emas); Face ID yoqilmagan', async () => {
     mockApi(anonymousRoutes());
     start();
-    expect(await screen.findByRole('heading', { name: 'Boshqaruv tizimiga kirish' })).toBeTruthy();
-    expect(screen.getByText('Smart Management System')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'SMY Control' })).toBeTruthy();
+    expect(screen.getByText('Operatsion konsol')).toBeTruthy();
+    expect(screen.getByText('TLS ulanish o‘rnatildi')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Kirish' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Face ID bilan kirish' })).toBeNull();
   });
 
-  it('B98: parol bilan kirish → «Ochildi» → bosh sahifa', async () => {
+  it('B99: parol bilan kirish → bosh sahifa (konsol)', async () => {
     const user = userEvent.setup();
     const vendor = fakeUser('VENDOR');
     const { calls } = mockApi({
@@ -151,15 +176,13 @@ describe('SMY Control', () => {
     await user.type(await screen.findByLabelText(/Telefon/), '901234567');
     await user.type(screen.getByLabelText(/^Parol/, { selector: 'input' }), 'secret123');
     await user.click(screen.getByRole('button', { name: 'Tizimga kirish' }));
-    expect(await screen.findByText('Ochildi')).toBeTruthy();
     expect(calls.find((c) => c.path === '/auth/login')?.body).toMatchObject({ app: 'smy' });
     expect(
-      await screen.findByText('Barcha xizmatlar barqaror ishlayapti', {}, { timeout: 6000 }),
+      await screen.findByText('Barcha tizimlar ishlayapti', {}, { timeout: 6000 }),
     ).toBeTruthy();
   });
 
-  it('B98: Face ID bilan kirish (passkey) — chipta va imzo serverga', async () => {
-    const user = userEvent.setup();
+  it('B99: Face ID yoqilgan — kirish oynasi ochilishi bilan skaner avtomatik, «Ruxsat berildi»', async () => {
     stubFaceIdDevice();
     startAuthentication.mockResolvedValueOnce(authResponse);
     const vendor = fakeUser('VENDOR');
@@ -171,7 +194,7 @@ describe('SMY Control', () => {
       'POST /auth/passkey/login/verify': () => json(tokenResponse(vendor)),
     });
     start('/login');
-    await user.click(await screen.findByRole('button', { name: 'Face ID bilan kirish' }));
+    // Hech narsa bosilmaydi — Face ID o'zi so'raladi.
     await waitFor(() => {
       expect(calls.some((c) => c.path === '/auth/passkey/login/verify')).toBe(true);
     });
@@ -179,37 +202,76 @@ describe('SMY Control', () => {
       ticket: 'x'.repeat(40),
       response: { id: 'Y3JlZA' },
     });
+    expect(await screen.findByText('Ruxsat berildi')).toBeTruthy();
     expect(
-      await screen.findByText('Barcha xizmatlar barqaror ishlayapti', {}, { timeout: 6000 }),
+      await screen.findByText('Barcha tizimlar ishlayapti', {}, { timeout: 6000 }),
     ).toBeTruthy();
+    // Hozirgina kirgan — qulf ekrani qayta chiqmaydi.
+    expect(screen.queryByText('Tizim qulflangan')).toBeNull();
   });
 
-  it('B98: Face ID bekor qilinsa — xabar va «Parol bilan kirish»', async () => {
+  it('B99: brauzer avtomatik Face ID’ni rad etsa — «teging»; bekor qilinsa — parol bilan', async () => {
     const user = userEvent.setup();
     stubFaceIdDevice();
-    startAuthentication.mockRejectedValueOnce(
-      Object.assign(new Error('cancel'), { name: 'NotAllowedError' }),
-    );
+    const cancel = () => Object.assign(new Error('cancel'), { name: 'NotAllowedError' });
+    startAuthentication.mockRejectedValueOnce(cancel()).mockRejectedValueOnce(cancel());
     mockApi({
       ...anonymousRoutes(),
       'POST /auth/passkey/login/options': () =>
         json({ options: { challenge: 'Q0hBTExFTkdF' }, ticket: 'y'.repeat(40) }),
     });
     start('/login');
-    await user.click(await screen.findByRole('button', { name: 'Face ID bilan kirish' }));
+    await user.click(await screen.findByRole('button', { name: 'Skanerlash uchun teging' }));
     expect(await screen.findByText('Face ID bekor qilindi')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Parol bilan kirish' }));
-    expect(screen.queryByText('Face ID bekor qilindi')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Ruxsat berilmadi' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Login va parol bilan' }));
+    expect(await screen.findByRole('button', { name: 'Tizimga kirish' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Face ID bilan kirish' })).toBeTruthy();
   });
 
-  it('B98: bosh sahifa — tizim holati, ko‘rsatkichlar, ilovalar; ilova tafsiloti', async () => {
+  it('B99: ilova ochilganda Face ID qulfi — tasdiqlangach ichkariga', async () => {
+    stubFaceIdDevice();
+    startAuthentication.mockResolvedValueOnce(authResponse);
+    const vendor = fakeUser('VENDOR');
+    const { calls } = mockApi(
+      vendorRoutes({
+        'POST /auth/passkey/login/options': () =>
+          json({ options: { challenge: 'Q0hBTExFTkdF' }, ticket: 'z'.repeat(40) }),
+        'POST /auth/passkey/login/verify': () => json(tokenResponse(vendor)),
+      }),
+    );
+    // Ilova "qayta ochildi": qulf holati (modul yuklanganda Face ID belgisi bo'yicha).
+    lockStore.lock();
+    start();
+    expect(await screen.findByText('Tizim qulflangan')).toBeTruthy();
+    await waitFor(() => {
+      expect(calls.some((c) => c.path === '/auth/passkey/login/verify')).toBe(true);
+    });
+    await waitFor(
+      () => {
+        expect(screen.queryByText('Tizim qulflangan')).toBeNull();
+      },
+      { timeout: 6000 },
+    );
+    expect(screen.getByText('Barcha tizimlar ishlayapti')).toBeTruthy();
+  });
+
+  it('B99: bosh sahifa — holat, hosting resurslari (disk, RAM), ilovalar; ilova tafsiloti', async () => {
     const user = userEvent.setup();
     mockApi(vendorRoutes());
     start();
-    expect(await screen.findByText('Barcha xizmatlar barqaror ishlayapti')).toBeTruthy();
-    expect(await screen.findByText('42')).toBeTruthy();
+    expect(await screen.findByText('Barcha tizimlar ishlayapti')).toBeTruthy();
+    expect(await screen.findByText('Server resurslari')).toBeTruthy();
+    // Disk: 5 GB / 10 GB → 50%, hosting kvotasi; RAM: 256 MB / 1 GB.
+    expect(await screen.findByText('50%')).toBeTruthy();
+    expect(screen.getByText(/5\.0 GB \/ 10\.0 GB/)).toBeTruthy();
+    expect(screen.getByText('hosting kvotasi')).toBeTruthy();
+    expect(screen.getByText(/256 MB \/ 1\.0 GB/)).toBeTruthy();
+    expect(screen.getByText('Ma’lumotlar bazasi')).toBeTruthy();
+    expect(screen.getByRole('meter', { name: 'Disk' }).getAttribute('aria-valuenow')).toBe('50');
     expect(await screen.findByText('BARFF (MOCK)')).toBeTruthy();
-    expect(await screen.findByText('Xodimlar: 7')).toBeTruthy();
+    expect(await screen.findByText(/Xodimlar: 7/)).toBeTruthy();
+    expect(screen.getByText('Uzaytirildi')).toBeTruthy();
     await user.click(screen.getByRole('link', { name: /Agent/ }));
     expect(await screen.findByText('BARFF Agent')).toBeTruthy();
     expect(screen.getByText('/diler/')).toBeTruthy();

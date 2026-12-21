@@ -93,6 +93,7 @@ const EXPECTED: Record<string, string> = {
   'POST /vendor/setup-controls/key': 'V',
   'GET /admin/setup-controls': 'A',
   'GET /vendor/health': 'V',
+  'GET /vendor/system': 'V',
   'GET /vendor/payments/:id/receipt.pdf': 'VA',
   'GET /categories': 'AMWCXOG',
   'GET /products': 'AMWCXOG',

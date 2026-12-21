@@ -251,6 +251,7 @@ Obuna `SUSPENDED` bo'lsa, quyidagilardan boshqa **barcha** `/api/v1/*` so'rovlar
 | GET | `/vendor/payments/:id/receipt.pdf` | VENDOR, ADMIN | kvitansiya (A5 PDF) |
 | GET | `/vendor/usage` | VENDOR | faqat sonlar: magazinlar, dilerlar, faol foydalanuvchilar, rollar, oylik buyurtmalar soni (summasiz) |
 | GET | `/vendor/health` | VENDOR | versiya, uptime, baza, 24 soatdagi xatolar, oxirgi migratsiya |
+| GET | `/vendor/system` | VENDOR | B99: hosting resurslari — disk (quota → `HOSTING_DISK_LIMIT_MB` → fayl tizimi), RAM (cgroup → tizim), ilova RSS, protsessor yuklamasi, baza/rasmlar/zaxira hajmi; 30 s kesh, `no-store` |
 
 `subscription` yozuvi `LICENSE_SECRET` bilan HMAC-SHA256 imzolanadi (`paid_until`, `grace_days`, `manual_lock`, tarif). Bazada qo'lda o'zgartirilsa → `SUSPENDED` (`TAMPER`), `TAMPER_DETECTED` hodisasi va VENDOR'ga Telegram. PATCH/lock/unlock buzilgan yozuvda `409`; faqat uzaytirish (bugundan) tiklaydi.
 

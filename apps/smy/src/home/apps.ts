@@ -26,3 +26,16 @@ export function uptimeParts(sec: number) {
   const h = Math.floor((sec % 86_400) / 3600);
   return { d, h };
 }
+
+const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const;
+/** 1536 → "1.5 KB" (1024 asosida). */
+export function formatBytes(n: number): string {
+  let v = n;
+  let i = 0;
+  while (v >= 1024 && i < UNITS.length - 1) {
+    v /= 1024;
+    i += 1;
+  }
+  const digits = v >= 100 || i === 0 ? 0 : 1;
+  return `${v.toFixed(digits)} ${UNITS[i] ?? 'B'}`;
+}

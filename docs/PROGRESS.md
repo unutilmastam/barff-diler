@@ -1779,6 +1779,35 @@ Ilgari `working_days` standart [1..6] edi (yakshanba yopiq) va o'zgartirish joyi
 - e2e `diler-bonus.spec.ts`. Admin `board.test.tsx` — sekin CI uchun birinchi kutish 10 s
   (B90 CI shu testda vaqtdan o'tib qolgan edi).
 
+## B99 — SMY Control: operatsion konsol, avto Face ID qulfi, hosting disk/RAM, ovozlar
+
+**Talab (2026-12-21):** tasdiqlangan konsept (grafit + qahrabo) bo'yicha yanada chiroyli va
+professional; hostingda qancha joy qolgani va RAM real ko'rsatilsin; ilova ochilganda Face ID
+avtomatik so'ralsin, o'tgandan keyin ilova ochilsin — "o'ta maxfiy tizimga kirish" ko'rinishida;
+yuz tekshirilayotganda "xakkerlarcha" ovozlar.
+
+**Qilindi**
+- API: `GET /vendor/system` (faqat VENDOR, obuna/hudud middleware'idan tashqari, 30 s kesh):
+  disk (hosting `quota` → `HOSTING_DISK_LIMIT_MB` + papka hajmi → fayl tizimi), RAM (cgroup v2/v1
+  → tizim), Node jarayoni RSS, protsessor yuklamasi, baza/rasmlar/zaxira hajmi. Pul ma'lumoti yo'q.
+- Dizayn: `design/tokens.css` SMY bloki — grafit `#0A0C0F`, qahrabo `#F5B342`, moviy `#56C2F0`,
+  mono shrift; neon/yashil bezaklar olib tashlandi.
+- Kirish: `SecureAccess` — terminal jurnali ([ OK ] satrlar), Face ID skaner halqasi, 3 bosqich
+  (Skanerlash → Tekshirish → Ochildi), "RUXSAT BERILDI"/"Ruxsat berilmadi". Face ID yoqilgan
+  qurilmada skaner ochilishi bilan avtomatik ishga tushadi; Safari tegishsiz rad etsa —
+  "Skanerlash uchun teging".
+- Qulf: `LockGate` (layoutExtra) — ilova ochilganda va 3 daqiqadan ortiq fonda turib qaytganda
+  Face ID qulfi; parol bilan kirish — sessiyadan chiqib kirish oynasiga.
+- Ovozlar: Web Audio bilan sintez (fayl yo'q): yuklanish, skaner g'uvillashi va tiqillash,
+  tekshirish, ruxsat akkordi (+tebranish), rad. Sozlamalar → Face ID'da "Ovozli effektlar" o'chirgichi.
+- Bosh sahifa: holat qatori, ishlash vaqti, javob vaqti (+grafik), faol foydalanuvchilar,
+  xatolar; **Server resurslari** (disk, RAM, protsessor, saqlash tarkibi); ilovalar ro'yxati;
+  obuna; hodisalar jurnali; buyruqlar. Ilova tafsiloti konsol uslubida.
+- Testlar: `system.test.ts` (quota tahlili), license integratsiya (`/vendor/system` 403/200 +
+  sxema), xavfsizlik xaritasi; SMY: avto Face ID, "teging" zaxirasi, qulf, resurslar kartasi.
+
+**Qoldi / ochiq:** SAVOLLAR #226.
+
 ## B98 — SMY Control qayta dizayn: qora + yashil neon, o'z kirish oynasi, Face ID
 
 **Qilindi**

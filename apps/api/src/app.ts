@@ -46,6 +46,7 @@ import { GeoService } from './modules/geo/service';
 import { boardRoutes } from './modules/board/routes';
 import { financeRoutes } from './modules/finance/routes';
 import { licenseRoutes } from './modules/license/routes';
+import { systemRoutes } from './modules/license/system';
 import { warehouseRoutes } from './modules/warehouse/routes';
 import { courierRoutes } from './modules/courier/routes';
 import { trackingRoutes } from './modules/tracking/routes';
@@ -380,6 +381,11 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         dir: backupDir(env),
         uploadDir: uploads.dir,
         keep: env.BACKUP_KEEP,
+      });
+      await api.register(systemRoutes, {
+        uploadDir: uploads.dir,
+        backupDir: backupDir(env),
+        diskLimitMb: env.HOSTING_DISK_LIMIT_MB ?? null,
       });
     },
     { prefix: API_PREFIX },

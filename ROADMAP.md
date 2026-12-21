@@ -960,3 +960,10 @@ B98: talab (2026-12-21): SMY Control'ni namunadagi rasm (qora + yashil neon "Sma
 System") bo'yicha qayta tuzish, funksiyalarni haqiqiy boshqaruv tizimidek joylash; videodagidek
 Face ID bilan kirish; kirish bo'limi BARFF ilovalarinikidan farqli, o'ziga xos bo'lsin. Faqat B98.
 ```
+
+## B99 — SMY Control: operatsion konsol, avto Face ID qulfi, disk/RAM, ovozlar
+```
+B99: talab (2026-12-21): tasdiqlangan konsept bo'yicha yanada chiroyli, professional; hosting
+disk joyi va RAM real ko'rsatilsin; ilova ochilganda Face ID avtomatik, o'tgach ilova ochilsin
+("o'ta maxfiy tizim"); yuz tekshirilayotganda xakkerlarcha ovozlar. Faqat B99.
+```

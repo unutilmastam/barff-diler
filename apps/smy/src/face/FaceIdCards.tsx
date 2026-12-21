@@ -1,7 +1,16 @@
 import { errorMessage, formatTashkentDate, useSession } from '@barff/core';
-import { Button, Card, ConfirmDialog, ErrorState, IconButton, Skeleton, toast } from '@barff/ui';
+import {
+  Button,
+  Card,
+  ConfirmDialog,
+  ErrorState,
+  IconButton,
+  Skeleton,
+  Switch,
+  toast,
+} from '@barff/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ScanFace, Smartphone, Trash2, X } from 'lucide-react';
+import { ScanFace, Smartphone, Trash2, Volume2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -16,6 +25,7 @@ import {
   setFaceIdAsked,
   setFaceIdOnDevice,
 } from './passkey';
+import { setSoundOn, soundOn, sfxGranted, unlockAudio } from './sfx';
 import '../smy.css';
 
 /** Qurilma Face ID'ni qo'llaydimi (null — hali tekshirilmoqda). */
@@ -51,7 +61,7 @@ function useRegister(onDone?: () => void) {
   });
 }
 
-/** B98: bosh sahifada bir marta — "Face ID yoqilsinmi?" (parol bilan kirgandan keyin). */
+/** B98/B99: bosh sahifada bir marta — "Face ID yoqilsinmi?" (parol bilan kirgandan keyin). */
 export function FaceIdPrompt() {
   const { t } = useTranslation();
   const session = useSession();
@@ -70,8 +80,8 @@ export function FaceIdPrompt() {
     setHidden(true);
   };
   return (
-    <section className="smy-hero smy-pop relative flex items-start gap-4 rounded-[24px] p-4 pr-12">
-      <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-(--smy-neon-soft) text-(--smy-neon) [&_svg]:size-6">
+    <section className="relative flex items-start gap-4 rounded-2xl border border-(--smy-neon-line) bg-(--smy-neon-soft) p-4 pr-12">
+      <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-xl border border-(--smy-neon-line) bg-(--bg) text-(--smy-neon) [&_svg]:size-6">
         <ScanFace aria-hidden />
       </span>
       <div className="flex min-w-0 flex-col gap-2">
@@ -113,6 +123,7 @@ export function FaceIdSettings() {
   const list = useQuery(passkeysQuery(session));
   const reg = useRegister();
   const [removing, setRemoving] = useState<string | null>(null);
+  const [sound, setSound] = useState(soundOn);
 
   useEffect(() => {
     if (supported) void prepareFaceIdRegister(session).catch(() => undefined);
@@ -121,7 +132,7 @@ export function FaceIdSettings() {
   return (
     <Card padding="lg" className="smy-card flex flex-col gap-4">
       <div className="flex items-start gap-3">
-        <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-(--smy-neon-soft) text-(--smy-neon) [&_svg]:size-5.5">
+        <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-(--border-strong) bg-(--surface-2) text-(--smy-neon) [&_svg]:size-5">
           <ScanFace aria-hidden />
         </span>
         <div className="flex min-w-0 flex-col gap-1">
@@ -190,6 +201,26 @@ export function FaceIdSettings() {
           {t('smy.ui.faceAdd')}
         </Button>
       )}
+
+      <label className="flex min-h-11 items-center gap-3 rounded-xl border border-(--border) bg-surface-2 px-3 py-2.5">
+        <Volume2 aria-hidden className="size-5 shrink-0 text-(--smy-neon)" />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="font-medium text-1">{t('smy.ui.con.sound')}</span>
+          <span className="text-xs text-3">{t('smy.ui.con.soundHint')}</span>
+        </span>
+        <Switch
+          aria-label={t('smy.ui.con.sound')}
+          checked={sound}
+          onCheckedChange={(on) => {
+            setSoundOn(on);
+            setSound(on);
+            if (on) {
+              unlockAudio();
+              sfxGranted();
+            }
+          }}
+        />
+      </label>
 
       <ConfirmDialog
         open={removing !== null}

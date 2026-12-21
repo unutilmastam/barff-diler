@@ -1,126 +1,149 @@
 /*
- * B98: SMY Control — neon boshqaruv pulti animatsiyalari (faqat SMY, lazy sahifalar bilan yuklanadi).
- * Ranglar faqat design/tokens.css dagi `--smy-*` o'zgaruvchilaridan.
+ * B99: SMY Control — operatsion konsol (grafit + qahrabo). Ranglar faqat design/tokens.css dagi
+ * `--smy-*` o'zgaruvchilaridan. Animatsiyalar `prefers-reduced-motion` da to'xtaydi.
  */
 
-/* Fon: harakatlanuvchi neon panjara + yuqoridan nur. */
+/* Fon: ingichka konsol panjarasi. */
 .smy-backdrop {
   background-color: var(--bg);
   background-image:
-    radial-gradient(60% 45% at 50% 0%, var(--smy-neon-soft), transparent 70%),
     linear-gradient(var(--smy-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--smy-grid) 1px, transparent 1px);
-  background-size:
-    100% 100%,
-    32px 32px,
-    32px 32px;
+  background-size: 24px 24px;
+}
+
+.smy-mono {
+  font-family: var(--smy-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .smy-card {
   background: var(--smy-card);
   border: 1px solid var(--border);
-  box-shadow: var(--shadow-md);
 }
-.smy-hero {
-  background: var(--smy-hero);
-  border: 1px solid var(--smy-neon-line);
-  box-shadow: var(--smy-glow-soft);
+.smy-term {
+  background: var(--smy-term);
+  border: 1px solid var(--border);
+  font-family: var(--smy-mono);
 }
+.smy-link-card {
+  transition: border-color var(--dur-fast, 120ms) ease;
+}
+.smy-link-card:hover {
+  border-color: var(--smy-neon-line);
+}
+.smy-link-card:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 .smy-glow-text {
   color: var(--smy-neon);
   text-shadow: var(--smy-glow);
 }
-/* B98: kirish sarlavhasi — text-shadow LCP maydonini kattalashtiradi (Lighthouse),
-   shuning uchun porlash matn ortidagi gradient halo bilan beriladi (gradient LCP emas). */
-.smy-halo {
-  position: relative;
-  isolation: isolate;
-}
-.smy-halo::before {
-  content: '';
-  position: absolute;
-  inset: -40% -18%;
-  z-index: -1;
-  background: radial-gradient(closest-side, var(--smy-neon-soft), transparent);
-  pointer-events: none;
-}
-.smy-glow-flat {
-  color: var(--smy-neon);
-}
-.smy-dot {
-  background: var(--smy-neon);
-  box-shadow: var(--smy-glow);
-  animation: smy-blink 2.4s ease-in-out infinite;
-}
-@keyframes smy-blink {
-  50% {
-    opacity: 0.35;
-  }
-}
 
-/* Server tokchasidagi chiroqlar ketma-ket yonadi. */
-.smy-led {
-  fill: var(--smy-led-off);
-  animation: smy-led 2.8s ease-in-out infinite;
+/* Holat nuqtasi: yashil "nafas". */
+.smy-pulse {
+  animation: smy-pulse 2.4s ease-out infinite;
 }
-@keyframes smy-led {
-  0%,
-  60%,
+@keyframes smy-pulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--smy-ok);
+  }
+  70%,
   100% {
-    fill: var(--smy-led-off);
-  }
-  20%,
-  40% {
-    fill: var(--smy-neon);
+    box-shadow: 0 0 0 8px transparent;
   }
 }
 
-/* ---------------- Face ID animatsiyasi ---------------- */
-.smy-face-box {
-  position: relative;
-  width: 11rem;
-  height: 11rem;
+/* Terminal kursori. */
+.smy-caret {
+  animation: smy-caret 1s steps(1) infinite;
 }
-.smy-face-mesh {
+@keyframes smy-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Konsol qatori paydo bo'lishi. */
+.smy-line {
+  animation: smy-line 0.28s ease-out both;
+}
+@keyframes smy-line {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+/* Resurs chizig'i to'lishi. */
+.smy-bar {
+  transform-origin: left center;
+  animation: smy-bar 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes smy-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* ---------------- Face ID skaneri ---------------- */
+.smy-scanner {
+  position: relative;
+  width: 15rem;
+  height: 15rem;
+}
+.smy-scan-box {
   position: absolute;
-  inset: 12%;
-  border-radius: 45%;
-  background-image: radial-gradient(var(--smy-neon-line) 1.2px, transparent 1.4px);
-  background-size: 10px 10px;
-  mask-image: radial-gradient(closest-side, black 55%, transparent 100%);
-  animation: smy-mesh 1.6s ease-in-out infinite;
+  inset: 2.25rem;
+  border-radius: 2.5rem;
+  background: var(--smy-term);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.smy-scan-mesh {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(var(--smy-neon-line) 1px, transparent 1.3px);
+  background-size: 9px 9px;
+  mask-image: radial-gradient(closest-side, black 40%, transparent 100%);
+  opacity: 0.55;
+  animation: smy-mesh 1.4s ease-in-out infinite;
 }
 @keyframes smy-mesh {
   50% {
-    opacity: 0.45;
-    transform: scale(0.97);
+    opacity: 0.2;
   }
 }
 .smy-scanline {
   position: absolute;
-  left: 8%;
-  right: 8%;
+  left: 0.75rem;
+  right: 0.75rem;
+  top: 50%;
   height: 2px;
-  border-radius: 2px;
   background: var(--smy-neon);
   box-shadow: var(--smy-glow);
-  animation: smy-scan 1.5s ease-in-out infinite alternate;
+  animation: smy-scan 1.4s ease-in-out infinite alternate;
 }
 @keyframes smy-scan {
   from {
-    top: 10%;
+    transform: translateY(-4.5rem);
   }
   to {
-    top: 88%;
+    transform: translateY(4.5rem);
   }
-}
-.smy-bracket {
-  stroke: var(--smy-neon);
-  filter: drop-shadow(0 0 6px var(--smy-neon-line));
 }
 .smy-spin {
   transform-origin: 50% 50%;
-  animation: smy-spin 0.9s linear infinite;
+  animation: smy-spin 1.3s linear infinite;
+}
+.smy-spin-fast {
+  transform-origin: 50% 50%;
+  animation: smy-spin 0.6s linear infinite;
 }
 @keyframes smy-spin {
   to {
@@ -128,22 +151,13 @@
   }
 }
 .smy-draw {
-  stroke-dasharray: 60;
-  stroke-dashoffset: 60;
-  animation: smy-draw 0.45s 0.15s ease-out forwards;
+  stroke-dasharray: 80;
+  stroke-dashoffset: 80;
+  animation: smy-draw 0.45s 0.1s ease-out forwards;
 }
 @keyframes smy-draw {
   to {
     stroke-dashoffset: 0;
-  }
-}
-.smy-pop {
-  animation: smy-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
-}
-@keyframes smy-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.8);
   }
 }
 .smy-shake {
@@ -159,37 +173,53 @@
     transform: translateX(8px);
   }
 }
-/* "Ochildi"dan keyin logotip kattalashib ilovaga o'tadi. */
-.smy-burst {
-  animation: smy-burst 0.7s ease-in forwards;
+/* "Ruxsat berildi" yozuvi: chaqnab chiqadi. */
+.smy-granted {
+  animation: smy-granted 0.6s ease-out both;
 }
-@keyframes smy-burst {
-  60% {
-    opacity: 1;
-    transform: scale(1.15);
+@keyframes smy-granted {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.6em;
   }
+  40% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 1;
+    letter-spacing: 0.18em;
+  }
+}
+/* Butun ekran ilovaga "ochiladi". */
+.smy-exit {
+  animation: smy-exit 0.45s ease-in forwards;
+}
+@keyframes smy-exit {
   to {
     opacity: 0;
-    transform: scale(2.4);
+    transform: scale(1.04);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .smy-dot,
-  .smy-led,
-  .smy-face-mesh,
+  .smy-pulse,
+  .smy-caret,
+  .smy-line,
+  .smy-bar,
+  .smy-scan-mesh,
   .smy-scanline,
   .smy-spin,
-  .smy-pop,
+  .smy-spin-fast,
   .smy-shake,
-  .smy-burst {
+  .smy-granted,
+  .smy-exit {
     animation: none;
   }
   .smy-draw {
     animation: none;
     stroke-dashoffset: 0;
-  }
-  .smy-scanline {
-    top: 50%;
   }
 }

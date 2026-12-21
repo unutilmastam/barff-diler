@@ -11,6 +11,7 @@ import {
   vendorSubscriptionSchema,
   vendorUsageSchema,
 } from '@barff/shared';
+import { vendorSystemSchema } from '@barff/shared/vendor-system';
 import bcrypt from 'bcryptjs';
 import { desc, eq, inArray } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -184,6 +185,7 @@ describe.skipIf(!url)('Obuna (litsenziya) API (MySQL)', () => {
       '/vendor/usage',
       '/vendor/health',
       '/vendor/payments',
+      '/vendor/system',
     ]) {
       expect((await as(ADMIN, 'GET', path)).statusCode, path).toBe(403);
       expect((await as(VENDOR, 'GET', path)).statusCode, path).toBe(200);
@@ -426,6 +428,14 @@ describe.skipIf(!url)('Obuna (litsenziya) API (MySQL)', () => {
       readFileSync(new URL('../../../migrations/meta/_journal.json', import.meta.url), 'utf8'),
     ) as { entries: { tag: string }[] };
     expect(health.lastMigration).toBe(journal.entries.at(-1)?.tag);
+    // B99: hosting resurslari — haqiqiy qiymatlar (disk, RAM, baza hajmi), zavod ma'lumoti yo'q.
+    const sys = vendorSystemSchema.parse((await as(VENDOR, 'GET', '/vendor/system')).json());
+    expect(sys.memory.appBytes).toBeGreaterThan(0);
+    expect(sys.memory.usedBytes).toBeGreaterThan(0);
+    expect(sys.disk.source).not.toBe('unknown');
+    expect(sys.storage.databaseBytes).toBeGreaterThan(0);
+    expect(sys.cpu.cores).toBeGreaterThan(0);
+    expect(JSON.stringify(sys)).not.toMatch(/amount|balance|price|shop/i);
   });
 
   it('kvitansiya PDF: VENDOR va ADMIN; boshqalar 403', async () => {

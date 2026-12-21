@@ -14,6 +14,7 @@ import {
   type UpdateSubscriptionInput,
   type UpdateAppAbout,
 } from '@barff/shared';
+import { vendorSystemSchema } from '@barff/shared/vendor-system';
 import { queryOptions } from '@tanstack/react-query';
 
 /** SMY Control so'rovlari (docs/09 §6). O'zgarishdan keyin `['vendor']` yangilanadi. */
@@ -44,6 +45,33 @@ export const vendorHealthQuery = (session: AuthSession) =>
     queryKey: [...VENDOR_KEY, 'health'],
     queryFn: ({ signal }) => session.request('/vendor/health', vendorHealthSchema, { signal }),
     refetchInterval: 60_000,
+  });
+
+/** B99: hosting resurslari (disk, RAM, protsessor) — 30 s da yangilanadi. */
+export const vendorSystemQuery = (session: AuthSession) =>
+  queryOptions({
+    queryKey: [...VENDOR_KEY, 'system'],
+    queryFn: ({ signal }) => session.request('/vendor/system', vendorSystemSchema, { signal }),
+    refetchInterval: 30_000,
+  });
+
+/** B99: javob vaqti tarixi (telefon → server), sessiya davomida xotirada. */
+const PINGS: number[] = [];
+export const pingHistory = (): readonly number[] => PINGS;
+
+/** Tizim pulsi: salomatlik + so'rov qancha vaqt olgani (haqiqiy o'lchov), 15 s da. */
+export const vendorPulseQuery = (session: AuthSession) =>
+  queryOptions({
+    queryKey: [...VENDOR_KEY, 'pulse'],
+    queryFn: async ({ signal }) => {
+      const t0 = performance.now();
+      const health = await session.request('/vendor/health', vendorHealthSchema, { signal });
+      const pingMs = Math.max(1, Math.round(performance.now() - t0));
+      PINGS.push(pingMs);
+      if (PINGS.length > 24) PINGS.shift();
+      return { health, pingMs, at: Date.now() };
+    },
+    refetchInterval: 15_000,
   });
 
 export function extendSubscription(session: AuthSession, body: ExtendSubscriptionInput) {

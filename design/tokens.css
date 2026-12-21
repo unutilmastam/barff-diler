@@ -415,73 +415,80 @@
   --tile-green:  linear-gradient(135deg, #15302A 0%, #171A30 100%);
 }
 
-/* ===================== B98: SMY Control — qora + yashil neon =====================
-   Mijoz namunasi (2026-12-21, "SMY Control — Smart Management System"): faqat `apps/smy`
-   `<html data-accent="smy">`. Yorug'/qorong'i tanlovidan qat'i nazar bir xil qorong'i ko'rinish
-   (boshqaruv pulti). Kontrast: matn #EAF5EE fon #050807 da ≥ 15:1, yashil #2BE07A ≥ 10:1. */
+/* ===================== B99: SMY Control — operatsion konsol (grafit + qahrabo) =====================
+   Mijoz tasdiqlagan konsept (2026-12-21, "SMY Control — Operatsion konsol"): faqat `apps/smy`
+   `<html data-accent="smy">`. Yorug'/qorong'i tanlovidan qat'i nazar bir xil qorong'i ko'rinish.
+   Kontrast: matn #E6EDF3 fon #0A0C0F da ≥ 16:1, qahrabo #F5B342 ≥ 10:1, ikkilamchi #8B96A3 ≥ 6:1. */
 :root[data-accent="smy"],
 :root[data-accent="smy"][data-theme] {
-  --bg:            #050807;
-  --bg-elevated:   #0E1712;
-  --surface:       #0B1310;
-  --surface-solid: #0B1310;
-  --surface-2:     #08100C;
-  --surface-3:     #111D17;
-  --border:        #17271E;
-  --border-strong: #22392C;
-  --input-border:  #22392C;
-  --divider:       #14231B;
-  --text:          #EAF5EE;
-  --text-2:        #A5BBAD;
-  --text-3:        #A5BBAD;
-  --text-muted:    #6F8A7A;
-  --overlay:       rgb(0 0 0 / 0.72);
-  --primary:       #2BE07A;
-  --primary-hover: #4BEA8F;
-  --primary-press: #1FC766;
-  --primary-soft:  #0F2D1C;
-  --primary-ring:  rgb(43 224 122 / 0.36);
-  --on-primary:    #03140A;
-  --on-status:     #03140A;
-  --link:          #4BEA8F;
-  --info:          #4BEA8F;
-  --info-soft:     #0F2D1C;
-  --success: #2BE07A;  --success-soft: #0F2D1C;  --success-fill: #2BE07A;
-  --warning: #FBBF24;  --warning-soft: #33280F;  --warning-fill: #FBBF24;
-  --danger:  #FF6B6B;  --danger-soft:  #3A1517;  --danger-fill:  #FF6B6B;
-  --header-bg:     #050807;
-  --header-soft:   linear-gradient(180deg, #07110B 0%, #050807 100%);
-  --header-chip:   rgb(255 255 255 / 0.06);
-  --grad-primary:  linear-gradient(135deg, #3BF08A, #16B85C);
-  --shadow-primary: 0 0 0 1px rgb(43 224 122 / 0.35), 0 8px 26px rgb(43 224 122 / 0.28);
+  --bg:            #0A0C0F;
+  --bg-elevated:   #11151A;
+  --surface:       #11151A;
+  --surface-solid: #11151A;
+  --surface-2:     #0C0F13;
+  --surface-3:     #161B22;
+  --border:        #232A33;
+  --border-strong: #2F3842;
+  --input-border:  #2F3842;
+  --divider:       #1C222A;
+  --text:          #E6EDF3;
+  --text-2:        #AEB8C4;
+  --text-3:        #8B96A3;
+  --text-muted:    #6B7684;
+  --overlay:       rgb(4 6 8 / 0.82);
+  --primary:       #F5B342;
+  --primary-hover: #FFC45E;
+  --primary-press: #E09E2C;
+  --primary-soft:  #2A2010;
+  --primary-ring:  rgb(245 179 66 / 0.4);
+  --on-primary:    #1A1204;
+  --on-status:     #0A0C0F;
+  --link:          #F5B342;
+  --info:          #56C2F0;
+  --info-soft:     #0F2230;
+  --success: #3FCF8E;  --success-soft: #0E1F17;  --success-fill: #3FCF8E;
+  --warning: #F5B342;  --warning-soft: #2A2010;  --warning-fill: #F5B342;
+  --danger:  #F26D6D;  --danger-soft:  #2E1416;  --danger-fill:  #F26D6D;
+  --header-bg:     #0A0C0F;
+  --header-soft:   linear-gradient(180deg, #0D1014 0%, #0A0C0F 100%);
+  --header-chip:   rgb(255 255 255 / 0.05);
+  --grad-primary:  linear-gradient(135deg, #FFC45E, #F0A82E);
+  --shadow-primary: 0 0 0 1px rgb(245 179 66 / 0.3), 0 8px 24px rgb(245 179 66 / 0.18);
   --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.5);
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.35);
-  --shadow-md: 0 1px 3px rgb(0 0 0 / 0.5), 0 8px 22px rgb(0 0 0 / 0.45);
-  --shadow-lg: 0 2px 6px rgb(0 0 0 / 0.5), 0 16px 36px rgb(0 0 0 / 0.55);
-  --shadow-tabbar: 0 -1px 0 var(--border), 0 -10px 30px rgb(0 0 0 / 0.6);
-  --sidebar-bg:        linear-gradient(#07100B, #07100B);
-  --sidebar-border:    #14231B;
-  --sidebar-fg:        #EAF5EE;
-  --sidebar-muted:     #A5BBAD;
-  --sidebar-hover:     #0E1712;
-  --sidebar-active-bg: linear-gradient(#0F2D1C, #0F2D1C);
-  --sidebar-active-fg: #4BEA8F;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.3);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.5), 0 6px 18px rgb(0 0 0 / 0.35);
+  --shadow-lg: 0 2px 6px rgb(0 0 0 / 0.5), 0 16px 36px rgb(0 0 0 / 0.5);
+  --shadow-tabbar: 0 -1px 0 var(--divider);
+  --sidebar-bg:        linear-gradient(#0D1014, #0D1014);
+  --sidebar-border:    #1C222A;
+  --sidebar-fg:        #E6EDF3;
+  --sidebar-muted:     #8B96A3;
+  --sidebar-hover:     #161B22;
+  --sidebar-active-bg: linear-gradient(#2A2010, #2A2010);
+  --sidebar-active-fg: #F5B342;
 
-  /* SMY maxsus: neon nur, panjara, kartalar. */
-  --smy-neon:       #2BE07A;
-  --smy-neon-2:     #12B85A;
-  --smy-neon-soft:  rgb(43 224 122 / 0.14);
-  --smy-neon-line:  rgb(43 224 122 / 0.32);
-  --smy-glow:       0 0 18px rgb(43 224 122 / 0.55), 0 0 42px rgb(43 224 122 / 0.25);
-  --smy-glow-soft:  0 0 24px rgb(43 224 122 / 0.18);
-  --smy-card:       linear-gradient(160deg, #0F1B15 0%, #0A120E 60%, #07100B 100%);
-  --smy-hero:       radial-gradient(120% 120% at 85% 10%, rgb(43 224 122 / 0.22), transparent 55%),
-                    linear-gradient(150deg, #0E1E15 0%, #08120D 55%, #050A07 100%);
-  --smy-grid:       rgb(43 224 122 / 0.07);
-  --smy-rack:       #0F1C15;
-  --smy-rack-edge:  #1E3528;
-  --smy-led-off:    #1B3325;
-  --smy-face:       rgb(234 245 238 / 0.9);
+  /* SMY konsol: qahrabo (asosiy signal), havorang (ma'lumot), yashil (holat), terminal shrifti. */
+  --smy-neon:       #F5B342;
+  --smy-neon-2:     #E09E2C;
+  --smy-neon-soft:  rgb(245 179 66 / 0.12);
+  --smy-neon-line:  rgb(245 179 66 / 0.38);
+  --smy-glow:       0 0 14px rgb(245 179 66 / 0.45);
+  --smy-glow-soft:  0 0 0 1px rgb(245 179 66 / 0.08);
+  --smy-cyan:       #56C2F0;
+  --smy-cyan-soft:  rgb(86 194 240 / 0.12);
+  --smy-ok:         #3FCF8E;
+  --smy-ok-soft:    #0E1A14;
+  --smy-ok-line:    #1E3B2C;
+  --smy-term:       #0C0F13;
+  --smy-card:       #11151A;
+  --smy-hero:       #11151A;
+  --smy-grid:       rgb(255 255 255 / 0.035);
+  --smy-track:      #1C232B;
+  --smy-rack:       #11151A;
+  --smy-rack-edge:  #2F3842;
+  --smy-led-off:    #232A33;
+  --smy-face:       #F5B342;
+  --smy-mono:       ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
   color-scheme: dark;
 }
 
@@ -514,7 +521,7 @@
   --splash-ombor-to:    #054D45;
   --splash-ombor-glow:  #3DDCBE;
 
-  --splash-smy-from:    #1D2A44;
-  --splash-smy-to:      #050A18;
-  --splash-smy-glow:    #22C55E;
+  --splash-smy-from:    #161B22;
+  --splash-smy-to:      #0A0C0F;
+  --splash-smy-glow:    #F5B342;
 }

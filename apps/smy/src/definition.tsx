@@ -8,6 +8,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { FaceIdSettings } from './face/FaceIdSettingsLazy';
+import { LockGate } from './face/LockGate';
 
 // Marshrut bo'yicha kod bo'lish (docs/15 §C.1).
 const HomePage = lazyPage(() => import('./home/HomePage'), 'HomePage');
@@ -24,7 +25,7 @@ const SmyLoginPage = lazyPage(() => import('./login/SmyLoginPage'), 'SmyLoginPag
 
 /**
  * SMY Control (`/smy/`, faqat VENDOR) — 5-ilova, docs/00 §2, docs/09 §7.
- * B98: qora + yashil neon boshqaruv pulti (mijoz namunasi), Face ID bilan kirish.
+ * B99: operatsion konsol (grafit + qahrabo, mijoz tasdiqlagan konsept), Face ID qulfi.
  * Bosh sahifa → Obuna → (o'rtada) Boshqaruv → Statistika → Sozlamalar.
  */
 export const definition: AppDefinition = {
@@ -33,8 +34,10 @@ export const definition: AppDefinition = {
   tagline: 'SMY TECHNOLOGY — Smart Management System.',
   loginPage: SmyLoginPage,
   settingsExtra: FaceIdSettings,
+  // B99: Face ID qulfi — ilova ochilganda (va uzoq fonda turib qaytganda) avtomatik.
+  layoutExtra: LockGate,
   themeButton: false,
-  tabBar: 'accent',
+  tabBar: 'plain',
   tabs: ['home', 'subscription', 'control', 'usage', 'settings'],
   groups: [
     {
@@ -59,7 +62,6 @@ export const definition: AppDefinition = {
           label: 'nav.control',
           icon: <SlidersHorizontal aria-hidden />,
           component: ControlPage,
-          primary: true,
         },
         {
           key: 'usage',
