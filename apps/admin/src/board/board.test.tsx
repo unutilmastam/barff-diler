@@ -165,14 +165,15 @@ describe('Admin boshqaruv (B18)', () => {
     mockApi({ ...base('ADMIN'), 'GET /admin/dashboard?days=7': () => json(DASHBOARD) });
     start('/');
     expect(
-      (await screen.findAllByText('Yangi buyurtmalar', undefined, { timeout: 10_000 })).length,
+      (await screen.findAllByText('Yangi buyurtmalar', undefined, { timeout: 25_000 })).length,
     ).toBeGreaterThan(0);
     expect(screen.getByText('Faol buyurtmalar holati')).toBeTruthy();
     expect(screen.getByText(/30 daqiqadan beri olinmagan/)).toBeTruthy();
     expect(screen.getByText('MOCK Granat 1 L')).toBeTruthy();
     expect(screen.getAllByText(/MOCK Mehrob market/).length).toBeGreaterThan(0);
     expect(screen.getByText('Lokatsiyasiz: 1 ta')).toBeTruthy();
-  });
+    // CI runneri sekin: birinchi sovuq yuklanish (lazy sahifa + grafik) 10 s dan oshishi mumkin.
+  }, 40_000);
 
   it('xarita: holat belgilari va lokatsiyasiz magazinlar', async () => {
     mockApi({
