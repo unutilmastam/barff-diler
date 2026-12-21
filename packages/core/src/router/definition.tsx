@@ -93,7 +93,7 @@ export const DefinitionProvider = DefinitionContext.Provider;
 
 export function useAppDefinition(): AppDefinition {
   const def = use(DefinitionContext);
-  if (!def) throw new Error('AppDefinition topilmadi');
+  if (!def) throw new Error('AppDefinition');
   return def;
 }
 

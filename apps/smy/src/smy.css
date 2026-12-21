@@ -14,15 +14,6 @@
     100% 100%,
     32px 32px,
     32px 32px;
-  animation: smy-grid-pan 18s linear infinite;
-}
-@keyframes smy-grid-pan {
-  to {
-    background-position:
-      0 0,
-      0 32px,
-      32px 0;
-  }
 }
 
 .smy-card {
@@ -38,6 +29,23 @@
 .smy-glow-text {
   color: var(--smy-neon);
   text-shadow: var(--smy-glow);
+}
+/* B98: kirish sarlavhasi — text-shadow LCP maydonini kattalashtiradi (Lighthouse),
+   shuning uchun porlash matn ortidagi gradient halo bilan beriladi (gradient LCP emas). */
+.smy-halo {
+  position: relative;
+  isolation: isolate;
+}
+.smy-halo::before {
+  content: '';
+  position: absolute;
+  inset: -40% -18%;
+  z-index: -1;
+  background: radial-gradient(closest-side, var(--smy-neon-soft), transparent);
+  pointer-events: none;
+}
+.smy-glow-flat {
+  color: var(--smy-neon);
 }
 .smy-dot {
   background: var(--smy-neon);
@@ -167,7 +175,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .smy-backdrop,
   .smy-dot,
   .smy-led,
   .smy-face-mesh,

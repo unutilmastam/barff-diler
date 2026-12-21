@@ -41,11 +41,6 @@ function initialMode(): Mode {
  * beradi), parol, "Kirish". Oxirgi tanlangan usul eslab qolinadi.
  */
 export function LoginPage() {
-  const Custom = useAppDefinition().loginPage;
-  return Custom ? <Custom /> : <DefaultLoginPage />;
-}
-
-function DefaultLoginPage() {
   const { t } = useTranslation();
   const app = useAppInfo();
   const def = useAppDefinition();

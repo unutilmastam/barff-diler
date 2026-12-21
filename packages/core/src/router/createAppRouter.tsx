@@ -14,7 +14,7 @@ import type { AuthSession } from '../auth/session';
 import { AppLayout } from './AppLayout';
 import { allNavItems, type AppDefinition, type AppNavItem } from './definition';
 import { redirectIfAuthenticated, requireAppUser } from './guards';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ComponentType } from 'react';
 import {
   ChangePasswordPage,
   ChatPage,
@@ -40,6 +40,11 @@ export interface RouterContext {
 
 const loginSearch = z.object({ redirect: z.string().max(500).optional().catch(undefined) });
 const resetSearch = z.object({ token: z.string().max(100).optional().catch(undefined) });
+
+/** B98: ilovaning o'z kirish sahifasi (SMY) — umumiy LoginPage chunki yuklanmaydi. */
+function CustomLogin({ page: Page }: { page?: ComponentType }) {
+  return Page ? <Page /> : null;
+}
 
 function NavPage({ item }: { item: AppNavItem }) {
   const { t } = useTranslation();
@@ -69,7 +74,7 @@ export function buildRouteTree(def: AppDefinition) {
     validateSearch: loginSearch,
     beforeLoad: ({ context, search }) =>
       redirectIfAuthenticated(context.session, context.app, search.redirect),
-    component: LoginPage,
+    component: def.loginPage ? () => <CustomLogin page={def.loginPage} /> : LoginPage,
   });
 
   // B60: eski havolalar uchun — "boshqa ilova" oynasi olib tashlandi, kirish oynasiga.

@@ -123,13 +123,13 @@ export function SmyLoginPage() {
   };
 
   return (
-    <main className="smy-backdrop relative flex min-h-dvh flex-col items-center justify-center px-5 pt-[max(env(safe-area-inset-top),1.5rem)] pb-[max(env(safe-area-inset-bottom),1.5rem)]">
+    <main className="smy-backdrop relative flex min-h-dvh overflow-x-clip flex-col items-center justify-center px-5 pt-[max(env(safe-area-inset-top),1.5rem)] pb-[max(env(safe-area-inset-bottom),1.5rem)]">
       <div className="flex w-full max-w-sm flex-col gap-7">
         <header className="flex flex-col items-center gap-3 text-center">
           <SmyMark className="size-20" />
           <div className="flex flex-col gap-1">
-            <h1 className="text-3xl font-bold tracking-tight text-1">
-              SMY <span className="smy-glow-text">Control</span>
+            <h1 className="smy-halo text-3xl font-bold tracking-tight text-1">
+              SMY <span className="smy-glow-flat">Control</span>
             </h1>
             <p className="text-xs font-semibold tracking-[0.28em] text-3 uppercase">
               {t('smy.ui.brandTag')}

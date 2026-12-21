@@ -1806,6 +1806,14 @@ Ilgari `working_days` standart [1..6] edi (yakshanba yopiq) va o'zgartirish joyi
 **Qoldi / eslatma**
 - Face ID har bir telefonda bir marta yoqiladi (parol bilan kirib → "Yoqish"). Faqat HTTPS'da.
 
+
+### B98 tuzatish (CI Lighthouse)
+
+- CI Lighthouse `/smy/login` performance 0.8 (≥0.9 talab). Sabab: neon sarlavhaning `text-shadow` porlashi LCP maydonini splash rasmidan kattalashtirgan → LCP 5 s.
+- Porlash matn ortidagi radial-gradient halo (`.smy-halo`) bilan berildi (gradient LCP nomzodi emas); `overflow-x-clip` (360px siljish yo'q).
+- Core: `loginPage` endi marshrutga to'g'ridan-to'g'ri ulanadi (umumiy LoginPage chunki SMY'da yuklanmaydi). Fon to'ri animatsiyasi olib tashlandi (doimiy repaint).
+- Natija (lokal Lighthouse): smy/login 0.99, admin/login 0.97.
+
 ## B97 — Tozalash menyulari SMY'dan, "Noldan boshlash" USB fleshka kaliti bilan
 
 **Qilindi:**

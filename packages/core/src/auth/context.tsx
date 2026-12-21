@@ -19,7 +19,7 @@ export function CoreProvider({
 
 function useCore(): CoreContextValue {
   const ctx = use(CoreContext);
-  if (!ctx) throw new Error('CoreProvider topilmadi');
+  if (!ctx) throw new Error('CoreProvider');
   return ctx;
 }
 
