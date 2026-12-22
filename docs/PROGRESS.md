@@ -1796,7 +1796,11 @@ yashadi, xotirasi, qanday to'xtadi) qo'shildi. Natija: `{"lived":39,"rssMb":141,
 jarayonni hosting o'ldirmagan, xotira me'yorda; Node o'zi chiqib ketgan. LiteSpeed (lsnode)
 ulanishni o'zi boshqaradi, barcha taymerlar `unref` — so'rovlar orasida tinchlikda Node'da faol
 ish qolmaydi va jarayon `exit 0` bilan yopiladi; keyingi so'rov 3–5 s sovuq start kutadi.
-Tuzatish: `start` da doimiy (ref) taymer — jarayon tirik turadi.
+Doimiy taymer yetmadi — qora quti `process.exit` chaqiruvchisini ham yozadigan qilindi:
+`Socket.shutdown (/usr/share/passenger/helper-scripts/node-loader.js:400)` — jarayonni
+**Passenger o'zi yopadi** (13–50 s, so'rov ko'p bo'lsa tezroq — hosting "N so'rovdan keyin qayta
+yoqish" cheklovi). Tuzatish: `.htaccess` da `PassengerMaxRequests 0`, `PassengerMinInstances 1`
+(hosting ruxsat bermasa deploy health'da yiqilib o'zi orqaga qaytadi).
 
 **Qilindi**
 - Server jarayoni doim tirik (asosiy tuzatish); `/health` — qora quti (diagnostika).
