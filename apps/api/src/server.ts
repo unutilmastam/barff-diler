@@ -24,6 +24,7 @@ import { CLI_USER_ROLES, createUser, createUserInputSchema, parseUserArgs } from
 import { createVendor, createVendorInputSchema, parseVendorArgs } from './db/create-vendor';
 import { runMigrations } from './db/migrate';
 import { autoBackupIfDue } from './modules/backup/service';
+import { markSignal, startLifecycle } from './lib/lifecycle';
 import { seed } from './db/seed';
 import { listenTarget, loadEnvFileInto } from './lib/runtime';
 import { telegramVendorNotifier } from './lib/vendor-telegram';
@@ -264,7 +265,9 @@ async function main() {
       const app = await buildApp({ env, database, logger: loggerOptions(env) });
       if (!database) app.log.warn('DATABASE_URL yo‘q — baza ulanmagan');
       if (envLoaded !== null) app.log.info(`.env: ${envLoaded} ta o'zgaruvchi yuklandi`);
+      startLifecycle();
       const shutdown = (signal: string) => {
+        markSignal(signal);
         app.log.info(`${signal} — to'xtatilmoqda`);
         void app.close().then(() => process.exit(0));
       };
