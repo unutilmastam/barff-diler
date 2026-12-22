@@ -56,15 +56,20 @@ export function FailedOrdersPanel() {
                   <span className="truncate text-xs text-2">«{o.failure.note}»</span>
                 ) : null}
                 <span className="truncate text-xs text-3">
-                  {[
-                    o.number,
-                    o.failure.courierName,
-                    formatFailAt(o.failure.at),
-                    o.agentName,
-                    t('failed.planned', { date: formatDay(o.deliveryDate) }),
-                  ]
+                  {[o.number, o.failure.courierName, formatFailAt(o.failure.at), o.agentName]
                     .filter(Boolean)
                     .join(' · ')}
+                </span>
+                <span
+                  className={
+                    o.failure.rescheduledTo === null
+                      ? 'text-xs font-semibold text-warning'
+                      : 'text-xs font-semibold text-success'
+                  }
+                >
+                  {o.failure.rescheduledTo === null
+                    ? t('failed.notResent')
+                    : t('failed.rescheduled', { date: formatDay(o.failure.rescheduledTo) })}
                 </span>
               </div>
               <ChevronRight aria-hidden className="size-4 shrink-0 text-3" />

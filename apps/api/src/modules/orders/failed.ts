@@ -2,7 +2,10 @@
  * B100: yetkazilmagan buyurtmalar.
  * - Sabab (`order_events.meta.failReason` + kuryer izohi) — buyurtma kartasida va ro'yxatda.
  * - "Yetkazilmaganlar" ro'yxati: admin/menejer/ombor — hammasi, agent — o'z buyurtmalari.
- * - Qayta yuborish (`FAILED → READY`) yangi sana bilan; bekor qilish (`→ CANCELLED`) — faqat admin.
+ * - B101: qayta yuborish ikki qadam: admin/menejer/agent yangi kunni belgilaydi
+ *   (`POST /orders/:id/reschedule` — holat o'zgarmaydi, `FAILED → FAILED` hodisasi
+ *   `meta.rescheduledTo` bilan), so'ng OMBOR "Tayyor" bosadi (`FAILED → READY`). Belgilanmagan
+ *   bo'lsa ombor bosa olmaydi (409). Bekor qilish (`→ CANCELLED`) — faqat admin.
  * - Bekor/rad qilinganda oldindan olingan to'lov storno qilinadi: bir tiyin ham "osilib" qolmaydi.
  */
 import {
@@ -35,6 +38,7 @@ function reasonOf(v: unknown): FailReason | null {
 }
 
 interface FailEventLike {
+  fromStatus?: string | null;
   toStatus: string;
   note: string | null;
   meta: Record<string, unknown> | null;
@@ -42,16 +46,55 @@ interface FailEventLike {
   actorName: string | null;
 }
 
-/** Oxirgi "Yetkazilmadi" hodisasidan sabab (tarix tartibida — oxirgisi). */
-export function failureOf(events: readonly FailEventLike[]): OrderFailure | null {
-  const ev = events.findLast((e) => e.toStatus === 'FAILED');
+/** Qayta yuborish hodisasi: holat o'zgarmaydi (`FAILED → FAILED`), `meta.rescheduledTo`. */
+function isReschedule(e: FailEventLike): boolean {
+  return e.fromStatus === 'FAILED' && e.toStatus === 'FAILED';
+}
+
+/**
+ * Oxirgi "Yetkazilmadi" hodisasidan sabab (tarix tartibida — oxirgisi) va undan keyin
+ * belgilangan qayta yuborish kuni.
+ */
+export function failureOf(
+  events: readonly FailEventLike[],
+  canReschedule = false,
+): OrderFailure | null {
+  const idx = events.findLastIndex((e) => e.toStatus === 'FAILED' && !isReschedule(e));
+  const ev = events[idx];
   if (!ev) return null;
+  const re = events.slice(idx + 1).findLast(isReschedule);
+  const to = re?.meta?.rescheduledTo;
   return {
     reason: reasonOf(ev.meta?.failReason),
     note: ev.note,
     courierName: ev.actorName,
     at: ev.createdAt.toISOString(),
+    rescheduledTo: re && typeof to === 'string' ? to : null,
+    rescheduledBy: re ? re.actorName : null,
+    canReschedule,
   };
+}
+
+/** Admin, menejer va (o'z buyurtmasi — `scopedOrders`) agent qayta yuboradi. */
+export function canRescheduleRole(role: AuthContext['role']): boolean {
+  return role === 'ADMIN' || role === 'MANAGER' || role === 'AGENT';
+}
+
+/** Oxirgi hodisa "qayta yuborildi" bo'lsa — yangi kun (ombor "Tayyor" uchun shart). */
+export async function rescheduledDayOf(tx: DbExecutor, orderId: number): Promise<string | null> {
+  const [last] = await tx
+    .select({
+      fromStatus: s.orderEvents.fromStatus,
+      toStatus: s.orderEvents.toStatus,
+      meta: s.orderEvents.meta,
+    })
+    .from(s.orderEvents)
+    .where(eq(s.orderEvents.orderId, orderId))
+    .orderBy(desc(s.orderEvents.id))
+    .limit(1);
+  if (last?.fromStatus !== 'FAILED' || last.toStatus !== 'FAILED') return null;
+  const to = last.meta?.rescheduledTo;
+  return typeof to === 'string' ? to : null;
 }
 
 /** Qayta yuborish sanasi: bugun yoki keyingi 30 kun ichida (Toshkent). */
@@ -93,6 +136,7 @@ export async function listFailedOrders(db: Db, auth: AuthContext): Promise<Faile
   const events = await db
     .select({
       orderId: s.orderEvents.orderId,
+      fromStatus: s.orderEvents.fromStatus,
       toStatus: s.orderEvents.toStatus,
       note: s.orderEvents.note,
       meta: s.orderEvents.meta,
@@ -119,7 +163,7 @@ export async function listFailedOrders(db: Db, auth: AuthContext): Promise<Faile
   }
   return rows
     .map((r) => {
-      const failure = failureOf(byOrder.get(r.id) ?? []);
+      const failure = failureOf(byOrder.get(r.id) ?? [], canRescheduleRole(auth.role));
       return {
         id: r.publicId,
         number: r.number,
@@ -134,6 +178,9 @@ export async function listFailedOrders(db: Db, auth: AuthContext): Promise<Faile
           note: null,
           courierName: null,
           at: new Date(0).toISOString(),
+          rescheduledTo: null,
+          rescheduledBy: null,
+          canReschedule: canRescheduleRole(auth.role),
         },
       };
     })

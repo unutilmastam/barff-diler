@@ -153,7 +153,7 @@ function failureOf(e: unknown): { code: string; message: string } {
 /**
  * Buyurtmalarni kuryerga biriktirish (reys). Har biri alohida tranzaksiyada o'tadi — biri
  * xato bersa (versiya eskirgan, holat o'zgargan), qolganlari baribir biriktiriladi.
- * `FAILED` (yetkazilmay qaytgan) avval `READY` ga, keyin `ASSIGNED` ga o'tadi.
+ * `FAILED` (yetkazilmay qaytgan) — faqat qayta yuborilgandan keyin va faqat ombor: avval `READY`, keyin `ASSIGNED` (B101).
  */
 export async function assignOrders(
   db: Db,

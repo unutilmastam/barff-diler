@@ -974,3 +974,9 @@ B100: talab (2026-12-22): yetkazilmaganning aniq sababi ko'rinsin; omborga qayti
 "yetkazilmaganlar" ro'yxatida tursin (agent + admin); agent va admin yangi sana bilan qayta
 yuborsin; faqat admin bekor qilsin — mahsulot qoldiqqa qaytsin, moliyaga yozilmasin. Faqat B100.
 ```
+
+## B101 — Avans ogohlantirishi; qayta yuborishdan keyin ombor "Tayyor" bosadi
+```
+B101: talab (2026-12-22): avans olingan buyurtma bekor qilinganda ogohlantirish; yetkazilmagan
+buyurtmani ombor faqat admin yoki agent qayta yuborgandan keyin "Tayyor" qiladi. Faqat B101.
+```

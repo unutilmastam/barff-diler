@@ -593,6 +593,8 @@ export async function trackingReport(
       .where(
         and(
           inArray(s.orderEvents.toStatus, ['DELIVERED', 'FAILED']),
+          // B101: "qayta yuborildi" (FAILED → FAILED) yetkazish urinishi emas.
+          ne(s.orderEvents.fromStatus, 'FAILED'),
           gte(s.orderEvents.createdAt, start),
           lt(s.orderEvents.createdAt, end),
         ),

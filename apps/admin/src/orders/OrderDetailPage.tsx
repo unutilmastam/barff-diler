@@ -212,6 +212,11 @@ function Detail({ detail }: { detail: AdminOrderDetail }) {
     ]);
   };
   const failed = o.status === 'FAILED';
+  // B101: oldindan olingan pul bor — bekor/rad qilishdan oldin ogohlantirish.
+  const prepaidWarn =
+    (o.paidAmount ?? 0) > 0
+      ? t('failed.prepaidWarn', { amount: formatMoney(o.paidAmount ?? 0) })
+      : undefined;
 
   const fail = (e: unknown) => {
     if (isApiError(e, 'VERSION_CONFLICT') || isApiError(e, 'INVALID_TRANSITION')) {
@@ -324,8 +329,7 @@ function Detail({ detail }: { detail: AdminOrderDetail }) {
         {failed && o.failure ? (
           <FailureCard
             failure={o.failure}
-            deliveryDate={o.deliveryDate}
-            canResend={can('READY')}
+            canResend={o.failure.canReschedule}
             canCancel={can('CANCELLED')}
             busy={busy}
             onCancel={() => {
@@ -730,6 +734,7 @@ function Detail({ detail }: { detail: AdminOrderDetail }) {
         }}
         title={t('adminOrders.detail.rejectTitle', { number: o.number })}
         confirmLabel={t('adminOrders.detail.reject')}
+        warning={prepaidWarn}
         chips={rejectChips}
         busy={busy}
         onConfirm={(reason) => void move('REJECTED', { note: reason })}
@@ -741,6 +746,7 @@ function Detail({ detail }: { detail: AdminOrderDetail }) {
         }}
         title={t('adminOrders.detail.cancelTitle', { number: o.number })}
         description={failed ? t('failed.cancelText') : undefined}
+        warning={prepaidWarn}
         confirmLabel={t('adminOrders.detail.cancel')}
         chips={
           failed
@@ -821,7 +827,9 @@ function useTimeline(events: readonly OrderEvent[], status: OrderStatus): Timeli
         state: i === events.length - 1 && !final ? 'current' : 'done',
         title:
           e.from === e.to
-            ? t('adminOrders.detail.edited')
+            ? e.to === 'FAILED'
+              ? t('failed.rescheduledEvent')
+              : t('adminOrders.detail.edited')
             : `${ORDER_STATUS_META[e.to].label}${tags.length > 0 ? ` · ${tags.join(', ')}` : ''}`,
         description: [
           e.actorName,

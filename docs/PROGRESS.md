@@ -1779,6 +1779,27 @@ Ilgari `working_days` standart [1..6] edi (yakshanba yopiq) va o'zgartirish joyi
 - e2e `diler-bonus.spec.ts`. Admin `board.test.tsx` — sekin CI uchun birinchi kutish 10 s
   (B90 CI shu testda vaqtdan o'tib qolgan edi).
 
+## B101 — Avans ogohlantirishi; qayta yuborishdan keyin ombor "Tayyor" bosadi
+
+**Talab (2026-12-22):** oldindan avans olingan buyurtma bekor qilinganda ogohlantirish chiqsin;
+yetkazilmagan buyurtma omborga qaytadi, lekin ombor uni "Tayyor" qilishidan oldin admin yoki agent
+qayta yuborishi kerak — keyin ombor "Tayyor" bosadi.
+
+**Qilindi**
+- Qayta yuborish alohida qadam: `POST /orders/:id/reschedule` (admin, menejer, o'z buyurtmasi —
+  agent). Holat `FAILED` qoladi, tarixga "Qayta yuborildi" (`FAILED → FAILED`, `rescheduledTo`).
+- Holat mashinasi: `FAILED → READY` — faqat OMBOR va faqat qayta yuborilgandan keyin (server 409);
+  `allowedTransitions` da ham ko'rinmaydi.
+- Ombor "Tayyor" bo'limida: qayta yuborilmagan — "Admin yoki agent qayta yuborishini kuting",
+  yuborilgan — "Tayyor (23.12 ga)" tugmasi.
+- Admin/agent kartasi: "Qayta yuborildi: sana — kim belgiladi", "Kunni o'zgartirish";
+  "Yetkazilmaganlar" ro'yxatida "Hali qayta yuborilmagan" / "Qayta yuborildi: sana".
+- Avans ogohlantirishi: admin "Bekor qilish" va "Rad etish", agent "Bekor qilish" oynalarida —
+  oldindan olingan summa va pul qaytishi (kassadan yoki agentdan) sariq ogohlantirishda.
+- "Qayta yuborildi" hodisasi kuryer/faoliyat/hisobot "yetkazilmadi" sonlariga kirmaydi.
+- Testlar: courier integratsiya (ombor erta "Tayyor" — 409, ombor qayta yubora olmaydi — 403,
+  ro'yxatda belgi, navbatda "Tayyor"), admin/agent/ombor UI.
+
 ## B100 — Yetkazilmagan buyurtmalar: aniq sabab, ro'yxat, qayta yuborish, faqat admin bekor qiladi
 
 **Talab (2026-12-22):** "Yetkazilmadi" buyurtmaning aniq sababi ko'rinsin; buyurtma omborga

@@ -116,6 +116,8 @@ export const lastEventSchema = z.object({
   actorName: z.string().nullable(),
   actorRole: z.enum(ROLE_VALUES).nullable(),
   at: z.string(),
+  /** B101: oxirgi hodisa "qayta yuborildi" bo'lsa — yangi kun (ombor "Tayyor" bosa oladi). */
+  rescheduledTo: z.string().nullable().optional(),
 });
 export type LastEvent = z.infer<typeof lastEventSchema>;
 

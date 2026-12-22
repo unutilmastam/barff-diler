@@ -87,7 +87,9 @@ export async function lastEventsOf(
     const evs = await db
       .select({
         orderId: s.orderEvents.orderId,
+        from: s.orderEvents.fromStatus,
         to: s.orderEvents.toStatus,
+        meta: s.orderEvents.meta,
         actorName: actorU.fullName,
         actorRole: s.orderEvents.actorRole,
         at: s.orderEvents.createdAt,
@@ -96,11 +98,14 @@ export async function lastEventsOf(
       .innerJoin(latest, eq(latest.maxId, s.orderEvents.id))
       .leftJoin(actorU, eq(actorU.id, s.orderEvents.actorId));
     for (const e of evs) {
+      // B101: "qayta yuborildi" (FAILED → FAILED) — ombor "Tayyor" bosa oladi.
+      const re = e.from === 'FAILED' && e.to === 'FAILED' ? e.meta?.rescheduledTo : undefined;
       last.set(e.orderId, {
         to: e.to,
         actorName: e.actorName,
         actorRole: e.actorRole,
         at: e.at.toISOString(),
+        ...(typeof re === 'string' ? { rescheduledTo: re } : {}),
       });
     }
   }

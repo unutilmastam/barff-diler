@@ -73,7 +73,13 @@ import {
 } from '../courier/step';
 import { warehouseStep } from './pick';
 import { applyStockEffect, orderStockLines } from './stock';
-import { assertRescheduleDate, failureOf, refundOrderPayments } from './failed';
+import {
+  assertRescheduleDate,
+  canRescheduleRole,
+  failureOf,
+  refundOrderPayments,
+  rescheduledDayOf,
+} from './failed';
 
 /**
  * Buyurtmalar (docs/13 §5, §8, §9, §11; B10). Holat o'zgarishi faqat order-machine orqali
@@ -992,6 +998,20 @@ export async function getOrder(db: Db, auth: AuthContext, publicId: string): Pro
   ]);
   if (!shop) throw AppError.notFound('Magazin topilmadi');
   const isAdmin = auth.role === 'ADMIN' || auth.role === 'MANAGER' || auth.role === 'OWNER';
+  const failure =
+    order.status === 'FAILED'
+      ? failureOf(
+          events.map((e) => ({
+            fromStatus: e.ev.fromStatus,
+            toStatus: e.ev.toStatus,
+            note: e.ev.note,
+            meta: e.ev.meta,
+            createdAt: e.ev.createdAt,
+            actorName: e.actorName,
+          })),
+          canRescheduleRole(auth.role),
+        )
+      : null;
   const outEvents: OrderEvent[] = events.map(({ ev, actorName }) => {
     let meta = ev.meta ?? null;
     if (meta && !isAdmin) {
@@ -1057,18 +1077,7 @@ export async function getOrder(db: Db, auth: AuthContext, publicId: string): Pro
     paidAmount: order.paidAmount,
     comment: order.comment,
     rejectReason: order.rejectReason,
-    failure:
-      order.status === 'FAILED'
-        ? failureOf(
-            events.map((e) => ({
-              toStatus: e.ev.toStatus,
-              note: e.ev.note,
-              meta: e.ev.meta,
-              createdAt: e.ev.createdAt,
-              actorName: e.actorName,
-            })),
-          )
-        : null,
+    failure,
     agentName: people?.agentName ?? null,
     courier:
       people?.courierName && people.courierPhone
@@ -1082,10 +1091,11 @@ export async function getOrder(db: Db, auth: AuthContext, publicId: string): Pro
     offlineCreatedAt: order.offlineCreatedAt?.toISOString() ?? null,
     receiptCode: order.receiptCode,
     version: order.version,
+    // B101: yetkazilmagan — qayta yuborilmaguncha ombor "Tayyor" bosa olmaydi.
     allowedTransitions: allowedTransitions(order.status, auth.role, {
       requireAdminConfirmation: adminGate,
       acceptIsDeparture: courierCfg.acceptIsDeparture,
-    }),
+    }).filter((t) => !(t === 'READY' && failure !== null && failure.rescheduledTo === null)),
     canEdit: canEditOrder(order, auth),
     priceChanges,
     deliveryProof: deliveryProofOf(events.map(({ ev }) => ev)),
@@ -1433,15 +1443,14 @@ export async function transitionOrder(
       if (col) (set as Record<string, unknown>)[col] = now;
     }
     if (to === 'REJECTED' && input.note) set.rejectReason = input.note.slice(0, 255);
-    // B100: qayta yuborish — yangi yetkazish sanasi (agent uchun majburiy).
-    const resend = order.status === 'FAILED' && to === 'READY';
-    if (resend) {
-      if (input.deliveryDate !== undefined) {
-        assertRescheduleDate(input.deliveryDate, now);
-        set.deliveryDate = input.deliveryDate;
-      } else if (auth.role === 'AGENT') {
-        throw AppError.badRequest('Qayta yuborish sanasini tanlang');
-      }
+    // B101: yetkazilmagan buyurtmani ombor faqat admin/agent qayta yuborgandan keyin "Tayyor" qiladi.
+    if (order.status === 'FAILED' && to === 'READY' && !(await rescheduledDayOf(tx, order.id))) {
+      throw new AppError(
+        409,
+        ErrorCode.FORBIDDEN_TRANSITION,
+        'Avval admin yoki agent qayta yuborish kunini belgilashi kerak',
+        { from: order.status, to },
+      );
     }
     await tx.update(s.orders).set(set).where(eq(s.orders.id, order.id));
     // B100: bekor/rad — oldindan olingan to'lov storno (moliyada buyurtma "yo'q" bo'ladi).
@@ -1454,7 +1463,6 @@ export async function transitionOrder(
       await pruneEmptyTrip(tx, order.tripId);
     }
     const stepMeta: Record<string, unknown> = { ...wh.meta, ...delivered.meta, ...cr.meta };
-    if (resend && input.deliveryDate !== undefined) stepMeta.rescheduledTo = input.deliveryDate;
     if (refunded > 0) stepMeta.refunded = refunded;
     for (const step of steps) {
       await tx.insert(s.orderEvents).values({
@@ -1584,6 +1592,54 @@ export async function forceOrderStatus(
       before: { status: order.status, version: order.version },
       after: { status: input.to, reason: input.reason },
       ip: ip.slice(0, 45),
+    });
+  });
+  return getOrder(db, auth, publicId);
+}
+
+/**
+ * B101 `POST /orders/:id/reschedule` — yetkazilmagan buyurtmani yangi kunga qayta yuborish.
+ * Holat o'zgarmaydi (FAILED qoladi): `FAILED → FAILED` hodisasi `meta.rescheduledTo` bilan
+ * yoziladi, shundan keyin ombor "Tayyor" bosa oladi. Kunni qayta o'zgartirish ham mumkin.
+ */
+export async function rescheduleOrder(
+  db: Db,
+  auth: AuthContext,
+  publicId: string,
+  input: { deliveryDate: string; version?: number | undefined },
+): Promise<OrderDetail> {
+  if (!canRescheduleRole(auth.role)) throw AppError.forbidden();
+  const found = await findOrder(db, auth, publicId);
+  const now = new Date();
+  assertRescheduleDate(input.deliveryDate, now);
+  await db.transaction(async (tx) => {
+    const order = await lockOrder(tx, found.id);
+    if (input.version !== undefined && input.version !== order.version) throw versionConflict();
+    if (order.status !== 'FAILED') {
+      throw new AppError(
+        409,
+        ErrorCode.INVALID_TRANSITION,
+        'Buyurtma «Yetkazilmadi» holatida emas',
+        {
+          from: order.status,
+        },
+      );
+    }
+    await tx
+      .update(s.orders)
+      .set({
+        deliveryDate: input.deliveryDate,
+        version: sql`${s.orders.version} + 1`,
+      })
+      .where(eq(s.orders.id, order.id));
+    await tx.insert(s.orderEvents).values({
+      orderId: order.id,
+      fromStatus: 'FAILED',
+      toStatus: 'FAILED',
+      actorId: auth.userId,
+      actorRole: auth.role,
+      note: null,
+      meta: { rescheduledTo: input.deliveryDate },
     });
   });
   return getOrder(db, auth, publicId);

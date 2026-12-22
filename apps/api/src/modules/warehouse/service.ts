@@ -116,9 +116,10 @@ function cardOf(
     late: isLate(o, now),
     lastEvent: last,
     version: o.version,
+    // B101: yetkazilmagan — admin/agent qayta yubormaguncha "Tayyor" yo'q.
     allowedTransitions: allowedTransitions(o.status, auth.role, {
       requireAdminConfirmation: adminGate,
-    }),
+    }).filter((t) => !(o.status === 'FAILED' && t === 'READY' && !last?.rescheduledTo)),
     thumbs: [],
   };
 }

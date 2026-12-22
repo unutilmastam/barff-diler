@@ -21,6 +21,7 @@ import {
   failedOrderListSchema,
   tashkentDate,
   toIsoDay,
+  warehouseQueueSchema,
 } from '@barff/shared';
 import { and, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -543,7 +544,7 @@ describe.skipIf(!url)('Kuryer (B14, MySQL)', () => {
     expect(hist.items.find((x) => x.id === o.id)?.failReason).toBe('CLOSED');
   });
 
-  it('B100: sabab kartada va ro‘yxatda; agent sana bilan qayta yuboradi; faqat admin bekor qiladi — qoldiq va to‘lov qaytadi', async () => {
+  it('B100/B101: sabab kartada va ro‘yxatda; agent qayta yuboradi, keyin ombor «Tayyor»; faqat admin bekor qiladi — qoldiq va to‘lov qaytadi', async () => {
     const failIt = async (id: string, note?: string) => {
       await move(COURIER1, id, { to: 'ACCEPTED' }, await versionOf(id));
       await move(COURIER1, id, { to: 'ON_THE_WAY' }, await versionOf(id));
@@ -575,22 +576,51 @@ describe.skipIf(!url)('Kuryer (B14, MySQL)', () => {
     // Kuryer ro'yxatni ko'rmaydi.
     expect((await as(COURIER1, 'GET', '/orders/failed')).statusCode).toBe(403);
 
-    // Agent: bekor qila olmaydi; sanasiz qayta yubora olmaydi; o'tgan sana — yo'q.
+    // B101: agent bekor qila olmaydi va "Tayyor" ham bosa olmaydi — faqat qayta yuboradi.
     const agentView = orderDetailSchema.parse((await as(AGENT1, 'GET', `/orders/${o.id}`)).json());
-    expect(agentView.allowedTransitions).toEqual(['READY']);
+    expect(agentView.allowedTransitions).toEqual([]);
+    expect(agentView.failure?.canReschedule).toBe(true);
+    expect(agentView.failure?.rescheduledTo).toBeNull();
     let v = await versionOf(o.id);
     expect((await move(AGENT1, o.id, { to: 'CANCELLED', note: 'x' }, v)).statusCode).toBe(409);
-    expect((await move(AGENT1, o.id, { to: 'READY' }, v)).statusCode).toBe(400);
-    expect(
-      (await move(AGENT1, o.id, { to: 'READY', deliveryDate: '2020-01-01' }, v)).statusCode,
-    ).toBe(400);
+    expect((await move(AGENT1, o.id, { to: 'READY' }, v)).statusCode).toBe(409);
+    // Ombor qayta yuborilmaguncha "Tayyor" bosa olmaydi.
+    const whView = orderDetailSchema.parse((await as(WAREHOUSE, 'GET', `/orders/${o.id}`)).json());
+    expect(whView.allowedTransitions).not.toContain('READY');
+    expect(whView.failure?.canReschedule).toBe(false);
+    const early = await move(WAREHOUSE, o.id, { to: 'READY' }, v);
+    expect(early.statusCode, early.body).toBe(409);
+    // Ombor va kuryer qayta yubora olmaydi; o'tgan sana — 400.
     const tomorrow = toIsoDay(tashkentDate(new Date(Date.now() + 24 * 60 * 60 * 1000)));
-    const re = await move(AGENT1, o.id, { to: 'READY', deliveryDate: tomorrow }, v);
+    expect(
+      (await as(WAREHOUSE, 'POST', `/orders/${o.id}/reschedule`, { deliveryDate: tomorrow }))
+        .statusCode,
+    ).toBe(403);
+    expect(
+      (await as(AGENT1, 'POST', `/orders/${o.id}/reschedule`, { deliveryDate: '2020-01-01' }))
+        .statusCode,
+    ).toBe(400);
+    const re = await as(AGENT1, 'POST', `/orders/${o.id}/reschedule`, {
+      deliveryDate: tomorrow,
+      version: v,
+    });
     expect(re.statusCode, re.body).toBe(200);
-    const back = orderDetailSchema.parse(re.json());
+    const resched = orderDetailSchema.parse(re.json());
+    expect(resched.status).toBe('FAILED');
+    expect(resched.deliveryDate).toBe(tomorrow);
+    expect(resched.failure?.rescheduledTo).toBe(tomorrow);
+    expect(resched.failure?.reason).toBe('CLOSED');
+    // Ro'yxatda qoladi, "qayta yuborildi" belgisi bilan.
+    const mid = failedOrderListSchema.parse((await as(ADMIN, 'GET', '/orders/failed')).json());
+    expect(mid.items.find((x) => x.id === o.id)?.failure.rescheduledTo).toBe(tomorrow);
+    // Ombor navbatida endi "Tayyor" bor.
+    const q = warehouseQueueSchema.parse((await as(WAREHOUSE, 'GET', '/warehouse/queue')).json());
+    expect(q.items.find((x) => x.id === o.id)?.allowedTransitions).toContain('READY');
+    const ready = await move(WAREHOUSE, o.id, { to: 'READY' }, await versionOf(o.id));
+    expect(ready.statusCode, ready.body).toBe(200);
+    const back = orderDetailSchema.parse(ready.json());
     expect(back.status).toBe('READY');
     expect(back.deliveryDate).toBe(tomorrow);
-    expect(back.events.at(-1)?.meta?.rescheduledTo).toBe(tomorrow);
     const after = failedOrderListSchema.parse((await as(ADMIN, 'GET', '/orders/failed')).json());
     expect(after.items.some((x) => x.id === o.id)).toBe(false);
 

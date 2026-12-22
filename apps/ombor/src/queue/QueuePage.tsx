@@ -363,20 +363,28 @@ function CardActions({
           {invoiceSheet.sheet}
         </div>
       );
-    case 'FAILED':
-      return can('READY') ? (
+    case 'FAILED': {
+      // B101: admin yoki agent qayta yubormaguncha "Tayyor" yo'q (server ham tekshiradi).
+      const day = order.lastEvent?.rescheduledTo;
+      return can('READY') && day ? (
         <Button
           fullWidth
-          variant="secondary"
+          tone="ready"
           loading={back.isPending}
           iconLeft={<RotateCcw aria-hidden />}
           onClick={() => {
             back.mutate({ order, body: { to: 'READY' } });
           }}
         >
-          {t('ombor.failedBack')}
+          {t('ombor.failedReady', { date: `${day.slice(8, 10)}.${day.slice(5, 7)}` })}
         </Button>
-      ) : null;
+      ) : (
+        <p className="flex min-h-11 items-center gap-2 rounded-md bg-warning-soft px-3 text-sm font-medium text-1">
+          <Clock aria-hidden className="size-4.5 shrink-0 text-warning" />
+          {t('ombor.failedWait')}
+        </p>
+      );
+    }
     case 'ASSIGNED':
       return (
         <div className="flex flex-wrap gap-2">

@@ -213,11 +213,15 @@ describe('Admin buyurtmalar (B11)', () => {
       note: 'Eshik qulf',
       courierName: 'MOCK Kuryer',
       at: '2026-12-22T12:05:00.000Z',
+      rescheduledTo: null,
+      rescheduledBy: null,
+      canReschedule: true,
     };
     const failed = detail({
       status: 'FAILED',
       failure,
-      allowedTransitions: ['READY', 'CANCELLED'],
+      paidAmount: 50_000,
+      allowedTransitions: ['CANCELLED'],
       events: [
         {
           from: 'ON_THE_WAY',
@@ -251,7 +255,11 @@ describe('Admin buyurtmalar (B11)', () => {
       [`GET ${LIST}`]: () =>
         json({ items: [], total: 0, page: 1, agents: [], couriers: [], serverTime: '' }),
       [`GET /admin/orders/${ID}`]: () => json(failed),
-      [`POST /orders/${ID}/transition`]: () => json({ ...failed.order, status: 'READY' }),
+      [`POST /orders/${ID}/reschedule`]: () =>
+        json({
+          ...failed.order,
+          failure: { ...failure, rescheduledTo: '2026-12-23', rescheduledBy: 'BARFF ADMIN' },
+        }),
     });
     start('/orders');
     expect(await screen.findByText('Yetkazilmaganlar: 1 ta')).toBeTruthy();
@@ -267,16 +275,17 @@ describe('Admin buyurtmalar (B11)', () => {
     // Bekor qilish — nima bo'lishi tushuntiriladi (qoldiq qaytadi, moliyaga yozilmaydi).
     fireEvent.click(screen.getByRole('button', { name: 'Bekor qilish' }));
     expect(await screen.findByText(/Mahsulotlar omborga \(qoldiqqa\) qaytadi/)).toBeTruthy();
+    // B101: oldindan olingan pul — ogohlantirish.
+    expect(screen.getByTestId('prepaid-warning').textContent).toMatch(/oldindan 50 000/);
     fireEvent.click(screen.getByRole('button', { name: 'Orqaga' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Qayta yuborish' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Ertaga' }));
     fireEvent.click(screen.getByRole('button', { name: /ga yuborish$/ }));
     await waitFor(() => {
-      expect(api.calls.some((c) => c.path.endsWith('/transition'))).toBe(true);
+      expect(api.calls.some((c) => c.path.endsWith('/reschedule'))).toBe(true);
     });
-    const post = api.calls.find((c) => c.path.endsWith('/transition'));
-    expect(post?.body).toMatchObject({ to: 'READY' });
+    const post = api.calls.find((c) => c.path.endsWith('/reschedule'));
     expect((post?.body as { deliveryDate?: string } | undefined)?.deliveryDate).toMatch(
       /^\d{4}-\d{2}-\d{2}$/,
     );

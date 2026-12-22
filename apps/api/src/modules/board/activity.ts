@@ -101,6 +101,7 @@ async function loadEvents(db: Db, r: Range, userId?: number): Promise<EventRow[]
       at: s.orderEvents.createdAt,
       actorId: s.orderEvents.actorId,
       role: s.orderEvents.actorRole,
+      fromStatus: s.orderEvents.fromStatus,
       toStatus: s.orderEvents.toStatus,
       orderId: s.orders.id,
       orderPublicId: s.orders.publicId,
@@ -122,7 +123,8 @@ async function loadEvents(db: Db, r: Range, userId?: number): Promise<EventRow[]
     )
     .orderBy(asc(s.orderEvents.createdAt), asc(s.orderEvents.id))
     .limit(50_000);
-  return rows;
+  // B101: "qayta yuborildi" (FAILED → FAILED) — holat o'zgarishi emas, faoliyatga kirmaydi.
+  return rows.filter((e) => !(e.fromStatus === 'FAILED' && e.toStatus === 'FAILED'));
 }
 
 async function loadLogs(db: Db, r: Range, userId?: number): Promise<LogRow[]> {

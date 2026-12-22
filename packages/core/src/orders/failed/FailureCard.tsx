@@ -2,6 +2,7 @@ import type { OrderFailure } from '@barff/shared';
 import { Button, Card, Chip, Dialog, Input } from '@barff/ui';
 import {
   Ban,
+  CalendarCheck,
   CalendarClock,
   MessageSquareText,
   Truck,
@@ -28,7 +29,6 @@ export function useFailReasonLabel() {
  */
 export function FailureCard({
   failure,
-  deliveryDate,
   canResend,
   canCancel,
   busy,
@@ -36,7 +36,6 @@ export function FailureCard({
   onCancel,
 }: {
   failure: OrderFailure;
-  deliveryDate: string;
   canResend: boolean;
   canCancel: boolean;
   busy: boolean;
@@ -85,23 +84,43 @@ export function FailureCard({
           <Warehouse aria-hidden className="mt-0.5 size-4 shrink-0 text-3" />
           {t('failed.stockHeld')}
         </li>
-        <li className="flex items-start gap-2">
-          <Truck aria-hidden className="mt-0.5 size-4 shrink-0 text-3" />
-          {t('failed.planned', { date: formatDay(deliveryDate) })}
-        </li>
+        {failure.rescheduledTo === null ? (
+          <li className="flex items-start gap-2">
+            <Truck aria-hidden className="mt-0.5 size-4 shrink-0 text-3" />
+            {t('failed.waitResend')}
+          </li>
+        ) : null}
       </ul>
+
+      {failure.rescheduledTo !== null ? (
+        <div
+          data-testid="rescheduled"
+          className="flex items-start gap-2.5 rounded-md bg-surface px-3 py-2.5"
+        >
+          <CalendarCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-success" />
+          <div className="flex flex-col gap-0.5">
+            <p className="font-semibold text-success">
+              {t('failed.rescheduled', { date: formatDay(failure.rescheduledTo) })}
+            </p>
+            <p className="text-sm text-2">
+              {t('failed.rescheduledBy', { by: failure.rescheduledBy ?? '—' })}
+            </p>
+          </div>
+        </div>
+      ) : null}
 
       {canResend || canCancel ? (
         <div className="flex flex-col gap-2 sm:flex-row">
           {canResend ? (
             <Button
               fullWidth
+              variant={failure.rescheduledTo === null ? 'primary' : 'secondary'}
               iconLeft={<CalendarClock aria-hidden />}
               onClick={() => {
                 setOpen(true);
               }}
             >
-              {t('failed.resend')}
+              {failure.rescheduledTo === null ? t('failed.resend') : t('failed.changeDay')}
             </Button>
           ) : null}
           {canCancel && onCancel ? (
@@ -117,6 +136,7 @@ export function FailureCard({
         open={open}
         onOpenChange={setOpen}
         busy={busy}
+        initial={failure.rescheduledTo}
         onConfirm={async (date) => {
           await onResend(date);
           setOpen(false);
@@ -131,17 +151,19 @@ export function ResendDialog({
   open,
   onOpenChange,
   busy,
+  initial = null,
   onConfirm,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   busy: boolean;
+  initial?: string | null;
   onConfirm: (date: string) => Promise<void>;
 }) {
   const { t } = useTranslation();
   const today = tashkentDayPlus(0);
   const max = tashkentDayPlus(30);
-  const [date, setDate] = useState(() => tashkentDayPlus(1));
+  const [date, setDate] = useState(() => initial ?? tashkentDayPlus(1));
   const quick = [
     { d: today, label: t('failed.today') },
     { d: tashkentDayPlus(1), label: t('failed.tomorrow') },

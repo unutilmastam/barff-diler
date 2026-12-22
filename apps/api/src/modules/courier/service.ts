@@ -14,7 +14,7 @@ import {
   type CourierTaskDetail,
   type CourierTasks,
 } from '@barff/shared';
-import { and, asc, desc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/mysql-core';
 import type { Db } from '../../db/client';
 import * as s from '../../db/schema';
@@ -208,7 +208,13 @@ export async function courierTask(
       ? db
           .select({ meta: s.orderEvents.meta, note: s.orderEvents.note })
           .from(s.orderEvents)
-          .where(and(eq(s.orderEvents.orderId, row.order.id), eq(s.orderEvents.toStatus, 'FAILED')))
+          .where(
+            and(
+              eq(s.orderEvents.orderId, row.order.id),
+              eq(s.orderEvents.toStatus, 'FAILED'),
+              ne(s.orderEvents.fromStatus, 'FAILED'),
+            ),
+          )
           .orderBy(desc(s.orderEvents.id))
           .limit(1)
       : Promise.resolve([]),
@@ -314,7 +320,13 @@ export async function courierHistory(
         note: s.orderEvents.note,
       })
       .from(s.orderEvents)
-      .where(and(inArray(s.orderEvents.orderId, failedIds), eq(s.orderEvents.toStatus, 'FAILED')))
+      .where(
+        and(
+          inArray(s.orderEvents.orderId, failedIds),
+          eq(s.orderEvents.toStatus, 'FAILED'),
+          ne(s.orderEvents.fromStatus, 'FAILED'),
+        ),
+      )
       .orderBy(asc(s.orderEvents.id));
     for (const e of evs) {
       const r = e.meta?.failReason;

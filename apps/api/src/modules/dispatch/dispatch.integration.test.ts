@@ -285,7 +285,7 @@ describe.skipIf(!url)('Dispetcher (B13, MySQL)', () => {
     expect(row).toEqual({ tripId: null, courierId: null });
   });
 
-  it('yetkazilmay qaytgan (FAILED) buyurtma: READY → ASSIGNED bir so‘rovda', async () => {
+  it('yetkazilmay qaytgan (FAILED): qayta yuborilmaguncha berilmaydi; keyin ombor bir so‘rovda READY → ASSIGNED (B101)', async () => {
     const f = await ready(0);
     await database.db
       .update(s.orders)
@@ -293,9 +293,23 @@ describe.skipIf(!url)('Dispetcher (B13, MySQL)', () => {
       .where(eq(s.orders.publicId, f.id));
     const b = await board();
     expect(b.queue.find((o) => o.id === f.id)?.status).toBe('FAILED');
-    const res = await as(MANAGER, 'POST', `/orders/${f.id}/assign`, {
+    const early = await as(WAREHOUSE, 'POST', `/orders/${f.id}/assign`, {
       courierId: courier2,
       version: f.version + 1,
+    });
+    expect(early.statusCode, early.body).toBe(409);
+    const re = await as(ADMIN, 'POST', `/orders/${f.id}/reschedule`, { deliveryDate: delivery });
+    expect(re.statusCode, re.body).toBe(200);
+    const v = orderDetailSchema.parse(re.json()).version;
+    // "Tayyor" — faqat ombor: menejer ham bera olmaydi.
+    const mgr = await as(MANAGER, 'POST', `/orders/${f.id}/assign`, {
+      courierId: courier2,
+      version: v,
+    });
+    expect(mgr.statusCode, mgr.body).toBe(409);
+    const res = await as(WAREHOUSE, 'POST', `/orders/${f.id}/assign`, {
+      courierId: courier2,
+      version: v,
     });
     expect(res.statusCode, res.body).toBe(200);
     const d = orderDetailSchema.parse((await as(ADMIN, 'GET', `/orders/${f.id}`)).json());

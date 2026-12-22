@@ -124,6 +124,7 @@ const EXPECTED: Record<string, string> = {
   'POST /orders': 'AMG',
   'POST /orders/ledger': 'G',
   'GET /orders/failed': 'AMWG',
+  'POST /orders/:id/reschedule': 'AMG',
   'GET /orders/:id': 'AMWCXOG',
   'PATCH /orders/:id': 'AMG',
   'POST /orders/:id/transition': 'AMWCG',

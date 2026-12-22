@@ -133,6 +133,45 @@ describe('Ombor — navbat', () => {
     expect(post?.headers.get('If-Match')).toBe('3');
   });
 
+  it('B101: yetkazilmagan — qayta yuborilmaguncha "Tayyor" yo\'q; yuborilgach bor', async () => {
+    const failed = card({
+      status: 'FAILED',
+      allowedTransitions: [],
+      lastEvent: { to: 'FAILED', actorName: 'MOCK Kuryer', actorRole: 'COURIER', at: '' },
+    });
+    const ID2 = '01ORD00000000000000000000B';
+    const resent = card({
+      id: ID2,
+      number: 'B-000102',
+      shopName: 'MOCK Husin market',
+      status: 'FAILED',
+      allowedTransitions: ['READY'],
+      lastEvent: {
+        to: 'FAILED',
+        actorName: 'MOCK Bobur',
+        actorRole: 'AGENT',
+        at: '',
+        rescheduledTo: '2026-12-23',
+      },
+    });
+    const api = mockApi({
+      ...signedInRoutes(fakeUser('WAREHOUSE')),
+      'GET /warehouse/queue': () => json(queue([failed, resent])),
+      [`POST /orders/${ID2}/transition`]: () => json({}),
+    });
+    start();
+    fireEvent.mouseDown(await screen.findByRole('tab', { name: /Tayyor/ }), { button: 0 });
+    expect(await screen.findByText('Admin yoki agent qayta yuborishini kuting')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Tayyor (23.12 ga)' }));
+    await waitFor(() => {
+      expect(api.calls.some((c) => c.path === `/orders/${ID2}/transition`)).toBe(true);
+    });
+    expect(api.calls.find((c) => c.path === `/orders/${ID2}/transition`)?.body).toEqual({
+      to: 'READY',
+    });
+    expect(screen.getAllByRole('button', { name: /^Tayyor \(/ })).toHaveLength(1);
+  });
+
   it('qoldiq yetmasa — ro\'yxat va "Baribir boshlash" (allowShortage)', async () => {
     let n = 0;
     const api = mockApi({

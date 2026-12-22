@@ -40,10 +40,11 @@ export const TRANSITIONS = {
   },
   ACCEPTED: { ON_THE_WAY: [COURIER] },
   ON_THE_WAY: { DELIVERED: [COURIER], FAILED: [COURIER] },
-  // B100: yetkazilmadi — yuk omborda band turadi. Qayta yuborish (yangi sana bilan) — admin,
-  // menejer, ombor va buyurtmani olgan agent; bekor qilish — FAQAT admin (qoldiq bo'shaydi,
+  // B100/B101: yetkazilmadi — yuk omborda band turadi. Avval admin, menejer yoki agent yangi
+  // kunni belgilaydi (`POST /orders/:id/reschedule`, holat o'zgarmaydi), shundan keyingina
+  // OMBOR "Tayyor" bosadi (server tekshiradi). Bekor qilish — FAQAT admin (qoldiq bo'shaydi,
   // oldindan olingan to'lov storno qilinadi).
-  FAILED: { READY: [ADMIN, MANAGER, WAREHOUSE, AGENT], CANCELLED: [ADMIN] },
+  FAILED: { READY: [WAREHOUSE], CANCELLED: [ADMIN] },
 } as const satisfies TransitionTable;
 
 const table: TransitionTable = TRANSITIONS;

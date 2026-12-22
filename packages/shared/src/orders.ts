@@ -325,10 +325,15 @@ export const orderTransitionSchema = z.object({
   delivered: z.array(deliveredLineSchema).max(200).optional(),
   /** B14 `FAILED`: sabab (kuryer uchun majburiy). */
   failReason: z.enum(FAIL_REASONS).optional(),
-  /** B100 `FAILED → READY`: qayta yuborish sanasi (agent uchun majburiy). */
-  deliveryDate: isoDay.optional(),
 });
 export type OrderTransition = z.input<typeof orderTransitionSchema>;
+
+/** B101 `POST /orders/:id/reschedule`: yetkazilmagan buyurtmani yangi kunga qayta yuborish. */
+export const orderRescheduleSchema = z.object({
+  deliveryDate: isoDay,
+  version: z.number().int().optional(),
+});
+export type OrderReschedule = z.infer<typeof orderRescheduleSchema>;
 
 /* ------------------------------------------------------------------ javoblar */
 
@@ -362,6 +367,11 @@ export const orderFailureSchema = z.object({
   note: z.string().nullable(),
   courierName: z.string().nullable(),
   at: z.string(),
+  /** B101: admin/agent qayta yuborgan kun — shundan keyingina ombor "Tayyor" bosadi. */
+  rescheduledTo: z.string().nullable().default(null),
+  rescheduledBy: z.string().nullable().default(null),
+  /** B101: joriy foydalanuvchi qayta yubora oladimi (admin, menejer, o'z buyurtmasi — agent). */
+  canReschedule: z.boolean().default(false),
 });
 export type OrderFailure = z.infer<typeof orderFailureSchema>;
 

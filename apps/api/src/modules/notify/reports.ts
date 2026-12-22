@@ -9,7 +9,7 @@ import {
   formatMoney,
   tashkentDate,
 } from '@barff/shared';
-import { and, count, eq, gt, gte, inArray, isNull, lt, lte, sql, sum } from 'drizzle-orm';
+import { and, count, eq, gt, gte, inArray, isNull, lt, lte, ne, sql, sum } from 'drizzle-orm';
 import type { Db } from '../../db/client';
 import * as s from '../../db/schema';
 import { esc } from '../../lib/telegram-api';
@@ -60,6 +60,7 @@ export async function dailyAdminText(db: Db, now: Date): Promise<string> {
     .where(
       and(
         eq(s.orderEvents.toStatus, 'FAILED'),
+        ne(s.orderEvents.fromStatus, 'FAILED'),
         gte(s.orderEvents.createdAt, d.start),
         lt(s.orderEvents.createdAt, d.end),
       ),

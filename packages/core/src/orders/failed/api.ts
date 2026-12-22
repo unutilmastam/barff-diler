@@ -12,16 +12,19 @@ export const failedOrdersQuery = (session: AuthSession) =>
     refetchInterval: 60_000,
   });
 
-/** Qayta yuborish: `FAILED → READY`, yangi sana bilan (holat mashinasi orqali). */
+/**
+ * B101 qayta yuborish: yangi kun belgilanadi (holat FAILED qoladi) — shundan keyin ombor
+ * "Tayyor" bosadi.
+ */
 export function resendOrder(
   session: AuthSession,
   id: string,
   deliveryDate: string,
   version: number,
 ) {
-  return session.request(`/orders/${encodeURIComponent(id)}/transition`, orderDetailSchema, {
+  return session.request(`/orders/${encodeURIComponent(id)}/reschedule`, orderDetailSchema, {
     method: 'POST',
-    body: { to: 'READY', deliveryDate },
+    body: { deliveryDate, version },
     headers: { 'if-match': String(version) },
   });
 }

@@ -313,13 +313,16 @@ describe('BARFF Agent', () => {
     });
   });
 
-  it('B100: yetkazilmagan — sabab, ro‘yxat, agent sana tanlab qayta yuboradi (bekor qila olmaydi)', async () => {
+  it('B100: yetkazilmagan — sabab, ro‘yxat, agent sana tanlab qayta yuboradi, holat FAILED qoladi (bekor qila olmaydi)', async () => {
     const ID = '01ORD00000000000000000000F';
     const failure = {
       reason: 'CLOSED' as const,
       note: null,
       courierName: 'MOCK Kuryer',
       at: '2026-12-22T12:05:00.000Z',
+      rescheduledTo: null,
+      rescheduledBy: null,
+      canReschedule: true,
     };
     const order = {
       id: ID,
@@ -369,7 +372,7 @@ describe('BARFF Agent', () => {
       offlineCreatedAt: null,
       receiptCode: null,
       version: 7,
-      allowedTransitions: ['READY'],
+      allowedTransitions: [],
       canEdit: false,
       priceChanges: [],
     };
@@ -392,7 +395,11 @@ describe('BARFF Agent', () => {
           ],
         }),
       [`GET /orders/${ID}`]: () => json(order),
-      [`POST /orders/${ID}/transition`]: () => json({ ...order, status: 'READY', failure: null }),
+      [`POST /orders/${ID}/reschedule`]: () =>
+        json({
+          ...order,
+          failure: { ...failure, rescheduledTo: '2026-12-23', rescheduledBy: 'AGENT' },
+        }),
     });
     start(`/orders/${ID}`);
     expect(await screen.findByRole('heading', { name: 'Yetkazilmadi' })).toBeTruthy();
@@ -403,10 +410,13 @@ describe('BARFF Agent', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Ertaga' }));
     fireEvent.click(screen.getByRole('button', { name: /ga yuborish$/ }));
     await waitFor(() => {
-      expect(api.calls.some((c) => c.path.endsWith('/transition'))).toBe(true);
+      expect(api.calls.some((c) => c.path.endsWith('/reschedule'))).toBe(true);
     });
-    const post = api.calls.find((c) => c.path.endsWith('/transition'));
-    expect(post?.body).toMatchObject({ to: 'READY' });
+    const post = api.calls.find((c) => c.path.endsWith('/reschedule'));
+    expect(post?.body).toMatchObject({ version: 7 });
     expect(post?.headers.get('If-Match')).toBe('7');
+    // Holat FAILED qoladi — "Qayta yuborildi" va ombor kutilmoqda.
+    expect(await screen.findByText('Qayta yuborildi: 23.12.2026')).toBeTruthy();
+    expect(screen.getByRole('button', { name: "Kunni o'zgartirish" })).toBeTruthy();
   });
 });

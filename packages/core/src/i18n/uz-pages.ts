@@ -996,7 +996,7 @@ export const uzPages = {
     cancel: 'Bekor qilish',
     onlyAdmin: 'Bekor qilishni faqat admin qila oladi.',
     resendTitle: 'Qachon qayta yuborilsin?',
-    resendText: "Buyurtma omborga «Tayyor» bo'lib qaytadi va tanlangan kuni kuryerga beriladi.",
+    resendText: 'Ombor buyurtmani tanlangan kunga «Tayyor» qiladi va kuryerga beradi.',
     resendConfirm: '{{date}} ga yuborish',
     resent: 'Buyurtma {{date}} ga qayta yuborildi',
     today: 'Bugun',
@@ -1008,6 +1008,14 @@ export const uzPages = {
     cancelTitle: '{{number}} bekor qilinsinmi?',
     cancelText:
       "Mahsulotlar omborga (qoldiqqa) qaytadi. Buyurtma qarz, savdo va hisobotlarga yozilmaydi. Oldindan olingan to'lov bo'lsa — storno qilinadi (pul magazinga qaytariladi).",
+    rescheduled: 'Qayta yuborildi: {{date}}',
+    rescheduledBy: '{{by}} belgiladi. Ombor «Tayyor» bosgach kuryerga beriladi.',
+    waitResend: 'Ombor buyurtmani admin yoki agent qayta yuborgandan keyingina «Tayyor» qiladi.',
+    notResent: 'Hali qayta yuborilmagan',
+    changeDay: "Kunni o'zgartirish",
+    rescheduledEvent: 'Qayta yuborildi',
+    prepaidWarn:
+      "Diqqat: bu buyurtma uchun oldindan {{amount}} olingan. Bekor qilinsa, bu pul magazinga qaytariladi — kassaga topshirilgan bo'lsa kassadan chiqadi, agent qo'lida bo'lsa agent qaytaradi.",
     refunded: "Oldindan to'lov qaytarildi: {{amount}}",
     cancelChips: {
       closed: 'Magazin yopilgan',
@@ -1603,6 +1611,8 @@ export const uzPages = {
     continue: "Yig'ishni davom ettirish",
     openIssue: "Kamomadni ko'rish",
     giveCourier: 'Kuryerga berish',
+    failedReady: 'Tayyor ({{date}} ga)',
+    failedWait: 'Admin yoki agent qayta yuborishini kuting',
     failedBack: 'Qabul qilish (Tayyor)',
     swapCourier: 'Kuryerni almashtirish',
     takeBack: 'Qaytarib olish',

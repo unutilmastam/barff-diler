@@ -19,6 +19,7 @@ import {
   orderCreateSchema,
   ledgerOrderCreateSchema,
   orderDetailSchema,
+  orderRescheduleSchema,
   orderListSchema,
   failedOrderListSchema,
   orderTransitionSchema,
@@ -200,6 +201,29 @@ export const orderRoutes: FastifyPluginCallbackZod<OrderRoutesOptions> = (app, o
         ...req.body,
         version: versionFrom(req.headers['if-match'], req.body.version) ?? req.body.version,
       }),
+  );
+
+  app.post(
+    '/orders/:id/reschedule',
+    {
+      preHandler: requireRole('ADMIN', 'MANAGER', 'AGENT'),
+      schema: {
+        tags: ['orders'],
+        summary:
+          'B101: yetkazilmagan (FAILED) buyurtmani yangi kunga qayta yuborish — holat o‘zgarmaydi, keyin ombor «Tayyor» bosadi. AGENT — faqat o‘z buyurtmasi',
+        params: idParams,
+        headers: ifMatchHeaders,
+        body: orderRescheduleSchema,
+        response: { 200: orderDetailSchema },
+      },
+    },
+    async (req) => {
+      const version = versionFrom(req.headers['if-match'], req.body.version);
+      return svc.rescheduleOrder(db(req), authOf(req), req.params.id, {
+        deliveryDate: req.body.deliveryDate,
+        ...(version !== undefined ? { version } : {}),
+      });
+    },
   );
 
   app.post(

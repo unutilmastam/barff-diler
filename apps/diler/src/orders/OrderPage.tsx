@@ -45,7 +45,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCartStore } from '../cart/store';
 import { agentConfigQuery, orderQuery, routeParam, transitionOrder } from './api';
-import { FAILED_KEY, FailureCard, resendOrder, useFailReasonLabel } from '@barff/core/failed';
+import {
+  FAILED_KEY,
+  FailureCard,
+  PrepaidWarning,
+  resendOrder,
+  useFailReasonLabel,
+} from '@barff/core/failed';
 import { MAPS_KEY } from '../shops/api';
 import { BackButton } from './BackButton';
 import { formatDateTime, formatShortDay } from './format';
@@ -115,13 +121,19 @@ function timelineItems(
   order: OrderDetail,
   editedLabel: string,
   failText: (e: OrderDetail['events'][number]) => string | null,
+  rescheduledLabel: string,
 ): TimelineItem[] {
   const done: TimelineItem[] = order.events
     .filter((e, i) => !(e.from === e.to && i > 0 && e.to === 'NEW' && e.meta?.edited !== true))
     .map((e, i, all) => ({
       key: `${String(i)}-${e.to}`,
       state: i === all.length - 1 && !ORDER_STATUS_META[order.status].final ? 'current' : 'done',
-      title: e.from === e.to ? editedLabel : ORDER_STATUS_META[e.to].label,
+      title:
+        e.from === e.to
+          ? e.to === 'FAILED'
+            ? rescheduledLabel
+            : editedLabel
+          : ORDER_STATUS_META[e.to].label,
       description: [e.actorName, formatDateTime(e.at), failText(e), e.note]
         .filter(Boolean)
         .join(' · '),
@@ -227,6 +239,16 @@ function OrderDetails({ order }: { order: OrderDetail }) {
       cancelLabel={t('common.back')}
       tone="danger"
       onConfirm={() => move('CANCELLED', t('orders.cancelled'))}
+      // B101: oldindan olingan pul bor — ogohlantirish.
+      {...((order.paidAmount ?? 0) > 0
+        ? {
+            children: (
+              <PrepaidWarning
+                text={t('failed.prepaidWarn', { amount: formatMoney(order.paidAmount ?? 0) })}
+              />
+            ),
+          }
+        : {})}
       trigger={
         <Button
           variant="ghost"
@@ -245,8 +267,7 @@ function OrderDetails({ order }: { order: OrderDetail }) {
       {order.status === 'FAILED' && order.failure ? (
         <FailureCard
           failure={order.failure}
-          deliveryDate={order.deliveryDate}
-          canResend={order.allowedTransitions.includes('READY')}
+          canResend={order.failure.canReschedule}
           canCancel={false}
           busy={busy}
           onResend={resend}
@@ -402,7 +423,14 @@ function OrderDetails({ order }: { order: OrderDetail }) {
 
       <Card className="flex flex-col gap-3">
         <h2 className="font-heading text-md font-bold">{t('orders.timeline')}</h2>
-        <Timeline items={timelineItems(order, t('orders.editedEvent'), failText)} />
+        <Timeline
+          items={timelineItems(
+            order,
+            t('orders.editedEvent'),
+            failText,
+            t('failed.rescheduledEvent'),
+          )}
+        />
       </Card>
 
       <Card className="flex flex-col gap-2">

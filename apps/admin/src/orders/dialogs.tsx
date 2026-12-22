@@ -1,4 +1,5 @@
 import { useCatalogFormat } from '@barff/core';
+import { PrepaidWarning } from '@barff/core/failed';
 import {
   ORDER_STATUS_META,
   ORDER_STATUS_VALUES,
@@ -15,6 +16,7 @@ export function ReasonDialog({
   onOpenChange,
   title,
   description,
+  warning,
   confirmLabel,
   chips,
   busy,
@@ -25,6 +27,8 @@ export function ReasonDialog({
   title: string;
   /** B100: nima bo'lishini tushuntirish (masalan, bekor — qoldiq qaytadi). */
   description?: string;
+  /** B101: oldindan olingan pul bor — ajratilgan ogohlantirish. */
+  warning?: string | undefined;
   confirmLabel: string;
   chips: readonly string[];
   busy: boolean;
@@ -66,6 +70,7 @@ export function ReasonDialog({
       }
     >
       <div className="flex flex-col gap-3">
+        {warning ? <PrepaidWarning text={warning} /> : null}
         {chips.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             {chips.map((c) => (
