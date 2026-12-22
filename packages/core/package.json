@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./receipt": "./src/receipt/index.ts",
     "./analytics": "./src/analytics/AnalyticsPage.tsx",
+    "./failed": "./src/orders/failed/index.ts",
     "./test/setup": "./src/test/setup.ts",
     "./test": "./src/test/fake-api.ts"
   },

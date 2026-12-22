@@ -37,6 +37,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { Bell, BellOff, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FailedOrdersPanel } from '@barff/core/failed';
 import { EMPTY_FILTER, adminOrdersQuery, rememberOrderSequence, type OrdersFilter } from './api';
 import { formatDay } from './format';
 import { OrderCard } from './OrderCard';
@@ -299,6 +300,7 @@ export function OrdersPage() {
         }
       />
       <PageBody className="flex flex-col gap-4">
+        <FailedOrdersPanel />
         {filters}
         {content}
       </PageBody>

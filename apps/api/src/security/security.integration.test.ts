@@ -123,6 +123,7 @@ const EXPECTED: Record<string, string> = {
   'POST /shop-photos': 'AMG',
   'POST /orders': 'AMG',
   'POST /orders/ledger': 'G',
+  'GET /orders/failed': 'AMWG',
   'GET /orders/:id': 'AMWCXOG',
   'PATCH /orders/:id': 'AMG',
   'POST /orders/:id/transition': 'AMWCG',

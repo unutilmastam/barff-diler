@@ -22,6 +22,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FailedOrdersPanel } from '@barff/core/failed';
 import { agentOrdersQuery } from './api';
 import { OrderCard } from './OrderCard';
 
@@ -81,6 +82,7 @@ export function OrdersPage() {
     <>
       <PageHeader title={t('nav.orders')} />
       <PageBody className="flex max-w-3xl flex-col gap-3 pb-6">
+        <FailedOrdersPanel />
         <SegmentedControl
           aria-label={t('orders.tabsLabel')}
           fullWidth

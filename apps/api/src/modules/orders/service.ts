@@ -73,6 +73,7 @@ import {
 } from '../courier/step';
 import { warehouseStep } from './pick';
 import { applyStockEffect, orderStockLines } from './stock';
+import { assertRescheduleDate, failureOf, refundOrderPayments } from './failed';
 
 /**
  * Buyurtmalar (docs/13 §5, §8, §9, §11; B10). Holat o'zgarishi faqat order-machine orqali
@@ -1056,6 +1057,18 @@ export async function getOrder(db: Db, auth: AuthContext, publicId: string): Pro
     paidAmount: order.paidAmount,
     comment: order.comment,
     rejectReason: order.rejectReason,
+    failure:
+      order.status === 'FAILED'
+        ? failureOf(
+            events.map((e) => ({
+              toStatus: e.ev.toStatus,
+              note: e.ev.note,
+              meta: e.ev.meta,
+              createdAt: e.ev.createdAt,
+              actorName: e.actorName,
+            })),
+          )
+        : null,
     agentName: people?.agentName ?? null,
     courier:
       people?.courierName && people.courierPhone
@@ -1420,12 +1433,29 @@ export async function transitionOrder(
       if (col) (set as Record<string, unknown>)[col] = now;
     }
     if (to === 'REJECTED' && input.note) set.rejectReason = input.note.slice(0, 255);
+    // B100: qayta yuborish — yangi yetkazish sanasi (agent uchun majburiy).
+    const resend = order.status === 'FAILED' && to === 'READY';
+    if (resend) {
+      if (input.deliveryDate !== undefined) {
+        assertRescheduleDate(input.deliveryDate, now);
+        set.deliveryDate = input.deliveryDate;
+      } else if (auth.role === 'AGENT') {
+        throw AppError.badRequest('Qayta yuborish sanasini tanlang');
+      }
+    }
     await tx.update(s.orders).set(set).where(eq(s.orders.id, order.id));
+    // B100: bekor/rad — oldindan olingan to'lov storno (moliyada buyurtma "yo'q" bo'ladi).
+    const refunded =
+      (to === 'CANCELLED' || to === 'REJECTED') && order.paidAmount > 0
+        ? await refundOrderPayments(tx, auth, order)
+        : 0;
     // Kuryer almashtirildi yoki qaytarib olindi — eski reys bo'sh qolsa o'chiriladi.
     if (order.tripId !== null && 'tripId' in set && set.tripId !== order.tripId) {
       await pruneEmptyTrip(tx, order.tripId);
     }
-    const stepMeta = { ...wh.meta, ...delivered.meta, ...cr.meta };
+    const stepMeta: Record<string, unknown> = { ...wh.meta, ...delivered.meta, ...cr.meta };
+    if (resend && input.deliveryDate !== undefined) stepMeta.rescheduledTo = input.deliveryDate;
+    if (refunded > 0) stepMeta.refunded = refunded;
     for (const step of steps) {
       await tx.insert(s.orderEvents).values({
         orderId: order.id,

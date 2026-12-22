@@ -20,6 +20,7 @@ import {
   ledgerOrderCreateSchema,
   orderDetailSchema,
   orderListSchema,
+  failedOrderListSchema,
   orderTransitionSchema,
   orderUpdateSchema,
   publicReceiptSchema,
@@ -44,6 +45,7 @@ import * as agent from './agent';
 import * as documents from './documents';
 import * as receipts from './receipts';
 import * as svc from './service';
+import { listFailedOrders } from './failed';
 
 function db(req: FastifyRequest) {
   const database = req.server.database;
@@ -149,6 +151,20 @@ export const orderRoutes: FastifyPluginCallbackZod<OrderRoutesOptions> = (app, o
       );
       return reply.code(created ? 201 : 200).send(order);
     },
+  );
+
+  app.get(
+    '/orders/failed',
+    {
+      preHandler: requireRole('ADMIN', 'MANAGER', 'AGENT', 'WAREHOUSE'),
+      schema: {
+        tags: ['orders'],
+        summary:
+          'B100: yetkazilmaganlar — sabab, kuryer izohi, sana (agent — faqat o‘z buyurtmalari)',
+        response: { 200: failedOrderListSchema },
+      },
+    },
+    async (req) => ({ items: await listFailedOrders(db(req), authOf(req)) }),
   );
 
   app.get(

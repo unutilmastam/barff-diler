@@ -14,6 +14,7 @@ export function ReasonDialog({
   open,
   onOpenChange,
   title,
+  description,
   confirmLabel,
   chips,
   busy,
@@ -22,6 +23,8 @@ export function ReasonDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
+  /** B100: nima bo'lishini tushuntirish (masalan, bekor — qoldiq qaytadi). */
+  description?: string;
   confirmLabel: string;
   chips: readonly string[];
   busy: boolean;
@@ -38,6 +41,7 @@ export function ReasonDialog({
         onOpenChange(v);
       }}
       title={title}
+      description={description}
       footer={
         <>
           <Button
@@ -46,7 +50,7 @@ export function ReasonDialog({
               onOpenChange(false);
             }}
           >
-            {t('common.cancel')}
+            {t('common.back')}
           </Button>
           <Button
             variant="danger"

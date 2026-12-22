@@ -11,12 +11,14 @@ import {
   itemKey,
 } from '@barff/core';
 import {
+  FAIL_REASONS,
   ORDER_STATUS_META,
   formatMoney,
   restToPay,
   totalUnits,
   formatUzPhone,
   type AdminOrderDetail,
+  type FailReason,
   type OrderEvent,
   type OrderStatus,
   type StockShortage,
@@ -71,6 +73,7 @@ import {
   shortageOf,
   transition,
 } from './api';
+import { FAILED_KEY, FailureCard, resendOrder, useFailReasonLabel } from '@barff/core/failed';
 import { ForceDialog, ReasonDialog, ShortageDialog } from './dialogs';
 import { EditSheet, type EditValues } from './EditSheet';
 import { formatDateTime, formatDay, formatMeters } from './format';
@@ -202,7 +205,13 @@ function Detail({ detail }: { detail: AdminOrderDetail }) {
   const stockBy = new Map(detail.stock.map((s) => [s.productId, s]));
   const nav = neighbours(o.id);
 
-  const refresh = () => qc.invalidateQueries({ queryKey: ORDERS_KEY });
+  const refresh = async () => {
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ORDERS_KEY }),
+      qc.invalidateQueries({ queryKey: FAILED_KEY }),
+    ]);
+  };
+  const failed = o.status === 'FAILED';
 
   const fail = (e: unknown) => {
     if (isApiError(e, 'VERSION_CONFLICT') || isApiError(e, 'INVALID_TRANSITION')) {
@@ -311,6 +320,32 @@ function Detail({ detail }: { detail: AdminOrderDetail }) {
   return (
     <PageBody className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div className="flex min-w-0 flex-col gap-4">
+        {/* B100: yetkazilmadi — aniq sabab, qayta yuborish / bekor qilish */}
+        {failed && o.failure ? (
+          <FailureCard
+            failure={o.failure}
+            deliveryDate={o.deliveryDate}
+            canResend={can('READY')}
+            canCancel={can('CANCELLED')}
+            busy={busy}
+            onCancel={() => {
+              setDialog('cancel');
+            }}
+            onResend={async (date) => {
+              setBusy(true);
+              try {
+                await resendOrder(session, o.id, date, o.version);
+                toast.success(t('failed.resent', { date: formatDay(date) }));
+                await refresh();
+              } catch (e) {
+                fail(e);
+                throw e;
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
+        ) : null}
         {/* Magazin */}
         <Card className="flex flex-col gap-3">
           <div className="flex items-start justify-between gap-3">
@@ -576,7 +611,7 @@ function Detail({ detail }: { detail: AdminOrderDetail }) {
               {t('adminOrders.detail.reject')}
             </Button>
           ) : null}
-          {can('CANCELLED') ? (
+          {can('CANCELLED') && !failed ? (
             <Button
               variant="ghost"
               fullWidth
@@ -705,8 +740,17 @@ function Detail({ detail }: { detail: AdminOrderDetail }) {
           setDialog(v ? 'cancel' : null);
         }}
         title={t('adminOrders.detail.cancelTitle', { number: o.number })}
+        description={failed ? t('failed.cancelText') : undefined}
         confirmLabel={t('adminOrders.detail.cancel')}
-        chips={[]}
+        chips={
+          failed
+            ? [
+                t('failed.cancelChips.closed'),
+                t('failed.cancelChips.refused'),
+                t('failed.cancelChips.duplicate'),
+              ]
+            : []
+        }
         busy={busy}
         onConfirm={(reason) => void move('CANCELLED', { note: reason })}
       />
@@ -763,6 +807,7 @@ function Detail({ detail }: { detail: AdminOrderDetail }) {
 
 function useTimeline(events: readonly OrderEvent[], status: OrderStatus): TimelineItem[] {
   const { t } = useTranslation();
+  const reasonLabel = useFailReasonLabel();
   return useMemo(() => {
     const final = ORDER_STATUS_META[status].final;
     return events.map((e, i) => {
@@ -778,8 +823,30 @@ function useTimeline(events: readonly OrderEvent[], status: OrderStatus): Timeli
           e.from === e.to
             ? t('adminOrders.detail.edited')
             : `${ORDER_STATUS_META[e.to].label}${tags.length > 0 ? ` · ${tags.join(', ')}` : ''}`,
-        description: [e.actorName, formatDateTime(e.at), e.note].filter(Boolean).join(' · '),
+        description: [
+          e.actorName,
+          formatDateTime(e.at),
+          // B100: yetkazilmadi — sabab matni (kuryer tanlagan) va izohi.
+          e.to === 'FAILED' && e.from !== e.to
+            ? reasonLabel({ reason: failReasonOf(e.meta?.failReason) })
+            : null,
+          typeof e.meta?.rescheduledTo === 'string'
+            ? t('failed.planned', { date: formatDay(e.meta.rescheduledTo) })
+            : null,
+          typeof e.meta?.refunded === 'number'
+            ? t('failed.refunded', { amount: formatMoney(e.meta.refunded) })
+            : null,
+          e.note,
+        ]
+          .filter(Boolean)
+          .join(' · '),
       };
     });
-  }, [events, status, t]);
+  }, [events, status, t, reasonLabel]);
+}
+
+function failReasonOf(v: unknown): FailReason | null {
+  return typeof v === 'string' && (FAIL_REASONS as readonly string[]).includes(v)
+    ? (v as FailReason)
+    : null;
 }

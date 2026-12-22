@@ -10,6 +10,7 @@ import {
   itemKey,
 } from '@barff/core';
 import {
+  FAIL_REASONS,
   ORDER_STATUS_META,
   formatMoney,
   restToPay,
@@ -44,6 +45,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCartStore } from '../cart/store';
 import { agentConfigQuery, orderQuery, routeParam, transitionOrder } from './api';
+import { FAILED_KEY, FailureCard, resendOrder, useFailReasonLabel } from '@barff/core/failed';
 import { MAPS_KEY } from '../shops/api';
 import { BackButton } from './BackButton';
 import { formatDateTime, formatShortDay } from './format';
@@ -109,14 +111,20 @@ export function OrderPage() {
   );
 }
 
-function timelineItems(order: OrderDetail, editedLabel: string): TimelineItem[] {
+function timelineItems(
+  order: OrderDetail,
+  editedLabel: string,
+  failText: (e: OrderDetail['events'][number]) => string | null,
+): TimelineItem[] {
   const done: TimelineItem[] = order.events
     .filter((e, i) => !(e.from === e.to && i > 0 && e.to === 'NEW' && e.meta?.edited !== true))
     .map((e, i, all) => ({
       key: `${String(i)}-${e.to}`,
       state: i === all.length - 1 && !ORDER_STATUS_META[order.status].final ? 'current' : 'done',
       title: e.from === e.to ? editedLabel : ORDER_STATUS_META[e.to].label,
-      description: [e.actorName, formatDateTime(e.at), e.note].filter(Boolean).join(' · '),
+      description: [e.actorName, formatDateTime(e.at), failText(e), e.note]
+        .filter(Boolean)
+        .join(' · '),
     }));
   if (ORDER_STATUS_META[order.status].final) return done;
   const reached = new Set(order.events.map((e) => e.to));
@@ -142,6 +150,36 @@ function OrderDetails({ order }: { order: OrderDetail }) {
   const startEdit = useCartStore((s) => s.startEdit);
   const config = useQuery(agentConfigQuery(session));
   const [busy, setBusy] = useState(false);
+  const reasonLabel = useFailReasonLabel();
+  // B100: tarixda "Yetkazilmadi" yonida aniq sabab; qayta yuborilgan sana.
+  const failText = (e: OrderDetail['events'][number]) => {
+    if (e.to === 'FAILED' && e.from !== e.to) {
+      const r = e.meta?.failReason;
+      return reasonLabel({
+        reason: FAIL_REASONS.find((x) => x === r) ?? null,
+      });
+    }
+    return typeof e.meta?.rescheduledTo === 'string'
+      ? t('failed.planned', { date: formatShortDay(e.meta.rescheduledTo) })
+      : null;
+  };
+
+  const resend = async (date: string) => {
+    setBusy(true);
+    try {
+      const next = await resendOrder(session, order.id, date, order.version);
+      qc.setQueryData(['orders', 'one', order.id], next);
+      void qc.invalidateQueries({ queryKey: ['agent'] });
+      void qc.invalidateQueries({ queryKey: FAILED_KEY });
+      toast.success(t('failed.resent', { date: formatShortDay(date) }));
+    } catch (e) {
+      toast.error(errorMessage(t, e));
+      void qc.invalidateQueries({ queryKey: ['orders', 'one', order.id] });
+      throw e;
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const move = async (to: OrderStatus, okText: string) => {
     setBusy(true);
@@ -204,6 +242,16 @@ function OrderDetails({ order }: { order: OrderDetail }) {
 
   return (
     <>
+      {order.status === 'FAILED' && order.failure ? (
+        <FailureCard
+          failure={order.failure}
+          deliveryDate={order.deliveryDate}
+          canResend={order.allowedTransitions.includes('READY')}
+          canCancel={false}
+          busy={busy}
+          onResend={resend}
+        />
+      ) : null}
       {/* Holat hero */}
       <Card className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
@@ -354,7 +402,7 @@ function OrderDetails({ order }: { order: OrderDetail }) {
 
       <Card className="flex flex-col gap-3">
         <h2 className="font-heading text-md font-bold">{t('orders.timeline')}</h2>
-        <Timeline items={timelineItems(order, t('orders.editedEvent'))} />
+        <Timeline items={timelineItems(order, t('orders.editedEvent'), failText)} />
       </Card>
 
       <Card className="flex flex-col gap-2">

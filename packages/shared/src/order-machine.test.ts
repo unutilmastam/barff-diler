@@ -59,6 +59,9 @@ const EXPECTED_ALLOWED = new Set([
   'FAILED>READY:ADMIN',
   'FAILED>READY:MANAGER',
   'FAILED>READY:WAREHOUSE',
+  'FAILED>READY:AGENT',
+  // B100: yetkazilmaganni bekor qilish — faqat admin.
+  'FAILED>CANCELLED:ADMIN',
 ]);
 
 /** `require_admin_confirmation = true`: NEW dan CONFIRMED/PICKING faqat ADMIN/MANAGER. */

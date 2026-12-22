@@ -312,4 +312,101 @@ describe('BARFF Agent', () => {
       );
     });
   });
+
+  it('B100: yetkazilmagan — sabab, ro‘yxat, agent sana tanlab qayta yuboradi (bekor qila olmaydi)', async () => {
+    const ID = '01ORD00000000000000000000F';
+    const failure = {
+      reason: 'CLOSED' as const,
+      note: null,
+      courierName: 'MOCK Kuryer',
+      at: '2026-12-22T12:05:00.000Z',
+    };
+    const order = {
+      id: ID,
+      number: 'BRF-261220-0004',
+      invoiceNo: 4,
+      status: 'FAILED',
+      shopId: '01SHOP0000000000000000000A',
+      shopName: 'MOCK Husin market',
+      total: 108_000,
+      totalPacks: 2,
+      paymentMethod: 'CREDIT',
+      deliveryDate: '2026-12-21',
+      deliverySlot: '09:00-12:00',
+      createdAt: '2026-12-20T14:36:00.000Z',
+      updatedAt: '2026-12-22T12:05:00.000Z',
+      clientId: null,
+      thumbs: [],
+      shop: {
+        id: '01SHOP0000000000000000000A',
+        name: 'MOCK Husin market',
+        ownerFullName: 'MOCK Husin',
+        ownerPhone: '+998901234567',
+        addressText: 'MOCK Sariosiyo',
+        lat: null,
+        lng: null,
+      },
+      items: [],
+      events: [
+        {
+          from: 'ON_THE_WAY',
+          to: 'FAILED',
+          actorName: 'MOCK Kuryer',
+          actorRole: 'COURIER',
+          note: null,
+          meta: { failReason: 'CLOSED' },
+          at: failure.at,
+        },
+      ],
+      subtotal: 108_000,
+      discount: 0,
+      paymentStatus: 'UNPAID',
+      comment: null,
+      rejectReason: null,
+      failure,
+      agentName: 'AGENT',
+      courier: null,
+      offlineCreatedAt: null,
+      receiptCode: null,
+      version: 7,
+      allowedTransitions: ['READY'],
+      canEdit: false,
+      priceChanges: [],
+    };
+    const api = mockApi({
+      ...catalogRoutes(),
+      'GET /orders/failed': () =>
+        json({
+          items: [
+            {
+              id: ID,
+              number: order.number,
+              invoiceNo: 4,
+              shopName: order.shopName,
+              shopPhone: null,
+              agentName: 'AGENT',
+              total: order.total,
+              deliveryDate: order.deliveryDate,
+              failure,
+            },
+          ],
+        }),
+      [`GET /orders/${ID}`]: () => json(order),
+      [`POST /orders/${ID}/transition`]: () => json({ ...order, status: 'READY', failure: null }),
+    });
+    start(`/orders/${ID}`);
+    expect(await screen.findByRole('heading', { name: 'Yetkazilmadi' })).toBeTruthy();
+    expect(screen.getAllByText('Magazin yopiq edi').length).toBeGreaterThan(0);
+    expect(screen.getByText('Bekor qilishni faqat admin qila oladi.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Bekor qilish' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Qayta yuborish' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ertaga' }));
+    fireEvent.click(screen.getByRole('button', { name: /ga yuborish$/ }));
+    await waitFor(() => {
+      expect(api.calls.some((c) => c.path.endsWith('/transition'))).toBe(true);
+    });
+    const post = api.calls.find((c) => c.path.endsWith('/transition'));
+    expect(post?.body).toMatchObject({ to: 'READY' });
+    expect(post?.headers.get('If-Match')).toBe('7');
+  });
 });

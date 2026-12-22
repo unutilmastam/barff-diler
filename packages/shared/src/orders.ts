@@ -325,6 +325,8 @@ export const orderTransitionSchema = z.object({
   delivered: z.array(deliveredLineSchema).max(200).optional(),
   /** B14 `FAILED`: sabab (kuryer uchun majburiy). */
   failReason: z.enum(FAIL_REASONS).optional(),
+  /** B100 `FAILED → READY`: qayta yuborish sanasi (agent uchun majburiy). */
+  deliveryDate: isoDay.optional(),
 });
 export type OrderTransition = z.input<typeof orderTransitionSchema>;
 
@@ -353,6 +355,15 @@ export const orderItemSchema = z.object({
   isBonus: z.boolean().optional(),
 });
 export type OrderItem = z.infer<typeof orderItemSchema>;
+
+/** B100: oxirgi "Yetkazilmadi" — sabab, kuryer izohi, kim va qachon. */
+export const orderFailureSchema = z.object({
+  reason: z.enum(FAIL_REASONS).nullable(),
+  note: z.string().nullable(),
+  courierName: z.string().nullable(),
+  at: z.string(),
+});
+export type OrderFailure = z.infer<typeof orderFailureSchema>;
 
 export const orderEventSchema = z.object({
   from: z.enum(ORDER_STATUS_VALUES).nullable(),
@@ -420,6 +431,8 @@ export const orderDetailSchema = orderSummarySchema.extend({
   paidAmount: moneySchema.optional(),
   comment: z.string().nullable(),
   rejectReason: z.string().nullable(),
+  /** B100: holat `FAILED` bo'lsa — nima uchun yetkazilmagani. */
+  failure: orderFailureSchema.nullable().optional(),
   agentName: z.string().nullable(),
   courier: z
     .object({
@@ -448,6 +461,22 @@ export type OrderDetail = z.infer<typeof orderDetailSchema>;
 
 export const orderListSchema = listResponseSchema(orderSummarySchema);
 export type OrderList = z.infer<typeof orderListSchema>;
+
+/** B100: "Yetkazilmaganlar" ro'yxati (admin/menejer/ombor — hammasi, agent — o'ziniki). */
+export const failedOrderSchema = z.object({
+  id: z.string(),
+  number: z.string(),
+  invoiceNo: z.number().int().nullable(),
+  shopName: z.string(),
+  shopPhone: z.string().nullable(),
+  agentName: z.string().nullable(),
+  total: moneySchema,
+  deliveryDate: z.string(),
+  failure: orderFailureSchema,
+});
+export type FailedOrder = z.infer<typeof failedOrderSchema>;
+export const failedOrderListSchema = z.object({ items: z.array(failedOrderSchema) });
+export type FailedOrderList = z.infer<typeof failedOrderListSchema>;
 
 export const AGENT_ORDER_TABS = ['today', 'active', 'all'] as const;
 export type AgentOrderTab = (typeof AGENT_ORDER_TABS)[number];

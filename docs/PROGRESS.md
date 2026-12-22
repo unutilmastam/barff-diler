@@ -1779,6 +1779,34 @@ Ilgari `working_days` standart [1..6] edi (yakshanba yopiq) va o'zgartirish joyi
 - e2e `diler-bonus.spec.ts`. Admin `board.test.tsx` — sekin CI uchun birinchi kutish 10 s
   (B90 CI shu testda vaqtdan o'tib qolgan edi).
 
+## B100 — Yetkazilmagan buyurtmalar: aniq sabab, ro'yxat, qayta yuborish, faqat admin bekor qiladi
+
+**Talab (2026-12-22):** "Yetkazilmadi" buyurtmaning aniq sababi ko'rinsin; buyurtma omborga
+qaytib "yetkazilmaganlar" ro'yxatida tursin (agent va admin ilovasida); agent va admin muddatini
+uzaytirib (masalan, ertaga) qayta yubora olsin; bekor qilishni faqat admin qilsin — mahsulotlar
+qoldiqqa qaytsin, hisob-kitobga yozilmasin, bir tiyin ham yo'qolmasin.
+
+**Qilindi**
+- Holat mashinasi: `FAILED → READY` — ADMIN, MANAGER, WAREHOUSE, **AGENT** (o'z buyurtmasi);
+  `FAILED → CANCELLED` — **faqat ADMIN**.
+- Qayta yuborish: `deliveryDate` (bugun…30 kun; agentga majburiy), kuryer/reys bo'shatiladi,
+  ombor "Tayyor" ro'yxatida qayta ko'radi; tarixda `rescheduledTo`.
+- Sabab: kuryer tanlagan sabab (`meta.failReason`) va izoh `failure` maydonida — admin va agent
+  buyurtma sahifasida katta "Yetkazilmadi" kartasi, tarixda ham sabab matni.
+- `GET /orders/failed` + "Yetkazilmaganlar" paneli: admin Buyurtmalar, agent Bosh sahifa va
+  Buyurtmalarim tepasida (Kanban'da FAILED ustuni yo'q edi — buyurtmalar "yo'qolib" qolardi).
+- Moliya: yetkazilmagan buyurtma qarz/savdo/hisobotlarga yozilmaydi (faqat DELIVERED hisoblanadi —
+  avvaldan shunday). Bekor/rad qilinganda qoldiq bo'shaydi va **oldindan olingan to'lov storno**
+  qilinadi (`REVERSAL`): kassaga tushgan bo'lsa — kassadan, agent qo'lida bo'lsa — agent qo'lidagi
+  summadan, magazin balansi ham to'g'rilanadi (avval bekor qilinganda bu pul "osilib" qolardi).
+- Admin "Bekor qilish" oynasida nima bo'lishi yoziladi; oynadagi "Bekor qilish/Bekor qilish" ikki
+  tugma chalkashligi — "Orqaga".
+- Testlar: courier integratsiya (sabab, ro'yxat, agent sanasiz/o'tgan sana — 400, agent bekor —
+  409, admin bekor — qoldiq, `paid_amount`, balans, storno), xavfsizlik xaritasi, holat mashinasi,
+  admin va agent UI.
+
+**Qoldi / ochiq:** SAVOLLAR #227.
+
 ## B99 — SMY Control: operatsion konsol, avto Face ID qulfi, hosting disk/RAM, ovozlar
 
 **Talab (2026-12-21):** tasdiqlangan konsept (grafit + qahrabo) bo'yicha yanada chiroyli va

@@ -206,4 +206,79 @@ describe('Admin buyurtmalar (B11)', () => {
     start(`/orders/${ID}`);
     expect(await screen.findByText('Buyurtma topilmadi')).toBeTruthy();
   });
+
+  it('B100: yetkazilmadi — aniq sabab, kuryer izohi, ro‘yxat; qayta yuborish va bekor qilish', async () => {
+    const failure = {
+      reason: 'CLOSED' as const,
+      note: 'Eshik qulf',
+      courierName: 'MOCK Kuryer',
+      at: '2026-12-22T12:05:00.000Z',
+    };
+    const failed = detail({
+      status: 'FAILED',
+      failure,
+      allowedTransitions: ['READY', 'CANCELLED'],
+      events: [
+        {
+          from: 'ON_THE_WAY',
+          to: 'FAILED',
+          actorName: 'MOCK Kuryer',
+          actorRole: 'COURIER',
+          note: 'Eshik qulf',
+          meta: { failReason: 'CLOSED' },
+          at: failure.at,
+        },
+      ],
+    });
+    const api = mockApi({
+      ...signedInRoutes(fakeUser('ADMIN')),
+      'GET /orders/failed': () =>
+        json({
+          items: [
+            {
+              id: ID,
+              number: 'B-000101',
+              invoiceNo: 4,
+              shopName: 'MOCK Husin market',
+              shopPhone: '+998901234567',
+              agentName: 'Bobur',
+              total: 687_000,
+              deliveryDate: '2026-12-22',
+              failure,
+            },
+          ],
+        }),
+      [`GET ${LIST}`]: () =>
+        json({ items: [], total: 0, page: 1, agents: [], couriers: [], serverTime: '' }),
+      [`GET /admin/orders/${ID}`]: () => json(failed),
+      [`POST /orders/${ID}/transition`]: () => json({ ...failed.order, status: 'READY' }),
+    });
+    start('/orders');
+    expect(await screen.findByText('Yetkazilmaganlar: 1 ta')).toBeTruthy();
+    expect(screen.getByText('MOCK Husin market')).toBeTruthy();
+    expect(screen.getByText('Magazin yopiq edi')).toBeTruthy();
+
+    window.history.replaceState(null, '', `/orders/${ID}`);
+    fireEvent.click(screen.getByText('MOCK Husin market'));
+    expect(await screen.findByRole('heading', { name: 'Yetkazilmadi' })).toBeTruthy();
+    expect(screen.getAllByText('Magazin yopiq edi').length).toBeGreaterThan(0);
+    expect(screen.getByText(/Eshik qulf/, { selector: 'span' })).toBeTruthy();
+
+    // Bekor qilish — nima bo'lishi tushuntiriladi (qoldiq qaytadi, moliyaga yozilmaydi).
+    fireEvent.click(screen.getByRole('button', { name: 'Bekor qilish' }));
+    expect(await screen.findByText(/Mahsulotlar omborga \(qoldiqqa\) qaytadi/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Orqaga' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Qayta yuborish' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ertaga' }));
+    fireEvent.click(screen.getByRole('button', { name: /ga yuborish$/ }));
+    await waitFor(() => {
+      expect(api.calls.some((c) => c.path.endsWith('/transition'))).toBe(true);
+    });
+    const post = api.calls.find((c) => c.path.endsWith('/transition'));
+    expect(post?.body).toMatchObject({ to: 'READY' });
+    expect((post?.body as { deliveryDate?: string } | undefined)?.deliveryDate).toMatch(
+      /^\d{4}-\d{2}-\d{2}$/,
+    );
+  });
 });

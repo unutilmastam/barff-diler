@@ -1,3 +1,4 @@
+import { FailedOrdersPanel } from '@barff/core/failed';
 // B48: xeshli fayl (assets/, 1 yil kesh) — bosh sahifaga qaytganda rasm darhol.
 import juiceA from './hero/juice-400.webp';
 import juiceB from './hero/juice2-400.webp';
@@ -105,6 +106,8 @@ export function HomePage() {
   return (
     <PageBody className="flex max-w-6xl flex-col gap-5 pt-[max(var(--safe-top),16px)] pb-6 md:pt-[max(var(--safe-top),20px)]">
       <HomeHeader />
+      {/* B100: yetkazilmagan buyurtmalar — darhol ko'zga tashlansin. */}
+      <FailedOrdersPanel />
       {body}
     </PageBody>
   );

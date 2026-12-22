@@ -18,6 +18,9 @@ import {
   type CatalogProduct,
   type OrderCreate,
   type OrderDetail,
+  failedOrderListSchema,
+  tashkentDate,
+  toIsoDay,
 } from '@barff/shared';
 import { and, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -108,6 +111,7 @@ describe.skipIf(!url)('Kuryer (B14, MySQL)', () => {
   const assigned = async (
     lines: { i: number; qty: number }[],
     paymentMethod: OrderCreate['paymentMethod'] = 'CASH',
+    extra: Partial<OrderCreate> = {},
   ): Promise<OrderDetail> => {
     const res = await as(AGENT1, 'POST', '/orders', {
       clientId: ulid(),
@@ -116,6 +120,7 @@ describe.skipIf(!url)('Kuryer (B14, MySQL)', () => {
       deliveryDate: delivery,
       deliverySlot: cfg.deliverySlots[0] ?? '09:00-12:00',
       paymentMethod,
+      ...extra,
     } satisfies OrderCreate);
     expect(res.statusCode, res.body).toBe(201);
     const o = orderDetailSchema.parse(res.json());
@@ -536,6 +541,95 @@ describe.skipIf(!url)('Kuryer (B14, MySQL)', () => {
     expect(d.failReason).toBe('CLOSED');
     const hist = courierHistorySchema.parse((await as(COURIER1, 'GET', '/courier/history')).json());
     expect(hist.items.find((x) => x.id === o.id)?.failReason).toBe('CLOSED');
+  });
+
+  it('B100: sabab kartada va ro‘yxatda; agent sana bilan qayta yuboradi; faqat admin bekor qiladi — qoldiq va to‘lov qaytadi', async () => {
+    const failIt = async (id: string, note?: string) => {
+      await move(COURIER1, id, { to: 'ACCEPTED' }, await versionOf(id));
+      await move(COURIER1, id, { to: 'ON_THE_WAY' }, await versionOf(id));
+      const r = await move(
+        COURIER1,
+        id,
+        { to: 'FAILED', failReason: 'CLOSED', ...(note ? { note } : {}) },
+        await versionOf(id),
+      );
+      expect(r.statusCode, r.body).toBe(200);
+    };
+    const prepaid = 50_000;
+    const o = await assigned([{ i: 0, qty: enough(0) }], 'CREDIT', {
+      prepaid: { method: 'CASH', amount: prepaid },
+    });
+    await failIt(o.id, 'Eshik yopiq, egasi telefonni olmadi');
+
+    // Sabab: buyurtma kartasida (admin va agent) va "Yetkazilmaganlar" ro'yxatida.
+    for (const who of [ADMIN, AGENT1]) {
+      const d = orderDetailSchema.parse((await as(who, 'GET', `/orders/${o.id}`)).json());
+      expect(d.failure).toMatchObject({
+        reason: 'CLOSED',
+        note: 'Eshik yopiq, egasi telefonni olmadi',
+      });
+      expect(d.failure?.courierName).toBeTruthy();
+      const list = failedOrderListSchema.parse((await as(who, 'GET', '/orders/failed')).json());
+      expect(list.items.find((x) => x.id === o.id)?.failure.reason).toBe('CLOSED');
+    }
+    // Kuryer ro'yxatni ko'rmaydi.
+    expect((await as(COURIER1, 'GET', '/orders/failed')).statusCode).toBe(403);
+
+    // Agent: bekor qila olmaydi; sanasiz qayta yubora olmaydi; o'tgan sana — yo'q.
+    const agentView = orderDetailSchema.parse((await as(AGENT1, 'GET', `/orders/${o.id}`)).json());
+    expect(agentView.allowedTransitions).toEqual(['READY']);
+    let v = await versionOf(o.id);
+    expect((await move(AGENT1, o.id, { to: 'CANCELLED', note: 'x' }, v)).statusCode).toBe(409);
+    expect((await move(AGENT1, o.id, { to: 'READY' }, v)).statusCode).toBe(400);
+    expect(
+      (await move(AGENT1, o.id, { to: 'READY', deliveryDate: '2020-01-01' }, v)).statusCode,
+    ).toBe(400);
+    const tomorrow = toIsoDay(tashkentDate(new Date(Date.now() + 24 * 60 * 60 * 1000)));
+    const re = await move(AGENT1, o.id, { to: 'READY', deliveryDate: tomorrow }, v);
+    expect(re.statusCode, re.body).toBe(200);
+    const back = orderDetailSchema.parse(re.json());
+    expect(back.status).toBe('READY');
+    expect(back.deliveryDate).toBe(tomorrow);
+    expect(back.events.at(-1)?.meta?.rescheduledTo).toBe(tomorrow);
+    const after = failedOrderListSchema.parse((await as(ADMIN, 'GET', '/orders/failed')).json());
+    expect(after.items.some((x) => x.id === o.id)).toBe(false);
+
+    // Yana yetkazilmadi → admin bekor qiladi: band bo'shaydi, oldindan to'lov storno.
+    const a = await as(WAREHOUSE, 'POST', `/orders/${o.id}/assign`, {
+      courierId: courier1,
+      version: await versionOf(o.id),
+    });
+    expect(a.statusCode, a.body).toBe(200);
+    await failIt(o.id);
+    const before = await stockOf(pid(0));
+    const [shopBefore] = await database.db
+      .select({ balance: s.shops.balance })
+      .from(s.shops)
+      .where(eq(s.shops.publicId, shopId));
+    v = await versionOf(o.id);
+    expect((await move(WAREHOUSE, o.id, { to: 'CANCELLED', note: 'x' }, v)).statusCode).toBe(409);
+    const c = await move(ADMIN, o.id, { to: 'CANCELLED', note: 'Magazin yopilgan' }, v);
+    expect(c.statusCode, c.body).toBe(200);
+    const cancelled = orderDetailSchema.parse(c.json());
+    expect(cancelled.status).toBe('CANCELLED');
+    expect(cancelled.paidAmount).toBe(0);
+    expect(cancelled.paymentStatus).toBe('UNPAID');
+    expect(cancelled.events.at(-1)?.meta?.refunded).toBe(prepaid);
+    const st = await stockOf(pid(0));
+    expect(st.onHand).toBe(before.onHand);
+    expect(st.reserved).toBe(before.reserved - enough(0) * (products[0]?.packSize ?? 1));
+    const [shopAfter] = await database.db
+      .select({ balance: s.shops.balance })
+      .from(s.shops)
+      .where(eq(s.shops.publicId, shopId));
+    expect(shopAfter?.balance).toBe((shopBefore?.balance ?? 0) - prepaid);
+    // Agent qo'lidagi naqd ro'yxatidan ham chiqdi (storno qilingan).
+    const [orig] = await database.db
+      .select({ reversedAt: s.ledgerEntries.reversedAt })
+      .from(s.ledgerEntries)
+      .innerJoin(s.orders, eq(s.orders.id, s.ledgerEntries.orderId))
+      .where(and(eq(s.orders.publicId, o.id), eq(s.ledgerEntries.type, 'PAYMENT_CASH')));
+    expect(orig?.reversedAt).not.toBeNull();
   });
 
   it('sozlama: qabul = yo‘lga chiqish; rasm majburiy; naqd bo‘lmagan to‘lov', async () => {

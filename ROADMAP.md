@@ -967,3 +967,10 @@ B99: talab (2026-12-21): tasdiqlangan konsept bo'yicha yanada chiroyli, professi
 disk joyi va RAM real ko'rsatilsin; ilova ochilganda Face ID avtomatik, o'tgach ilova ochilsin
 ("o'ta maxfiy tizim"); yuz tekshirilayotganda xakkerlarcha ovozlar. Faqat B99.
 ```
+
+## B100 — Yetkazilmagan buyurtmalar: sabab, ro'yxat, qayta yuborish, faqat admin bekor qiladi
+```
+B100: talab (2026-12-22): yetkazilmaganning aniq sababi ko'rinsin; omborga qaytib
+"yetkazilmaganlar" ro'yxatida tursin (agent + admin); agent va admin yangi sana bilan qayta
+yuborsin; faqat admin bekor qilsin — mahsulot qoldiqqa qaytsin, moliyaga yozilmasin. Faqat B100.
+```
