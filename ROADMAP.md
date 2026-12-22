@@ -980,3 +980,10 @@ yuborsin; faqat admin bekor qilsin — mahsulot qoldiqqa qaytsin, moliyaga yozil
 B101: talab (2026-12-22): avans olingan buyurtma bekor qilinganda ogohlantirish; yetkazilmagan
 buyurtmani ombor faqat admin yoki agent qayta yuborgandan keyin "Tayyor" qiladi. Faqat B101.
 ```
+
+## B102 — Agent "Naqd" kartasi, Android'da iPhone'dagidek ko'rinish, silliq pastki menyu
+```
+B102: talab (2026-12-22): agent bosh sahifasida "Sotuv hajmi" o'rniga naqd pul (davr tanlash:
+bugun, 1 hafta, 1 oy, hammasi); Android APK'da ekran iPhone'dagidek; agent va kuryer pastki
+menyusi silliq animatsiya bilan. Faqat B102.
+```

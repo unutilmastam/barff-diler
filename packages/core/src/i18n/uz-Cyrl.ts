@@ -1053,6 +1053,13 @@ export const uzCyrl: Messages = {
     slide: '{{n}}/{{total}}',
     slides: 'Слайдлар',
     currency: 'сўм',
+    tileCash: 'Нақд',
+    cashPeriods: { day: 'Бугун', week: '1 ҳафта', month: '1 ой', all: 'Ҳаммаси' },
+    cashTitle: 'Нақд — қайси давр кўрсатилсин?',
+    cashText:
+      'Сотувларингиздан олинган пул: олдиндан олинган аванс, курьер олиб келгани ва қарз тўловлари. Бекор қилинган буюртмаларнинг пули кирмайди.',
+    cashOnly: 'Нақд',
+    transferOnly: 'Ўтказма / онлайн',
     tileSales: 'Сотув ҳажми',
     tileClients: 'Янги мижозлар',
     tileDone: 'Бажарилган буюртмалар',

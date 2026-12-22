@@ -1,3 +1,5 @@
+import { agentCashQuerySchema, agentCashSchema } from '@barff/shared/agent-cash';
+import { agentCash } from './agent-cash';
 import {
   STATS_PERIODS,
   adminOrderDetailSchema,
@@ -332,6 +334,21 @@ export const orderRoutes: FastifyPluginCallbackZod<OrderRoutesOptions> = (app, o
       },
     },
     async (req) => svc.agentConfig(db(req)),
+  );
+
+  app.get(
+    '/agent/cash',
+    {
+      preHandler: requireRole('AGENT'),
+      schema: {
+        tags: ['agent'],
+        summary:
+          'B102: «Naqd» kartasi — agent sotuvlaridan olingan pul (naqd / o‘tkazma), davr: day | week (7 kun) | month (30 kun) | all',
+        querystring: agentCashQuerySchema,
+        response: { 200: agentCashSchema },
+      },
+    },
+    async (req) => agentCash(db(req), authOf(req), req.query.period),
   );
 
   app.get(

@@ -770,6 +770,13 @@ export const uzPages = {
     slide: '{{n}}/{{total}}',
     slides: 'Slaydlar',
     currency: "so'm",
+    tileCash: 'Naqd',
+    cashPeriods: { day: 'Bugun', week: '1 hafta', month: '1 oy', all: 'Hammasi' },
+    cashTitle: "Naqd — qaysi davr ko'rsatilsin?",
+    cashText:
+      "Sotuvlaringizdan olingan pul: oldindan olingan avans, kuryer olib kelgani va qarz to'lovlari. Bekor qilingan buyurtmalarning puli kirmaydi.",
+    cashOnly: 'Naqd',
+    transferOnly: "O'tkazma / onlayn",
     tileSales: 'Sotuv hajmi',
     tileClients: 'Yangi mijozlar',
     tileDone: 'Bajarilgan buyurtmalar',

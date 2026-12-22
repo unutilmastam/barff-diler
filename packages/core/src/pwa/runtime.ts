@@ -6,7 +6,6 @@
  * - Android o'rnatish taklifini ushlab qolish.
  * Ma'lumotni yangilash (`visibilitychange`) — TanStack Query `refetchOnWindowFocus` qiladi.
  */
-import { armAudioUnlock } from '../notifications/sound';
 import { captureInstallPrompt, isIOS, isStandalone } from './env';
 
 /** Xarita konteyneri — ikki barmoq bilan kattalashtirish faqat shu yerda (docs/16 R8). */
@@ -69,8 +68,11 @@ export function startPwaRuntime(): void {
   if (typeof window === 'undefined') return;
   captureInstallPrompt();
   blockPagePinchZoom();
-  // B28 (R10): ovozli signal — birinchi bosishda ochiladi (iOS talabi).
-  armAudioUnlock();
+  // B28 (R10): ovozli signal — birinchi bosishda ochiladi (iOS talabi). B102: modul alohida
+  // bo'lakda (boshlang'ich JS hajmi) — darhol fonda yuklanadi, birinchi bosishdan ancha oldin.
+  void import('../notifications/sound').then((m) => {
+    m.armAudioUnlock();
+  });
 
   const vv = window.visualViewport;
   if (vv) {

@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { cn } from '../lib/cn';
 import type { NavItem } from './nav';
 import { useUiStrings } from '../lib/ui-strings';
@@ -31,8 +31,35 @@ export function BottomTabBar({
 }: BottomTabBarProps) {
   const ui = useUiStrings();
   const accent = variant === 'accent';
+  // B102: faol kapsula bitta — tugmadan tugmaga silliq suzib o'tadi.
+  const nav = useRef<HTMLElement>(null);
+  const [pill, setPill] = useState<{ x: number; y: number; w: number; on: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const place = () => {
+      const cap = nav.current?.querySelector<HTMLElement>('[aria-current=page] [data-cap]');
+      const item = cap?.parentElement;
+      if (!cap || !item) {
+        setPill((p) => p && { ...p, on: false });
+        return;
+      }
+      // offset* — transform/animatsiyadan mustaqil (getBoundingClientRect emas).
+      setPill({
+        x: item.offsetLeft + cap.offsetLeft,
+        y: item.offsetTop + cap.offsetTop,
+        w: cap.offsetWidth,
+        on: true,
+      });
+    };
+    place();
+    if ('fonts' in document) void document.fonts.ready.then(place);
+    addEventListener('resize', place);
+    return () => {
+      removeEventListener('resize', place);
+    };
+  }, [activeKey, items]);
   return (
     <nav
+      ref={nav}
       aria-label={ariaLabel ?? ui.mainMenu}
       className={cn(
         'fixed inset-x-0 bottom-0 z-40 flex [html[data-keyboard]_&]:hidden justify-around',
@@ -44,6 +71,19 @@ export function BottomTabBar({
         className,
       )}
     >
+      {pill ? (
+        <span
+          aria-hidden
+          data-testid="tab-pill"
+          style={{ width: pill.w, transform: `translate(${String(pill.x)}px,${String(pill.y)}px)` }}
+          className={cn(
+            'pointer-events-none absolute top-0 left-0 h-7.5 rounded-full',
+            'transition-[transform,width,opacity] duration-[420ms] ease-[cubic-bezier(.34,1.4,.5,1)] motion-reduce:transition-none',
+            accent ? 'bg-grad-primary shadow-primary' : 'bg-primary-soft',
+            !pill.on && 'opacity-0',
+          )}
+        />
+      ) : null}
       {items.map((it) => {
         const active = it.key === activeKey;
         if (it.primary) {
@@ -100,12 +140,14 @@ export function BottomTabBar({
           <>
             {/* Faol bo'lim: ikonka och ko'k kapsula ichida. */}
             <span
+              data-cap
               className={cn(
                 'relative grid h-7.5 w-12 place-items-center rounded-full transition-[background-color,box-shadow,color] duration-(--dur)',
+                active && (accent ? 'w-14 text-on-primary' : 'text-primary'),
+                // Kapsula o'lchanmaguncha (birinchi chizish, testlar) — o'z foni.
                 active &&
-                  (accent
-                    ? 'w-14 bg-grad-primary text-on-primary shadow-primary'
-                    : 'bg-primary-soft text-primary'),
+                  !pill?.on &&
+                  (accent ? 'bg-grad-primary shadow-primary' : 'bg-primary-soft'),
               )}
             >
               {it.icon}

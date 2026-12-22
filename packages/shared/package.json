@@ -6,7 +6,8 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
-    "./vendor-system": "./src/vendor-system.ts"
+    "./vendor-system": "./src/vendor-system.ts",
+    "./agent-cash": "./src/agent-cash.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

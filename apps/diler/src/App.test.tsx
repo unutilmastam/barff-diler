@@ -100,6 +100,44 @@ describe('BARFF Agent', () => {
     ]);
   });
 
+  it('B102: bosh sahifa — «Naqd» kartasi; bosilsa davr tanlanadi (1 hafta) va eslab qolinadi', async () => {
+    localStorage.removeItem('barff-cash-period');
+    const day = { orders: 1, amount: 500_000, newShops: 0, delivered: 1 };
+    const api = mockApi({
+      ...signedInRoutes(AGENT),
+      'GET /agent/home': () =>
+        json({
+          today: day,
+          yesterday: day,
+          active: [],
+          activeCount: 0,
+          nearby: [],
+          week: [],
+          days: [],
+        }),
+      'GET /agent/cash?period=day': () =>
+        json({ period: 'day', cash: 4_920_000, transfer: 687_000, count: 7 }),
+      'GET /agent/cash?period=week': () =>
+        json({ period: 'week', cash: 12_400_000, transfer: 687_000, count: 19 }),
+      'GET /debts?filter=all': () => json({ items: [], totalDebt: 0, overdueDebt: 0, count: 0 }),
+      'GET /orders/failed': () => json({ items: [] }),
+    });
+    start('/');
+    const tile = await screen.findByTestId('cash-tile');
+    await waitFor(() => {
+      expect(tile.textContent).toContain('4.9M');
+    });
+    expect(tile.textContent).toContain('Bugun');
+    fireEvent.click(tile);
+    fireEvent.click(await screen.findByRole('button', { name: '1 hafta' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('cash-tile').textContent).toContain('12.4M');
+    });
+    expect(screen.getByTestId('cash-tile').textContent).toContain('1 hafta');
+    expect(api.calls.some((c) => c.path === '/agent/cash?period=week')).toBe(true);
+    expect(localStorage.getItem('barff-cash-period')).toBe('week');
+  });
+
   it('B42/B80: Sozlamalar → Analitika', async () => {
     mockApi(signedInRoutes(AGENT));
     start('/settings');

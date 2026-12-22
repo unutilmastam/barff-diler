@@ -22,9 +22,9 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import {
   ArrowDown,
   ArrowUp,
+  Banknote,
   CalendarDays,
   CalendarRange,
-  ChartNoAxesColumn,
   Check,
   ChevronDown,
   ChevronRight,
@@ -45,6 +45,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { agentHomeQuery } from '../orders/api';
+import { CashTile } from './CashTile';
 import { homeDate } from './date';
 import { compactMoney, deltaPercent, orderTime, shortWeekday } from './format';
 
@@ -406,24 +407,20 @@ const TONE: Record<Tone, { tile: string; disc: string; line: string }> = {
 };
 
 function StatTiles({ data }: { data: AgentHome }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const y = data.yesterday;
   const avg = data.today.orders > 0 ? Math.round(data.today.amount / data.today.orders) : 0;
   const yAvg = y && y.orders > 0 ? Math.round(y.amount / y.orders) : 0;
   const series = (pick: (x: AgentHome['days'][number]) => number) => data.days.map(pick);
   return (
     <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-2">
-      <StatTile
-        tone="violet"
-        icon={<ChartNoAxesColumn aria-hidden />}
-        label={t('home.tileSales')}
-        value={compactMoney(data.today.amount, i18n.language)}
-        delta={deltaPercent(data.today.amount, y?.amount ?? 0)}
-        series={series((x) => x.amount)}
+      <CashTile
+        tileClass={tileClass('green')}
+        disc={<Disc tone="green" icon={<Banknote aria-hidden />} />}
       />
       <DebtTile />
       <StatTile
-        tone="green"
+        tone="violet"
         icon={<Check aria-hidden />}
         label={t('home.tileDone')}
         value={String(data.today.delivered)}
@@ -431,7 +428,7 @@ function StatTiles({ data }: { data: AgentHome }) {
         series={series((x) => x.delivered)}
       />
       <StatTile
-        tone="violet"
+        tone="green"
         icon={<Clock3 aria-hidden />}
         label={t('home.tileAvg')}
         value={formatMoney(avg)}
@@ -466,21 +463,10 @@ function StatTile({
   hint?: string | undefined;
 }) {
   const c = TONE[tone];
-  const cls = cn(
-    'relative flex min-h-28 items-start gap-3 overflow-hidden rounded-xl border border-border/70 p-3.5 shadow-sm',
-    c.tile,
-  );
+  const cls = tileClass(tone);
   const content = (
     <>
-      <span
-        aria-hidden
-        className={cn(
-          'grid size-11 shrink-0 place-items-center rounded-full shadow-md ring-4 ring-surface/70 [&_svg]:size-5.5 [&_svg]:stroke-[2.5]',
-          c.disc,
-        )}
-      >
-        {icon}
-      </span>
+      <Disc tone={tone} icon={icon} />
       <div className="relative min-w-0 flex-1 lg:pb-2">
         <p className="text-[13px] leading-tight font-medium text-2">{label}</p>
         <p
@@ -517,6 +503,27 @@ function StatTile({
     </li>
   ) : (
     <li className={cls}>{content}</li>
+  );
+}
+
+function tileClass(tone: Tone): string {
+  return cn(
+    'relative flex min-h-28 items-start gap-3 overflow-hidden rounded-xl border border-border/70 p-3.5 shadow-sm',
+    TONE[tone].tile,
+  );
+}
+
+function Disc({ tone, icon }: { tone: Tone; icon: ReactNode }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'grid size-11 shrink-0 place-items-center rounded-full shadow-md ring-4 ring-surface/70 [&_svg]:size-5.5 [&_svg]:stroke-[2.5]',
+        TONE[tone].disc,
+      )}
+    >
+      {icon}
+    </span>
   );
 }
 

@@ -1779,6 +1779,31 @@ Ilgari `working_days` standart [1..6] edi (yakshanba yopiq) va o'zgartirish joyi
 - e2e `diler-bonus.spec.ts`. Admin `board.test.tsx` — sekin CI uchun birinchi kutish 10 s
   (B90 CI shu testda vaqtdan o'tib qolgan edi).
 
+## B102 — Agent "Naqd" kartasi (davr tanlash), Android'da iPhone'dagidek ko'rinish, silliq pastki menyu
+
+**Talab (2026-12-22):** agent bosh sahifasidagi "Sotuv hajmi" o'rniga — barcha sotuvlardan olingan
+naqd pul (xuddi "Qarzlar" kabi); bosilsa davr tanlash: 1 kun, 1 hafta, 1 oy, hammasi. Android APK
+da kartochkalar katta va kesilgan — iPhone'dagidek joy-joyida bo'lsin. Agent va kuryer pastki
+menyusi tugmadan tugmaga silliq animatsiya bilan o'tsin.
+
+**Qilindi**
+- `GET /agent/cash?period=day|week|month|all` (faqat AGENT, obuna ortida) — agent buyurtmalariga
+  va o'zi olgan qarz to'lovlariga kelgan pul: `cash` (naqd), `transfer` (o'tkazma/onlayn),
+  `count`. Storno qilingan to'lovlar (bekor qilingan buyurtma avansi) kirmaydi. Davr — Toshkent
+  kuni boshidan: bugun, 7 kun, 30 kun, hammasi. Xavfsizlik xaritasi + integratsion test.
+- Agent bosh sahifasi: "Sotuv hajmi" o'rnida yashil "Naqd" kartasi (summa + davr belgisi);
+  bosilsa pastdan oyna — Bugun / 1 hafta / 1 oy / Hammasi, naqd va o'tkazma alohida. Tanlov
+  telefonda eslab qolinadi.
+- Android: telefon shrifti kattalashtirilganda Chrome sahifani ~300px kenglikda chizadi —
+  kartochkalar siqilib kesilardi. Endi ekran 360px dan tor bo'lsa ilova 390px (iPhone)
+  kenglikda chiziladi va ekranga sig'diriladi. Skript har 5 ilovaning `index.html` boshida
+  (bundle hajmiga kirmaydi, birinchi chizishdan oldin ishlaydi). APK qayta o'rnatilmaydi.
+- Pastki menyu (`BottomTabBar`): faol kapsula bitta — bosilgan tugmaga silliq "suzib" o'tadi
+  (420 ms, yengil prujina); `prefers-reduced-motion` da animatsiyasiz. Agent va kuryerda.
+- Hajm: bildirishnoma ovozi moduli alohida bo'lakka (fonda darhol yuklanadi) — diler 179.8 KB.
+
+**Ochiq savollar:** SAVOLLAR #229.
+
 ## B101 — Avans ogohlantirishi; qayta yuborishdan keyin ombor "Tayyor" bosadi
 
 **Talab (2026-12-22):** oldindan avans olingan buyurtma bekor qilinganda ogohlantirish chiqsin;

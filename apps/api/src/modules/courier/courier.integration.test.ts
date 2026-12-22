@@ -23,6 +23,7 @@ import {
   toIsoDay,
   warehouseQueueSchema,
 } from '@barff/shared';
+import { agentCashSchema } from '@barff/shared/agent-cash';
 import { and, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { mkdtempSync } from 'node:fs';
@@ -168,7 +169,11 @@ describe.skipIf(!url)('Kuryer (B14, MySQL)', () => {
     await runMigrations(database, () => undefined);
     await seed(database, { reset: true, log: () => undefined });
     app = await buildApp({
-      env: loadEnv({ NODE_ENV: 'test', UPLOAD_DIR: mkdtempSync(join(tmpdir(), 'barff-b14-')) }),
+      env: loadEnv({
+        NODE_ENV: 'test',
+        UPLOAD_DIR: mkdtempSync(join(tmpdir(), 'barff-b14-')),
+        RATE_LIMIT_MAX: '100000',
+      }),
       database: createDatabase(url ?? ''),
     });
     await app.ready();
@@ -660,6 +665,44 @@ describe.skipIf(!url)('Kuryer (B14, MySQL)', () => {
       .innerJoin(s.orders, eq(s.orders.id, s.ledgerEntries.orderId))
       .where(and(eq(s.orders.publicId, o.id), eq(s.ledgerEntries.type, 'PAYMENT_CASH')));
     expect(orig?.reversedAt).not.toBeNull();
+  });
+
+  it('B102: agent «Naqd» — sotuvlardan olingan pul (avans, kuryer naqdi), bekor qilingani chiqadi', async () => {
+    const cashOf = async (period: string) =>
+      agentCashSchema.parse((await as(AGENT1, 'GET', `/agent/cash?period=${period}`)).json());
+    const before = await cashOf('day');
+    const beforeAll = await cashOf('all');
+    // Avans (naqd) bilan buyurtma.
+    const a = await assigned([{ i: 0, qty: enough(0) }], 'CREDIT', {
+      prepaid: { method: 'CASH', amount: 40_000 },
+    });
+    // Kuryer naqd olib topshirgan buyurtma.
+    const b = await assigned([{ i: 0, qty: enough(0) }], 'CASH');
+    await move(COURIER1, b.id, { to: 'ACCEPTED' }, await versionOf(b.id));
+    await move(COURIER1, b.id, { to: 'ON_THE_WAY' }, await versionOf(b.id));
+    const done = await move(
+      COURIER1,
+      b.id,
+      { to: 'DELIVERED', cashCollected: b.total },
+      await versionOf(b.id),
+    );
+    expect(done.statusCode, done.body).toBe(200);
+    const mid = await cashOf('day');
+    expect(mid.cash).toBe(before.cash + 40_000 + b.total);
+    expect(mid.count).toBe(before.count + 2);
+    expect((await cashOf('all')).cash).toBe(beforeAll.cash + 40_000 + b.total);
+    // Avansli buyurtma yetkazilmadi → admin bekor qiladi: avans naqddan chiqadi.
+    await move(COURIER1, a.id, { to: 'ACCEPTED' }, await versionOf(a.id));
+    await move(COURIER1, a.id, { to: 'ON_THE_WAY' }, await versionOf(a.id));
+    await move(COURIER1, a.id, { to: 'FAILED', failReason: 'CLOSED' }, await versionOf(a.id));
+    const c = await move(
+      ADMIN,
+      a.id,
+      { to: 'CANCELLED', note: 'Magazin yopilgan' },
+      await versionOf(a.id),
+    );
+    expect(c.statusCode, c.body).toBe(200);
+    expect((await cashOf('day')).cash).toBe(before.cash + b.total);
   });
 
   it('sozlama: qabul = yo‘lga chiqish; rasm majburiy; naqd bo‘lmagan to‘lov', async () => {
