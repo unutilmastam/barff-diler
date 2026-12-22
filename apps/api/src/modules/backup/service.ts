@@ -9,7 +9,16 @@
  * - tiklash paytida boshqa so'rovlar 503 oladi (yarim holatdagi bazaga yozilmaydi);
  * - fayl nomi faqat `barff-YYYYMMDD-HHMMSS.sql.gz` — papkadan tashqariga chiqib bo'lmaydi.
  */
-import { createWriteStream, mkdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import {
+  createWriteStream,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { basename, join } from 'node:path';
 import { Transform, type Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -99,13 +108,12 @@ export function listItems(cfg: Pick<BackupConfig, 'dir' | 'keep'>, now = new Dat
     .map((n) => item(cfg.dir, n))
     .filter((x): x is BackupItem => x !== null);
   const newest = items[0];
-  const next = newest
-    ? new Date(Date.parse(newest.createdAt) + BACKUP_AUTO_HOURS * 3_600_000)
-    : null;
+  const due = newest ? Date.parse(newest.createdAt) + (BACKUP_AUTO_HOURS - 1) * 3_600_000 : 0;
+  const next = nextNight(new Date(Math.max(due, now.getTime())));
   return {
     items,
     keep: cfg.keep,
-    nextAutoAt: next && next > now ? next.toISOString() : null,
+    nextAutoAt: next.toISOString(),
     busy,
   };
 }
@@ -134,6 +142,7 @@ async function take(cfg: BackupConfig, keep: number): Promise<BackupCreateResult
     ...(cfg.uploadDir ? { uploadDir: cfg.uploadDir } : {}),
   });
   const name = basename(r.file);
+  pruneBackups(cfg.dir);
   return {
     name,
     bytes: r.bytes,
@@ -156,18 +165,84 @@ export async function createBackup(
   return r;
 }
 
+/** B104: zaxiralar 2 kun saqlanadi (eng yangisi har doim qoladi). */
+export const BACKUP_MAX_AGE_MS = 48 * 3_600_000;
+/** B104: avtomatik zaxira faqat tunda (Toshkent 01:00–06:59) — ish vaqtida server yuklanmaydi. */
+export const BACKUP_NIGHT_HOURS: readonly [number, number] = [1, 6];
+/** B104: urinish uzilib qolsa (jarayon o'chirildi) — har daqiqa qaytalanmasin. */
+const ATTEMPT_GAP_MS = 3 * 3_600_000;
+const ATTEMPT_FILE = '.auto-attempt';
+
+function tashkentHour(now: Date): number {
+  return (now.getUTCHours() + 5) % 24;
+}
+
+/** Shu vaqtdan keyingi birinchi "tun oynasi" lahzasi (Toshkent 01:00 = 20:00 UTC). */
+function nextNight(from: Date): Date {
+  const h = tashkentHour(from);
+  if (h >= BACKUP_NIGHT_HOURS[0] && h <= BACKUP_NIGHT_HOURS[1]) return from;
+  const d = new Date(from);
+  d.setUTCHours(BACKUP_NIGHT_HOURS[0] + 19, 0, 0, 0);
+  if (d <= from) d.setUTCDate(d.getUTCDate() + 1);
+  return d;
+}
+
+/** 2 kundan eski zaxiralar va uzilib qolgan `.part` fayllar o'chiriladi. */
+export function pruneBackups(dir: string, now = new Date()): string[] {
+  const removed: string[] = [];
+  const names = listBackups(dir);
+  for (const n of names.slice(1)) {
+    const at = Date.parse(backupTime(n));
+    if (Number.isFinite(at) && now.getTime() - at > BACKUP_MAX_AGE_MS) {
+      rmSync(join(dir, n), { force: true });
+      removed.push(n);
+    }
+  }
+  let all: string[];
+  try {
+    all = readdirSync(dir);
+  } catch {
+    return removed;
+  }
+  for (const n of all.filter((x) => x.endsWith('.part'))) {
+    try {
+      if (now.getTime() - statSync(join(dir, n)).mtimeMs > 3_600_000) {
+        rmSync(join(dir, n), { force: true });
+        removed.push(n);
+      }
+    } catch {
+      // o'chirilgan bo'lishi mumkin
+    }
+  }
+  return removed;
+}
+
 /**
- * Har kuni avtomatik: eng yangi zaxira 23 soatdan eski bo'lsa (yoki umuman yo'q) — yangisi olinadi.
- * Server jarayoni soatiga bir va cron tick chaqiradi. Xato bo'lsa tashlanadi (log uchun).
+ * Har kuni avtomatik (B104): faqat tunda, eng yangi zaxira 23 soatdan eski bo'lsa.
+ * Uzilgan urinishdan keyin 3 soat kutiladi (har daqiqalik cron uni qayta-qayta boshlamasin).
  */
 export async function autoBackupIfDue(
   cfg: BackupConfig,
   now = new Date(),
 ): Promise<BackupCreateResult | null> {
   if (busy) return null;
+  pruneBackups(cfg.dir, now);
+  const [from, to] = BACKUP_NIGHT_HOURS;
+  const h = tashkentHour(now);
+  if (h < from || h > to) return null;
   const newest = listBackups(cfg.dir)[0];
   const ageMs = newest ? now.getTime() - Date.parse(backupTime(newest)) : Infinity;
   if (ageMs < (BACKUP_AUTO_HOURS - 1) * 3_600_000) return null;
+  const marker = join(cfg.dir, ATTEMPT_FILE);
+  let last = Number.NaN;
+  try {
+    last = Date.parse(readFileSync(marker, 'utf8').trim());
+  } catch {
+    // birinchi urinish
+  }
+  if (Math.abs(now.getTime() - last) < ATTEMPT_GAP_MS) return null;
+  mkdirSync(cfg.dir, { recursive: true, mode: 0o700 });
+  writeFileSync(marker, now.toISOString(), { mode: 0o600 });
   return exclusive('backup', () => take(cfg, cfg.keep));
 }
 

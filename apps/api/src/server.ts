@@ -268,6 +268,11 @@ async function main() {
         app.log.info(`${signal} — to'xtatilmoqda`);
         void app.close().then(() => process.exit(0));
       };
+      // B104: kutilmagan xato (catch'siz promise) butun serverni o'chirmasin — Passenger
+      // qayta yoqquncha ilova 3–5 s qotib qolardi. Xato jurnalga yoziladi, server ishlayveradi.
+      process.on('unhandledRejection', (err: unknown) => {
+        app.log.error({ err }, 'unhandledRejection');
+      });
       process.once('SIGTERM', () => {
         shutdown('SIGTERM');
       });

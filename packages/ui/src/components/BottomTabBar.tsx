@@ -33,6 +33,7 @@ export function BottomTabBar({
   const accent = variant === 'accent';
   // B102: faol kapsula bitta — tugmadan tugmaga silliq suzib o'tadi.
   const nav = useRef<HTMLElement>(null);
+  const keys = items.map((it) => it.key).join('|');
   const [pill, setPill] = useState<{ x: number; y: number; w: number; on: boolean } | null>(null);
   useLayoutEffect(() => {
     const place = () => {
@@ -43,12 +44,14 @@ export function BottomTabBar({
         return;
       }
       // offset* — transform/animatsiyadan mustaqil (getBoundingClientRect emas).
-      setPill({
+      const next = {
         x: item.offsetLeft + cap.offsetLeft,
         y: item.offsetTop + cap.offsetTop,
         w: cap.offsetWidth,
         on: true,
-      });
+      };
+      // O'zgarmagan bo'lsa — qayta chizilmaydi.
+      setPill((p) => (p && p.on && p.x === next.x && p.y === next.y && p.w === next.w ? p : next));
     };
     place();
     if ('fonts' in document) void document.fonts.ready.then(place);
@@ -56,7 +59,8 @@ export function BottomTabBar({
     return () => {
       removeEventListener('resize', place);
     };
-  }, [activeKey, items]);
+    // Faqat faol bo'lim yoki bo'limlar tarkibi o'zgarganda (har render emas).
+  }, [activeKey, keys]);
   return (
     <nav
       ref={nav}

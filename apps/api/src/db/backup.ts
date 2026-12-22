@@ -11,12 +11,12 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
-  readFileSync,
   renameSync,
   rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
 import { createInterface } from 'node:readline';
 import { once } from 'node:events';
@@ -120,7 +120,8 @@ export async function backupDatabase(
   while (existsSync(nameAt(at)) || existsSync(`${nameAt(at)}.part`)) at += 1000;
   const file = nameAt(at);
   const tmp = `${file}.part`;
-  const gzip = createGzip({ level: 9 });
+  // B104: 6 — 9 dan bir necha baravar tez (CPU), hajm deyarli bir xil.
+  const gzip = createGzip({ level: 6 });
   const out = createWriteStream(tmp, { mode: 0o600 });
   gzip.pipe(out);
   const write = async (line: string) => {
@@ -174,6 +175,8 @@ export async function backupDatabase(
         rowsTotal += rows.length;
         offset += rows.length;
         if (rows.length < PAGE) break;
+        // B104: boshqa so'rovlar navbat kutib qolmasin.
+        await new Promise<void>((r) => setImmediate(r));
       }
     }
     await write('SET FOREIGN_KEY_CHECKS = 1;');
@@ -184,7 +187,7 @@ export async function backupDatabase(
       for (const rel of walkUploads(opts.uploadDir)) {
         let data: Buffer;
         try {
-          data = readFileSync(join(opts.uploadDir, rel));
+          data = await readFile(join(opts.uploadDir, rel));
         } catch {
           continue;
         }
@@ -206,7 +209,7 @@ export async function backupDatabase(
   // Yarim yozilgan fayl hech qachon "tayyor" nom bilan qolmaydi.
   renameSync(tmp, file);
 
-  const removed = rotateBackups(dir, opts.keep ?? 14);
+  const removed = rotateBackups(dir, opts.keep ?? 2);
   return {
     file,
     tables: list.length,

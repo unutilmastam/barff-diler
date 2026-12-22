@@ -1779,6 +1779,31 @@ Ilgari `working_days` standart [1..6] edi (yakshanba yopiq) va o'zgartirish joyi
 - e2e `diler-bonus.spec.ts`. Admin `board.test.tsx` — sekin CI uchun birinchi kutish 10 s
   (B90 CI shu testda vaqtdan o'tib qolgan edi).
 
+## B104 — Tezlik: server qayta yonishi, zaxiralar kuniga bir va 2 kun
+
+**Talab (2026-12-22):** mijoz ilova qotib ishlayotganidan shikoyat qildi — tez, qotmasdan
+ishlasin. Zaxira fayllari ko'p chiqib serverda joy egallayapti — kuniga bir marta, eskilari
+2 kunda o'chsin.
+
+**Tekshiruv:** `/health` da `uptime` har 35–60 s da 0 ga tushardi (server jarayoni qayta
+yonardi, har safar 3–5 s qotish). Kodda topilgan xavflar: kunlik zaxira har daqiqalik cron
+so'rovi ichida, ish vaqtida ham, eng og'ir siqish (gzip 9) bilan ishlardi; uzilib qolsa keyingi
+daqiqada yana boshlanardi va chala `.part` fayllar qolardi; catch'siz promise xatosi butun
+Node jarayonini o'chirardi.
+
+**Qilindi**
+- Avtomatik zaxira: faqat tunda (Toshkent 01:00–06:59), kuniga bir; uzilgan urinishdan keyin
+  3 soat kutiladi; cron so'rovi zaxirani kutmaydi (fonda).
+- Saqlash: 2 kundan eski zaxiralar va chala `.part` fayllar o'zi o'chadi (eng yangisi qoladi);
+  `BACKUP_KEEP` standart 14 → 2. Admin "Zaxira" sahifasi matni va keyingi vaqt — tunda.
+- Zaxira yengilroq: gzip 6, rasmlar asinxron o'qiladi, sahifalar orasida boshqa so'rovlarga
+  navbat beriladi.
+- `unhandledRejection` — server o'chmaydi, xato jurnalga yoziladi.
+- Pastki menyu kapsulasi faqat bo'lim almashganda o'lchanadi (har renderda emas).
+- Testlar: backup integratsiya (tun oynasi, qayta urinish oralig'i, 2 kunlik tozalash, `.part`).
+
+**Ochiq savollar:** SAVOLLAR #230.
+
 ## B103 — Xaritada joylashuv: "ruxsat berilmadi" noto'g'ri chiqishi
 
 **Talab (2026-12-22):** "Yangi magazin" xaritasida Android'da ham, iPhone'da ham ba'zan ishlaydi,

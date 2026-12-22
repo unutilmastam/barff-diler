@@ -7,7 +7,15 @@ import {
 } from '@barff/shared';
 import { eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -19,7 +27,8 @@ import { runMigrations } from '../../db/migrate';
 import * as s from '../../db/schema';
 import { DEFAULT_SEED_PASSWORD, seed } from '../../db/seed';
 import { SEED_STAFF } from '../../db/seed-data';
-import { autoBackupIfDue, resetBackupStateForTests } from './service';
+import { backupDatabase, listBackups } from '../../db/backup';
+import { autoBackupIfDue, pruneBackups, resetBackupStateForTests } from './service';
 
 const url = process.env.TEST_DATABASE_URL;
 const phone = (key: string) => SEED_STAFF.find((u) => u.key === key)?.phone ?? '';
@@ -171,11 +180,39 @@ describe.skipIf(!url)('B94: zaxira nusxalar — olish, yuklab olish, qaytarish, 
     expect((await list()).items.every((x) => x.bytes > 1000)).toBe(true);
   });
 
-  it('kunlik avtomatik: yangi zaxira bo‘lsa olinmaydi, 24 soatdan keyin olinadi', async () => {
-    const cfg = { databaseUrl: url ?? '', dir, uploadDir: uploads, keep: 14 };
+  it('B104: kunlik avtomatik — faqat tunda, uzilgan urinish qaytalanmaydi, 2 kundan eskisi o‘chadi', async () => {
+    const cfg = { databaseUrl: url ?? '', dir, uploadDir: uploads, keep: 2 };
     expect(await autoBackupIfDue(cfg)).toBeNull();
-    const later = new Date(Date.now() + 25 * 3_600_000);
-    const r = await autoBackupIfDue(cfg, later);
+    const base = Date.now() + 25 * 3_600_000;
+    // Toshkent 03:00 = 22:00 UTC; kunduz 12:00 = 07:00 UTC.
+    const at = (utcHour: number) => {
+      const d = new Date(base);
+      d.setUTCHours(utcHour, 0, 0, 0);
+      if (d.getTime() < base) d.setUTCDate(d.getUTCDate() + 1);
+      return d;
+    };
+    expect(await autoBackupIfDue(cfg, at(7))).toBeNull();
+    const night = at(22);
+    const r = await autoBackupIfDue(cfg, night);
     expect(r?.name).toBeTruthy();
+    // Zaxira uzilib qoldi (fayl yo'q) — 3 soat ichida qayta urinilmaydi.
+    rmSync(join(dir, r?.name ?? ''), { force: true });
+    expect(await autoBackupIfDue(cfg, new Date(night.getTime() + 60_000))).toBeNull();
+
+    // Eski zaxiralar va chala `.part` fayl: 2 kundan keyin — faqat eng yangisi qoladi.
+    writeFileSync(join(dir, 'barff-x.part'), 'chala');
+    utimesSync(join(dir, 'barff-x.part'), new Date(0), new Date(0));
+    await backupDatabase(url ?? '', dir, {
+      keep: 99,
+      now: new Date(Date.now() - 3 * 24 * 3_600_000),
+    });
+    const before = listBackups(dir);
+    expect(before.length).toBeGreaterThan(1);
+    const removed = pruneBackups(dir);
+    expect(listBackups(dir)).toEqual(before.slice(0, -1));
+    expect(pruneBackups(dir, new Date(Date.now() + 49 * 3_600_000)).length).toBe(before.length - 2);
+    expect(listBackups(dir)).toEqual([before[0]]);
+    expect(removed).toContain('barff-x.part');
+    expect(existsSync(join(dir, 'barff-x.part'))).toBe(false);
   });
 });

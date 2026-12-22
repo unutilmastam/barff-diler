@@ -17,7 +17,7 @@ Kompyuter kerak emas — telefondagi brauzerda cPanel ochiladi.
 | Rasmlar (mahsulot, magazin, dalil, imzo) | `~/barff-diler-uploads/` | cPanel → **Backup** (pastda) |
 | `.env` (kalitlar) | `~/barff-diler-api/.env` | Qo'lda, bir marta: telefonga/parol menejeriga ko'chirib qo'ying |
 
-- Eng yangi **14 ta** zaxira saqlanadi, eskisi o'zi o'chadi (`.env` dagi `BACKUP_KEEP`).
+- **B104:** avtomatik zaxira kuniga bir marta, faqat tunda (Toshkent 01:00–06:59). Zaxiralar **2 kun** saqlanadi, eskisi (va uzilib qolgan `.part` fayllar) o'zi o'chadi — eng yangisi har doim qoladi. `.env` dagi `BACKUP_KEEP` (standart 2) — qo'shimcha cheklov.
 - Fayl siqilgan (gzip), faqat egasi o'qiy oladi (`600`). Papka `public_html` dan tashqarida — internetdan ochilmaydi.
 - Zaxira bir lahzadagi holat (tranzaksiya ichida) — yozish davom etsa ham nusxa butun bo'ladi.
 - `mysqldump` kerak emas — sof JS (cPanel'da bo'lmasligi mumkin).

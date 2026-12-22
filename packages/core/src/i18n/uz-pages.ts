@@ -866,7 +866,7 @@ export const uzPages = {
     subtitle: "Ma'lumotlar yo'qolsa — shu yerdan qaytariladi",
     linkHint: 'Har kuni avtomatik, kompyuterga saqlash, tiklash',
     loadError: "Zaxiralar ro'yxatini olib bo'lmadi",
-    auto: "Server har kuni o'zi to'liq zaxira oladi (barcha ma'lumotlar va rasmlar). Eng yangi {{keep}} tasi saqlanadi.",
+    auto: "Server har kuni bir marta, tunda o'zi to'liq zaxira oladi (barcha ma'lumotlar va rasmlar). Zaxiralar 2 kun saqlanadi, eskisi o'zi o'chadi — serverda joy band bo'lmaydi.",
     next: 'Keyingisi: {{at}}.',
     createNow: 'Hozir zaxira olish',
     created: 'Zaxira tayyor: {{size}}, {{files}} ta rasm',

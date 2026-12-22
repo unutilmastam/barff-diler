@@ -282,18 +282,21 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
           await trackingTick(database.db);
         }
         out.dispatch = await notify.dispatcher.run();
-        // B94: kunlik zaxira (jarayon uxlab qolsa ham cron orqali).
+        // B94: kunlik zaxira (jarayon uxlab qolsa ham cron orqali). B104: so'rov kutmaydi —
+        // og'ir ish fonda (cron so'rovi uzilsa zaxira ham uzilmasin), faqat tunda.
         if (env.DATABASE_URL) {
-          const b = await autoBackupIfDue({
+          void autoBackupIfDue({
             databaseUrl: env.DATABASE_URL,
             dir: backupDir(env),
             uploadDir: uploads.dir,
             keep: env.BACKUP_KEEP,
-          }).catch((err: unknown) => {
-            app.log.error({ err }, 'kunlik zaxira xatosi');
-            return null;
-          });
-          if (b) out.backup = b.name;
+          })
+            .then((b) => {
+              if (b) app.log.info(`Kunlik zaxira: ${b.name}`);
+            })
+            .catch((err: unknown) => {
+              app.log.error({ err }, 'kunlik zaxira xatosi');
+            });
         }
         return out;
       }

@@ -45,7 +45,7 @@ const envSchema = z
     /** Zaxira nusxalar papkasi (B20, docs/ZAXIRA.md). */
     BACKUP_DIR: z.string().trim().min(1).optional(),
     /** Nechta eng yangi zaxira saqlanadi. */
-    BACKUP_KEEP: z.coerce.number().int().min(1).max(365).default(14),
+    BACKUP_KEEP: z.coerce.number().int().min(1).max(365).default(2),
     /** B99: hosting tarifidagi disk hajmi (MB) — `quota` buyrug'i ishlamasa SMY Control shuni ko'rsatadi. */
     HOSTING_DISK_LIMIT_MB: z.coerce.number().int().min(1).max(10_000_000).optional(),
     /**

@@ -994,3 +994,9 @@ B103: talab (2026-12-22): "Yangi magazin" xaritasida joylashuv ba'zan topilmaydi
 "ruxsat berilmadi" chiqadi (Android va iPhone). Ikki bosqichli aniqlash, aniq xabar, qayta
 urinish. Faqat B103.
 ```
+
+## B104 — Tezlik: server qayta yonishi, zaxiralar kuniga bir va 2 kun
+```
+B104: talab (2026-12-22): ilova qotmasdan tez ishlasin; zaxira kuniga bir marta, eskilari 2 kunda
+o'chsin (serverda joy). Faqat B104.
+```
