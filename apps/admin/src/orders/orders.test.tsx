@@ -3,7 +3,7 @@ import { BarffApp, createBarffApp } from '@barff/core';
 import { apiError, fakeUser, json, mockApi, signedInRoutes } from '@barff/core/test';
 import type { AdminOrderCard, AdminOrderDetail } from '@barff/shared';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { definition } from '../definition';
 import { EMPTY_FILTER, ordersPath } from './api';
 
@@ -132,6 +132,12 @@ function start(path: string) {
 const LIST = ordersPath(EMPTY_FILTER);
 
 describe('Admin buyurtmalar (B11)', () => {
+  // Sekin CI: lazy sahifalar birinchi marta tayyorlanishi (transform) 10 s dan oshadi —
+  // birinchi test kutish vaqtiga kirmasin.
+  beforeAll(async () => {
+    await Promise.all([import('./OrdersPage'), import('./OrderDetailPage')]);
+  }, 60_000);
+
   it('Kanban: karta ustunda, "kim harakat qildi" va "uzoqda" belgisi', async () => {
     mockApi({
       ...signedInRoutes(fakeUser('ADMIN')),
