@@ -39,7 +39,7 @@ describe('B94: zaxira nusxalar', () => {
     window.history.replaceState(null, '', '/system-settings/backup');
     render(<BarffApp ctx={createBarffApp(definition, '/')} />);
     const list = await screen.findByTestId('backup-list');
-    expect(within(list).getByText(/har kuni o'zi to'liq zaxira/)).toBeTruthy();
+    expect(within(list).getByText(/tunda o'zi to'liq zaxira oladi.*2 kun saqlanadi/)).toBeTruthy();
     expect(within(list).getByText(/2\.3 MB/)).toBeTruthy();
     // Telefon/jsdom — papkaga avtomatik yozish yo'q, tushuntirish ko'rinadi.
     expect(await screen.findByText(/Google Chrome yoki Microsoft Edge/)).toBeTruthy();

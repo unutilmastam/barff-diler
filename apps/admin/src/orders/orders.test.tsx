@@ -139,7 +139,8 @@ describe('Admin buyurtmalar (B11)', () => {
         json({ items: [card()], total: 1, page: 1, agents: [], couriers: [], serverTime: '' }),
     });
     start('/orders');
-    const cards = await screen.findAllByText('B-000101');
+    // Sekin CI: birinchi chizish (lazy sahifa) 1 s dan uzoq bo'lishi mumkin.
+    const cards = await screen.findAllByText('B-000101', undefined, { timeout: 10_000 });
     expect(cards.length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Agent oldi — Bobur/).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Magazindan uzoqda').length).toBeGreaterThan(0);
