@@ -1799,8 +1799,12 @@ ish qolmaydi va jarayon `exit 0` bilan yopiladi; keyingi so'rov 3–5 s sovuq st
 Doimiy taymer yetmadi — qora quti `process.exit` chaqiruvchisini ham yozadigan qilindi:
 `Socket.shutdown (/usr/share/passenger/helper-scripts/node-loader.js:400)` — jarayonni
 **Passenger o'zi yopadi** (13–50 s, so'rov ko'p bo'lsa tezroq — hosting "N so'rovdan keyin qayta
-yoqish" cheklovi). Tuzatish: `.htaccess` da `PassengerMaxRequests 0`, `PassengerMinInstances 1`
-(hosting ruxsat bermasa deploy health'da yiqilib o'zi orqaga qaytadi).
+yoqish" cheklovi). `.htaccess` dagi `PassengerMaxRequests/MinInstances` sinab ko'rildi — hosting
+(CloudLinux) ularni e'tiborsiz qoldiradi, olib tashlandi. Shuning uchun **har bir qayta yonishni
+tezlashtirdik**: (1) `auth/service.ts` dagi `bcrypt.hashSync` (har yonishda ~135 ms lokal, hostingda
+~1 s) — tayyor xesh konstantasi; (2) `app.cjs` — Node 22+ kompilyatsiya keshi
+(`module.enableCompileCache`). Lokal sovuq start 655 → ~430 ms. Hostingning o'zidagi cheklovni
+(Passenger jarayon umri) faqat hosting sozlamasi o'zgartiradi — SAVOLLAR #231.
 
 **Qilindi**
 - Server jarayoni doim tirik (asosiy tuzatish); `/health` — qora quti (diagnostika).

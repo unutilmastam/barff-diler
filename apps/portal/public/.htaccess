@@ -6,16 +6,6 @@
 Options -Indexes -MultiViews
 DirectoryIndex index.html
 
-# B104: API jarayoni tez-tez qayta yonmasin (har yonish — ilova 3–5 s "qotadi").
-# Qora quti: Passenger jarayonni 13–50 s da o'zi yopardi (node-loader shutdown) — hosting
-# "N so'rovdan keyin qayta yoqish" cheklovi. 0 = cheklovsiz; kamida 1 jarayon doim tayyor.
-# Ichki papkalarga (/api) ham ta'sir qiladi. Hosting ruxsat bermasa (500) — deploy o'zi
-# orqaga qaytaradi (server-pull.sh health tekshiruvi).
-<IfModule mod_passenger.c>
-  PassengerMaxRequests 0
-  PassengerMinInstances 1
-</IfModule>
-
 <IfModule mod_mime.c>
   AddType application/manifest+json .webmanifest
   AddType image/webp .webp

@@ -9,8 +9,12 @@ import type { TokenService } from '../../lib/tokens';
 
 export const BCRYPT_COST = 11; // docs/07 §1
 
-/** Mavjud bo'lmagan foydalanuvchi uchun ham bcrypt bajariladi — vaqt bo'yicha farq qilmasin. */
-const DUMMY_HASH = bcrypt.hashSync('barff-dummy-password', BCRYPT_COST);
+/**
+ * Mavjud bo'lmagan foydalanuvchi uchun ham bcrypt bajariladi — vaqt bo'yicha farq qilmasin.
+ * B104: tayyor xesh (narxi 11) — avval server har yonishda `hashSync` qilardi: hostingda 1–2 s
+ * sovuq start. Taqqoslash vaqti bir xil (narx xesh ichida).
+ */
+const DUMMY_HASH = '$2b$11$lmjQ0sTq9NRMJk37PG0ijezcG5Nce/QrhCWzQXToGToXQI1u.xULa';
 
 export function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, BCRYPT_COST);
