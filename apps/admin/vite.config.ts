@@ -54,7 +54,10 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     // CI runneri sekin: birinchi testda lazy sahifa sovuq transform qilinadi (5 s yetmaydi).
-    testTimeout: 20_000,
+    testTimeout: 30_000,
+    // B104: CI'da turbo hamma paketni parallel sinaydi (4 yadro, o'nlab worker) — kam worker
+    // bilan har biri tezroq, lazy sahifa 10 s ichida chiziladi (tasodifiy qizil bo'lmaydi).
+    ...(process.env.CI ? { maxWorkers: 2 } : {}),
     setupFiles: ['@barff/core/test/setup'],
   },
 });
