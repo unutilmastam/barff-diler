@@ -266,6 +266,11 @@ async function main() {
       if (!database) app.log.warn('DATABASE_URL yo‘q — baza ulanmagan');
       if (envLoaded !== null) app.log.info(`.env: ${envLoaded} ta o'zgaruvchi yuklandi`);
       startLifecycle();
+      // B104: ASOSIY TUZATISH. cPanel/LiteSpeed (lsnode) ulanishni o'zi boshqaradi — so'rovlar
+      // orasida Node'da "faol" hech narsa qolmay (barcha taymerlar unref), jarayon o'zi `exit 0`
+      // bilan chiqib ketardi (qora quti: ~40 s yashab). Keyingi so'rov 3–5 s sovuq startni kutardi
+      // — ilova "qotardi". Bu taymer jarayonni doim tirik ushlaydi (SIGTERM'da process.exit).
+      setInterval(() => undefined, 60_000);
       const shutdown = (signal: string) => {
         markSignal(signal);
         app.log.info(`${signal} — to'xtatilmoqda`);

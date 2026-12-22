@@ -1791,7 +1791,15 @@ so'rovi ichida, ish vaqtida ham, eng og'ir siqish (gzip 9) bilan ishlardi; uzili
 daqiqada yana boshlanardi va chala `.part` fayllar qolardi; catch'siz promise xatosi butun
 Node jarayonini o'chirardi.
 
+**Asosiy sabab (qora quti bilan topildi):** `/health` ga `rssMb` va `prev` (oldingi jarayon qancha
+yashadi, xotirasi, qanday to'xtadi) qo'shildi. Natija: `{"lived":39,"rssMb":141,"end":"exit 0"}` —
+jarayonni hosting o'ldirmagan, xotira me'yorda; Node o'zi chiqib ketgan. LiteSpeed (lsnode)
+ulanishni o'zi boshqaradi, barcha taymerlar `unref` — so'rovlar orasida tinchlikda Node'da faol
+ish qolmaydi va jarayon `exit 0` bilan yopiladi; keyingi so'rov 3–5 s sovuq start kutadi.
+Tuzatish: `start` da doimiy (ref) taymer — jarayon tirik turadi.
+
 **Qilindi**
+- Server jarayoni doim tirik (asosiy tuzatish); `/health` — qora quti (diagnostika).
 - Avtomatik zaxira: faqat tunda (Toshkent 01:00–06:59), kuniga bir; uzilgan urinishdan keyin
   3 soat kutiladi; cron so'rovi zaxirani kutmaydi (fonda).
 - Saqlash: 2 kundan eski zaxiralar va chala `.part` fayllar o'zi o'chadi (eng yangisi qoladi);
