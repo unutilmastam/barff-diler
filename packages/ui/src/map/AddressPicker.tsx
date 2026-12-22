@@ -12,6 +12,7 @@ import { Button } from '../components/Button';
 import { Input } from '../components/Input';
 import { Spinner } from '../components/Spinner';
 import { cn } from '../lib/cn';
+import { locateDevice } from './locate';
 import { MapView, type MapViewHandle, type MapViewLabels } from './MapView';
 
 export interface AddressGeocoder {
@@ -39,6 +40,9 @@ export interface AddressPickerLabels {
   locate: string;
   gpsLow: (meters: number) => string;
   gpsDenied: string;
+  /** B103: ruxsat bor, lekin joy topilmadi (signal kuchsiz). */
+  gpsUnavailable?: string;
+  gpsRetry?: string;
   locating: string;
   resolving: string;
   exact: string;
@@ -61,7 +65,11 @@ const DEFAULT_LABELS: AddressPickerLabels = {
   searchHint: 'Masalan: Amir Temur 11',
   locate: 'Mening joyim',
   gpsLow: (m) => `GPS aniqligi past (±${String(m)} m), pinni to'g'rilang`,
-  gpsDenied: "Joylashuvga ruxsat berilmadi. Pinni qo'lda qo'ying.",
+  gpsDenied:
+    "Joylashuvga ruxsat yo'q. Telefon sozlamalarida brauzerga joylashuv ruxsatini bering yoki pinni qo'lda qo'ying.",
+  gpsUnavailable:
+    "Joylashuv aniqlanmadi (signal kuchsiz). Qayta urining yoki pinni xaritada qo'lda qo'ying.",
+  gpsRetry: 'Qayta urinish',
   locating: 'Joylashuv aniqlanmoqda…',
   resolving: 'Manzil aniqlanmoqda…',
   exact: 'Aniq',
@@ -133,7 +141,7 @@ export function AddressPicker({
   const [mapDown, setMapDown] = useState(false);
   const [full, setFull] = useState(false);
   const [gps, setGps] = useState<
-    | { status: 'idle' | 'locating' | 'denied' }
+    | { status: 'idle' | 'locating' | 'denied' | 'unavailable' }
     | { status: 'ok'; lat: number; lng: number; accuracy: number }
   >({
     status: 'idle',
@@ -198,23 +206,13 @@ export function AddressPicker({
 
   // ----- GPS
   const locate = useCallback(() => {
-    if (!('geolocation' in navigator)) {
-      setGps({ status: 'denied' });
-      return;
-    }
     setGps({ status: 'locating' });
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const { latitude: lat, longitude: lng, accuracy } = pos.coords;
-        setGps({ status: 'ok', lat, lng, accuracy: Math.round(accuracy) });
-        setPoint({ lat, lng });
-        mapRef.current?.flyTo(lat, lng, 17);
-      },
-      () => {
-        setGps({ status: 'denied' });
-      },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 },
-    );
+    void locateDevice().then((r) => {
+      setGps(r);
+      if (r.status !== 'ok') return;
+      setPoint({ lat: r.lat, lng: r.lng });
+      mapRef.current?.flyTo(r.lat, r.lng, 17);
+    });
   }, []);
   const autoLocated = useRef(false);
   useEffect(() => {
@@ -469,10 +467,21 @@ export function AddressPicker({
           <Spinner size={16} /> {labels.locating}
         </p>
       ) : null}
-      {gps.status === 'denied' ? (
-        <p role="alert" className="text-sm text-warning">
-          {labels.gpsDenied}
-        </p>
+      {gps.status === 'denied' || gps.status === 'unavailable' ? (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-lg bg-warning-soft p-3 text-sm text-warning"
+        >
+          <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <p className="min-w-0 flex-1">
+            {gps.status === 'denied'
+              ? labels.gpsDenied
+              : (labels.gpsUnavailable ?? DEFAULT_LABELS.gpsUnavailable)}
+          </p>
+          <Button size="sm" variant="secondary" onClick={locate}>
+            {labels.gpsRetry ?? DEFAULT_LABELS.gpsRetry}
+          </Button>
+        </div>
       ) : null}
       {gps.status === 'ok' && gps.accuracy > GPS_ACCURACY_WARN_M ? (
         <p role="alert" className="flex items-center gap-2 text-sm text-warning">

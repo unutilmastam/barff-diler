@@ -1779,6 +1779,21 @@ Ilgari `working_days` standart [1..6] edi (yakshanba yopiq) va o'zgartirish joyi
 - e2e `diler-bonus.spec.ts`. Admin `board.test.tsx` — sekin CI uchun birinchi kutish 10 s
   (B90 CI shu testda vaqtdan o'tib qolgan edi).
 
+## B103 — Xaritada joylashuv: "ruxsat berilmadi" noto'g'ri chiqishi
+
+**Talab (2026-12-22):** "Yangi magazin" xaritasida Android'da ham, iPhone'da ham ba'zan ishlaydi,
+ba'zan "Joylashuvga ruxsat berilmadi" chiqadi.
+
+**Sabab:** har qanday xato (GPS 15 s da topilmadi, signal kuchsiz — bino ichida) "ruxsat
+berilmadi" deb ko'rsatilardi; faqat aniq GPS bilan bir marta urinilardi.
+
+**Qilindi**
+- `locateDevice()` (`packages/ui/src/map/locate.ts`): avval aniq GPS 10 s; topilmasa oddiy usul
+  (Wi-Fi/minora) 15 s, 10 daqiqagacha eski joy ham qabul. Faqat haqiqiy rad etish — "ruxsat yo'q".
+- Xarita oynasi: "Ruxsat yo'q — telefon sozlamalarida brauzerga ruxsat bering" yoki "Joylashuv
+  aniqlanmadi (signal kuchsiz)" — ikkalasida ham "Qayta urinish" tugmasi. 3 tilda.
+- Testlar: `locate.test.ts` (5), `AddressPicker.test.tsx` (+2).
+
 ## B102 — Agent "Naqd" kartasi (davr tanlash), Android'da iPhone'dagidek ko'rinish, silliq pastki menyu
 
 **Talab (2026-12-22):** agent bosh sahifasidagi "Sotuv hajmi" o'rniga — barcha sotuvlardan olingan

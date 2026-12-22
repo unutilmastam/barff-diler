@@ -27,6 +27,8 @@ export function useMapLabels(): { map: MapViewLabels; picker: AddressPickerLabel
       locate: t('shops.map.locate'),
       gpsLow: (m) => t('shops.picker.gpsLow', { meters: m }),
       gpsDenied: t('shops.picker.gpsDenied'),
+      gpsUnavailable: t('shops.picker.gpsUnavailable'),
+      gpsRetry: t('shops.picker.gpsRetry'),
       locating: t('shops.picker.locating'),
       resolving: t('shops.picker.resolving'),
       exact: t('shops.picker.exact'),

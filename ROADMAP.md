@@ -987,3 +987,10 @@ B102: talab (2026-12-22): agent bosh sahifasida "Sotuv hajmi" o'rniga naqd pul (
 bugun, 1 hafta, 1 oy, hammasi); Android APK'da ekran iPhone'dagidek; agent va kuryer pastki
 menyusi silliq animatsiya bilan. Faqat B102.
 ```
+
+## B103 — Xaritada joylashuv: "ruxsat berilmadi" noto'g'ri chiqishi
+```
+B103: talab (2026-12-22): "Yangi magazin" xaritasida joylashuv ba'zan topilmaydi va noto'g'ri
+"ruxsat berilmadi" chiqadi (Android va iPhone). Ikki bosqichli aniqlash, aniq xabar, qayta
+urinish. Faqat B103.
+```

@@ -736,7 +736,11 @@ export const uzPages = {
       search: 'Manzil qidirish',
       searchHint: 'Masalan: Amir Temur 11',
       gpsLow: "GPS aniqligi past (±{{meters}} m), pinni to'g'rilang",
-      gpsDenied: "Joylashuvga ruxsat berilmadi. Pinni qo'lda qo'ying.",
+      gpsDenied:
+        "Joylashuvga ruxsat yo'q. Telefon sozlamalarida brauzerga (Safari / Chrome) joylashuv ruxsatini bering yoki pinni qo'lda qo'ying.",
+      gpsUnavailable:
+        "Joylashuv aniqlanmadi (signal kuchsiz). Qayta urining yoki pinni xaritada qo'lda qo'ying.",
+      gpsRetry: 'Qayta urinish',
       locating: 'Joylashuv aniqlanmoqda…',
       resolving: 'Manzil aniqlanmoqda…',
       exact: 'Aniq',

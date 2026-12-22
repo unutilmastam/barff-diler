@@ -88,6 +88,69 @@ describe('AddressPicker', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('B103: GPS topilmasa — "aniqlanmadi" (ruxsat emas), qayta urinishda topiladi', async () => {
+    const steps: ((ok: PositionCallback, fail: PositionErrorCallback) => void)[] = [
+      (_ok, fail) => {
+        fail({ code: 3, message: '' } as GeolocationPositionError);
+      },
+      (_ok, fail) => {
+        fail({ code: 2, message: '' } as GeolocationPositionError);
+      },
+      (ok) => {
+        ok({ coords: { latitude: 38.3, longitude: 67.9, accuracy: 20 } } as GeolocationPosition);
+      },
+    ];
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        getCurrentPosition: (ok: PositionCallback, fail: PositionErrorCallback) => {
+          steps.shift()?.(ok, fail);
+        },
+      },
+    });
+    const g = geocoder(reverseOk('exact', '11-uy'));
+    wrap(
+      <AddressPicker
+        apiKey={undefined}
+        geocoder={g}
+        initial={DENOV}
+        onConfirm={vi.fn()}
+        autoLocate
+      />,
+    );
+    expect(await screen.findByText(/Joylashuv aniqlanmadi/)).toBeInTheDocument();
+    expect(screen.queryByText(/ruxsat/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Qayta urinish' }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(screen.queryByText(/Joylashuv aniqlanmadi/)).toBeNull();
+    Reflect.deleteProperty(navigator, 'geolocation');
+  });
+
+  it('B103: haqiqiy rad etish — sozlamada ruxsat berish yo‘riqnomasi', async () => {
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        getCurrentPosition: (_ok: PositionCallback, fail: PositionErrorCallback) => {
+          fail({ code: 1, message: '' } as GeolocationPositionError);
+        },
+      },
+    });
+    const g = geocoder(reverseOk('exact', '11-uy'));
+    wrap(
+      <AddressPicker
+        apiKey={undefined}
+        geocoder={g}
+        initial={DENOV}
+        onConfirm={vi.fn()}
+        autoLocate
+      />,
+    );
+    expect(await screen.findByText(/Joylashuvga ruxsat yo'q/)).toBeInTheDocument();
+    Reflect.deleteProperty(navigator, 'geolocation');
+  });
+
   it('xarita yo‘q bo‘lsa ham manzil aniqlanadi (500 ms dan keyin) va tanlanadi', async () => {
     const g = geocoder(reverseOk('exact', '11-uy'));
     const onConfirm = vi.fn();
