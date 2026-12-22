@@ -69,6 +69,28 @@ export function startLifecycle(path = join(homedir(), '.barff-api-heartbeat.json
   };
   beat();
   setInterval(beat, 5_000).unref();
+  // Kim yopdi? process.exit chaqiruvchisi (stack) va signal/tabiiy tugash yoziladi.
+  const realExit = process.exit.bind(process);
+  process.exit = ((code?: number | string | null) => {
+    if (current && !current.exit) {
+      const where = (new Error().stack ?? '')
+        .split('\n')
+        .slice(2, 6)
+        .map((l) => l.trim().replace(/^at /, ''))
+        .join(' | ');
+      current.exit = `process.exit(${String(code ?? 0)}) ${where}`.slice(0, 600);
+    }
+    return realExit(code);
+  });
+  process.once('beforeExit', () => {
+    if (current && !current.exit) current.exit = 'beforeExit (ish qolmadi)';
+  });
+  for (const sig of ['SIGHUP', 'SIGUSR2', 'SIGQUIT'] as const) {
+    process.once(sig, () => {
+      markSignal(sig);
+      realExit(0);
+    });
+  }
   process.once('exit', (code) => {
     if (!current) return;
     current.exit ??= `exit ${String(code)}`;
