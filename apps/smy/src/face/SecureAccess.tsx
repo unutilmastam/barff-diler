@@ -1,9 +1,10 @@
 import { errorMessage } from '@barff/core';
 import type { AuthTokenResponse } from '@barff/shared';
 import { cn } from '@barff/ui';
-import { KeyRound, ScanFace } from 'lucide-react';
+import { Check, KeyRound, LoaderCircle, Lock, ScanFace, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SmyLogo } from '../brand/SmyLogo';
 import { isCancel, loginWithFaceId, prepareFaceIdLogin } from './passkey';
 import { sfxBoot, sfxDenied, sfxGranted, sfxLine, sfxProcess, sfxScan, unlockAudio } from './sfx';
 import '../smy.css';
@@ -53,14 +54,15 @@ function Scanner({ phase }: { phase: AccessPhase }) {
   return (
     <div className={cn('smy-scanner', bad && 'smy-shake')}>
       <svg viewBox="0 0 240 240" className="absolute inset-0 size-full" aria-hidden>
-        <circle cx="120" cy="120" r="112" fill="none" stroke="var(--smy-track)" strokeWidth="3" />
+        <circle cx="120" cy="120" r="112" fill="none" stroke="var(--smy-ink-2)" strokeWidth="3" />
         {/* Tashqi o'lchov chiziqlari. */}
         <circle
           cx="120"
           cy="120"
           r="118"
           fill="none"
-          stroke="var(--border-strong)"
+          stroke="var(--smy-ink-muted)"
+          strokeOpacity="0.35"
           strokeWidth="2"
           strokeDasharray="2 9"
         />
@@ -131,14 +133,19 @@ function Steps({ phase }: { phase: AccessPhase }) {
             key={s.label}
             aria-current={active ? 'step' : undefined}
             className={cn(
-              'flex flex-col items-center gap-1.5 rounded-xl border bg-(--smy-term) px-1 py-2.5',
-              active ? 'border-(--smy-neon)' : 'border-(--border)',
+              'flex flex-col items-center gap-1.5 rounded-xl border bg-(--smy-ink-2) px-1 py-2.5 transition-colors',
+              active ? 'border-(--smy-neon)' : 'border-transparent',
             )}
           >
             <span
               className={cn('size-2.5 rounded-full', s.dot, !active && !done && 'opacity-40')}
             />
-            <span className={cn('text-xs font-medium', active || done ? 'text-1' : 'text-3')}>
+            <span
+              className={cn(
+                'text-xs font-medium',
+                active || done ? 'text-(--smy-ink-fg)' : 'text-(--smy-ink-muted)',
+              )}
+            >
               {s.label}
             </span>
           </li>
@@ -149,8 +156,8 @@ function Steps({ phase }: { phase: AccessPhase }) {
 }
 
 /**
- * B99: "Maxfiy tizimga kirish" konsoli — Face ID avtomatik so'raladi, ekranda konsol jurnali,
- * skaner, ovozlar; "Ruxsat berildi" dan keyin `onGranted` (sessiya qo'llanadi). Kirish oynasida
+ * B108: "Himoyalangan kirish" ekrani (qora fon, qizil skaner) — Face ID avtomatik so'raladi,
+ * tekshiruv bosqichlari ro'yxati, skaner, ovozlar; "Ruxsat berildi" dan keyin `onGranted` (sessiya qo'llanadi). Kirish oynasida
  * ham, ilova ochilganda qulf sifatida ham shu ekran.
  */
 export function SecureAccess({
@@ -278,60 +285,39 @@ export function SecureAccess({
       aria-modal="true"
       aria-label={t('smy.ui.con.secure')}
       className={cn(
-        'smy-backdrop fixed inset-0 z-50 flex justify-center overflow-y-auto overflow-x-clip',
+        'fixed inset-0 z-50 flex justify-center overflow-x-clip overflow-y-auto bg-(--smy-ink) text-(--smy-ink-fg)',
         leaving && 'smy-exit',
       )}
     >
-      <div className="flex min-h-full w-full max-w-sm flex-col gap-6 px-5 pt-[max(env(safe-area-inset-top),1.25rem)] pb-[max(env(safe-area-inset-bottom),1.25rem)]">
-        <div className="smy-mono flex items-center justify-between pt-3 text-xs text-3">
-          <span className="flex items-center gap-2">
-            <span aria-hidden className="size-2 rounded-xs bg-(--smy-neon)" />
-            smy-control
+      <span
+        aria-hidden
+        className="pointer-events-none fixed top-1/3 left-1/2 size-80 -translate-x-1/2 rounded-full bg-(--smy-neon) opacity-15 blur-3xl"
+      />
+      <div className="relative flex min-h-full w-full max-w-sm flex-col gap-6 px-5 pt-[max(env(safe-area-inset-top),1.25rem)] pb-[max(env(safe-area-inset-bottom),1.25rem)]">
+        <div className="flex items-center justify-between pt-3">
+          <span className="flex items-center gap-2.5">
+            <SmyLogo className="size-9" />
+            <span className="text-sm font-extrabold tracking-[0.02em]">SMY CONTROL</span>
           </span>
-          <span>{t('smy.ui.con.secure').toLowerCase()}</span>
+          <span className="flex items-center gap-1.5 text-xs text-(--smy-ink-muted)">
+            <Lock aria-hidden className="size-3.5" />
+            {t('smy.ui.con.secure')}
+          </span>
         </div>
 
-        <div className="smy-term rounded-xl px-4 py-3 text-xs leading-6" aria-live="polite">
-          {lines.map((l) => (
-            <div key={l.key} className="smy-line flex gap-2">
-              <span
-                className={cn(
-                  'shrink-0',
-                  l.state === 'ok'
-                    ? 'text-(--smy-ok)'
-                    : l.state === 'err'
-                      ? 'text-danger'
-                      : 'text-(--smy-neon)',
-                )}
-              >
-                {l.state === 'ok' ? '[ OK ]' : l.state === 'err' ? '[FAIL]' : '[ .. ]'}
-              </span>
-              <span className={cn('min-w-0 truncate', l.state === 'wait' ? 'text-1' : 'text-2')}>
-                {l.text}
-                {l.state === 'wait' ? (
-                  <span aria-hidden className="smy-caret text-(--smy-neon)">
-                    {' '}
-                    ▌
-                  </span>
-                ) : null}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        <div className="flex flex-col items-center gap-5">
+        <div className="flex flex-col items-center gap-5 pt-2">
           <Scanner phase={phase} />
           <div className="flex flex-col items-center gap-2 text-center">
             <h1
               className={cn(
                 'text-2xl font-bold',
-                phase === 'granted' && 'smy-granted smy-mono text-(--smy-ok) uppercase',
-                phase === 'denied' && 'text-danger',
+                phase === 'granted' && 'smy-granted text-(--smy-ok)',
+                phase === 'denied' && 'text-(--smy-neon)',
               )}
             >
               {heading}
             </h1>
-            <p className="max-w-72 text-sm text-3">
+            <p className="max-w-72 text-sm text-(--smy-ink-muted)">
               {phase === 'denied' && error ? error : subtitle}
             </p>
           </div>
@@ -339,13 +325,49 @@ export function SecureAccess({
 
         <Steps phase={phase} />
 
+        <ul
+          className="flex flex-col gap-2 rounded-2xl bg-(--smy-ink-2) px-4 py-3"
+          aria-live="polite"
+        >
+          {lines.map((l) => (
+            <li key={l.key} className="smy-line flex items-center gap-2.5 text-sm">
+              <span
+                className={cn(
+                  'inline-flex size-5 shrink-0 items-center justify-center rounded-full [&_svg]:size-3.5',
+                  l.state === 'ok'
+                    ? 'bg-(--smy-ok) text-(--smy-ink-fg)'
+                    : l.state === 'err'
+                      ? 'bg-(--smy-neon) text-(--smy-ink-fg)'
+                      : 'text-(--smy-neon)',
+                )}
+              >
+                {l.state === 'ok' ? (
+                  <Check aria-hidden strokeWidth={3} />
+                ) : l.state === 'err' ? (
+                  <X aria-hidden strokeWidth={3} />
+                ) : (
+                  <LoaderCircle aria-hidden className="smy-spin" />
+                )}
+              </span>
+              <span
+                className={cn(
+                  'min-w-0 truncate',
+                  l.state === 'wait' ? 'text-(--smy-ink-fg)' : 'text-(--smy-ink-muted)',
+                )}
+              >
+                {l.text}
+              </span>
+            </li>
+          ))}
+        </ul>
+
         <div className="mt-auto flex flex-col gap-3">
           {phase === 'idle' || phase === 'denied' ? (
             <button
               type="button"
               disabled={!ready}
               onClick={() => void run(true)}
-              className="flex h-14 items-center justify-center gap-2.5 rounded-2xl bg-(--primary) text-base font-semibold text-(--on-primary) transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--primary) disabled:opacity-50"
+              className="flex h-14 items-center justify-center gap-2.5 rounded-2xl bg-(--smy-neon) text-base font-semibold text-(--smy-ink-fg) shadow-(--shadow-primary) transition-[opacity,transform] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--smy-ink-fg) disabled:opacity-50"
             >
               <ScanFace aria-hidden className="size-6" />
               {phase === 'denied' ? t('smy.ui.retry') : t('smy.ui.con.tapToScan')}
@@ -355,15 +377,12 @@ export function SecureAccess({
             type="button"
             onClick={onPassword}
             disabled={phase === 'granted'}
-            className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-(--border-strong) bg-(--surface) text-sm font-medium text-1 focus-visible:outline-2 focus-visible:outline-(--primary) disabled:opacity-50"
+            className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-(--smy-ink-muted)/30 text-sm font-medium text-(--smy-ink-fg) transition-colors hover:bg-(--smy-ink-2) focus-visible:outline-2 focus-visible:outline-(--smy-ink-fg) disabled:opacity-50"
           >
-            <KeyRound aria-hidden className="size-4 text-3" />
+            <KeyRound aria-hidden className="size-4 text-(--smy-ink-muted)" />
             {passwordLabel ?? t('smy.ui.con.passwordLogin')}
           </button>
-          <p className="smy-mono flex justify-between text-xs text-3">
-            <span>{t('smy.ui.con.onlyStaff')}</span>
-            <span>{t('smy.ui.con.encrypted')}</span>
-          </p>
+          <p className="text-center text-xs text-(--smy-ink-muted)">{t('smy.ui.con.onlyStaff')}</p>
         </div>
       </div>
     </div>

@@ -154,12 +154,12 @@ function region(over: Partial<VendorRegion['settings']> = {}, ip = '213.230.64.1
 }
 
 describe('SMY Control', () => {
-  it('B99: kirmagan — SMY konsol kirish oynasi (BARFF ko‘rinishi emas); Face ID yoqilmagan', async () => {
+  it('B108: kirmagan — SMY CONTROL kirish oynasi (BARFF ko‘rinishi emas); Face ID yoqilmagan', async () => {
     mockApi(anonymousRoutes());
     start();
     expect(await screen.findByRole('heading', { name: 'SMY Control' })).toBeTruthy();
-    expect(screen.getByText('Operatsion konsol')).toBeTruthy();
-    expect(screen.getByText('TLS ulanish o‘rnatildi')).toBeTruthy();
+    expect(screen.getByText('Boshqaruv tizimiga kirish')).toBeTruthy();
+    expect(screen.getAllByText('TLS ulanish o‘rnatildi').length).toBeGreaterThan(0);
     expect(screen.queryByRole('heading', { name: 'Kirish' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Face ID bilan kirish' })).toBeNull();
   });
@@ -275,6 +275,42 @@ describe('SMY Control', () => {
     await user.click(screen.getByRole('link', { name: /Agent/ }));
     expect(await screen.findByText('BARFF Agent')).toBeTruthy();
     expect(screen.getByText('/diler/')).toBeTruthy();
+  });
+
+  it('B108: bosh sahifa — salom, 4 ko‘rsatkich, daromad grafigi (haqiqiy to‘lovlar), davr tanlovi', async () => {
+    const user = userEvent.setup();
+    const paidAt = new Date(Date.now() - 3 * 86_400_000).toISOString();
+    const old = new Date(Date.now() - 60 * 86_400_000).toISOString();
+    const pay = (id: string, amount: number, at: string) => ({
+      id,
+      amount,
+      months: 1,
+      method: 'TRANSFER' as const,
+      paidAt: at,
+      periodFrom: '2026-12-01',
+      periodTo: '2027-01-01',
+      note: null,
+      createdAt: at,
+    });
+    mockApi(
+      vendorRoutes({
+        'GET /vendor/payments': () =>
+          json({ items: [pay('P1', 1_500_000, paidAt), pay('P2', 3_000_000, old)] }),
+      }),
+    );
+    start();
+    expect(await screen.findByText('Assalomu alaykum,')).toBeTruthy();
+    expect(await screen.findByText('Mening ilovalarim')).toBeTruthy();
+    expect(await screen.findByText("1,5 mln so'm")).toBeTruthy();
+    expect(await screen.findByText('Yaxshi')).toBeTruthy();
+    expect(await screen.findByText("IP tekshiruvi o'chiq")).toBeTruthy();
+    // 30 kun: faqat oxirgi to'lov; 90 kun: ikkalasi.
+    expect(await screen.findByRole('img', { name: "30 kun — jami 1 500 000 so'm" })).toBeTruthy();
+    await user.click(screen.getByRole('radio', { name: '90 kun' }));
+    expect(await screen.findByRole('img', { name: "90 kun — jami 4 500 000 so'm" })).toBeTruthy();
+    await user.click(screen.getByRole('radio', { name: '7 kun' }));
+    expect(screen.getByRole('radio', { name: '7 kun' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByText('Tizim onlayn')).toBeTruthy();
   });
 
   it('B98: Sozlamalar → Face ID qurilmalari, o‘chirish', async () => {

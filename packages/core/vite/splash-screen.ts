@@ -12,7 +12,7 @@ export type SplashAppId = 'admin' | 'diler' | 'ombor' | 'kuryer' | 'smy';
 const SVG_ATTRS =
   'viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 
-/** Har bir ilovaning rasmi: Agent — do'kon, Kuryer — mashina, Ombor — qutilar, Admin — grafik, SMY — qalqon. */
+/** Har bir ilovaning rasmi: Agent — do'kon, Kuryer — mashina, Ombor — qutilar, Admin — grafik, SMY — S belgisi. */
 const ART: Record<SplashAppId, string> = {
   diler:
     '<g class="bs-store"><path d="M16 40v38h44V40"/><path d="M12 26l6-12h40l6 12z"/>' +
@@ -38,9 +38,10 @@ const ART: Record<SplashAppId, string> = {
     '<rect class="bs-col c3" x="54" y="52" width="10" height="32" rx="2"/>' +
     '<rect class="bs-col c4" x="70" y="34" width="10" height="50" rx="2"/>' +
     '<path class="bs-trend" pathLength="100" d="M20 44l16-12 16 8 22-22M66 18h8v8"/>',
+  // B108: SMY CONTROL belgisi — olti burchak ichida "S".
   smy:
-    '<path class="bs-shield" d="M48 10l30 10v22c0 20-13 36-30 44C31 78 18 62 18 42V20z"/>' +
-    '<path class="bs-tick" pathLength="100" d="M35 47l9 9 17-19"/>',
+    '<path class="bs-shield" stroke-width="4" d="M48 4l38 22v44L48 92 10 70V26z"/>' +
+    '<path class="bs-tick" pathLength="100" stroke-width="7.5" stroke-linecap="butt" stroke-linejoin="bevel" d="M69 30H39l-13 7.5 44 21-13 7.5H27"/>',
 };
 
 /** Rasm ichidagi animatsiyalar (inline SVG va `<img>` SVG uchun bir xil). */
@@ -60,7 +61,7 @@ const ART_CSS = [
   '.bs-col{transform-box:fill-box;transform-origin:bottom;animation:bs-grow 2.8s ease-in-out infinite both}',
   '.bs-col.c2{animation-delay:.12s}.bs-col.c3{animation-delay:.24s}.bs-col.c4{animation-delay:.36s}',
   '.bs-trend{stroke-dasharray:100;animation:bs-draw 2.8s ease-in-out infinite both}',
-  // SMY: qalqon "nafas oladi", belgi chiziladi.
+  // SMY: olti burchak "nafas oladi", S chiziladi.
   '.bs-shield{transform-box:fill-box;transform-origin:center;animation:bs-breathe 2.4s ease-in-out infinite}',
   '.bs-tick{stroke-dasharray:100;animation:bs-draw 2.4s ease-in-out infinite both}',
   '@keyframes bs-bob{50%{transform:translateY(-5px) rotate(4deg)}}',
@@ -75,13 +76,22 @@ const ART_CSS = [
   '@keyframes bs-breathe{50%{transform:scale(1.06)}}',
 ].join('');
 
-/** Ilova nomi (splash ostida): "BARFF" so'zidan keyin. */
+/** Splash'dagi katta so'z: BARFF ilovalarida — "BARFF", SMY'da — o'z brendi (B108). */
+const WORD: Record<SplashAppId, string> = {
+  diler: 'BARFF',
+  kuryer: 'BARFF',
+  ombor: 'BARFF',
+  admin: 'BARFF',
+  smy: 'SMY',
+};
+
+/** Ilova nomi (splash ostida): katta so'zdan keyin. */
 const LABEL: Record<SplashAppId, string> = {
   diler: 'Agent',
   kuryer: 'Kuryer',
   ombor: 'Ombor',
   admin: 'Admin',
-  smy: 'SMY Control',
+  smy: 'CONTROL',
 };
 
 /**
@@ -112,12 +122,12 @@ export function splashMarkup(
   opts: { still?: boolean; art?: { fg: string; sf: string } } = {},
 ): string {
   return (
-    `<div id="barff-splash" data-app="${id}"${opts.still ? ' data-still=""' : ''} role="status" aria-live="polite" aria-label="BARFF ${LABEL[id]}">` +
+    `<div id="barff-splash" data-app="${id}"${opts.still ? ' data-still=""' : ''} role="status" aria-live="polite" aria-label="${WORD[id]} ${LABEL[id]}">` +
     '<i class="bs-orb a"></i><i class="bs-orb b"></i>' +
     (opts.art && !opts.still
       ? `<div class="bs-badge"><img alt="" width="150" height="150" decoding="sync" src="${splashArtDataUri(id, opts.art)}"></div>`
       : `<div class="bs-badge"><svg ${SVG_ATTRS}>${ART[id]}</svg></div>`) +
-    '<div class="bs-word">BARFF</div>' +
+    `<div class="bs-word">${WORD[id]}</div>` +
     `<div class="bs-app">${LABEL[id]}</div>` +
     '<div class="bs-bar"></div>' +
     '</div>'

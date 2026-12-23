@@ -5,7 +5,7 @@ const LockScreen = lazy(() => import('./LockScreen').then((m) => ({ default: m.L
 
 /** Qulf ochilguncha ekranni to'liq yopib turuvchi qatlam (fon — darhol, konsol — lazy). */
 function Cover() {
-  return <div aria-hidden className="fixed inset-0 z-50 bg-(--bg)" />;
+  return <div aria-hidden className="fixed inset-0 z-50 bg-(--smy-ink)" />;
 }
 
 /** B99: har sahifa ustida (`layoutExtra`) — qulflangan bo'lsa Face ID ekrani. */

@@ -415,81 +415,92 @@
   --tile-green:  linear-gradient(135deg, #15302A 0%, #171A30 100%);
 }
 
-/* ===================== B99: SMY Control — operatsion konsol (grafit + qahrabo) =====================
-   Mijoz tasdiqlagan konsept (2026-12-21, "SMY Control — Operatsion konsol"): faqat `apps/smy`
-   `<html data-accent="smy">`. Yorug'/qorong'i tanlovidan qat'i nazar bir xil qorong'i ko'rinish.
-   Kontrast: matn #E6EDF3 fon #0A0C0F da ≥ 16:1, qahrabo #F5B342 ≥ 10:1, ikkilamchi #8B96A3 ≥ 6:1. */
+/* ===================== B108: SMY Control — Premium Corporate (oq + qizil, qora sidebar) =====================
+   Mijoz master dizayni (2026-12-23, "SMY CONTROL — MASTER DEVELOPMENT PROMPT"): faqat `apps/smy`
+   `<html data-accent="smy">`. Yorug'/qorong'i tanlovidan qat'i nazar bir xil ko'rinish.
+   Brend: fon #F4F6FA, karta #FFFFFF, sidebar #10121B, qizil #E91E36. Matn rangi AA uchun
+   to'qroq (yashil/to'q sariq/ko'k matnda — to'q variant, to'ldirishda — brend rangi).
+   Kontrast: #151923 / #FFFFFF ≈ 17:1, #5D6474 ≈ 6:1, #747C8C ≈ 4.5:1, qizil #D3142C ≈ 5.3:1. */
 :root[data-accent="smy"],
 :root[data-accent="smy"][data-theme] {
-  --bg:            #0A0C0F;
-  --bg-elevated:   #11151A;
-  --surface:       #11151A;
-  --surface-solid: #11151A;
-  --surface-2:     #0C0F13;
-  --surface-3:     #161B22;
-  --border:        #232A33;
-  --border-strong: #2F3842;
-  --input-border:  #2F3842;
-  --divider:       #1C222A;
-  --text:          #E6EDF3;
-  --text-2:        #AEB8C4;
-  --text-3:        #8B96A3;
-  --text-muted:    #6B7684;
-  --overlay:       rgb(4 6 8 / 0.82);
-  --primary:       #F5B342;
-  --primary-hover: #FFC45E;
-  --primary-press: #E09E2C;
-  --primary-soft:  #2A2010;
-  --primary-ring:  rgb(245 179 66 / 0.4);
-  --on-primary:    #1A1204;
-  --on-status:     #0A0C0F;
-  --link:          #F5B342;
-  --info:          #56C2F0;
-  --info-soft:     #0F2230;
-  --success: #3FCF8E;  --success-soft: #0E1F17;  --success-fill: #3FCF8E;
-  --warning: #F5B342;  --warning-soft: #2A2010;  --warning-fill: #F5B342;
-  --danger:  #F26D6D;  --danger-soft:  #2E1416;  --danger-fill:  #F26D6D;
-  --header-bg:     #0A0C0F;
-  --header-soft:   linear-gradient(180deg, #0D1014 0%, #0A0C0F 100%);
-  --header-chip:   rgb(255 255 255 / 0.05);
-  --grad-primary:  linear-gradient(135deg, #FFC45E, #F0A82E);
-  --shadow-primary: 0 0 0 1px rgb(245 179 66 / 0.3), 0 8px 24px rgb(245 179 66 / 0.18);
-  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.5);
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.3);
-  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.5), 0 6px 18px rgb(0 0 0 / 0.35);
-  --shadow-lg: 0 2px 6px rgb(0 0 0 / 0.5), 0 16px 36px rgb(0 0 0 / 0.5);
-  --shadow-tabbar: 0 -1px 0 var(--divider);
-  --sidebar-bg:        linear-gradient(#0D1014, #0D1014);
-  --sidebar-border:    #1C222A;
-  --sidebar-fg:        #E6EDF3;
-  --sidebar-muted:     #8B96A3;
-  --sidebar-hover:     #161B22;
-  --sidebar-active-bg: linear-gradient(#2A2010, #2A2010);
-  --sidebar-active-fg: #F5B342;
+  --bg:            #F4F6FA;
+  --bg-elevated:   #FFFFFF;
+  --surface:       #FFFFFF;
+  --surface-solid: #FFFFFF;
+  --surface-2:     #F7F8FB;
+  --surface-3:     #EFF1F6;
+  --border:        #E7EAF0;
+  --border-strong: #D9DDE6;
+  --input-border:  #D9DDE6;
+  --divider:       #EDF0F5;
+  --text:          #151923;
+  --text-2:        #5D6474;
+  --text-3:        #747C8C;
+  --text-muted:    #8A91A0;
+  --overlay:       rgb(16 18 27 / 0.55);
+  --primary:       #E91E36;
+  --primary-hover: #C9152C;
+  --primary-press: #B01226;
+  --primary-soft:  #FDEBEE;
+  --primary-ring:  rgb(233 30 54 / 0.32);
+  --on-primary:    #FFFFFF;
+  --on-status:     #FFFFFF;
+  --link:          #D3142C;
+  --info:          #1E6FD0;  --info-soft:    #EAF3FE;
+  --success: #0E8F5C;  --success-soft: #E7F8F1;  --success-fill: #16B978;
+  --warning: #B95E12;  --warning-soft: #FEF1E6;  --warning-fill: #F28A35;
+  --danger:  #D3142C;  --danger-soft:  #FDEBEE;  --danger-fill:  #E91E36;
+  --header-bg:     #F4F6FA;
+  --header-soft:   linear-gradient(180deg, #F4F6FA 0%, #F4F6FA 100%);
+  --header-chip:   #FFFFFF;
+  --grad-primary:  linear-gradient(135deg, #F2304A 0%, #C9152C 100%);
+  --shadow-primary: 0 6px 18px rgb(233 30 54 / 0.28);
+  --shadow-xs: 0 1px 2px rgb(16 18 27 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(16 18 27 / 0.04), 0 4px 14px rgb(16 18 27 / 0.05);
+  --shadow-md: 0 1px 3px rgb(16 18 27 / 0.05), 0 10px 28px rgb(16 18 27 / 0.07);
+  --shadow-lg: 0 4px 10px rgb(16 18 27 / 0.06), 0 22px 48px rgb(16 18 27 / 0.12);
+  --shadow-tabbar: 0 -1px 0 var(--border), 0 -6px 20px rgb(16 18 27 / 0.05);
+  --sidebar-bg:        linear-gradient(180deg, #10121B 0%, #10121B 100%);
+  --sidebar-border:    #10121B;
+  --sidebar-fg:        #FFFFFF;
+  --sidebar-muted:     #9AA1B2;
+  --sidebar-hover:     #181B26;
+  --sidebar-active-bg: linear-gradient(135deg, #F2304A 0%, #C9152C 100%);
+  --sidebar-active-fg: #FFFFFF;
 
-  /* SMY konsol: qahrabo (asosiy signal), havorang (ma'lumot), yashil (holat), terminal shrifti. */
-  --smy-neon:       #F5B342;
-  --smy-neon-2:     #E09E2C;
-  --smy-neon-soft:  rgb(245 179 66 / 0.12);
-  --smy-neon-line:  rgb(245 179 66 / 0.38);
-  --smy-glow:       0 0 14px rgb(245 179 66 / 0.45);
-  --smy-glow-soft:  0 0 0 1px rgb(245 179 66 / 0.08);
-  --smy-cyan:       #56C2F0;
-  --smy-cyan-soft:  rgb(86 194 240 / 0.12);
-  --smy-ok:         #3FCF8E;
-  --smy-ok-soft:    #0E1A14;
-  --smy-ok-line:    #1E3B2C;
-  --smy-term:       #0C0F13;
-  --smy-card:       #11151A;
-  --smy-hero:       #11151A;
-  --smy-grid:       rgb(255 255 255 / 0.035);
-  --smy-track:      #1C232B;
-  --smy-rack:       #11151A;
-  --smy-rack-edge:  #2F3842;
-  --smy-led-off:    #232A33;
-  --smy-face:       #F5B342;
-  --smy-mono:       ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
-  color-scheme: dark;
+  /* SMY palitrasi (eski nomlar saqlangan — komponentlar shu nomlardan o'qiydi). */
+  --smy-neon:       #E91E36;   /* brend qizil (asosiy urg'u) */
+  --smy-neon-2:     #C9152C;
+  --smy-neon-soft:  #FDEBEE;
+  --smy-neon-line:  rgb(233 30 54 / 0.28);
+  --smy-glow:       none;
+  --smy-glow-soft:  none;
+  --smy-cyan:       #2786F5;   /* ma'lumot — ko'k */
+  --smy-cyan-soft:  #EAF3FE;
+  --smy-ok:         #16B978;   /* faol / xavfsiz — yashil */
+  --smy-ok-text:    #0E8F5C;
+  --smy-ok-soft:    #E7F8F1;
+  --smy-ok-line:    #BFEBD8;
+  --smy-violet:     #9653E8;   /* davlatlar, geografiya */
+  --smy-violet-soft:#F3EBFD;
+  --smy-orange:     #F28A35;   /* ogohlantirish */
+  --smy-orange-soft:#FEF1E6;
+  --smy-blue-text:  #1E6FD0;
+  --smy-ink:        #10121B;   /* sidebar, premium kartalar */
+  --smy-ink-2:      #181B26;
+  --smy-ink-fg:     #FFFFFF;
+  --smy-ink-muted:  #9AA1B2;
+  --smy-term:       #F7F8FB;
+  --smy-card:       #FFFFFF;
+  --smy-hero:       #FFFFFF;
+  --smy-grid:       transparent;
+  --smy-track:      #EEF0F5;
+  --smy-rack:       #FFFFFF;
+  --smy-rack-edge:  #D9DDE6;
+  --smy-led-off:    #E2E5EC;
+  --smy-face:       #E91E36;
+  --smy-mono:       var(--font-body);
+  color-scheme: light;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -521,7 +532,7 @@
   --splash-ombor-to:    #054D45;
   --splash-ombor-glow:  #3DDCBE;
 
-  --splash-smy-from:    #161B22;
-  --splash-smy-to:      #0A0C0F;
-  --splash-smy-glow:    #F5B342;
+  --splash-smy-from:    #1B1E2B;
+  --splash-smy-to:      #10121B;
+  --splash-smy-glow:    #E91E36;
 }

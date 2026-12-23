@@ -5,9 +5,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import {
   ArrowLeft,
-  ChartColumn,
+  ChartNoAxesCombined,
+  CreditCard,
   ExternalLink,
-  ShieldCheck,
   SlidersHorizontal,
   SearchX,
 } from 'lucide-react';
@@ -15,11 +15,11 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { vendorHealthQuery, vendorSubscriptionQuery, vendorUsageQuery } from '../api';
 import { appUsers, appsRunning, isManagedApp } from './apps';
-import { AppIcon, NeonIcon, StatusPill } from './parts';
+import { AppIcon, IconTile, StatusPill } from './parts';
 import '../smy.css';
 
 const actionClass =
-  'smy-card smy-link-card flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl p-3 text-center text-xs font-semibold text-1 [&_svg]:size-6 [&_svg]:text-(--smy-neon)';
+  'smy-card smy-lift flex min-h-24 flex-col items-center justify-center gap-2 p-3 text-center text-xs font-semibold text-1 focus-visible:outline-2 focus-visible:outline-(--primary)';
 
 function BackHome() {
   const { t } = useTranslation();
@@ -38,13 +38,13 @@ function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 py-3">
       <dt className="text-sm text-3">{label}</dt>
-      <dd className="smy-mono text-right text-sm text-1">{children}</dd>
+      <dd className="text-right text-sm font-semibold text-1 tabular-nums">{children}</dd>
     </div>
   );
 }
 
 /**
- * B98/B99: ilova tafsiloti (konsol ko'rinishi): holat, bugungi ko'rsatkichlar, amallar,
+ * B108: ilova tafsiloti (Premium Corporate): holat, bugungi ko'rsatkichlar, amallar,
  * ma'lumot va yordam. Ilovalar alohida yoqilmaydi — hammasi obunaga bog'liq (soxta tugma yo'q).
  */
 export function AppDetailPage() {
@@ -89,17 +89,17 @@ export function AppDetailPage() {
           />
         ) : (
           <>
-            <section className="smy-card flex flex-col gap-4 rounded-2xl p-5">
+            <section className="smy-card smy-rise flex flex-col gap-4 p-5">
               <div className="flex items-center gap-4">
-                <NeonIcon className="size-14 [&_svg]:size-7">
+                <IconTile tone="red" size="lg">
                   <AppIcon id={id} />
-                </NeonIcon>
+                </IconTile>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="text-xl font-bold text-1">{app.name}</span>
                   <span className="text-sm text-3">{t(`smy.ui.appDesc.${id}`)}</span>
                 </div>
               </div>
-              <div className="smy-term flex items-center justify-between gap-3 rounded-xl px-4 py-3">
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-(--surface-2) px-4 py-3">
                 <span className="text-sm text-2">{t('smy.ui.appState')}</span>
                 <StatusPill on={appsRunning(sub.data.state)}>
                   {appsRunning(sub.data.state) ? t('smy.ui.appActive') : t('smy.ui.appStopped')}
@@ -109,13 +109,13 @@ export function AppDetailPage() {
             </section>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="smy-card flex flex-col gap-1 rounded-2xl p-4">
+              <div className="smy-card smy-rise flex flex-col gap-1 p-4">
                 <span className="text-xs text-3">{t('smy.usersByRole')}</span>
-                <span className="smy-mono text-2xl font-bold text-1">
+                <span className="text-2xl font-bold text-1 tabular-nums">
                   {appUsers(id, usage.data.usersByRole)}
                 </span>
               </div>
-              <div className="smy-card flex flex-col gap-1 rounded-2xl p-4">
+              <div className="smy-card smy-rise flex flex-col gap-1 p-4">
                 <span className="text-xs text-3">{t('nav.subscription')}</span>
                 <span className="text-lg font-bold text-1">
                   {t(`license.states.${sub.data.state}`)}
@@ -128,26 +128,34 @@ export function AppDetailPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Link to="/usage" className={actionClass}>
-                <ChartColumn aria-hidden />
+                <IconTile tone="blue" size="sm">
+                  <ChartNoAxesCombined aria-hidden />
+                </IconTile>
                 {t('nav.usage')}
               </Link>
               <Link to="/control" className={actionClass}>
-                <SlidersHorizontal aria-hidden />
+                <IconTile tone="red" size="sm">
+                  <SlidersHorizontal aria-hidden />
+                </IconTile>
                 {t('nav.control')}
               </Link>
               <Link to="/subscription" className={actionClass}>
-                <ShieldCheck aria-hidden />
+                <IconTile tone="green" size="sm">
+                  <CreditCard aria-hidden />
+                </IconTile>
                 {t('nav.subscription')}
               </Link>
               <a href={app.base} target="_blank" rel="noreferrer" className={actionClass}>
-                <ExternalLink aria-hidden />
+                <IconTile tone="violet" size="sm">
+                  <ExternalLink aria-hidden />
+                </IconTile>
                 {t('smy.ui.openApp')}
               </a>
             </div>
 
-            <section aria-labelledby="smy-app-info" className="smy-card rounded-2xl px-4 py-1">
+            <section aria-labelledby="smy-app-info" className="smy-card smy-rise px-5 py-1">
               <h2 id="smy-app-info" className="sr-only">
                 {t('smy.ui.appInfo')}
               </h2>

@@ -171,24 +171,41 @@ export function AppLayout() {
       moreLabel={t('common.more')}
       {...(def.phoneOnly ? { phoneOnly: true, phoneOnlyNote: t('common.phoneOnly') } : {})}
       sidebarHeader={
-        <div className="flex items-center gap-3">
-          <Logo className="h-11" />
-          <span className="min-w-0">
-            <span className="block font-heading text-[15px] text-sidebar-fg">BARFF</span>
-            <span className="block truncate text-xs text-sidebar-muted">{app.name}</span>
-          </span>
-        </div>
+        def.sidebarBrand ? (
+          <def.sidebarBrand />
+        ) : (
+          <div className="flex items-center gap-3">
+            <Logo className="h-11" />
+            <span className="min-w-0">
+              <span className="block font-heading text-[15px] text-sidebar-fg">BARFF</span>
+              <span className="block truncate text-xs text-sidebar-muted">{app.name}</span>
+            </span>
+          </div>
+        )
       }
       railHeader={
         <span
           title={app.name}
-          className="grid size-11 place-items-center rounded-md bg-primary text-on-primary [&_svg]:size-5.5"
+          className={
+            def.sidebarBrand
+              ? 'grid size-11 place-items-center [&_svg]:size-10'
+              : 'grid size-11 place-items-center rounded-md bg-primary text-on-primary [&_svg]:size-5.5'
+          }
         >
           {def.icon}
           <span className="sr-only">{app.name}</span>
         </span>
       }
-      sidebarFooter={userCard}
+      sidebarFooter={
+        def.sidebarNote ? (
+          <>
+            <def.sidebarNote />
+            {userCard}
+          </>
+        ) : (
+          userCard
+        )
+      }
       railFooter={railCard}
     >
       {showBanner ? (

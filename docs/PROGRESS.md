@@ -1779,6 +1779,31 @@ Ilgari `working_days` standart [1..6] edi (yakshanba yopiq) va o'zgartirish joyi
 - e2e `diler-bonus.spec.ts`. Admin `board.test.tsx` — sekin CI uchun birinchi kutish 10 s
   (B90 CI shu testda vaqtdan o'tib qolgan edi).
 
+## B108 — SMY Control: Premium Corporate dizayn (oq + qizil, qora yon menyu), yangi S logo
+
+Mijoz talabi (2026-12-23, namunalar + "SMY CONTROL — MASTER DEVELOPMENT PROMPT"): faqat `apps/smy`
+ko'rinishi to'liq yangilandi, funksiyalar o'zgarmadi. Eski grafit/qahrabo konsol uslubidan
+(panjara fon, mono shrift, `[ OK ]` jurnali) hech narsa qolmadi.
+
+- **Ranglar** (`design/tokens.css`, `data-accent="smy"`): fon #F4F6FA, oq kartalar, matn #151923,
+  qizil #E91E36 (hover #C9152C), sidebar #10121B; yashil/ko'k/binafsha/to'q sariq — ikonka va
+  holatlar. Doim yorug' (`color-scheme: light`). Splash — qora fon + qizil nur.
+- **Logo**: `apps/smy/src/brand/SmyLogo.tsx` — olti burchak ichida geometrik "S" (inline SVG,
+  `useId`). Ikonkalar (`scripts/gen-app-icons.mjs`), favicon, `boot.webp`, iOS splash
+  (`splash-screen.ts`: SMY uchun "SMY / CONTROL" so'zi va S belgisi) qayta yaratildi.
+- **Core**: `AppDefinition.sidebarBrand` / `sidebarNote` — kompyuter yon menyusida ilovaning o'z
+  brendi (logo + "SMY CONTROL") va pastda "Premium" paneli. Boshqa ilovalar o'zgarmadi.
+- **Bosh sahifa**: salom ("Assalomu alaykum, <ism>"), 4 ko'rsatkich (ilovalar, oylik obuna,
+  xavfsizlik, ruxsat etilgan davlatlar), "Daromad dinamikasi" — haqiqiy `/vendor/payments`
+  bo'yicha o'sib boruvchi jami (7/30/90 kun, yil; kutubxonasiz SVG, kursor ostida sana+summa),
+  so'nggi faoliyat, qora banner, ilovalar, obuna, tezkor amallar, server resurslari, tizim holati
+  qatori (onlayn, oxirgi tekshiruv, versiya). Soxta raqam yo'q.
+- **Kirish**: kompyuterda chapda qora brend paneli, o'ngda oq forma; telefonda logo + forma.
+  **Face ID / qulf ekrani**: qora fon, qizil skaner, tekshiruv bosqichlari ro'yxati.
+- Ilova tafsiloti, Boshqaruv, Obuna, Statistika, To'lovlar, Sozlamalar — yangi tokenlar bilan.
+- Testlar: `revenue.test.ts` (bo'laklar, Toshkent kuni chegarasi), `App.test` (B108 bosh sahifa,
+  kirish oynasi).
+
 ## B107 — Agent "Naqd" kartasi: Kecha va istalgan sana
 
 - `GET /agent/cash`: `period` ga `yesterday` va `date` (+ `date=YYYY-MM-DD`, Toshkent kuni)

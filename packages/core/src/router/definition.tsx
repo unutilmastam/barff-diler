@@ -78,6 +78,12 @@ export interface AppDefinition {
   tabletTabs?: boolean;
   /** B98: ilovaning o'z kirish sahifasi (SMY Control — Face ID bilan, BARFF ko'rinishidan farqli). */
   loginPage?: ComponentType;
+  /**
+   * B108: kompyuter yon menyusi tepasidagi brend (standart — BARFF logosi + ilova nomi) va
+   * foydalanuvchi kartasi ustidagi qo'shimcha blok (SMY Control: logo, "Premium" paneli).
+   */
+  sidebarBrand?: ComponentType;
+  sidebarNote?: ComponentType;
 }
 
 export interface AppProfileLink {

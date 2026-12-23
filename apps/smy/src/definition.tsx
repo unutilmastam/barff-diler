@@ -1,12 +1,13 @@
 import { SettingsPage, type AppDefinition, lazyPage } from '@barff/core';
 import {
-  ChartColumn,
-  House,
-  ReceiptText,
+  ChartNoAxesCombined,
+  CreditCard,
+  LayoutDashboard,
   Settings,
-  ShieldCheck,
   SlidersHorizontal,
+  Wallet,
 } from 'lucide-react';
+import { LogoSlot, SidebarBrandSlot, SidebarPremiumSlot } from './brand/slots';
 import { FaceIdSettings } from './face/FaceIdSettingsLazy';
 import { LockGate } from './face/LockGate';
 
@@ -25,12 +26,14 @@ const SmyLoginPage = lazyPage(() => import('./login/SmyLoginPage'), 'SmyLoginPag
 
 /**
  * SMY Control (`/smy/`, faqat VENDOR) — 5-ilova, docs/00 §2, docs/09 §7.
- * B99: operatsion konsol (grafit + qahrabo, mijoz tasdiqlagan konsept), Face ID qulfi.
+ * B108: Premium Corporate dizayn (oq kartalar, qora yon menyu, qizil urg'u, S logo), Face ID qulfi.
  * Bosh sahifa → Obuna → (o'rtada) Boshqaruv → Statistika → Sozlamalar.
  */
 export const definition: AppDefinition = {
   id: 'smy',
-  icon: <ShieldCheck aria-hidden />,
+  icon: <LogoSlot className="size-7" />,
+  sidebarBrand: SidebarBrandSlot,
+  sidebarNote: SidebarPremiumSlot,
   tagline: 'SMY TECHNOLOGY — Smart Management System.',
   loginPage: SmyLoginPage,
   settingsExtra: FaceIdSettings,
@@ -46,14 +49,14 @@ export const definition: AppDefinition = {
           key: 'home',
           to: '/',
           label: 'nav.homePage',
-          icon: <House aria-hidden />,
+          icon: <LayoutDashboard aria-hidden />,
           component: HomePage,
         },
         {
           key: 'subscription',
           to: '/subscription',
           label: 'nav.subscription',
-          icon: <ShieldCheck aria-hidden />,
+          icon: <CreditCard aria-hidden />,
           component: SubscriptionPage,
         },
         {
@@ -67,14 +70,14 @@ export const definition: AppDefinition = {
           key: 'usage',
           to: '/usage',
           label: 'nav.usage',
-          icon: <ChartColumn aria-hidden />,
+          icon: <ChartNoAxesCombined aria-hidden />,
           component: UsagePage,
         },
         {
           key: 'payments',
           to: '/payments',
           label: 'nav.subscriptionPayments',
-          icon: <ReceiptText aria-hidden />,
+          icon: <Wallet aria-hidden />,
           component: PaymentsPage,
         },
         {

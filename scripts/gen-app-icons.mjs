@@ -26,11 +26,9 @@ const svgInner = (file) =>
     .replace(/^<svg[^>]*>/, '')
     .replace(/<\/svg>\s*$/, '');
 
-// lucide-react (ISC) — admin doskasi va SMY qalqoni
+// lucide-react (ISC) — admin doskasi
 const LAYOUT_DASHBOARD =
   '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>';
-const SHIELD_CHECK =
-  '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>';
 
 /** Ranglar — design/tokens.css palitrasidan (brf, st-picking, info, st-confirmed). */
 const APPS = [
@@ -38,7 +36,7 @@ const APPS = [
   { id: 'ombor', glyph: svgInner('warehouse.svg'), from: '#F5B301', to: '#B86E00' },
   { id: 'kuryer', glyph: svgInner('delivery-truck.svg'), from: '#4D9BFF', to: '#1F4FC8' },
   { id: 'admin', glyph: LAYOUT_DASHBOARD, from: '#23402F', to: '#070F0A', accent: '#34C474' },
-  { id: 'smy', glyph: SHIELD_CHECK, from: '#A271FF', to: '#4A22B8' },
+  { id: 'smy', glyph: '', from: '#1B1E2B', to: '#10121B' },
 ];
 
 const font = readFileSync(
@@ -46,27 +44,6 @@ const font = readFileSync(
     paths: [join(root, 'packages/ui')],
   }),
 ).toString('base64');
-
-/** Ikonka SVG'si. `safe` — belgi egallaydigan ulush (maskable uchun kichikroq). */
-function iconSvg(app, { safe = 1, wordmark = true } = {}) {
-  const g = 470 * safe; // belgi o'lchami (1024 da)
-  const gx = (1024 - g) / 2;
-  const gy = wordmark ? 330 - g / 2 + 30 * (1 - safe) + 120 : (1024 - g) / 2;
-  const stroke = app.accent ?? '#FFFFFF';
-  const word = wordmark
-    ? `<text x="512" y="${String(800 - 70 * (1 - safe))}" text-anchor="middle" font-family="M" font-weight="800" font-size="${String(118 * safe)}" letter-spacing="${String(10 * safe)}" fill="#FFFFFF">BARFF</text>`
-    : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-<defs>
-<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${app.from}"/><stop offset="1" stop-color="${app.to}"/></linearGradient>
-<radialGradient id="hl" cx="0.25" cy="0.15" r="0.9"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
-</defs>
-<rect width="1024" height="1024" fill="url(#bg)"/>
-<rect width="1024" height="1024" fill="url(#hl)"/>
-<svg x="${String(gx)}" y="${String(gy)}" width="${String(g)}" height="${String(g)}" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${app.glyph}</svg>
-${word}
-</svg>`;
-}
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ deviceScaleFactor: 1 });
@@ -100,20 +77,42 @@ async function render(svg, size, out) {
   });
 }
 
+/**
+ * B108: SMY CONTROL belgisi — olti burchak ichida "S" (apps/smy/src/brand/SmyLogo.tsx bilan bir
+ * xil chizma). Ikonka: qora fon (#10121B, sidebar rangi) + qizil nur + belgi; favicon — faqat belgi.
+ */
+const SMY_LOGO = (id = 's') =>
+  `<defs><linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF3B52"/><stop offset="1" stop-color="#C9152C"/></linearGradient><linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#C9CDD6"/></linearGradient></defs><path d="M32 2 58 17v30L32 62 6 47V17Z" fill="url(#${id}r)"/><path d="M32 9 52 20.5v23L32 55 12 43.5v-23Z" fill="#10121B"/><path d="M47 19.5H26l-9 5.25 10 5.75M37 33.5l10 5.75-9 5.25H17" fill="none" stroke="url(#${id}w)" stroke-width="7" stroke-linejoin="bevel"/><path d="m26.2 30 11.6 6.6" stroke="url(#${id}r)" stroke-width="7"/>`;
+
+function smyIconSvg({ safe = 1 } = {}) {
+  const g = 600 * safe;
+  const x = (1024 - g) / 2;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs><radialGradient id="glow" cx="0.5" cy="0.55" r="0.6"><stop offset="0" stop-color="#E91E36" stop-opacity="0.45"/><stop offset="1" stop-color="#E91E36" stop-opacity="0"/></radialGradient>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B1E2B"/><stop offset="1" stop-color="#10121B"/></linearGradient></defs>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<rect width="1024" height="1024" fill="url(#glow)"/>
+<svg x="${String(x)}" y="${String(x)}" width="${String(g)}" height="${String(g)}" viewBox="0 0 64 64">${SMY_LOGO()}</svg>
+</svg>`;
+}
+
 // B46: diler, admin, kuryer, ombor ikonkalari — mijoz rasmidan (scripts/app-icons-from-art.py);
 // bu skript endi faqat SMY ikonkasini yaratadi (ustidan yozib yubormaslik uchun).
 for (const app of APPS.filter((a) => a.id === 'smy')) {
   const dir = join(root, 'apps', app.id, 'public', 'icons');
   mkdirSync(dir, { recursive: true });
-  const full = iconSvg(app);
+  const full = smyIconSvg();
   await render(full, 512, join(dir, 'icon-512.png'));
   await render(full, 192, join(dir, 'icon-192.png'));
   await render(full, 180, join(dir, 'apple-touch-icon-180.png'));
   await toWebp(await render(full, 384), join(dir, 'boot.webp'));
   // Android maskable: doira/tomchi shaklida kesiladi — mazmun markaziy 80% da.
-  await render(iconSvg(app, { safe: 0.78 }), 512, join(dir, 'maskable-512.png'));
+  await render(smyIconSvg({ safe: 0.72 }), 512, join(dir, 'maskable-512.png'));
   // Brauzer yorlig'i: faqat belgi (kichik o'lchamda yozuv o'qilmaydi), shriftsiz SVG.
-  writeFileSync(join(dir, 'favicon.svg'), `${iconSvg(app, { wordmark: false, safe: 1.25 })}\n`);
+  writeFileSync(
+    join(dir, 'favicon.svg'),
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${SMY_LOGO()}</svg>\n`,
+  );
   console.log(`✓ ${app.id}`);
 }
 await browser.close();

@@ -1003,3 +1003,4 @@ o'chsin (serverda joy). Faqat B104.
 - **B105** — Xarita: aniq GPS rad etilsa ham taxminiy joylashuv bilan topish; ruxsat xabari Android/iPhone yo'llari bilan. ✅
 - **B106** — Yangi magazin: GPS aniqlanmasa pin joyi + qo'lda manzil bilan to'g'ridan-to'g'ri saqlash. ✅
 - **B107** — Agent "Naqd": Kecha va istalgan sana. ✅
+- **B108** — SMY Control: Premium Corporate dizayn (oq/qizil, qora yon menyu), yangi S logo. ✅

@@ -1,45 +1,55 @@
 /*
- * B99: SMY Control — operatsion konsol (grafit + qahrabo). Ranglar faqat design/tokens.css dagi
- * `--smy-*` o'zgaruvchilaridan. Animatsiyalar `prefers-reduced-motion` da to'xtaydi.
+ * B108: SMY Control — Premium Corporate (oq kartalar, qora sidebar, qizil urg'u). Ranglar faqat
+ * design/tokens.css dagi `--smy-*` va umumiy tokenlardan. Animatsiyalar yengil (≤ 400 ms) va
+ * `prefers-reduced-motion` da to'xtaydi.
  */
-
-/* Fon: ingichka konsol panjarasi. */
-.smy-backdrop {
-  background-color: var(--bg);
-  background-image:
-    linear-gradient(var(--smy-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--smy-grid) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-
-.smy-mono {
-  font-family: var(--smy-mono);
-  font-variant-numeric: tabular-nums;
-}
 
 .smy-card {
   background: var(--smy-card);
   border: 1px solid var(--border);
-}
-.smy-term {
-  background: var(--smy-term);
-  border: 1px solid var(--border);
-  font-family: var(--smy-mono);
-}
-.smy-link-card {
-  transition: border-color var(--dur-fast, 120ms) ease;
-}
-.smy-link-card:hover {
-  border-color: var(--smy-neon-line);
-}
-.smy-link-card:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
+  border-radius: 1rem;
+  box-shadow: var(--shadow-sm);
 }
 
-.smy-glow-text {
-  color: var(--smy-neon);
-  text-shadow: var(--smy-glow);
+/* Bosiladigan karta: ustiga kelganda yengil ko'tariladi. */
+.smy-lift {
+  transition:
+    transform var(--dur, 200ms) cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow var(--dur, 200ms) ease,
+    border-color var(--dur, 200ms) ease;
+}
+@media (hover: hover) {
+  .smy-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--smy-neon-line);
+  }
+}
+.smy-lift:active {
+  transform: scale(0.985);
+}
+
+/* Bo'limlar ketma-ket, yumshoq paydo bo'ladi. */
+.smy-rise {
+  animation: smy-rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes smy-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Grafik chizig'i chiziladi. */
+.smy-draw-line {
+  stroke-dasharray: 3000;
+  stroke-dashoffset: 3000;
+  animation: smy-draw-line 0.9s 0.1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes smy-draw-line {
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 /* Holat nuqtasi: yashil "nafas". */
@@ -48,7 +58,7 @@
 }
 @keyframes smy-pulse {
   0% {
-    box-shadow: 0 0 0 0 var(--smy-ok);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--smy-ok) 55%, transparent);
   }
   70%,
   100% {
@@ -56,17 +66,7 @@
   }
 }
 
-/* Terminal kursori. */
-.smy-caret {
-  animation: smy-caret 1s steps(1) infinite;
-}
-@keyframes smy-caret {
-  50% {
-    opacity: 0;
-  }
-}
-
-/* Konsol qatori paydo bo'lishi. */
+/* Tekshiruv qatori paydo bo'lishi. */
 .smy-line {
   animation: smy-line 0.28s ease-out both;
 }
@@ -98,8 +98,7 @@
   position: absolute;
   inset: 2.25rem;
   border-radius: 2.5rem;
-  background: var(--smy-term);
-  border: 1px solid var(--border);
+  background: var(--smy-ink-2);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -126,7 +125,7 @@
   top: 50%;
   height: 2px;
   background: var(--smy-neon);
-  box-shadow: var(--smy-glow);
+  box-shadow: 0 0 12px var(--smy-neon);
   animation: smy-scan 1.4s ease-in-out infinite alternate;
 }
 @keyframes smy-scan {
@@ -180,7 +179,7 @@
 @keyframes smy-granted {
   0% {
     opacity: 0;
-    letter-spacing: 0.6em;
+    transform: scale(0.92);
   }
   40% {
     opacity: 1;
@@ -190,7 +189,7 @@
   }
   100% {
     opacity: 1;
-    letter-spacing: 0.18em;
+    transform: none;
   }
 }
 /* Butun ekran ilovaga "ochiladi". */
@@ -205,8 +204,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .smy-rise,
+  .smy-lift,
   .smy-pulse,
-  .smy-caret,
   .smy-line,
   .smy-bar,
   .smy-scan-mesh,
@@ -218,8 +218,12 @@
   .smy-exit {
     animation: none;
   }
-  .smy-draw {
+  .smy-draw,
+  .smy-draw-line {
     animation: none;
     stroke-dashoffset: 0;
+  }
+  .smy-lift:hover {
+    transform: none;
   }
 }

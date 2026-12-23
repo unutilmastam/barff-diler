@@ -15,32 +15,37 @@ export function AppIcon({ id }: { id: ManagedApp }) {
   return ICONS[id];
 }
 
-/** Konsol holat belgisi: faol — yashil "nafas" nuqta, to'xtagan — qizil. */
-export function StatusPill({ on, children }: { on: boolean; children: ReactNode }) {
-  return (
-    <span
-      className={cn(
-        'smy-mono inline-flex items-center gap-1.5 self-start rounded-full border px-2.5 py-1 text-xs font-semibold uppercase',
-        on
-          ? 'border-(--smy-ok-line) bg-(--smy-ok-soft) text-(--smy-ok)'
-          : 'border-danger/40 bg-danger-soft text-danger',
-      )}
-    >
-      <span
-        aria-hidden
-        className={cn('size-1.5 rounded-full', on ? 'smy-pulse bg-(--smy-ok)' : 'bg-danger')}
-      />
-      {children}
-    </span>
-  );
-}
+/** B108: brend palitrasidagi ohanglar (ikonka foni, holat). */
+export type Tone = 'red' | 'green' | 'blue' | 'violet' | 'orange';
 
-/** Konsol kvadrat ikonka. */
-export function NeonIcon({ children, className }: { children: ReactNode; className?: string }) {
+const TONE: Record<Tone, string> = {
+  red: 'bg-(--smy-neon-soft) text-(--smy-neon)',
+  green: 'bg-(--smy-ok-soft) text-(--smy-ok-text)',
+  blue: 'bg-(--smy-cyan-soft) text-(--smy-blue-text)',
+  violet: 'bg-(--smy-violet-soft) text-(--smy-violet)',
+  orange: 'bg-(--smy-orange-soft) text-(--warning)',
+};
+
+/** Rangli kvadrat ikonka (karta va ro'yxatlar uchun). */
+export function IconTile({
+  tone,
+  size = 'md',
+  children,
+  className,
+}: {
+  tone: Tone;
+  size?: 'sm' | 'md' | 'lg';
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <span
       className={cn(
-        'inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-(--border-strong) bg-(--surface-2) text-(--smy-neon) [&_svg]:size-5',
+        'inline-flex shrink-0 items-center justify-center',
+        size === 'sm' && 'size-9 rounded-[10px] [&_svg]:size-[18px]',
+        size === 'md' && 'size-11 rounded-xl [&_svg]:size-5',
+        size === 'lg' && 'size-14 rounded-2xl [&_svg]:size-7',
+        TONE[tone],
         className,
       )}
     >
@@ -49,30 +54,74 @@ export function NeonIcon({ children, className }: { children: ReactNode; classNa
   );
 }
 
-/** Bo'lim sarlavhasi: chapda nom, o'ngda konsol yozuvi. */
-export function SectionHead({
-  id,
-  title,
-  aside,
+/** Oq karta (yengil soya, radius 16). */
+export function Card({
+  children,
+  className,
+  labelledBy,
+  flush,
 }: {
-  id: string;
-  title: string;
-  aside?: ReactNode;
+  children: ReactNode;
+  className?: string;
+  labelledBy?: string;
+  flush?: boolean;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 px-1">
-      <h2 id={id} className="text-base font-semibold text-1">
+    <section aria-labelledby={labelledBy} className={cn('smy-card', !flush && 'p-5', className)}>
+      {children}
+    </section>
+  );
+}
+
+/** Karta sarlavhasi: chapda nom, o'ngda amal. */
+export function CardHead({ id, title, action }: { id: string; title: string; action?: ReactNode }) {
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-3">
+      <h2 id={id} className="text-base font-bold text-1">
         {title}
       </h2>
-      {aside ? <span className="smy-mono text-xs text-3">{aside}</span> : null}
+      {action}
     </div>
   );
 }
 
-/** Foiz chizig'i: 70% dan — qahrabo, 90% dan — qizil. */
-export function Meter({ ratio, label }: { ratio: number; label: string }) {
+/** Holat belgisi: faol — yashil, to'xtagan — qizil. */
+export function StatusPill({ on, children }: { on: boolean; children: ReactNode }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1.5 self-center rounded-full px-2.5 py-1 text-xs font-semibold',
+        on ? 'bg-(--smy-ok-soft) text-(--smy-ok-text)' : 'bg-danger-soft text-danger',
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn('size-1.5 rounded-full', on ? 'bg-(--smy-ok)' : 'bg-danger')}
+      />
+      {children}
+    </span>
+  );
+}
+
+/** Foiz chizig'i: 70% dan — to'q sariq, 90% dan — qizil. */
+export function Meter({
+  ratio,
+  label,
+  tone,
+}: {
+  ratio: number;
+  label: string;
+  tone?: 'green' | 'blue';
+}) {
   const r = Math.min(1, Math.max(0, ratio));
-  const tone = r >= 0.9 ? 'bg-danger' : r >= 0.7 ? 'bg-(--smy-neon)' : 'bg-(--smy-cyan)';
+  const fill =
+    tone === 'green'
+      ? 'bg-(--smy-ok)'
+      : r >= 0.9
+        ? 'bg-(--smy-neon)'
+        : r >= 0.7
+          ? 'bg-(--smy-orange)'
+          : 'bg-(--smy-cyan)';
   return (
     <div
       role="meter"
@@ -80,51 +129,12 @@ export function Meter({ ratio, label }: { ratio: number; label: string }) {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(r * 100)}
-      className="h-1.5 overflow-hidden rounded-full bg-(--smy-track)"
+      className="h-2 overflow-hidden rounded-full bg-(--smy-track)"
     >
       <div
-        className={cn('smy-bar h-full rounded-full', tone)}
+        className={cn('smy-bar h-full rounded-full', fill)}
         style={{ width: `${String(r * 100)}%` }}
       />
     </div>
-  );
-}
-
-/** Kichik chiziqli grafik (javob vaqti tarixi). */
-export function Sparkline({
-  values,
-  className,
-}: {
-  values: readonly number[];
-  className?: string;
-}) {
-  if (values.length < 2) {
-    return <div aria-hidden className={cn('h-5', className)} />;
-  }
-  const max = Math.max(...values);
-  const min = Math.min(...values);
-  const span = Math.max(1, max - min);
-  const step = 140 / (values.length - 1);
-  const d = values
-    .map(
-      (v, i) =>
-        `${i ? 'L' : 'M'}${(i * step).toFixed(1)} ${(18 - ((v - min) / span) * 16).toFixed(1)}`,
-    )
-    .join(' ');
-  return (
-    <svg
-      viewBox="0 0 140 20"
-      preserveAspectRatio="none"
-      aria-hidden
-      className={cn('h-5 w-full', className)}
-    >
-      <path
-        d={d}
-        fill="none"
-        stroke="var(--smy-cyan)"
-        strokeWidth="1.6"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
   );
 }
