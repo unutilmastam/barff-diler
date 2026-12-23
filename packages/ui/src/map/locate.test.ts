@@ -37,10 +37,22 @@ describe('B103: locateDevice', () => {
     expect(calls[1]?.enableHighAccuracy).toBe(false);
   });
 
-  it('haqiqiy rad etish — denied, qayta so‘ramaydi', async () => {
-    const { geo, calls } = fakeGeo([{ ok: false, code: 1 }]);
+  it('ikkala urinish ham rad etilsa — denied', async () => {
+    const { geo, calls } = fakeGeo([
+      { ok: false, code: 1 },
+      { ok: false, code: 1 },
+    ]);
     expect(await locateDevice(geo)).toEqual({ status: 'denied' });
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('B105: aniq GPS rad etilsa (Android "Taxminiy" ruxsat) — oddiy usulda topadi', async () => {
+    const { geo, calls } = fakeGeo([
+      { ok: false, code: 1 },
+      { ok: true, lat: 38.4 },
+    ]);
+    expect((await locateDevice(geo)).status).toBe('ok');
+    expect(calls[1]?.enableHighAccuracy).toBe(false);
   });
 
   it('ikkala urinish ham topolmasa — unavailable (ruxsat emas)', async () => {

@@ -1779,6 +1779,19 @@ Ilgari `working_days` standart [1..6] edi (yakshanba yopiq) va o'zgartirish joyi
 - e2e `diler-bonus.spec.ts`. Admin `board.test.tsx` — sekin CI uchun birinchi kutish 10 s
   (B90 CI shu testda vaqtdan o'tib qolgan edi).
 
+## B105 — Xarita: Android'da "Joylashuvga ruxsat yo'q" (ba'zan)
+
+**Sabab:** Android'da ilovaga "Taxminiy joylashuv" ruxsati berilgan bo'lsa (yoki APK — TWA joylashuv
+delegatsiyasi), aniq (GPS, `enableHighAccuracy`) so'rov `PERMISSION_DENIED` qaytaradi — B103 da bu
+darhol "ruxsat yo'q" deb ko'rsatilardi.
+
+**Qilindi:**
+- `packages/ui/src/map/locate.ts`: aniq so'rov rad etilsa ham oddiy (Wi-Fi/minora) usul sinab
+  ko'riladi; faqat ikkalasi ham rad etsa — "ruxsat yo'q".
+- Xabar matni (3 tilda): GPS yoqilganini tekshirish, Android (Ilovalar → BARFF Agent / Chrome →
+  Joylashuv → Ruxsat + Aniq joylashuv) va iPhone yo'llari.
+- Test: `locate.test.ts` (+1, rad etish sinovi yangilandi).
+
 ## B104 — Tezlik: server qayta yonishi, zaxiralar kuniga bir va 2 kun
 
 **Talab (2026-12-22):** mijoz ilova qotib ishlayotganidan shikoyat qildi — tez, qotmasdan

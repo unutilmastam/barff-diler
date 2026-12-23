@@ -737,7 +737,7 @@ export const uzPages = {
       searchHint: 'Masalan: Amir Temur 11',
       gpsLow: "GPS aniqligi past (±{{meters}} m), pinni to'g'rilang",
       gpsDenied:
-        "Joylashuvga ruxsat yo'q. Telefon sozlamalarida brauzerga (Safari / Chrome) joylashuv ruxsatini bering yoki pinni qo'lda qo'ying.",
+        "Joylashuv aniqlanmadi. Telefonda Joylashuv (GPS) yoqilganini tekshiring. Android: Sozlamalar → Ilovalar → BARFF Agent (yoki Chrome) → Joylashuv → «Ruxsat berish» va «Aniq joylashuv». iPhone: Sozlamalar → Maxfiylik → Joylashuv → Safari → «So'rash» / «Ilovadan foydalanganda». Yoki pinni qo'lda qo'ying.",
       gpsUnavailable:
         "Joylashuv aniqlanmadi (signal kuchsiz). Qayta urining yoki pinni xaritada qo'lda qo'ying.",
       gpsRetry: 'Qayta urinish',

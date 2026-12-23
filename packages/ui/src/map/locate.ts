@@ -3,6 +3,9 @@
  * Avval aniq (GPS) 10 s; topilmasa (bino ichi, signal kuchsiz — "ba'zan ishlaydi, ba'zan yo'q")
  * oddiy (Wi-Fi/minora) usulda 15 s, 10 daqiqagacha eski joy ham qabul. Faqat haqiqiy rad
  * etish (`PERMISSION_DENIED`) — "ruxsat yo'q"; qolgani — "aniqlanmadi".
+ * B105: Android'da "Taxminiy joylashuv" ruxsati berilgan bo'lsa, aniq (GPS) so'rov
+ * `PERMISSION_DENIED` qaytaradi (ayniqsa APK — TWA joylashuv delegatsiyasi). Shuning uchun
+ * birinchi rad etishdan keyin ham oddiy usul sinab ko'riladi; ikkalasi rad etsa — "ruxsat yo'q".
  */
 export type LocateResult =
   | { status: 'ok'; lat: number; lng: number; accuracy: number }
@@ -54,7 +57,6 @@ export async function locateDevice(
   });
   const first = await once(geo, { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 });
   if (isPos(first)) return ok(first);
-  if (first.code === DENIED) return { status: 'denied' };
   const second = await once(geo, {
     enableHighAccuracy: false,
     timeout: 15_000,

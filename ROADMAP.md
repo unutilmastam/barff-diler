@@ -1000,3 +1000,4 @@ urinish. Faqat B103.
 B104: talab (2026-12-22): ilova qotmasdan tez ishlasin; zaxira kuniga bir marta, eskilari 2 kunda
 o'chsin (serverda joy). Faqat B104.
 ```
+- **B105** — Xarita: aniq GPS rad etilsa ham taxminiy joylashuv bilan topish; ruxsat xabari Android/iPhone yo'llari bilan. ✅
