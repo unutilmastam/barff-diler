@@ -309,7 +309,8 @@ async function main() {
             app.log.error({ err }, 'SMY sinxronlash xatosi');
           });
         };
-        setTimeout(smyTick, 15_000).unref();
+        // Hosting jarayonni 10–50 s da yopadi (SAVOLLAR 231) — darhol boshlanadi.
+        setTimeout(smyTick, 1_000).unref();
         setInterval(smyTick, 60_000).unref();
       }
       // B94: kunlik zaxira — soatiga tekshiriladi, 24 soatda bir olinadi (baza + rasmlar).

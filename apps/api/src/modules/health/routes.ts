@@ -14,6 +14,11 @@ const healthSchema = z.object({
     .object({ lived: z.number(), rssMb: z.number(), end: z.string(), at: z.string() })
     .nullable()
     .optional(),
+  /** B109: SMY Control ulanishi (diagnostika; kalitlar ko'rsatilmaydi). */
+  smy: z
+    .object({ lastSyncAt: z.string().nullable(), lastError: z.string().nullable() })
+    .nullable()
+    .optional(),
 });
 
 /** GET /api/v1/health — monitoring (UptimeRobot), deploy tekshiruvi (docs/07 §5). */
@@ -29,6 +34,16 @@ export const healthRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
     },
     async (_req, reply) => {
       const db = app.database ? ((await app.database.ping()) ? 'ok' : 'down') : 'not_configured';
+      const connector = app.hasDecorator('smy') ? app.smy : null;
+      const smy = connector
+        ? await connector
+            .state()
+            .then((st) => ({
+              lastSyncAt: st.lastSyncAt,
+              lastError: st.lastError?.slice(0, 160) ?? null,
+            }))
+            .catch(() => null)
+        : null;
       const payload = {
         status: db === 'down' ? ('degraded' as const) : ('ok' as const),
         db,
@@ -36,6 +51,7 @@ export const healthRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
         uptime: Math.floor(process.uptime()),
         rssMb: lifecycleInfo().rssMb,
         prev: lifecycleInfo().previous,
+        smy,
       } as const;
       return reply.status(db === 'down' ? 503 : 200).send(payload);
     },
