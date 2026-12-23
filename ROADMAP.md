@@ -1006,3 +1006,4 @@ o'chsin (serverda joy). Faqat B104.
 - **B108** — SMY Control: Premium Corporate dizayn (oq/qizil, qora yon menyu), yangi S logo. ✅
 - **B109** — SMY Control ulagichi: BARFF alohida SMY Control'ga (smy.itcode.uz) ulanadi, eski ma'lumotlar ko'chiriladi. ✅
 - **B110** — Eski SMY ilovasi va `/vendor/*` boshqaruvi BARFF'dan olib tashlandi; `/smy` → smy.itcode.uz. ✅
+- **B111** — SMY'da hosting disk/RAM tarif chegarasi bo'yicha (`HOSTING_RAM_LIMIT_MB`). ✅

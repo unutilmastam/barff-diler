@@ -224,6 +224,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
           uploadDir: uploadDir(env).dir,
           backupDir: backupDir(env),
           diskLimitMb: env.HOSTING_DISK_LIMIT_MB ?? null,
+          ramLimitMb: env.HOSTING_RAM_LIMIT_MB ?? null,
         },
         log: (msg, meta) => {
           app.log.warn(meta ?? {}, msg);

@@ -1779,6 +1779,14 @@ Ilgari `working_days` standart [1..6] edi (yakshanba yopiq) va o'zgartirish joyi
 - e2e `diler-bonus.spec.ts`. Admin `board.test.tsx` — sekin CI uchun birinchi kutish 10 s
   (B90 CI shu testda vaqtdan o'tib qolgan edi).
 
+## B111 — Hosting RAM chegarasi (`HOSTING_RAM_LIMIT_MB`)
+
+SMY'da disk/RAM butun server bo'yicha chiqardi (499 GB / 108 GB) — shared hosting hisob
+chegarasini (cgroup, quota) ko'rsatmaydi. Endi `.env` dagi tarif qiymatlari ishlatiladi:
+`HOSTING_DISK_LIMIT_MB` (avvaldan bor) va yangi `HOSTING_RAM_LIMIT_MB`. RAM ishlatilishi —
+shu hisob (uid) jarayonlarining jami RSS'i (`/proc/*/status`), yozuv "hisob chegarasi".
+Protsessor yuklamasi (load) — server bo'yicha (hosting hisob CPU chegarasini bermaydi).
+
 ## B110 — Eski SMY ilovasi BARFF'dan olib tashlandi (S3)
 
 SMY Control endi butunlay alohida tizim (`unutilmastam/SMY-control`, https://smy.itcode.uz);

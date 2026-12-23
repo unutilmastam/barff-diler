@@ -14,6 +14,8 @@ export interface SystemOptions {
   uploadDir: string;
   backupDir: string;
   diskLimitMb: number | null;
+  /** B111: hosting tarifidagi RAM chegarasi (`HOSTING_RAM_LIMIT_MB`) — cgroup ko'rinmasa. */
+  ramLimitMb?: number | null;
 }
 
 /** `quota -w -v` chiqishi: "Filesystem blocks quota limit grace files quota limit grace" (KB). */
@@ -106,8 +108,37 @@ async function readNum(path: string): Promise<number | null> {
   }
 }
 
-/** Hisobning RAM chegarasi (cgroup v2 / v1); topilmasa — serverning umumiy xotirasi. */
-async function memory(): Promise<VendorSystem['memory']> {
+/**
+ * Shu hisob (uid) jarayonlarining jami RSS'i (`/proc/<pid>/status`). Shared hostingda (CloudLinux)
+ * boshqa hisoblar jarayonlari ko'rinmaydi yoki uid bilan ajratiladi.
+ */
+export async function accountRss(uid = process.getuid?.() ?? -1): Promise<number | null> {
+  try {
+    let total = 0;
+    for (const pid of await readdir('/proc')) {
+      if (!/^\d+$/.test(pid)) continue;
+      let text: string;
+      try {
+        text = await readFile(join('/proc', pid, 'status'), 'utf8');
+      } catch {
+        continue;
+      }
+      const owner = /^Uid:\s+(\d+)/m.exec(text)?.[1];
+      if (owner !== String(uid)) continue;
+      const kb = /^VmRSS:\s+(\d+) kB/m.exec(text)?.[1];
+      if (kb) total += Number(kb) * 1024;
+    }
+    return total > 0 ? total : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Hisobning RAM chegarasi (cgroup v2 / v1); ko'rinmasa — `.env` dagi tarif chegarasi va shu hisob
+ * jarayonlari; u ham bo'lmasa — serverning umumiy xotirasi.
+ */
+async function memory(ramLimitMb: number | null = null): Promise<VendorSystem['memory']> {
   const appBytes = process.memoryUsage().rss;
   const total = os.totalmem();
   for (const [limitPath, usagePath] of [
@@ -124,6 +155,15 @@ async function memory(): Promise<VendorSystem['memory']> {
         source: 'cgroup',
       };
     }
+  }
+  if (ramLimitMb) {
+    // `cgroup` — "hisob chegarasi" (sxema SMY bilan umumiy, yangi qiymat qo'shilmaydi).
+    return {
+      usedBytes: Math.round((await accountRss()) ?? appBytes),
+      totalBytes: ramLimitMb * 1024 * 1024,
+      appBytes,
+      source: 'cgroup',
+    };
   }
   return {
     usedBytes: Math.max(0, total - os.freemem()),
@@ -191,7 +231,7 @@ export async function vendorSystem(
   const home = os.homedir();
   const [d, m, db, up, bk] = await Promise.all([
     disk(opts, home),
-    memory(),
+    memory(opts.ramLimitMb ?? null),
     databaseBytes(database),
     dirSize(opts.uploadDir),
     dirSize(opts.backupDir),

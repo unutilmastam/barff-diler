@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { dirSize, parseQuota } from './system';
+import { accountRss, dirSize, parseQuota, resetSystemCache, vendorSystem } from './system';
 
 describe('B99: hosting resurslari', () => {
   it('quota chiqishi: KB → bayt, fayllar soni va chegarasi', () => {
@@ -43,5 +43,25 @@ describe('B99: hosting resurslari', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it('B111: RAM chegarasi .env dan — hisob jarayonlari, "hisob chegarasi"', async () => {
+    expect(await accountRss()).toBeGreaterThan(0);
+    resetSystemCache();
+    const dir = mkdtempSync(join(tmpdir(), 'barff-ram-'));
+    const sys = await vendorSystem(null, {
+      uploadDir: dir,
+      backupDir: dir,
+      diskLimitMb: 1024,
+      ramLimitMb: 1024,
+    });
+    resetSystemCache();
+    rmSync(dir, { recursive: true, force: true });
+    expect(sys.disk.totalBytes).toBe(1024 * 1024 * 1024);
+    if (sys.memory.source === 'cgroup') {
+      expect(sys.memory.totalBytes).toBeLessThanOrEqual(1024 * 1024 * 1024 * 1024);
+      expect(sys.memory.usedBytes).toBeGreaterThan(0);
+    }
+    expect(sys.memory.source).toBe('cgroup');
   });
 });

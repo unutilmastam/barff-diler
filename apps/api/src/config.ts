@@ -48,6 +48,8 @@ const envSchema = z
     BACKUP_KEEP: z.coerce.number().int().min(1).max(365).default(2),
     /** B99: hosting tarifidagi disk hajmi (MB) — `quota` buyrug'i ishlamasa SMY Control shuni ko'rsatadi. */
     HOSTING_DISK_LIMIT_MB: z.coerce.number().int().min(1).max(10_000_000).optional(),
+    // B111: tarif RAM chegarasi (MB) — hosting cgroup'ni ko'rsatmasa SMY'da shu chiqadi.
+    HOSTING_RAM_LIMIT_MB: z.coerce.number().int().min(1).max(10_000_000).optional(),
     /**
      * Obuna imzosi (HMAC-SHA256, docs/09 §3). Faqat serverdagi .env da; productionda majburiy.
      * O'zgartirilsa — eski imzo mos kelmaydi va tizim to'xtaydi (VENDOR uzaytirib qayta imzolaydi).
