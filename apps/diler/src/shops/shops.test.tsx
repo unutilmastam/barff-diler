@@ -2,7 +2,7 @@
 import { BarffApp, createBarffApp } from '@barff/core';
 import { apiError, fakeUser, json, mockApi, signedInRoutes } from '@barff/core/test';
 import type { Shop } from '@barff/shared';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useCartStore } from '../cart/store';
 import { definition } from '../definition';
@@ -256,6 +256,66 @@ describe('Diler → Magazinlar (B09)', () => {
     expect(first?.creditLimit).toBe(2_000_000);
     // Qayta yuborishda bir xil clientId — idempotent.
     expect(second?.clientId).toBe(first?.clientId);
+  }, 30_000);
+
+  it('B106: manzil aniqlanmasa — qo‘lda yozib, "Tanlash"siz saqlanadi (pin joyi)', async () => {
+    const created = shop({ id: '01SHOPNEW00000000000000001', name: 'Qo‘lda savdo', isMine: true });
+    const api = mockApi({
+      ...signedInRoutes(AGENT),
+      [DEFAULT_PATH]: () => list([MEHROB]),
+      'GET /geo/reverse?lat=38.267200&lng=67.898700': () =>
+        json({ available: false, precision: null, components: [], address: null, reason: 'x' }),
+      'POST /shops': () => json(created, 201),
+      [`GET /shops/${created.id}`]: () => json(created),
+    });
+    start('/shops');
+    await screen.findByText('Mehrob market');
+    const [newBtn] = screen.getAllByRole('button', { name: 'Yangi magazin' });
+    if (!newBtn) throw new Error('tugma yo‘q');
+    fireEvent.click(newBtn);
+    const dialog = await screen.findByRole('dialog', undefined, { timeout: 4000 });
+    fireEvent.change(within(dialog).getByLabelText(/Magazin nomi/), {
+      target: { value: 'Qo‘lda savdo' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/Egasining ismi/), {
+      target: { value: 'Alisher Karimov' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/^Telefon/), {
+      target: { value: '+998 90 111 22 33' },
+    });
+    // Manzil aniqlash (500 ms) tugaguncha — "topilmadi" holati.
+    await waitFor(
+      () => {
+        expect(api.calls.some((c) => c.path.startsWith('/geo/reverse'))).toBe(true);
+        expect(within(dialog).queryByText('Manzil aniqlanmoqda…')).toBeNull();
+      },
+      { timeout: 8000 },
+    );
+    fireEvent.change(within(dialog).getByLabelText('Manzil'), {
+      target: { value: "Navro'z ko'chasi 5" },
+    });
+    // Qo'lda yozilgan manzil formaga yetib borguncha (telefonda — yozish va bosish orasi).
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    const save = within(dialog).getByRole('button', { name: 'Saqlash' });
+    expect(save).toHaveProperty('disabled', false);
+    fireEvent.click(save);
+    await waitFor(() => {
+      expect(api.calls.some((c) => c.method === 'POST' && c.path === '/shops')).toBe(true);
+    });
+    const body = api.calls.find((c) => c.method === 'POST' && c.path === '/shops')?.body as {
+      addressText: string;
+      lat: number;
+      lng: number;
+      geoPrecision: string;
+    };
+    expect(body).toMatchObject({
+      addressText: "Navro'z ko'chasi 5",
+      lat: 38.2672,
+      lng: 67.8987,
+      geoPrecision: 'manual',
+    });
   }, 30_000);
 });
 

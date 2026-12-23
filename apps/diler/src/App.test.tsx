@@ -119,6 +119,10 @@ describe('BARFF Agent', () => {
         json({ period: 'day', cash: 4_920_000, transfer: 687_000, count: 7 }),
       'GET /agent/cash?period=week': () =>
         json({ period: 'week', cash: 12_400_000, transfer: 687_000, count: 19 }),
+      'GET /agent/cash?period=yesterday': () =>
+        json({ period: 'yesterday', cash: 3_100_000, transfer: 0, count: 4 }),
+      'GET /agent/cash?period=date&date=2026-12-20': () =>
+        json({ period: 'date', date: '2026-12-20', cash: 2_500_000, transfer: 0, count: 3 }),
       'GET /debts?filter=all': () => json({ items: [], totalDebt: 0, overdueDebt: 0, count: 0 }),
       'GET /orders/failed': () => json({ items: [] }),
     });
@@ -136,6 +140,20 @@ describe('BARFF Agent', () => {
     expect(screen.getByTestId('cash-tile').textContent).toContain('1 hafta');
     expect(api.calls.some((c) => c.path === '/agent/cash?period=week')).toBe(true);
     expect(localStorage.getItem('barff-cash-period')).toBe('week');
+    // B107: "Kecha" va istalgan sana.
+    fireEvent.click(screen.getByTestId('cash-tile'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Kecha' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('cash-tile').textContent).toContain('3.1M');
+    });
+    fireEvent.click(screen.getByTestId('cash-tile'));
+    fireEvent.change(await screen.findByLabelText('Yoki sanani tanlang'), {
+      target: { value: '2026-12-20' },
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('cash-tile').textContent).toContain('2.5M');
+    });
+    expect(screen.getByTestId('cash-tile').textContent).toContain('20.12.2026');
   });
 
   it('B42/B80: Sozlamalar → Analitika', async () => {

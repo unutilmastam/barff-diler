@@ -343,12 +343,12 @@ export const orderRoutes: FastifyPluginCallbackZod<OrderRoutesOptions> = (app, o
       schema: {
         tags: ['agent'],
         summary:
-          'B102: «Naqd» kartasi — agent sotuvlaridan olingan pul (naqd / o‘tkazma), davr: day | week (7 kun) | month (30 kun) | all',
+          'B102: «Naqd» kartasi — agent sotuvlaridan olingan pul (naqd / o‘tkazma), davr: day | yesterday | week (7 kun) | month (30 kun) | all | date (+date=YYYY-MM-DD)',
         querystring: agentCashQuerySchema,
         response: { 200: agentCashSchema },
       },
     },
-    async (req) => agentCash(db(req), authOf(req), req.query.period),
+    async (req) => agentCash(db(req), authOf(req), req.query.period, new Date(), req.query.date),
   );
 
   app.get(

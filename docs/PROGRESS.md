@@ -1779,6 +1779,24 @@ Ilgari `working_days` standart [1..6] edi (yakshanba yopiq) va o'zgartirish joyi
 - e2e `diler-bonus.spec.ts`. Admin `board.test.tsx` — sekin CI uchun birinchi kutish 10 s
   (B90 CI shu testda vaqtdan o'tib qolgan edi).
 
+## B107 — Agent "Naqd" kartasi: Kecha va istalgan sana
+
+- `GET /agent/cash`: `period` ga `yesterday` va `date` (+ `date=YYYY-MM-DD`, Toshkent kuni)
+  qo'shildi; oraliq `[kun boshi, keyingi kun boshi)`.
+- `CashTile`: "Kecha" chipi va "Yoki sanani tanlang" (sana maydoni, kelajak sanasi yo'q); kartada
+  tanlangan sana `20.12.2026` ko'rinishida. Tanlangan sana saqlanmaydi (keyingi safar — oxirgi tez
+  tanlov).
+- Testlar: API (kecha bugungini qo'shmaydi, sana = bugun, noto'g'ri sana 400), diler `App.test`.
+
+## B106 — Yangi magazin: GPS aniqlanmasa ham pin joyi + qo'lda manzil bilan saqlash
+
+- Avval xarita ostidagi "Shu manzilni tanlash" bosilmaguncha "Saqlash" o'chiq edi — agent GPS
+  ishlamaganda qolib ketardi.
+- `AddressPicker` — yangi `onDraft` (pin + yozilgan manzil, har o'zgarishda). `ShopFormSheet`
+  "Saqlash" ni doim yoqiq qiladi va "Tanlash" bosilmagan bo'lsa shu qoralamani saqlaydi
+  (`geoPrecision: manual`). Xato matni: "Xaritada pinni qo'ying va manzilni yozing".
+- Test: `shops.test.tsx` (manzil topilmadi → qo'lda yozildi → to'g'ridan-to'g'ri saqlandi).
+
 ## B105 — Xarita: Android'da "Joylashuvga ruxsat yo'q" (ba'zan)
 
 **Sabab:** Android'da ilovaga "Taxminiy joylashuv" ruxsati berilgan bo'lsa (yoki APK — TWA joylashuv

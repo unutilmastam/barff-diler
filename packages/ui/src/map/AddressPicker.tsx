@@ -103,6 +103,11 @@ export interface AddressPickerProps {
   /** Boshida GPS so'rash (yangi magazin). */
   autoLocate?: boolean;
   onConfirm: (result: AddressPickerResult) => void;
+  /**
+   * B106: joriy holat (pin + yozilgan manzil) har o'zgarishda; saqlab bo'lmasa — null.
+   * Forma "Tanlash" bosilmagan bo'lsa ham shu bilan saqlaydi (GPS aniqlanmasa — pin joyi).
+   */
+  onDraft?: (result: AddressPickerResult | null) => void;
   labels?: Partial<AddressPickerLabels>;
   className?: string;
   /** B95: xarita faqat shu hudud ichida (masalan, O'zbekiston). */
@@ -125,6 +130,7 @@ export function AddressPicker({
   initial,
   autoLocate = false,
   onConfirm,
+  onDraft,
   labels: labelsOverride,
   className,
   restrictArea,
@@ -277,17 +283,30 @@ export function AddressPicker({
   const busy = moving || resolve.status === 'loading';
   const canConfirm = !busy && finalText.length >= 3;
 
+  const draft = useMemo<AddressPickerResult | null>(
+    () =>
+      canConfirm
+        ? {
+            lat: Number(point.lat.toFixed(6)),
+            lng: Number(point.lng.toFixed(6)),
+            addressText: finalText,
+            components: data?.components ?? [],
+            precision: finalPrecision,
+            region: data?.address?.region ?? null,
+            district: data?.address?.district ?? null,
+          }
+        : null,
+    [canConfirm, point.lat, point.lng, finalText, data, finalPrecision],
+  );
+  const emitDraft = useEffectEvent((d: AddressPickerResult | null) => {
+    onDraft?.(d);
+  });
+  useEffect(() => {
+    emitDraft(draft);
+  }, [draft]);
+
   const confirm = () => {
-    if (!canConfirm) return;
-    onConfirm({
-      lat: Number(point.lat.toFixed(6)),
-      lng: Number(point.lng.toFixed(6)),
-      addressText: finalText,
-      components: data?.components ?? [],
-      precision: finalPrecision,
-      region: data?.address?.region ?? null,
-      district: data?.address?.district ?? null,
-    });
+    if (draft) onConfirm(draft);
   };
 
   // B37: Esc — butun ekrandan chiqish.

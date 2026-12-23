@@ -672,6 +672,7 @@ describe.skipIf(!url)('Kuryer (B14, MySQL)', () => {
       agentCashSchema.parse((await as(AGENT1, 'GET', `/agent/cash?period=${period}`)).json());
     const before = await cashOf('day');
     const beforeAll = await cashOf('all');
+    const beforeYesterday = await cashOf('yesterday');
     // Avans (naqd) bilan buyurtma.
     const a = await assigned([{ i: 0, qty: enough(0) }], 'CREDIT', {
       prepaid: { method: 'CASH', amount: 40_000 },
@@ -690,6 +691,15 @@ describe.skipIf(!url)('Kuryer (B14, MySQL)', () => {
     const mid = await cashOf('day');
     expect(mid.cash).toBe(before.cash + 40_000 + b.total);
     expect(mid.count).toBe(before.count + 2);
+    // B107: kecha — bugungi to'lovlar kirmaydi; tanlangan sana (bugun) = "Bugun".
+    expect((await cashOf('yesterday')).cash).toBe(beforeYesterday.cash);
+    const today = new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const byDate = await cashOf(`date&date=${today}`);
+    expect(byDate).toMatchObject({ period: 'date', date: today, cash: mid.cash });
+    expect((await cashOf('date&date=2020-01-01')).cash).toBe(0);
+    expect((await as(AGENT1, 'GET', '/agent/cash?period=date&date=2026-13-01')).statusCode).toBe(
+      400,
+    );
     expect((await cashOf('all')).cash).toBe(beforeAll.cash + 40_000 + b.total);
     // Avansli buyurtma yetkazilmadi → admin bekor qiladi: avans naqddan chiqadi.
     await move(COURIER1, a.id, { to: 'ACCEPTED' }, await versionOf(a.id));

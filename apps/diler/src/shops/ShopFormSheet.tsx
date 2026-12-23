@@ -176,6 +176,9 @@ function ShopForm({
     initialLocation(editing),
   );
   const [picking, setPicking] = useState(location === null);
+  // B106: xaritada pin + qo'lda yozilgan manzil — "Tanlash" bosilmasa ham saqlanadi.
+  const [draft, setDraft] = useState<AddressPickerResult | null>(null);
+  const place = picking ? (draft ?? location) : location;
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [ownerPhoto, setOwnerPhoto] = useState<Blob | null>(null);
   // B70: qarz limiti — yangi magazinda standart 2 000 000 so'm.
@@ -195,14 +198,14 @@ function ShopForm({
     if (!toE164UzPhone(phone)) e.phone = t('shops.form.invalidPhone');
     if (extraPhone.trim() !== '' && extraPhone.trim() !== '+998' && !toE164UzPhone(extraPhone))
       e.extraPhone = t('shops.form.invalidPhone');
-    if (!location) e.location = t('shops.form.locationRequired');
+    if (!place) e.location = t('shops.form.locationRequired');
     return e;
   };
 
   const save = async (force: boolean) => {
     const e = validate();
     setErrors(e);
-    if (Object.keys(e).length > 0 || !location) {
+    if (Object.keys(e).length > 0 || !place) {
       toast.error(t('shops.form.fixErrors'));
       return;
     }
@@ -226,14 +229,14 @@ function ShopForm({
         ownerFullName: owner.trim(),
         ownerPhone: toE164UzPhone(phone) ?? phone,
         extraPhone: extra,
-        addressText: location.addressText,
-        addressComponents: location.components.length > 0 ? location.components : null,
+        addressText: place.addressText,
+        addressComponents: place.components.length > 0 ? place.components : null,
         landmark: landmark.trim(),
-        lat: location.lat,
-        lng: location.lng,
-        geoPrecision: location.precision,
-        ...(location.region ? { region: location.region } : {}),
-        ...(location.district ? { district: location.district } : {}),
+        lat: place.lat,
+        lng: place.lng,
+        geoPrecision: place.precision,
+        ...(place.region ? { region: place.region } : {}),
+        ...(place.district ? { district: place.district } : {}),
         ...(photoKey ? { photoKey } : {}),
         ...(ownerPhotoKey ? { ownerPhotoKey } : {}),
         creditLimit: creditLimit ?? 0,
@@ -362,6 +365,10 @@ function ShopForm({
             // B95: SMY Control "faqat O'zbekiston" — xarita mamlakatdan chiqmaydi.
             {...(region.data?.region?.mapUzOnly ? { restrictArea: UZ_MAP_BOUNDS } : {})}
             labels={labels.picker}
+            onDraft={(d) => {
+              setDraft(d);
+              if (d) setErrors((prev) => ({ ...prev, location: undefined }));
+            }}
             onConfirm={(r) => {
               setLocation(r);
               setPicking(false);
@@ -420,7 +427,7 @@ function ShopForm({
         compress={{ type: 'image/webp', maxSize: 800, quality: 0.8, maxBytes: 800_000 }}
       />
 
-      <Button type="submit" size="lg" fullWidth loading={busy} disabled={busy || picking}>
+      <Button type="submit" size="lg" fullWidth loading={busy} disabled={busy}>
         {t('shops.form.save')}
       </Button>
 
