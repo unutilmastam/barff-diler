@@ -18,7 +18,7 @@ describe('portal (v2)', () => {
   });
 
   it('SMY ilovasi, eski /mijoz/ va /apply/ portalda yo‘q; SMY belgisi yo‘q (B35)', () => {
-    expect(html).not.toContain(APPS.smy.base);
+    expect(html).not.toContain('/smy/');
     expect(html).not.toContain('/mijoz/');
     expect(html).not.toContain('/apply/');
     expect(html).not.toContain('smy-mark');

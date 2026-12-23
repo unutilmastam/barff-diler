@@ -8,9 +8,6 @@ import { execFile } from 'node:child_process';
 import { lstat, readFile, readdir, statfs } from 'node:fs/promises';
 import os from 'node:os';
 import { join } from 'node:path';
-import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
-import { vendorSystemSchema } from '@barff/shared/vendor-system';
-import { requireRole } from '../../plugins/auth';
 import type { Database } from '../../db/client';
 
 export interface SystemOptions {
@@ -217,22 +214,3 @@ export async function vendorSystem(
 export function resetSystemCache(): void {
   cache = null;
 }
-
-export const systemRoutes: FastifyPluginCallbackZod<SystemOptions> = (app, opts, done) => {
-  app.get(
-    '/vendor/system',
-    {
-      preHandler: requireRole('VENDOR'),
-      schema: {
-        tags: ['vendor'],
-        summary: 'Hosting resurslari: disk, xotira (RAM), protsessor, baza hajmi',
-        response: { 200: vendorSystemSchema },
-      },
-    },
-    async (req, reply) => {
-      void reply.header('cache-control', 'no-store');
-      return vendorSystem(req.server.database, opts);
-    },
-  );
-  done();
-};

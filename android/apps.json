@@ -31,13 +31,6 @@
       "name": "BARFF Kuryer",
       "orientation": "portrait",
       "location": true
-    },
-    {
-      "id": "smy",
-      "packageId": "uz.barff.smy",
-      "name": "SMY Control",
-      "orientation": "portrait",
-      "location": false
     }
   ]
 }

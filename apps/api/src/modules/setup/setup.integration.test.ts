@@ -8,8 +8,8 @@ import {
   resetResultSchema,
   resetSummarySchema,
   type ImportKind,
+  type SetupControls,
 } from '@barff/shared';
-import bcrypt from 'bcryptjs';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
@@ -27,8 +27,7 @@ import { DEFAULT_SEED_PASSWORD, seed } from '../../db/seed';
 import { SEED_STAFF } from '../../db/seed-data';
 import { renderXlsx } from '../../lib/xlsx';
 import { readXlsx } from '../../lib/xlsx-read';
-import { ulid } from '../../lib/ulid';
-import { createResetKey } from './controls';
+import { createResetKey, saveControls } from './controls';
 
 const url = process.env.TEST_DATABASE_URL;
 const phone = (key: string) => SEED_STAFF.find((u) => u.key === key)?.phone ?? '';
@@ -496,30 +495,15 @@ describe.skipIf(!url)('Ishga tushirish: Excel import va MOCK tozalash (B20, MySQ
     ).toBe(400);
   });
 
-  it('B97: SMY Control menyularni o‘chiradi; noldan boshlash faqat USB kalit bilan', async () => {
-    const VENDOR = '+998917111911';
-    const [had] = await database.db
+  it('B97/B110: SMY Control menyularni o‘chiradi; noldan boshlash faqat USB kalit bilan', async () => {
+    // B110: sozlama va kalit izi SMY Control'dan keladi (connector) — testda to'g'ridan-to'g'ri.
+    const [adminRow] = await database.db
       .select({ id: s.users.id })
       .from(s.users)
-      .where(eq(s.users.phone, VENDOR));
-    if (!had) {
-      await database.db.insert(s.users).values({
-        publicId: ulid(),
-        phone: VENDOR,
-        passwordHash: await bcrypt.hash(DEFAULT_SEED_PASSWORD, 4),
-        fullName: 'MOCK SMY',
-        role: 'VENDOR',
-      });
-    }
-    const put = (body: unknown) =>
-      app.inject({
-        method: 'PUT',
-        url: '/api/v1/vendor/setup-controls',
-        headers: { authorization: `Bearer ${tokens.get(VENDOR) ?? ''}` },
-        payload: body as Record<string, unknown>,
-      });
-    await token(VENDOR);
-    // Admin SMY sozlamasini o'zgartira olmaydi.
+      .where(eq(s.users.phone, ADMIN));
+    const by = { userId: adminRow?.id ?? 0, ip: '127.0.0.1' };
+    const put = (body: SetupControls) => saveControls(database.db, body, by);
+    // Eski SMY yo'li yo'q.
     expect(
       (
         await app.inject({
@@ -529,7 +513,7 @@ describe.skipIf(!url)('Ishga tushirish: Excel import va MOCK tozalash (B20, MySQ
           payload: { mockPurge: false, fullReset: false },
         })
       ).statusCode,
-    ).toBe(403);
+    ).toBe(404);
 
     // Kalit hali yo'q — NOT_SET.
     await database.db.delete(s.settings).where(eq(s.settings.key, 'vendor.reset_key'));
@@ -543,9 +527,7 @@ describe.skipIf(!url)('Ishga tushirish: Excel import va MOCK tozalash (B20, MySQ
     expect(notSet.json()).toMatchObject({ error: { details: { usbKey: 'NOT_SET' } } });
 
     // SMY yangi kalit yaratadi — fayl matni bir marta.
-    const created = await as(VENDOR, 'POST', '/vendor/setup-controls/key');
-    expect(created.statusCode, created.body).toBe(201);
-    const file = created.json<{ content: string; fileName: string }>().content;
+    const file = (await createResetKey(database.db, by)).content;
     expect(file.startsWith('BARFF-NOLDAN-KALIT v1')).toBe(true);
     expect((await as(ADMIN, 'GET', '/admin/setup-controls')).json()).toMatchObject({
       usbKey: true,
@@ -573,13 +555,12 @@ describe.skipIf(!url)('Ishga tushirish: Excel import va MOCK tozalash (B20, MySQ
     });
 
     // Yangi kalit — eskisi bekor.
-    await as(VENDOR, 'POST', '/vendor/setup-controls/key');
+    await createResetKey(database.db, by);
     const old = await as(ADMIN, 'POST', '/admin/data-reset', { confirm: 'NOLDAN', usbKey: file });
     expect(old.json()).toMatchObject({ error: { details: { usbKey: 'INVALID' } } });
 
     // Menyular o'chirilsa — server ham rad etadi.
-    const saved = await put({ mockPurge: false, fullReset: false });
-    expect(saved.statusCode, saved.body).toBe(200);
+    await put({ mockPurge: false, fullReset: false });
     expect((await as(ADMIN, 'GET', '/admin/setup-controls')).json()).toMatchObject({
       mockPurge: false,
       fullReset: false,
@@ -592,6 +573,6 @@ describe.skipIf(!url)('Ishga tushirish: Excel import va MOCK tozalash (B20, MySQ
       usbKey: await usbKey(),
     });
     expect(reset.json()).toMatchObject({ error: { details: { disabled: 'fullReset' } } });
-    expect((await put({ mockPurge: true, fullReset: true })).statusCode).toBe(200);
+    await put({ mockPurge: true, fullReset: true });
   });
 });

@@ -70,8 +70,7 @@ export const removeStaffAvatar = (session: AuthSession, id: string) =>
 
 /** Xodim kiradigan ilova manzili (Agent → /diler/, Omborchi → /ombor/ ...). */
 export function appLinkFor(role: StaffRole, origin = window.location.origin): string {
-  const app = appForRole(role);
-  return `${origin}${app.base}`;
+  return `${origin}${appForRole(role)?.base ?? '/'}`;
 }
 
 /** Eslab qolish oson, lekin taxmin qilib bo'lmaydigan parol: 10 belgi (o'xshash harflarsiz). */

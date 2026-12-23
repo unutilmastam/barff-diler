@@ -1,17 +1,7 @@
 import {
   appAboutSchema,
-  extendSubscriptionSchema,
   licenseStatusRegionSchema,
-  lockSubscriptionSchema,
-  subscriptionNavSchema,
   subscriptionPaymentListSchema,
-  updateAppAboutSchema,
-  regionSettingsSchema,
-  updateSubscriptionSchema,
-  vendorHealthSchema,
-  vendorRegionSchema,
-  vendorSubscriptionSchema,
-  vendorUsageSchema,
 } from '@barff/shared';
 import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
@@ -20,17 +10,10 @@ import { AppError } from '../../lib/errors';
 import { renderReceiptPdf } from '../../lib/receipt-pdf';
 import { clientIp } from '../../lib/runtime';
 import { requireAuth, requireRole } from '../../plugins/auth';
-import { readAbout, saveAbout } from './about';
-import * as usage from './usage';
+import { readAbout } from './about';
 
 function license(req: FastifyRequest) {
   const svc = req.server.license;
-  if (!svc) throw AppError.serviceUnavailable();
-  return svc;
-}
-
-function regionOf(req: FastifyRequest) {
-  const svc = req.server.region;
   if (!svc) throw AppError.serviceUnavailable();
   return svc;
 }
@@ -49,8 +32,8 @@ function db(req: FastifyRequest) {
 const paymentParams = z.object({ id: z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/) });
 
 /**
- * Obuna (docs/09 §6). `/license/status` va `/vendor/*` — obuna middleware istisnosi
- * (to'xtatilganda ham ishlaydi). `/license/payments` — himoya ortida.
+ * Obuna (docs/09 §6). `/license/status` — obuna middleware istisnosi (to'xtatilganda ham
+ * ishlaydi). Obunani boshqarish — B110 dan faqat SMY Control'da (modules/smy/connector.ts).
  */
 export const licenseRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
   app.get(
@@ -104,185 +87,10 @@ export const licenseRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
     async (req) => readAbout(db(req).db),
   );
 
-  /* ---------------------------------------------------------------- VENDOR (SMY ilovasi) */
-
-  app.put(
-    '/vendor/about',
-    {
-      preHandler: requireRole('VENDOR'),
-      schema: {
-        tags: ['vendor'],
-        summary: '"Ilova haqida" matnini o‘zgartirish (faqat obuna nazoratchisi)',
-        body: updateAppAboutSchema,
-        response: { 200: appAboutSchema },
-      },
-    },
-    async (req) =>
-      saveAbout(db(req).db, req.body, { userId: authOf(req).userId, ip: clientIp(req) }),
-  );
-
-  // B95: davlat va domen cheklovi — faqat SMY Control.
-  app.get(
-    '/vendor/region',
-    {
-      preHandler: requireRole('VENDOR'),
-      schema: {
-        tags: ['vendor'],
-        summary: 'Davlat/domen cheklovi: sozlamalar, sizning IP, bloklangan urinishlar',
-        response: { 200: vendorRegionSchema },
-      },
-    },
-    async (req) => {
-      const region = regionOf(req);
-      return region.vendorView(await region.settings(), clientIp(req), req.hostname);
-    },
-  );
-
-  app.put(
-    '/vendor/region',
-    {
-      preHandler: requireRole('VENDOR'),
-      schema: {
-        tags: ['vendor'],
-        summary: 'Davlat/domen cheklovini saqlash (SMY ilovasining o‘ziga ta’sir qilmaydi)',
-        body: regionSettingsSchema,
-        response: { 200: vendorRegionSchema },
-      },
-    },
-    async (req) => {
-      const region = regionOf(req);
-      const saved = await region.save(req.body, { userId: authOf(req).userId, ip: clientIp(req) });
-      return region.vendorView(saved, clientIp(req), req.hostname);
-    },
-  );
-
-  app.get(
-    '/vendor/subscription',
-    {
-      preHandler: requireRole('VENDOR'),
-      schema: {
-        tags: ['vendor'],
-        summary: 'Obuna: holat, sozlamalar, hodisalar',
-        response: { 200: vendorSubscriptionSchema },
-      },
-    },
-    async (req) => license(req).vendorView(),
-  );
-
-  app.post(
-    '/vendor/subscription/extend',
-    {
-      preHandler: requireRole('VENDOR'),
-      schema: {
-        tags: ['vendor'],
-        summary: 'To‘lov qayd etish: paid_until = max(now, paid_until) + N oy',
-        body: extendSubscriptionSchema,
-        response: { 200: vendorSubscriptionSchema },
-      },
-    },
-    async (req) => license(req).extend(authOf(req).userId, req.body, clientIp(req)),
-  );
-
-  app.patch(
-    '/vendor/subscription',
-    {
-      preHandler: requireRole('VENDOR'),
-      schema: {
-        tags: ['vendor'],
-        summary: 'Oylik summa, imtiyozli kunlar, tarif',
-        body: updateSubscriptionSchema,
-        response: { 200: vendorSubscriptionSchema },
-      },
-    },
-    async (req) => license(req).update(authOf(req).userId, req.body, clientIp(req)),
-  );
-
-  app.put(
-    '/vendor/subscription/nav',
-    {
-      preHandler: requireRole('VENDOR'),
-      schema: {
-        tags: ['vendor'],
-        summary:
-          'B64: admin ilovasidagi "Obuna" tugmasini yashirish/ko‘rsatish (obuna o‘zgarmaydi)',
-        body: subscriptionNavSchema,
-        response: { 200: vendorSubscriptionSchema },
-      },
-    },
-    async (req) => license(req).setNavHidden(authOf(req).userId, req.body.hidden, clientIp(req)),
-  );
-
-  app.post(
-    '/vendor/subscription/lock',
-    {
-      preHandler: requireRole('VENDOR'),
-      schema: {
-        tags: ['vendor'],
-        summary: 'Tizimni qo‘lda bloklash',
-        body: lockSubscriptionSchema,
-        response: { 200: vendorSubscriptionSchema },
-      },
-    },
-    async (req) => license(req).lock(authOf(req).userId, req.body.reason, clientIp(req)),
-  );
-
-  app.post(
-    '/vendor/subscription/unlock',
-    {
-      preHandler: requireRole('VENDOR'),
-      schema: {
-        tags: ['vendor'],
-        summary: 'Blokdan chiqarish',
-        body: lockSubscriptionSchema,
-        response: { 200: vendorSubscriptionSchema },
-      },
-    },
-    async (req) => license(req).unlock(authOf(req).userId, req.body.reason, clientIp(req)),
-  );
-
-  app.get(
-    '/vendor/payments',
-    {
-      preHandler: requireRole('VENDOR'),
-      schema: {
-        tags: ['vendor'],
-        summary: 'Obuna to‘lovlari',
-        response: { 200: subscriptionPaymentListSchema },
-      },
-    },
-    async (req) => ({ items: await license(req).payments() }),
-  );
-
-  app.get(
-    '/vendor/usage',
-    {
-      preHandler: requireRole('VENDOR'),
-      schema: {
-        tags: ['vendor'],
-        summary: 'Foydalanish statistikasi — faqat sonlar, summalarsiz',
-        response: { 200: vendorUsageSchema },
-      },
-    },
-    async (req) => usage.vendorUsage(db(req).db, new Date()),
-  );
-
-  app.get(
-    '/vendor/health',
-    {
-      preHandler: requireRole('VENDOR'),
-      schema: {
-        tags: ['vendor'],
-        summary: 'Tizim salomatligi: versiya, ishlash vaqti, baza, xatolar',
-        response: { 200: vendorHealthSchema },
-      },
-    },
-    async (req) => usage.vendorHealth(db(req)),
-  );
-
   app.get(
     '/vendor/payments/:id/receipt.pdf',
     {
-      preHandler: requireRole('VENDOR', 'ADMIN'),
+      preHandler: requireRole('ADMIN'),
       schema: {
         tags: ['vendor'],
         summary: 'To‘lov kvitansiyasi (PDF)',

@@ -56,6 +56,7 @@ export function notifyQueued(): void {
 /** Rol uchun buyurtma sahifasi (push va "Ilovada ochish"). */
 export function orderPath(role: Role, orderPublicId: string | null): string {
   const app = appForRole(role);
+  if (!app) return '/';
   if (!orderPublicId) return `${app.base}notifications`;
   switch (app.id) {
     case 'diler':

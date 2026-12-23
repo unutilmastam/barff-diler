@@ -9,9 +9,6 @@ import {
   resetResultSchema,
   resetSummarySchema,
   adminSetupControlsSchema,
-  resetKeyCreatedSchema,
-  setupControlsSchema,
-  vendorSetupControlsSchema,
 } from '@barff/shared';
 import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginCallbackZod, ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -196,58 +193,6 @@ export const setupRoutes: FastifyPluginCallbackZod<SetupRoutesOptions> = (app, o
       },
     },
     async (req) => controls.adminView(database(req).db),
-  );
-
-  app.get(
-    '/vendor/setup-controls',
-    {
-      preHandler: requireRole('VENDOR'),
-      schema: {
-        tags: ['vendor'],
-        summary: 'Tozalash menyulari va USB kalit holati',
-        response: { 200: vendorSetupControlsSchema },
-      },
-    },
-    async (req) => controls.vendorView(database(req).db),
-  );
-
-  app.put(
-    '/vendor/setup-controls',
-    {
-      preHandler: requireRole('VENDOR'),
-      schema: {
-        tags: ['vendor'],
-        summary: 'Admin ilovasidagi tozalash menyularini yoqish/o‘chirish',
-        body: setupControlsSchema,
-        response: { 200: vendorSetupControlsSchema },
-      },
-    },
-    async (req) =>
-      controls.saveControls(database(req).db, req.body, {
-        userId: authOf(req).userId,
-        ip: req.ip,
-      }),
-  );
-
-  app.post(
-    '/vendor/setup-controls/key',
-    {
-      preHandler: requireRole('VENDOR'),
-      config: { rateLimit: { max: 12, timeWindow: '1 minute' } },
-      schema: {
-        tags: ['vendor'],
-        summary: 'Yangi USB kalit fayli (eskisi bekor bo‘ladi; fayl faqat bir marta beriladi)',
-        response: { 201: resetKeyCreatedSchema },
-      },
-    },
-    async (req, reply) => {
-      const created = await controls.createResetKey(database(req).db, {
-        userId: authOf(req).userId,
-        ip: req.ip,
-      });
-      void reply.header('cache-control', 'no-store');
-      return reply.code(201).send(created);
-    },
   );
 
   done();

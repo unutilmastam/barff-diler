@@ -52,7 +52,8 @@ export async function authenticate(req: FastifyRequest): Promise<AuthContext> {
     .where(eq(s.users.publicId, claims.sub))
     .limit(1);
 
-  if (!row || !row.isActive || row.role !== claims.role) {
+  // B110: VENDOR (eski SMY) sessiyalari ham yaroqsiz — SMY endi alohida tizim.
+  if (!row || !row.isActive || row.role !== claims.role || row.role === 'VENDOR') {
     throw AppError.unauthorized('Sessiya yaroqsiz');
   }
   const auth: AuthContext = {

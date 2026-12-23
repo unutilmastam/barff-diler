@@ -38,15 +38,5 @@
         "C8:5D:DA:F5:AB:5D:C5:40:6C:60:BB:01:ED:EA:8D:F5:EC:81:76:EA:28:9E:5A:45:07:46:DC:19:14:E5:83:FC"
       ]
     }
-  },
-  {
-    "relation": ["delegate_permission/common.handle_all_urls"],
-    "target": {
-      "namespace": "android_app",
-      "package_name": "uz.barff.smy",
-      "sha256_cert_fingerprints": [
-        "C8:5D:DA:F5:AB:5D:C5:40:6C:60:BB:01:ED:EA:8D:F5:EC:81:76:EA:28:9E:5A:45:07:46:DC:19:14:E5:83:FC"
-      ]
-    }
   }
 ]

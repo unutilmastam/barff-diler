@@ -1,5 +1,4 @@
-import { authTokenResponseSchema, vendorRegionSchema, type RegionSettings } from '@barff/shared';
-import bcrypt from 'bcryptjs';
+import { authTokenResponseSchema, type RegionSettings } from '@barff/shared';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../app';
@@ -9,13 +8,11 @@ import { runMigrations } from '../../db/migrate';
 import * as s from '../../db/schema';
 import { DEFAULT_SEED_PASSWORD, seed } from '../../db/seed';
 import { SEED_STAFF } from '../../db/seed-data';
-import { ulid } from '../../lib/ulid';
 import { RegionService } from './region';
 
 const url = process.env.TEST_DATABASE_URL;
 const phone = (key: string) => SEED_STAFF.find((u) => u.key === key)?.phone ?? '';
 const ADMIN = phone('admin');
-const VENDOR = '+998917111911';
 const UZ_IP = '84.54.64.1';
 const RU_IP = '77.88.8.8';
 const OTHER_IP = '8.8.8.8';
@@ -55,27 +52,21 @@ describe.skipIf(!url)('B95: davlat va domen cheklovi (SMY boshqaradi)', () => {
       },
       ...(o.body === undefined ? {} : { payload: o.body as Record<string, unknown> }),
     });
-  const save = async (settings: RegionSettings, ip = UZ_IP) => {
-    const res = await req(VENDOR, 'PUT', '/vendor/region', { ip, body: settings });
-    expect(res.statusCode, res.body).toBe(200);
-    return vendorRegionSchema.parse(res.json());
+  let region: RegionService;
+  /** B110: hudud sozlamasi faqat SMY Control'dan keladi (connector → region.apply). */
+  const save = async (settings: RegionSettings) => {
+    await region.apply(settings);
   };
 
   beforeAll(async () => {
     database = createDatabase(url ?? '');
     await runMigrations(database, () => undefined);
     await seed(database, { reset: true, log: () => undefined });
-    await database.db.insert(s.users).values({
-      publicId: ulid(),
-      phone: VENDOR,
-      passwordHash: await bcrypt.hash(DEFAULT_SEED_PASSWORD, 4),
-      fullName: 'MOCK SMY',
-      role: 'VENDOR',
-    });
+    region = new RegionService(database.db, { production: true });
     app = await buildApp({
       env: loadEnv({ NODE_ENV: 'test', RATE_LIMIT_MAX: '1000000' }),
       database,
-      region: new RegionService(database.db, { production: true }),
+      region,
       logger: false,
     });
     await app.ready();
@@ -98,20 +89,17 @@ describe.skipIf(!url)('B95: davlat va domen cheklovi (SMY boshqaradi)', () => {
       402,
     );
     expect((await req(ADMIN, 'GET', '/products', { host: 'localhost' })).statusCode).toBe(200);
-    // SMY egasi begona domenda ham ishlaydi.
-    expect((await req(VENDOR, 'GET', '/about', { host: 'barff.tj' })).statusCode).toBe(200);
   });
 
-  it('Rossiya o‘chirilsa — u yerdan ishlamaydi; SMY Control Rossiyadan ham ishlaydi', async () => {
-    expect((await req(ADMIN, 'PUT', '/vendor/region', { body: {} })).statusCode).toBe(403);
-    const view = await save({
+  it('Rossiya o‘chirilsa (SMY sozlamasi) — u yerdan ishlamaydi; qayta yoqilsa ishlaydi', async () => {
+    expect((await req(ADMIN, 'PUT', '/vendor/region', { body: {} })).statusCode).toBe(404);
+    const settings: RegionSettings = {
       ipCheck: true,
       countries: { UZ: true, TJ: false, RU: false, OTHER: false },
       domainLock: true,
       mapUzOnly: true,
-    });
-    expect(view.you.country).toBe('UZ');
-    expect(view.youWouldBeBlocked).toBe(false);
+    };
+    await save(settings);
 
     expect((await req(ADMIN, 'GET', '/products', { ip: UZ_IP })).statusCode).toBe(200);
     const ru = await req(ADMIN, 'GET', '/products', { ip: RU_IP });
@@ -128,19 +116,11 @@ describe.skipIf(!url)('B95: davlat va domen cheklovi (SMY boshqaradi)', () => {
       region: { blocked: 'COUNTRY', country: 'RU', mapUzOnly: true },
     });
 
-    // SMY Control egasi Rossiyada: hamma narsa ishlaydi, sozlamani qaytarib yoqa oladi.
-    expect((await req(VENDOR, 'GET', '/vendor/usage', { ip: RU_IP })).statusCode).toBe(200);
-    expect((await req(VENDOR, 'GET', '/about', { ip: RU_IP })).statusCode).toBe(200);
-    const fromRu = await req(VENDOR, 'GET', '/vendor/region', { ip: RU_IP });
-    const v = vendorRegionSchema.parse(fromRu.json());
-    expect(v.youWouldBeBlocked).toBe(true);
-    expect(v.blocked.some((b) => b.country === 'RU' && b.reason === 'COUNTRY')).toBe(true);
-
-    const back = await save(
-      { ...v.settings, countries: { ...v.settings.countries, RU: true } },
-      RU_IP,
+    // Bloklangan urinishlar SMY hisobotiga yoziladi.
+    expect(region.blockedLog().some((b) => b.country === 'RU' && b.reason === 'COUNTRY')).toBe(
+      true,
     );
-    expect(back.youWouldBeBlocked).toBe(false);
+    await save({ ...settings, countries: { ...settings.countries, RU: true } });
     expect((await req(ADMIN, 'GET', '/products', { ip: RU_IP })).statusCode).toBe(200);
   });
 
@@ -157,8 +137,7 @@ describe.skipIf(!url)('B95: davlat va domen cheklovi (SMY boshqaradi)', () => {
     });
     expect(tashkent.statusCode, tashkent.body).toBe(200);
 
-    const cur = vendorRegionSchema.parse((await req(VENDOR, 'GET', '/vendor/region')).json());
-    await save({ ...cur.settings, mapUzOnly: false });
+    await save({ ...(await region.settings()), mapUzOnly: false });
     expect(
       (await req(ADMIN, 'PATCH', `/shops/${shop.id}`, { body: { lat: 38.56, lng: 68.78 } }))
         .statusCode,

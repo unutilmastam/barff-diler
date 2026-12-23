@@ -106,7 +106,7 @@ export const passwordResetRoutes: FastifyPluginCallbackZod<PasswordResetOptions>
         expiresAt: new Date(now.getTime() + RESET_TOKEN_TTL_MIN * 60_000),
       });
       const base = opts.appUrl.replace(/\/+$/, '');
-      const link = `${base}${appForRole(user.role).base}reset-password?token=${token}`;
+      const link = `${base}${appForRole(user.role)?.base ?? '/'}reset-password?token=${token}`;
       try {
         const sent = await opts.mail.deliver({
           to: email,

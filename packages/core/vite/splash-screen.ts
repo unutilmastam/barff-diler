@@ -7,12 +7,12 @@
  * Shu fayl iOS splash rasmlari generatori (scripts/gen-splash.mjs) uchun ham yagona manba.
  */
 
-export type SplashAppId = 'admin' | 'diler' | 'ombor' | 'kuryer' | 'smy';
+export type SplashAppId = 'admin' | 'diler' | 'ombor' | 'kuryer';
 
 const SVG_ATTRS =
   'viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 
-/** Har bir ilovaning rasmi: Agent — do'kon, Kuryer — mashina, Ombor — qutilar, Admin — grafik, SMY — S belgisi. */
+/** Har bir ilovaning rasmi: Agent — do'kon, Kuryer — mashina, Ombor — qutilar, Admin — grafik. */
 const ART: Record<SplashAppId, string> = {
   diler:
     '<g class="bs-store"><path d="M16 40v38h44V40"/><path d="M12 26l6-12h40l6 12z"/>' +
@@ -38,10 +38,6 @@ const ART: Record<SplashAppId, string> = {
     '<rect class="bs-col c3" x="54" y="52" width="10" height="32" rx="2"/>' +
     '<rect class="bs-col c4" x="70" y="34" width="10" height="50" rx="2"/>' +
     '<path class="bs-trend" pathLength="100" d="M20 44l16-12 16 8 22-22M66 18h8v8"/>',
-  // B108: SMY CONTROL belgisi — olti burchak ichida "S".
-  smy:
-    '<path class="bs-shield" stroke-width="4" d="M48 4l38 22v44L48 92 10 70V26z"/>' +
-    '<path class="bs-tick" pathLength="100" stroke-width="7.5" stroke-linecap="butt" stroke-linejoin="bevel" d="M69 30H39l-13 7.5 44 21-13 7.5H27"/>',
 };
 
 /** Rasm ichidagi animatsiyalar (inline SVG va `<img>` SVG uchun bir xil). */
@@ -61,9 +57,6 @@ const ART_CSS = [
   '.bs-col{transform-box:fill-box;transform-origin:bottom;animation:bs-grow 2.8s ease-in-out infinite both}',
   '.bs-col.c2{animation-delay:.12s}.bs-col.c3{animation-delay:.24s}.bs-col.c4{animation-delay:.36s}',
   '.bs-trend{stroke-dasharray:100;animation:bs-draw 2.8s ease-in-out infinite both}',
-  // SMY: olti burchak "nafas oladi", S chiziladi.
-  '.bs-shield{transform-box:fill-box;transform-origin:center;animation:bs-breathe 2.4s ease-in-out infinite}',
-  '.bs-tick{stroke-dasharray:100;animation:bs-draw 2.4s ease-in-out infinite both}',
   '@keyframes bs-bob{50%{transform:translateY(-5px) rotate(4deg)}}',
   '@keyframes bs-tick-pop{0%,20%{transform:scale(0);opacity:0}35%{transform:scale(1.2);opacity:1}45%,85%{transform:scale(1);opacity:1}100%{transform:scale(0);opacity:0}}',
   '@keyframes bs-bump{to{transform:translateY(-1.5px)}}',
@@ -73,16 +66,14 @@ const ART_CSS = [
   '@keyframes bs-drop{0%{opacity:0;transform:translateY(-46px)}18%{opacity:1;transform:none}80%{opacity:1;transform:none}100%{opacity:0;transform:none}}',
   '@keyframes bs-grow{0%{transform:scaleY(.15)}45%,80%{transform:scaleY(1)}100%{transform:scaleY(.15)}}',
   '@keyframes bs-draw{0%{stroke-dashoffset:100}45%,80%{stroke-dashoffset:0}100%{stroke-dashoffset:-100}}',
-  '@keyframes bs-breathe{50%{transform:scale(1.06)}}',
 ].join('');
 
-/** Splash'dagi katta so'z: BARFF ilovalarida — "BARFF", SMY'da — o'z brendi (B108). */
+/** Splash'dagi katta so'z. */
 const WORD: Record<SplashAppId, string> = {
   diler: 'BARFF',
   kuryer: 'BARFF',
   ombor: 'BARFF',
   admin: 'BARFF',
-  smy: 'SMY',
 };
 
 /** Ilova nomi (splash ostida): katta so'zdan keyin. */
@@ -91,7 +82,6 @@ const LABEL: Record<SplashAppId, string> = {
   kuryer: 'Kuryer',
   ombor: 'Ombor',
   admin: 'Admin',
-  smy: 'CONTROL',
 };
 
 /**
@@ -169,7 +159,6 @@ export function splashCss(id: SplashAppId): string {
     '@keyframes bs-drop{0%{opacity:0;transform:translateY(-46px)}18%{opacity:1;transform:none}80%{opacity:1;transform:none}100%{opacity:0;transform:none}}',
     '@keyframes bs-grow{0%{transform:scaleY(.15)}45%,80%{transform:scaleY(1)}100%{transform:scaleY(.15)}}',
     '@keyframes bs-draw{0%{stroke-dashoffset:100}45%,80%{stroke-dashoffset:0}100%{stroke-dashoffset:-100}}',
-    '@keyframes bs-breathe{50%{transform:scale(1.06)}}',
     '@media (prefers-reduced-motion:reduce){#barff-splash *,#barff-splash *::before,#barff-splash *::after{animation:none!important}}',
     // iOS rasmi: animatsiyasiz, tugal holat (chiziqlar to'liq, qutilar joyida).
     '#barff-splash[data-still] *,#barff-splash[data-still] *::before,#barff-splash[data-still] *::after{animation:none!important}',

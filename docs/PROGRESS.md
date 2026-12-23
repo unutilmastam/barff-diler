@@ -1779,6 +1779,26 @@ Ilgari `working_days` standart [1..6] edi (yakshanba yopiq) va o'zgartirish joyi
 - e2e `diler-bonus.spec.ts`. Admin `board.test.tsx` — sekin CI uchun birinchi kutish 10 s
   (B90 CI shu testda vaqtdan o'tib qolgan edi).
 
+## B110 — Eski SMY ilovasi BARFF'dan olib tashlandi (S3)
+
+SMY Control endi butunlay alohida tizim (`unutilmastam/SMY-control`, https://smy.itcode.uz);
+BARFF unga faqat ulagich (B109) orqali bog'lanadi.
+
+- `apps/smy` o'chirildi; `APP_IDS` — 4 ta ilova. `appForRole('VENDOR')` → `null`.
+- API: barcha `/vendor/*` boshqaruv yo'llari (obuna, to'lovlar, statistika, hudud, "Ilova haqida",
+  tozalash menyulari, USB kalit, disk/RAM) va Face ID (passkey) yo'llari olib tashlandi.
+  Qoldi: `GET /vendor/payments/:id/receipt.pdf` — faqat ADMIN (admin ilovasidagi kvitansiya).
+- VENDOR hisobi BARFF'ga kira olmaydi (403, "SMY Control endi alohida"), eski sessiyalar yaroqsiz.
+- Server: `/smy/*` → 301 https://smy.itcode.uz/; telefonga o'rnatilgan eski PWA uchun
+  `/smy/sw.js` o'z keshini tozalab o'zini o'chiradi va oynani yangi manzilga yuboradi.
+- Deploy/CI/Android/Lighthouse/splash/size-limit ro'yxatlaridan `smy` olib tashlandi;
+  `scripts/gen-app-icons.mjs` (faqat SMY ikonkasini yasardi) o'chirildi. Eski `public_html/diler/smy`
+  papkasi keyingi deployda `rsync --delete` bilan o'zi o'chadi.
+- Testlar yangi tartibga moslandi: obuna/hudud/tozalash sozlamalari endi SMY litsenziyasi
+  (`applyRemote`, `region.apply`, `saveControls`) orqali tekshiriladi; xavfsizlik jadvalida V roli yo'q.
+
+Qoldi: `passkeys` jadvali bazada qoldi (bo'sh, zarari yo'q) — keyinroq migratsiya bilan olinishi mumkin.
+
 ## B109 — SMY Control ulagichi (markaziy boshqaruvga ulanish)
 
 SMY Control alohida tizimga (o'z ombori `unutilmastam/SMY-control`, hosting `smy.itcode.uz`)

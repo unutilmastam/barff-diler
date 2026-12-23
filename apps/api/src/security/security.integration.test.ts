@@ -1,4 +1,3 @@
-import bcrypt from 'bcryptjs';
 import type { FastifyInstance } from 'fastify';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,10 +7,8 @@ import { buildApp } from '../app';
 import { loadEnv } from '../config';
 import { createDatabase, type Database } from '../db/client';
 import { runMigrations } from '../db/migrate';
-import * as s from '../db/schema';
 import { DEFAULT_SEED_PASSWORD, seed } from '../db/seed';
 import { SEED_STAFF } from '../db/seed-data';
-import { ulid } from '../lib/ulid';
 
 /**
  * B20 xavfsizlik: HAR BIR endpoint × HAR BIR rol.
@@ -19,7 +16,7 @@ import { ulid } from '../lib/ulid';
  * Kutilgan jadval quyida qo'lda yozilgan. Yangi endpoint qo'shilsa-yu, bu yerga
  * yozilmasa — test qizil bo'ladi: ruxsat har doim ongli qaror bo'lishi shart.
  *
- * Harflar: A=ADMIN M=MANAGER W=WAREHOUSE C=COURIER X=ACCOUNTANT O=OWNER G=AGENT V=VENDOR.
+ * Harflar: A=ADMIN M=MANAGER W=WAREHOUSE C=COURIER X=ACCOUNTANT O=OWNER G=AGENT.
  * PUBLIC — tokensiz ochiq (sababi PUBLIC_REASON da).
  */
 const PUBLIC = 'PUBLIC';
@@ -39,10 +36,6 @@ const PUBLIC_REASON: Record<string, string> = {
   'POST /auth/password/forgot':
     'B61: parolni unutdim — javob doim bir xil, IP/pochta cheklovi, xat faqat pochta egasiga',
   'POST /auth/password/reset': 'B61: faqat pochtadagi bir martalik token bilan (30 daq)',
-  'POST /auth/passkey/login/options':
-    'B98: Face ID — faqat tasodifiy challenge va imzolangan chipta (rate-limit)',
-  'POST /auth/passkey/login/verify':
-    'B98: Face ID — WebAuthn imzosi tekshiriladi, faqat VENDOR, challenge bir martalik',
   'POST /cron/tick': 'CRON_KEY bilan himoyalangan (yo‘q bo‘lsa 404)',
   'GET /cron/tick': 'CRON_KEY bilan himoyalangan (yo‘q bo‘lsa 404)',
 };
@@ -58,12 +51,6 @@ const EXPECTED: Record<string, string> = {
   'POST /auth/device/appeal': PUBLIC,
   'POST /auth/password/forgot': PUBLIC,
   'POST /auth/password/reset': PUBLIC,
-  'POST /auth/passkey/login/options': PUBLIC,
-  'POST /auth/passkey/login/verify': PUBLIC,
-  'POST /auth/passkey/register/options': 'V',
-  'POST /auth/passkey/register/verify': 'V',
-  'GET /auth/passkeys': 'V',
-  'DELETE /auth/passkeys/:id': 'V',
   'POST /auth/me/avatar': 'AMXO',
   'DELETE /auth/me/avatar': 'AMXO',
   'POST /admin/users/:id/access-code': 'A',
@@ -72,29 +59,13 @@ const EXPECTED: Record<string, string> = {
   'POST /admin/devices/:id/revoke': 'A',
   // Bearer emas, refresh cookie bilan ishlaydi — hech bir rol tokeni yetmaydi.
   'POST /auth/refresh': '',
-  'GET /auth/me': 'VAMWCXOG',
-  'PATCH /auth/me': 'VAMWCXOG',
-  'GET /license/status': 'VAMWCXOG',
+  'GET /auth/me': 'AMWCXOG',
+  'PATCH /auth/me': 'AMWCXOG',
+  'GET /license/status': 'AMWCXOG',
   'GET /license/payments': 'AO',
-  'GET /about': 'AMWCXOGV',
-  'PUT /vendor/about': 'V',
-  'GET /vendor/subscription': 'V',
-  'POST /vendor/subscription/extend': 'V',
-  'PATCH /vendor/subscription': 'V',
-  'POST /vendor/subscription/lock': 'V',
-  'PUT /vendor/subscription/nav': 'V',
-  'POST /vendor/subscription/unlock': 'V',
-  'GET /vendor/payments': 'V',
-  'GET /vendor/usage': 'V',
-  'GET /vendor/region': 'V',
-  'PUT /vendor/region': 'V',
-  'GET /vendor/setup-controls': 'V',
-  'PUT /vendor/setup-controls': 'V',
-  'POST /vendor/setup-controls/key': 'V',
+  'GET /about': 'AMWCXOG',
   'GET /admin/setup-controls': 'A',
-  'GET /vendor/health': 'V',
-  'GET /vendor/system': 'V',
-  'GET /vendor/payments/:id/receipt.pdf': 'VA',
+  'GET /vendor/payments/:id/receipt.pdf': 'A',
   'GET /categories': 'AMWCXOG',
   'GET /products': 'AMWCXOG',
   'GET /products/:id': 'AMWCXOG',
@@ -279,11 +250,11 @@ const EXPECTED: Record<string, string> = {
   'DELETE /admin/shops/:id': 'AM',
   'GET /admin/agents': 'AMXO',
   'GET /admin/audit': 'AO',
-  'GET /notifications': 'VAMWCXOG',
-  'POST /notifications/read': 'VAMWCXOG',
-  'GET /push/config': 'VAMWCXOG',
-  'POST /push/subscribe': 'VAMWCXOG',
-  'DELETE /push/subscribe': 'VAMWCXOG',
+  'GET /notifications': 'AMWCXOG',
+  'POST /notifications/read': 'AMWCXOG',
+  'GET /push/config': 'AMWCXOG',
+  'POST /push/subscribe': 'AMWCXOG',
+  'DELETE /push/subscribe': 'AMWCXOG',
   'GET /admin/mail': 'A',
   'PUT /admin/mail': 'A',
   'DELETE /admin/mail': 'A',
@@ -303,9 +274,9 @@ const EXPECTED: Record<string, string> = {
   'GET /admin/telegram/personal-routes': 'A',
   'PUT /admin/telegram/personal-routes': 'A',
   'POST /admin/telegram/purge': 'A',
-  'GET /me/telegram': 'VAMWCXOG',
-  'POST /me/telegram/link': 'VAMWCXOG',
-  'DELETE /me/telegram': 'VAMWCXOG',
+  'GET /me/telegram': 'AMWCXOG',
+  'POST /me/telegram/link': 'AMWCXOG',
+  'DELETE /me/telegram': 'AMWCXOG',
   // Telegram o'z maxfiy sarlavhasi bilan keladi — rol tokeni yetmaydi.
   'POST /telegram/webhook': '',
   'POST /cron/tick': PUBLIC,
@@ -320,10 +291,8 @@ const ROLE_OF: Record<string, string> = {
   X: 'ACCOUNTANT',
   O: 'OWNER',
   G: 'AGENT',
-  V: 'VENDOR',
 };
 const FAKE_ID = '01ZZZZZZZZZZZZZZZZZZZZZZZZ';
-const VENDOR_PHONE = '+998917111911';
 const url = process.env.TEST_DATABASE_URL;
 
 describe.skipIf(!url)('Xavfsizlik: endpoint × rol (B20, MySQL)', () => {
@@ -336,13 +305,6 @@ describe.skipIf(!url)('Xavfsizlik: endpoint × rol (B20, MySQL)', () => {
     database = createDatabase(url ?? '');
     await runMigrations(database, () => undefined);
     await seed(database, { reset: true, log: () => undefined });
-    await database.db.insert(s.users).values({
-      publicId: ulid(),
-      phone: VENDOR_PHONE,
-      passwordHash: await bcrypt.hash(DEFAULT_SEED_PASSWORD, 4),
-      fullName: 'MOCK SMY',
-      role: 'VENDOR',
-    });
     app = await buildApp({
       // B94: zaxira endpointlari haqiqiy baza manzili va vaqtinchalik papka bilan.
       env: loadEnv({
@@ -362,7 +324,7 @@ describe.skipIf(!url)('Xavfsizlik: endpoint × rol (B20, MySQL)', () => {
       },
     });
     await app.ready();
-    const phones: Record<string, string> = { VENDOR: VENDOR_PHONE };
+    const phones: Record<string, string> = {};
     for (const u of SEED_STAFF) if (!(u.role in phones)) phones[u.role] = u.phone;
     for (const [role, phone] of Object.entries(phones)) {
       const res = await app.inject({
@@ -438,13 +400,8 @@ describe.skipIf(!url)('Xavfsizlik: endpoint × rol (B20, MySQL)', () => {
     expect(wrong).toEqual([]);
   }, 180_000);
 
-  it('VENDOR (SMY) zavod ma’lumotlarini ko‘rmaydi', () => {
-    const own =
-      /^(GET|POST|PATCH|PUT|DELETE) \/(auth|license\/status|about|vendor|notifications|push|me\/telegram|health)/;
-    const leaks = Object.entries(EXPECTED)
-      .filter(([k, v]) => v !== PUBLIC && v.includes('V') && !own.test(k))
-      .map(([k]) => k);
-    expect(leaks).toEqual([]);
+  it('B110: VENDOR (eski SMY) uchun hech qanday endpoint yo‘q', () => {
+    expect(Object.values(EXPECTED).filter((v) => v !== PUBLIC && v.includes('V'))).toEqual([]);
   });
 
   it('kuryer bo‘limi faqat kuryerga; moliya, foydalanuvchilar, audit — agent/ombor/kuryerga yopiq', () => {

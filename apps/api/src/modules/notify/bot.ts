@@ -19,6 +19,7 @@ import {
   defaultPersonalRoute,
   normalizeTelegramKey,
   ORDER_STATUS_META,
+  APPS,
   appForRole,
   encodeOrderCallback,
   parseCommand,
@@ -627,7 +628,9 @@ export class TelegramBotService {
       .from(s.users)
       .where(and(isNotNull(s.users.telegramChatId), isNull(s.users.deletedAt)))
       .groupBy(s.users.role);
-    const linked = rows.map((r) => `${appForRole(r.role).name}: ${String(r.n)}`).join(', ');
+    const linked = rows
+      .map((r) => `${appForRole(r.role)?.name ?? r.role}: ${String(r.n)}`)
+      .join(', ');
     return [
       '<b>Bot holati</b>',
       `Ulangan hodimlar: ${esc(linked || '—')}`,
@@ -960,7 +963,7 @@ export class TelegramBotService {
         return;
       }
       case 'ilova': {
-        await reply(esc(appForRole(u.role).name), this.appButton(u));
+        await reply(esc(appForRole(u.role)?.name ?? 'BARFF'), this.appButton(u));
         return;
       }
       case 'til': {
@@ -1033,7 +1036,7 @@ export class TelegramBotService {
               [
                 {
                   text: BOT.settings,
-                  url: `${publicAppUrl()}${appForRole('ADMIN').base}/system-settings/telegram`,
+                  url: `${publicAppUrl()}${APPS.admin.base}/system-settings/telegram`,
                 },
               ],
             ],
@@ -1056,7 +1059,12 @@ export class TelegramBotService {
     return {
       reply_markup: {
         inline_keyboard: [
-          [{ text: BOT.openApp(u.locale), url: `${publicAppUrl()}${appForRole(u.role).base}` }],
+          [
+            {
+              text: BOT.openApp(u.locale),
+              url: `${publicAppUrl()}${appForRole(u.role)?.base ?? '/'}`,
+            },
+          ],
         ],
       },
     };

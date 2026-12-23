@@ -3,12 +3,10 @@ import {
   appAboutSchema,
   authTokenResponseSchema,
   licenseStatusSchema,
-  subscriptionPaymentListSchema,
   tashkentDate,
   tashkentEndOfDay,
   addDays,
   vendorHealthSchema,
-  vendorSubscriptionSchema,
   vendorUsageSchema,
 } from '@barff/shared';
 import { vendorSystemSchema } from '@barff/shared/vendor-system';
@@ -27,7 +25,10 @@ import { SEED_STAFF } from '../../db/seed-data';
 import { signLicense } from '../../lib/license';
 import { ulid } from '../../lib/ulid';
 import { memoryVendorNotifier } from '../../lib/vendor-telegram';
-import { LicenseService, SUBSCRIPTION_ROW_ID } from './service';
+import { LicenseService, SUBSCRIPTION_ROW_ID, type RemoteLicense } from './service';
+import { vendorSystem } from './system';
+import { vendorHealth, vendorUsage } from './usage';
+import { tmpdir } from 'node:os';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -103,6 +104,22 @@ describe.skipIf(!url)('Obuna (litsenziya) API (MySQL)', () => {
   const events = (type: (typeof s.subscriptionEvents.$inferSelect)['type']) =>
     db().select().from(s.subscriptionEvents).where(eq(s.subscriptionEvents.type, type));
 
+  /** SMY litsenziyasi (applyRemote) — joriy qator asosida. */
+  const remoteOf = async (patch: Partial<RemoteLicense>): Promise<RemoteLicense> => {
+    const [row] = await db().select().from(s.subscription);
+    if (!row) throw new Error('obuna qatori yo‘q');
+    return {
+      installId: row.installId,
+      plan: row.plan,
+      monthlyFee: row.monthlyFee,
+      paidUntil: row.paidUntil,
+      graceDays: row.graceDays,
+      manualLock: false,
+      lockReason: null,
+      ...patch,
+    };
+  };
+
   beforeAll(async () => {
     database = createDatabase(url ?? '');
     await runMigrations(database, () => undefined);
@@ -175,38 +192,37 @@ describe.skipIf(!url)('Obuna (litsenziya) API (MySQL)', () => {
     );
   });
 
-  it('to‘lovlar tarixi: ADMIN/OWNER 200, boshqalar 403; /vendor/* — faqat VENDOR', async () => {
+  it('to‘lovlar tarixi: ADMIN/OWNER 200, boshqalar 403; B110: eski /vendor/* yo‘q', async () => {
     expect((await as(ADMIN, 'GET', '/license/payments')).statusCode).toBe(200);
     expect((await as(OWNER, 'GET', '/license/payments')).statusCode).toBe(200);
     expect((await as(AGENT, 'GET', '/license/payments')).statusCode).toBe(403);
-    expect((await as(VENDOR, 'GET', '/license/payments')).statusCode).toBe(403);
     for (const path of [
       '/vendor/subscription',
       '/vendor/usage',
       '/vendor/health',
-      '/vendor/payments',
       '/vendor/system',
     ]) {
-      expect((await as(ADMIN, 'GET', path)).statusCode, path).toBe(403);
-      expect((await as(VENDOR, 'GET', path)).statusCode, path).toBe(200);
+      expect((await as(ADMIN, 'GET', path)).statusCode, path).toBe(404);
     }
+    const vendor = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      payload: { phone: VENDOR, password: DEFAULT_SEED_PASSWORD },
+    });
+    expect(vendor.statusCode).toBe(403);
   });
 
   it('B64: SMY "Obuna" tugmasini yashiradi/ko‘rsatadi — obuna holati o‘zgarmaydi', async () => {
     const before = await status(ADMIN);
     expect(before.subscriptionNavHidden).toBe(false);
-    expect((await as(ADMIN, 'PUT', '/vendor/subscription/nav', { hidden: true })).statusCode).toBe(
-      403,
-    );
-    const hid = await as(VENDOR, 'PUT', '/vendor/subscription/nav', { hidden: true });
-    expect(hid.statusCode, hid.body).toBe(200);
-    expect(vendorSubscriptionSchema.parse(hid.json()).subscriptionNavHidden).toBe(true);
+    await license.applyNavHidden(true);
+    license.invalidate();
     const after = await status(ADMIN);
     expect(after.subscriptionNavHidden).toBe(true);
     expect({ ...after, subscriptionNavHidden: false }).toEqual(before);
-    // To'lovlar tarixi va boshqa funksiyalar ishlayveradi.
     expect((await as(ADMIN, 'GET', '/license/payments')).statusCode).toBe(200);
-    await as(VENDOR, 'PUT', '/vendor/subscription/nav', { hidden: false });
+    await license.applyNavHidden(false);
+    license.invalidate();
     expect((await status(ADMIN)).subscriptionNavHidden).toBe(false);
   });
 
@@ -235,7 +251,6 @@ describe.skipIf(!url)('Obuna (litsenziya) API (MySQL)', () => {
     expect((await app.inject({ method: 'GET', url: '/api/v1/health' })).statusCode).toBe(200);
     expect((await as(ADMIN, 'GET', '/auth/me')).statusCode).toBe(200);
     expect((await status(ADMIN)).state).toBe('SUSPENDED');
-    expect((await as(VENDOR, 'GET', '/vendor/subscription')).statusCode).toBe(200);
     const login = await app.inject({
       method: 'POST',
       url: '/api/v1/auth/login',
@@ -251,74 +266,34 @@ describe.skipIf(!url)('Obuna (litsenziya) API (MySQL)', () => {
     expect(short.statusCode).toBe(402);
   });
 
-  it('uzaytirish: muddat o‘tmagan — paid_until dan; to‘lov, hodisa, bildirishnoma', async () => {
-    await setSub({ paidUntil: endOf('2027-03-15') });
-    const before = await db().select({ id: s.notifications.id }).from(s.notifications);
-    const res = await as(VENDOR, 'POST', '/vendor/subscription/extend', {
-      months: 3,
-      amount: 4_500_000,
-      method: 'TRANSFER',
-      paidAt: '2027-03-10',
-      note: 'MOCK to‘lov',
-    });
-    expect(res.statusCode, res.body).toBe(200);
-    const view = vendorSubscriptionSchema.parse(res.json());
-    expect(view.paidUntil).toBe(endOf('2027-06-15').toISOString());
-    expect(view.state).toBe('ACTIVE');
-    const payments = subscriptionPaymentListSchema.parse(
-      (await as(ADMIN, 'GET', '/license/payments')).json(),
-    );
-    expect(payments.items[0]).toMatchObject({
-      amount: 4_500_000,
-      months: 3,
-      method: 'TRANSFER',
-      periodFrom: '2027-03-16',
-      periodTo: '2027-06-15',
-      paidAt: '2027-03-10T07:00:00.000Z',
-    });
-    const after = await db().select({ id: s.notifications.id }).from(s.notifications);
-    expect(after.length - before.length).toBe(2); // ADMIN + OWNER
-    const [audit] = await db()
-      .select()
-      .from(s.auditLogs)
-      .where(eq(s.auditLogs.action, 'subscription.extend'))
-      .orderBy(desc(s.auditLogs.id))
-      .limit(1);
-    expect(audit?.entity).toBe('subscription');
-  });
-
-  it('uzaytirish: muddat o‘tgan (SUSPENDED) — bugundan; REACTIVATED', async () => {
-    await setSub({ paidUntil: endOf('2027-02-01') });
+  it('B109/B110: SMY litsenziyasi — uzaytirish, REACTIVATED, blok/ochish, summa', async () => {
+    await setSub({ paidUntil: endOf('2027-03-01') });
     expect((await status()).state).toBe('SUSPENDED');
-    const res = await as(VENDOR, 'POST', '/vendor/subscription/extend', {
-      months: 1,
-      amount: 1_500_000,
-      method: 'CASH',
-      paidAt: '2027-03-10',
-    });
-    expect(res.statusCode, res.body).toBe(200);
-    expect(vendorSubscriptionSchema.parse(res.json()).paidUntil).toBe(
-      endOf('2027-04-10').toISOString(),
-    );
-    expect((await as(AGENT, 'GET', '/products')).statusCode).toBe(200);
+    const remote = await remoteOf({ paidUntil: endOf('2027-06-10') });
+    expect(await license.applyRemote(remote)).toBe(true);
+    expect(await license.applyRemote(remote)).toBe(false);
+    license.invalidate();
+    expect(await status()).toMatchObject({ state: 'ACTIVE' });
+    expect((await license.snapshot(true)).signatureValid).toBe(true);
+    expect((await events('EXTENDED')).length).toBeGreaterThan(0);
     expect((await events('REACTIVATED')).length).toBeGreaterThan(0);
-  });
 
-  it('uzaytirish: noto‘g‘ri ma’lumot — 400; VENDOR bo‘lmagan — 403', async () => {
-    const bad = await as(VENDOR, 'POST', '/vendor/subscription/extend', {
-      months: 0,
-      amount: 1,
-      method: 'CASH',
-      paidAt: '2027-03-10',
-    });
-    expect(bad.statusCode).toBe(400);
-    const admin = await as(ADMIN, 'POST', '/vendor/subscription/extend', {
-      months: 1,
-      amount: 1,
-      method: 'CASH',
-      paidAt: '2027-03-10',
-    });
-    expect(admin.statusCode).toBe(403);
+    await license.applyRemote({ ...remote, manualLock: true, lockReason: 'Shartnoma to‘xtatildi' });
+    license.invalidate();
+    expect(await status()).toMatchObject({ state: 'SUSPENDED', reason: 'MANUAL_LOCK' });
+    expect((await as(ADMIN, 'GET', '/license/payments')).statusCode).toBe(402);
+
+    await license.applyRemote({ ...remote, monthlyFee: 2_000_000 });
+    license.invalidate();
+    expect((await status()).state).toBe('ACTIVE');
+    expect((await events('UNLOCKED')).length).toBeGreaterThan(0);
+    const [fee] = await db()
+      .select()
+      .from(s.subscriptionEvents)
+      .where(eq(s.subscriptionEvents.type, 'FEE_CHANGED'))
+      .orderBy(desc(s.subscriptionEvents.id))
+      .limit(1);
+    expect(fee?.meta).toMatchObject({ to: 2_000_000 });
   });
 
   it('imzo buzilsa (bazada qo‘lda) — SUSPENDED + TAMPER_DETECTED bir marta + VENDOR xabari', async () => {
@@ -342,20 +317,9 @@ describe.skipIf(!url)('Obuna (litsenziya) API (MySQL)', () => {
       .where(eq(s.auditLogs.action, 'subscription.tamper_detected'));
     expect(audits.length).toBeGreaterThan(0);
 
-    // Imzo buzilgan holatda sozlamani o'zgartirib bo'lmaydi (soxta sana qonuniylashmasin)
-    expect((await as(VENDOR, 'PATCH', '/vendor/subscription', { graceDays: 5 })).statusCode).toBe(
-      409,
-    );
-    // Uzaytirish — soxta sanadan emas, bugundan hisoblaydi
-    const res = await as(VENDOR, 'POST', '/vendor/subscription/extend', {
-      months: 1,
-      amount: 1_500_000,
-      method: 'CASH',
-      paidAt: '2027-03-10',
-    });
-    expect(vendorSubscriptionSchema.parse(res.json()).paidUntil).toBe(
-      endOf('2027-04-10').toISOString(),
-    );
+    // SMY'dan kelgan imzoli litsenziya qatorni qayta imzolaydi — tizim tiklanadi.
+    await license.applyRemote(await remoteOf({ paidUntil: endOf('2027-04-10') }));
+    license.invalidate();
     expect((await as(AGENT, 'GET', '/products')).statusCode).toBe(200);
   });
 
@@ -366,62 +330,14 @@ describe.skipIf(!url)('Obuna (litsenziya) API (MySQL)', () => {
     expect(await status()).toMatchObject({ state: 'SUSPENDED', reason: 'TAMPER' });
   });
 
-  it('qo‘lda bloklash / blokdan chiqarish (sabab majburiy)', async () => {
-    expect(
-      (await as(VENDOR, 'POST', '/vendor/subscription/lock', { reason: 'x' })).statusCode,
-    ).toBe(400);
-    const locked = await as(VENDOR, 'POST', '/vendor/subscription/lock', {
-      reason: 'Shartnoma to‘xtatildi',
-    });
-    expect(locked.statusCode, locked.body).toBe(200);
-    expect(vendorSubscriptionSchema.parse(locked.json())).toMatchObject({
-      state: 'SUSPENDED',
-      reason: 'MANUAL_LOCK',
-      manualLock: true,
-      lockReason: 'Shartnoma to‘xtatildi',
-    });
-    expect((await as(ADMIN, 'GET', '/license/payments')).statusCode).toBe(402);
-    const unlocked = await as(VENDOR, 'POST', '/vendor/subscription/unlock', {
-      reason: 'To‘lov kelishildi',
-    });
-    expect(vendorSubscriptionSchema.parse(unlocked.json()).state).toBe('ACTIVE');
-    expect((await as(ADMIN, 'GET', '/license/payments')).statusCode).toBe(200);
-    expect((await events('LOCKED')).length).toBeGreaterThan(0);
-    expect((await events('UNLOCKED')).length).toBeGreaterThan(0);
-  });
-
-  it('sozlamalar: oylik summa (FEE_CHANGED), imtiyozli kunlar holatga ta’sir qiladi', async () => {
-    const res = await as(VENDOR, 'PATCH', '/vendor/subscription', {
-      monthlyFee: 2_000_000,
-      plan: 'Standart',
-    });
-    expect(vendorSubscriptionSchema.parse(res.json())).toMatchObject({
-      monthlyFee: 2_000_000,
-      plan: 'Standart',
-    });
-    const [fee] = await db()
-      .select()
-      .from(s.subscriptionEvents)
-      .where(eq(s.subscriptionEvents.type, 'FEE_CHANGED'))
-      .orderBy(desc(s.subscriptionEvents.id))
-      .limit(1);
-    expect(fee?.meta).toMatchObject({ to: 2_000_000 });
-
-    await setSub({ paidUntil: endOf('2027-03-05') }); // 3 kunlik grace 08.03 da tugagan
-    expect((await status()).state).toBe('SUSPENDED');
-    await as(VENDOR, 'PATCH', '/vendor/subscription', { graceDays: 10 });
-    expect((await status()).state).toBe('GRACE');
-    expect((await as(VENDOR, 'PATCH', '/vendor/subscription', {})).statusCode).toBe(400);
-  });
-
   it('statistika: faqat sonlar (summalarsiz); salomatlik', async () => {
-    const usage = vendorUsageSchema.parse((await as(VENDOR, 'GET', '/vendor/usage')).json());
+    const usage = vendorUsageSchema.parse(await vendorUsage(db(), clock));
     expect(usage.shops).toBe(5);
     expect(usage.agents).toBe(2);
     expect(usage.usersByRole).not.toHaveProperty('VENDOR');
     expect(usage.ordersByMonth).toHaveLength(6);
     expect(JSON.stringify(usage)).not.toMatch(/amount|total|balance|price/i);
-    const health = vendorHealthSchema.parse((await as(VENDOR, 'GET', '/vendor/health')).json());
+    const health = vendorHealthSchema.parse(await vendorHealth(database));
     expect(health.db).toBe('ok');
     // Oxirgi migratsiya — jurnaldagi so'nggi yozuv (yangi bosqich qo'shganda test o'zgarmaydi).
     const journal = JSON.parse(
@@ -429,7 +345,9 @@ describe.skipIf(!url)('Obuna (litsenziya) API (MySQL)', () => {
     ) as { entries: { tag: string }[] };
     expect(health.lastMigration).toBe(journal.entries.at(-1)?.tag);
     // B99: hosting resurslari — haqiqiy qiymatlar (disk, RAM, baza hajmi), zavod ma'lumoti yo'q.
-    const sys = vendorSystemSchema.parse((await as(VENDOR, 'GET', '/vendor/system')).json());
+    const sys = vendorSystemSchema.parse(
+      await vendorSystem(database, { uploadDir: tmpdir(), backupDir: tmpdir(), diskLimitMb: null }),
+    );
     expect(sys.memory.appBytes).toBeGreaterThan(0);
     expect(sys.memory.usedBytes).toBeGreaterThan(0);
     expect(sys.disk.source).not.toBe('unknown');
@@ -438,25 +356,28 @@ describe.skipIf(!url)('Obuna (litsenziya) API (MySQL)', () => {
     expect(JSON.stringify(sys)).not.toMatch(/amount|balance|price|shop/i);
   });
 
-  it('kvitansiya PDF: VENDOR va ADMIN; boshqalar 403', async () => {
-    await as(VENDOR, 'POST', '/vendor/subscription/extend', {
-      months: 1,
-      amount: 1_500_000,
-      method: 'CLICK',
-      paidAt: '2027-03-10',
-    });
-    const list = subscriptionPaymentListSchema.parse(
-      (await as(VENDOR, 'GET', '/vendor/payments')).json(),
-    );
-    const id = list.items[0]?.id ?? '';
-    const pdf = await as(VENDOR, 'GET', `/vendor/payments/${id}/receipt.pdf`);
-    expect(pdf.statusCode).toBe(200);
+  it('kvitansiya PDF: ADMIN; boshqalar 403', async () => {
+    const id = ulid();
+    await license.mirrorPayments([
+      {
+        id,
+        amount: 1_500_000,
+        months: 1,
+        method: 'CLICK',
+        paidAt: '2027-03-10T07:00:00.000Z',
+        periodFrom: '2027-03-11',
+        periodTo: '2027-04-10',
+        note: null,
+        createdAt: '2027-03-10T07:00:00.000Z',
+      },
+    ]);
+    const pdf = await as(ADMIN, 'GET', `/vendor/payments/${id}/receipt.pdf`);
+    expect(pdf.statusCode, pdf.body).toBe(200);
     expect(pdf.headers['content-type']).toBe('application/pdf');
     expect(pdf.rawPayload.subarray(0, 5).toString()).toBe('%PDF-');
-    expect((await as(ADMIN, 'GET', `/vendor/payments/${id}/receipt.pdf`)).statusCode).toBe(200);
     expect((await as(AGENT, 'GET', `/vendor/payments/${id}/receipt.pdf`)).statusCode).toBe(403);
     expect(
-      (await as(VENDOR, 'GET', `/vendor/payments/${'0'.repeat(26)}/receipt.pdf`)).statusCode,
+      (await as(ADMIN, 'GET', `/vendor/payments/${'0'.repeat(26)}/receipt.pdf`)).statusCode,
     ).toBe(404);
   });
 
@@ -488,21 +409,17 @@ describe.skipIf(!url)('Obuna (litsenziya) API (MySQL)', () => {
   });
 
   it('obuna qatori o‘chirilsa (oldin obuna bo‘lgan) — SUSPENDED/TAMPER, qayta yaratilmaydi', async () => {
+    const removed = await remoteOf({});
     await db().delete(s.subscription).where(eq(s.subscription.id, SUBSCRIPTION_ROW_ID));
     license.invalidate();
     const res = await as(AGENT, 'GET', '/products');
     expect(res.statusCode).toBe(402);
     expect(await db().select().from(s.subscription)).toHaveLength(0);
-    // VENDOR uzaytirib tiklaydi
-    const ext = await as(VENDOR, 'POST', '/vendor/subscription/extend', {
-      months: 1,
-      amount: 1_500_000,
-      method: 'CASH',
-      paidAt: '2027-03-10',
-    });
-    expect(ext.statusCode, ext.body).toBe(200);
+    // SMY litsenziyasi qatorni qayta yaratadi
+    await license.applyRemote({ ...removed, paidUntil: endOf('2027-04-10') });
+    license.invalidate();
     expect((await as(AGENT, 'GET', '/products')).statusCode).toBe(200);
-    expect(tashkentDate(new Date(vendorSubscriptionSchema.parse(ext.json()).paidUntil))).toEqual(
+    expect(tashkentDate((await license.snapshot(true)).row?.paidUntil ?? new Date(0))).toEqual(
       addDays({ y: 2027, m: 4, d: 10 }, 0),
     );
   });
@@ -515,26 +432,17 @@ describe.skipIf(!url)('Obuna (litsenziya) API (MySQL)', () => {
     expect((await cached.snapshot(true)).status.state).toBe('SUSPENDED');
   });
 
-  it('B50: "Ilova haqida" — hamma o‘qiydi, faqat VENDOR o‘zgartiradi', async () => {
+  it('B50: "Ilova haqida" — hamma o‘qiydi; B110: faqat SMY Control yozadi', async () => {
     await database.db.delete(s.settings).where(eq(s.settings.key, 'app_about'));
     const empty = appAboutSchema.parse((await as(AGENT, 'GET', '/about')).json());
     expect(empty).toEqual({ title: null, text: null, telegram: null, updatedAt: null });
     const body = { title: 'MOCK sarlavha', text: 'MOCK matn', telegram: '@MOCK_bot1' };
-    for (const who of [ADMIN, OWNER, AGENT, WAREHOUSE]) {
-      expect((await as(who, 'PUT', '/vendor/about', body)).statusCode).toBe(403);
-    }
-    expect(
-      (await as(VENDOR, 'PUT', '/vendor/about', { ...body, telegram: 'a b' })).statusCode,
-    ).toBe(400);
-    const saved = await as(VENDOR, 'PUT', '/vendor/about', body);
-    expect(saved.statusCode, saved.body).toBe(200);
+    expect((await as(ADMIN, 'PUT', '/vendor/about', body)).statusCode).toBe(404);
+    await database.db.insert(s.settings).values({
+      key: 'app_about',
+      value: { ...body, telegram: 'MOCK_bot1', updatedAt: '2027-03-10T07:00:00.000Z' },
+    });
     const got = appAboutSchema.parse((await as(WAREHOUSE, 'GET', '/about')).json());
     expect(got).toMatchObject({ title: 'MOCK sarlavha', text: 'MOCK matn', telegram: 'MOCK_bot1' });
-    expect(got.updatedAt).not.toBeNull();
-    const [log] = await database.db
-      .select()
-      .from(s.auditLogs)
-      .where(eq(s.auditLogs.action, 'about.update'));
-    expect(log?.entityId).toBe('app_about');
   });
 });

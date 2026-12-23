@@ -13,7 +13,7 @@ const ROOT = resolve(import.meta.dirname, '..', 'deploy', 'web');
 const PORT = Number(process.env.E2E_PORT ?? 4310);
 const API = process.env.E2E_API_URL ? new URL(process.env.E2E_API_URL) : null;
 // packages/shared APPS bilan bir xil (tests/apps.spec tekshiradi). Node bu faylni to'g'ridan-to'g'ri ishga tushiradi.
-export const APP_DIRS = ['diler', 'admin', 'ombor', 'kuryer', 'smy'];
+export const APP_DIRS = ['diler', 'admin', 'ombor', 'kuryer'];
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',

@@ -202,6 +202,14 @@ export const authRoutes: FastifyPluginCallbackZod<AuthRoutesOptions> = (app, opt
           'Hisob bloklangan. Admin bilan bog‘laning.',
         );
       }
+      // B110: SMY (VENDOR) endi alohida tizimda — smy.itcode.uz. Bu yerda kirish yo'q.
+      if (user.role === 'VENDOR') {
+        throw new AppError(
+          403,
+          ErrorCode.ACCOUNT_DISABLED,
+          'SMY Control endi alohida: https://smy.itcode.uz',
+        );
+      }
 
       // B25: login/parol to'g'ri, lekin qurilma shu hodimning maxfiy kodi bilan tasdiqlanmagan.
       const deviceId =

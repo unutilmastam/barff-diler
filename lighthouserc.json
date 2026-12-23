@@ -7,8 +7,7 @@
         "http://localhost:4310/diler/login",
         "http://localhost:4310/admin/login",
         "http://localhost:4310/ombor/login",
-        "http://localhost:4310/kuryer/login",
-        "http://localhost:4310/smy/login"
+        "http://localhost:4310/kuryer/login"
       ],
       "numberOfRuns": 3,
       "settings": {

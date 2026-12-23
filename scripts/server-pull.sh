@@ -2,7 +2,7 @@
 # BARFF Diler — SSH'siz deploy: cPanel serverida Cron har 5 daqiqada ishga tushiradi (docs/DEPLOY.md).
 #
 #   GitHub Actions (release.yml) → "deploy" branchi (faqat build fayllari):
-#     web/  — portal + 5 ilova (public_html/diler ga)
+#     web/  — portal + 4 ilova (public_html/diler ga)
 #     api/  — server.js, app.cjs, migrations/ ... (~/barff-diler-api ga)
 #     server-pull.sh, RELEASE (manba commit)
 #
@@ -60,7 +60,7 @@ main() {
   LOG_FILE="$(abs "${LOG_FILE:-barff-diler-deploy.log}")"
   HEALTH_TRIES="${HEALTH_TRIES:-12}"
   HEALTH_DELAY="${HEALTH_DELAY:-5}"
-  APPS=(diler admin ombor kuryer smy)
+  APPS=(diler admin ombor kuryer)
 
   local FORCE=0 STATUS=0
   for arg in "$@"; do
@@ -378,7 +378,7 @@ main() {
 
   # Veb tekshiruvi (ogohlantirish — API ishlayapti, orqaga qaytarilmaydi)
   local path code bad=()
-  for path in / /diler/ /admin/ /ombor/ /kuryer/ /smy/; do
+  for path in / /diler/ /admin/ /ombor/ /kuryer/; do
     code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$DEPLOY_URL$path" || true)"
     [[ "$code" == 200 ]] || bad+=("$path=$code")
   done

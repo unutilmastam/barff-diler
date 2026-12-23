@@ -50,11 +50,11 @@ describe('auth sxemalari', () => {
 });
 
 describe('ilovalar va rollar', () => {
-  it('har bir rol aynan bitta ilovaga tegishli', () => {
-    for (const role of ROLES) {
+  it('har bir rol (VENDOR dan tashqari) aynan bitta ilovaga tegishli', () => {
+    for (const role of ROLES.filter((r) => r !== 'VENDOR')) {
       const owners = APP_IDS.filter((id) => canUseApp(id, role));
       expect(owners, role).toHaveLength(1);
-      expect(appForRole(role).id).toBe(owners[0]);
+      expect(appForRole(role)?.id).toBe(owners[0]);
     }
   });
 
@@ -63,11 +63,10 @@ describe('ilovalar va rollar', () => {
     expect(canUseApp('kuryer', 'AGENT')).toBe(false);
   });
 
-  it('v2: Diler — AGENT (/diler/), SMY — VENDOR (/smy/)', () => {
-    expect(appForRole('AGENT').base).toBe('/diler/');
+  it('v2: Diler — AGENT (/diler/); B110: VENDOR uchun ilova yo‘q (SMY alohida)', () => {
+    expect(appForRole('AGENT')?.base).toBe('/diler/');
     expect(APPS.diler.name).toBe('BARFF Agent');
-    expect(appForRole('VENDOR').base).toBe('/smy/');
-    expect(APPS.smy.name).toBe('SMY Control');
+    expect(appForRole('VENDOR')).toBeNull();
   });
 
   it('portalda 4 ta ilova, SMY yo‘q', () => {

@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
  * kenglikda ko'rsatadi) — ilova 390px kenglikda chiziladi. Skript har bir ilovaning
  * index.html boshida (bundle hajmiga kirmaydi, sahifa chizilishidan oldin ishlaydi).
  */
-const APPS = ['admin', 'diler', 'ombor', 'kuryer', 'smy'];
+const APPS = ['admin', 'diler', 'ombor', 'kuryer'];
 const html = (app: string) =>
   readFileSync(join(__dirname, '../../../../apps', app, 'index.html'), 'utf8');
 const scriptOf = (src: string) =>

@@ -45,7 +45,6 @@ describe('notificationHref', () => {
     expect(notificationHref('admin', 'A1')).toBe('/orders/A1');
     expect(notificationHref('ombor', 'A1')).toBe('/pick/A1');
     expect(notificationHref('kuryer', 'A1')).toBe('/task/A1');
-    expect(notificationHref('smy', 'A1')).toBeNull();
     expect(notificationHref('diler', null)).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 import { Role } from './roles';
 
-/** 5 ta PWA ilova (docs/00 §2). Har biri faqat o'z rollarini kiritadi. */
-export const APP_IDS = ['admin', 'diler', 'ombor', 'kuryer', 'smy'] as const;
+/** 4 ta PWA ilova (docs/00 §2; SMY — B110 dan alohida tizim, smy.itcode.uz). */
+export const APP_IDS = ['admin', 'diler', 'ombor', 'kuryer'] as const;
 export type AppId = (typeof APP_IDS)[number];
 
 export interface AppInfo {
@@ -10,7 +10,7 @@ export interface AppInfo {
   /** Ilova yo'li (`/diler/`). */
   base: string;
   roles: readonly Role[];
-  /** Portal (`/`) ro'yxatida ko'rsatiladimi. SMY — yo'q (manzili faqat ITcoDe'ga ma'lum). */
+  /** Portal (`/`) ro'yxatida ko'rsatiladimi. */
   inPortal: boolean;
 }
 
@@ -37,17 +37,14 @@ export const APPS: Readonly<Record<AppId, AppInfo>> = {
     roles: [Role.COURIER],
     inPortal: true,
   },
-  smy: { id: 'smy', name: 'SMY Control', base: '/smy/', roles: [Role.VENDOR], inPortal: false },
 };
 
-/** Portalda ko'rinadigan ilovalar (SMY yo'q). */
+/** Portalda ko'rinadigan ilovalar. */
 export const PORTAL_APPS: readonly AppInfo[] = Object.values(APPS).filter((a) => a.inPortal);
 
 /** Rol uchun to'g'ri ilova (boshqa ilovaga kirsa — shu yerga havola). */
-export function appForRole(role: Role): AppInfo {
-  const app = Object.values(APPS).find((a) => a.roles.includes(role));
-  if (!app) throw new Error(`Rol uchun ilova yo'q: ${role}`);
-  return app;
+export function appForRole(role: Role): AppInfo | null {
+  return Object.values(APPS).find((a) => a.roles.includes(role)) ?? null;
 }
 
 export function canUseApp(appId: AppId, role: Role): boolean {

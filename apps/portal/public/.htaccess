@@ -60,17 +60,20 @@ DirectoryIndex index.html
   # v2: /apply (diler bo'lish arizasi) olib tashlandi
   RewriteRule ^apply(/.*)?$ / [R=301,L]
 
+  # B110: SMY Control alohida tizimga ko'chdi (o'rnatilgan eski PWA uchun /smy/sw.js o'zini o'chiradi)
+  RewriteRule ^smy(/.*)?$ https://smy.itcode.uz/ [R=301,L]
+
   # /diler → /diler/ (ilova bazasi slash bilan tugaydi)
-  RewriteRule ^(diler|admin|ombor|kuryer|smy)$ /$1/ [R=301,L]
+  RewriteRule ^(diler|admin|ombor|kuryer)$ /$1/ [R=301,L]
 
   # Topilmagan asset — index.html emas, haqiqiy 404 (eski kesh/SW xatosini yashirmaslik uchun)
-  RewriteRule ^(diler/|admin/|ombor/|kuryer/|smy/)?assets/ - [R=404,L]
+  RewriteRule ^(diler/|admin/|ombor/|kuryer/)?assets/ - [R=404,L]
 
   # Ommaviy chek (docs/14 §4): /c/<10 belgili kod> → statik chek sahifasi
   RewriteRule ^c/[0-9A-HJKMNP-TV-Z]{10}/?$ /c/index.html [L]
 
   # Har bir ilova o'z index.html'iga (TanStack Router marshrutlari)
-  RewriteRule ^(diler|admin|ombor|kuryer|smy)/ /$1/index.html [L]
+  RewriteRule ^(diler|admin|ombor|kuryer)/ /$1/index.html [L]
   RewriteRule ^ /index.html [L]
 </IfModule>
 

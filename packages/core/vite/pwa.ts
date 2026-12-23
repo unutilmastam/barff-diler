@@ -16,7 +16,7 @@ export interface BarffPwaInput {
   /** Ilova papkasi: `/diler/`. */
   base: string;
   /** `packages/shared` APPS id. */
-  id: 'diler' | 'admin' | 'ombor' | 'kuryer' | 'smy';
+  id: 'diler' | 'admin' | 'ombor' | 'kuryer';
   name: string;
   /** docs/08 §2: Agent, Kuryer, SMY — portret; Admin, Ombor — iPad albom ham. */
   orientation: 'portrait' | 'any';

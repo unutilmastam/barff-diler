@@ -8,7 +8,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 OUT="${1:-deploy/web}"
-APPS=(diler admin ombor kuryer smy)
+APPS=(diler admin ombor kuryer)
 
 fail() {
   echo "XATO: $*" >&2

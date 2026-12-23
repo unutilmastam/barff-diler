@@ -21,7 +21,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(join(root, 'package.json'));
 const { chromium } = require('playwright');
 
-const APPS = ['diler', 'admin', 'ombor', 'kuryer', 'smy'];
+const APPS = ['diler', 'admin', 'ombor', 'kuryer'];
 const only = process.argv[2];
 const apps = APPS.filter((a) => !only || a === only);
 

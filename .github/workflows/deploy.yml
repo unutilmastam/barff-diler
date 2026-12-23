@@ -205,7 +205,7 @@ jobs:
       - name: Veb tekshiruvi
         run: |
           fail=0
-          for path in / /diler/ /admin/ /ombor/ /kuryer/ /smy/ /diler/login /diler/sw.js /diler/manifest.webmanifest; do
+          for path in / /diler/ /admin/ /ombor/ /kuryer/ /diler/login /diler/sw.js /diler/manifest.webmanifest; do
             code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$DEPLOY_URL$path")"
             echo "$code $path"
             [[ "$code" == 200 ]] || fail=1
@@ -217,7 +217,7 @@ jobs:
             [[ "$code" == 301 ]] || fail=1
           done
           # index.html dagi asosiy JS haqiqatan yetib boradimi
-          for app in diler admin ombor kuryer smy; do
+          for app in diler admin ombor kuryer; do
             js="$(grep -o "/$app/assets/index-[^\"]*\.js" "deploy/web/$app/index.html" | head -n 1)"
             code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$DEPLOY_URL$js")"
             echo "$code $js"

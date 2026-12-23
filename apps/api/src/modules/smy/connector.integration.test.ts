@@ -238,23 +238,16 @@ describe.skipIf(!url)('B109: SMY Control ulagichi (MySQL)', () => {
     expect(verifySmyLicense('smy1.buzuq', config.publicKey)).toBeNull();
   });
 
-  it('ulangan tizimda eski VENDOR tahrirlash yopiq (409 SMY_MANAGED)', async () => {
+  it('B110: eski SMY yo‘llari yo‘q, VENDOR BARFF’ga kira olmaydi', async () => {
     const login = await app.inject({
       method: 'POST',
       url: '/api/v1/auth/login',
       payload: { phone: VENDOR, password: DEFAULT_SEED_PASSWORD },
     });
-    const token = login.json<{ accessToken: string }>().accessToken;
-    const headers = { authorization: `Bearer ${token}` };
-    const lock = await app.inject({
-      method: 'POST',
-      url: '/api/v1/vendor/subscription/lock',
-      headers,
-      payload: { reason: 'sinov' },
-    });
-    expect(lock.statusCode).toBe(409);
-    const view = await app.inject({ method: 'GET', url: '/api/v1/vendor/subscription', headers });
-    expect(view.statusCode).toBe(200);
+    expect(login.statusCode).toBe(403);
+    expect(login.body).toContain('smy.itcode.uz');
+    const lock = await app.inject({ method: 'POST', url: '/api/v1/vendor/subscription/lock' });
+    expect(lock.statusCode).toBe(404);
     expect((await database.db.select().from(s.subscription))[0]?.id).toBe(SUBSCRIPTION_ROW_ID);
   });
 });

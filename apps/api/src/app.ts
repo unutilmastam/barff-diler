@@ -38,7 +38,6 @@ import { normalizeApiUrl } from './lib/runtime';
 import { TokenService } from './lib/tokens';
 import type { RateGuard } from './lib/throttle';
 import { passwordResetRoutes } from './modules/auth/password-reset';
-import { passkeyRoutes } from './modules/auth/passkey';
 import { authRoutes } from './modules/auth/routes';
 import { mailRoutes } from './modules/mail/routes';
 import { MailService, type MailSend } from './modules/mail/service';
@@ -47,7 +46,6 @@ import { GeoService } from './modules/geo/service';
 import { boardRoutes } from './modules/board/routes';
 import { financeRoutes } from './modules/finance/routes';
 import { licenseRoutes } from './modules/license/routes';
-import { systemRoutes } from './modules/license/system';
 import { warehouseRoutes } from './modules/warehouse/routes';
 import { courierRoutes } from './modules/courier/routes';
 import { trackingRoutes } from './modules/tracking/routes';
@@ -234,25 +232,6 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     }
   }
   app.decorate('smy', smy);
-  if (smy) {
-    // Obuna va SMY sozlamalari endi SMY Control'da — bu yerdagi eski VENDOR tahrirlash yopiq.
-    const managedBy = smy.config.url;
-    app.addHook('onRequest', (req, _reply, done) => {
-      if (
-        req.method === 'GET' ||
-        req.method === 'HEAD' ||
-        !req.url.startsWith(`${API_PREFIX}/vendor/`)
-      ) {
-        done();
-        return;
-      }
-      done(
-        AppError.conflict(`Bu sozlama endi SMY Control (${managedBy}) orqali boshqariladi`, {
-          reason: 'SMY_MANAGED',
-        }),
-      );
-    });
-  }
 
   // Bildirishnomalar va Telegram bot (B16).
   setNotifyAppUrl(env.APP_URL);
@@ -366,11 +345,6 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         avatars: new AvatarStore(uploads.dir),
         ...(options.loginThrottle ? { loginThrottle: options.loginThrottle } : {}),
       });
-      await api.register(passkeyRoutes, {
-        secureCookie: env.NODE_ENV === 'production',
-        production: env.NODE_ENV === 'production',
-        appUrl: env.APP_URL,
-      });
       await api.register(passwordResetRoutes, {
         mail,
         appUrl: env.APP_URL,
@@ -434,11 +408,6 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         dir: backupDir(env),
         uploadDir: uploads.dir,
         keep: env.BACKUP_KEEP,
-      });
-      await api.register(systemRoutes, {
-        uploadDir: uploads.dir,
-        backupDir: backupDir(env),
-        diskLimitMb: env.HOSTING_DISK_LIMIT_MB ?? null,
       });
     },
     { prefix: API_PREFIX },

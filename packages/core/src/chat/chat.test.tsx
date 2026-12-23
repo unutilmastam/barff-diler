@@ -82,13 +82,6 @@ describe('B54: sarlavha — chat, qo‘ng‘iroqcha, rasm', () => {
     expect(chat.compareDocumentPosition(bell) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(bell.compareDocumentPosition(avatar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
-
-  it('VENDOR uchun chat belgisi yo‘q', async () => {
-    mockApi({ ...signedInRoutes(fakeUser('VENDOR')) });
-    start('/settings', { ...def, id: 'smy' });
-    await screen.findByRole('link', { name: 'Bildirishnomalar' });
-    expect(screen.queryByRole('link', { name: /^Chat/ })).toBeNull();
-  });
 });
 
 describe('B54: yangi xabar — tepadan tushadi', () => {

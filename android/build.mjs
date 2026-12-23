@@ -45,7 +45,7 @@ if (!Number.isInteger(VERSION_CODE) || VERSION_CODE < 1) throw new Error('ANDROI
 /** Ikonkalar repodan beriladi (ishlab turgan serverga bog'liq emas): /<ilova>/icons/... */
 function serveIcons() {
   const server = createServer((req, res) => {
-    const m = /^\/(diler|admin|ombor|kuryer|smy)\/icons\/([\w-]+\.png)$/.exec(req.url ?? '');
+    const m = /^\/(diler|admin|ombor|kuryer)\/icons\/([\w-]+\.png)$/.exec(req.url ?? '');
     const file = m ? join(ROOT, 'apps', m[1], 'public', 'icons', m[2]) : '';
     if (!file || !existsSync(file)) {
       res.writeHead(404).end();

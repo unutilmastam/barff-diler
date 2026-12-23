@@ -21,7 +21,7 @@ const htaccess = read('apps/portal/public/.htaccess');
 describe('B59: Android ilovalari', () => {
   it('5 ilova, paketlar noyob, ikonkalar bor', () => {
     expect(config.host).toBe('diler.barff.uz');
-    expect(config.apps.map((a) => a.id)).toEqual(['diler', 'admin', 'ombor', 'kuryer', 'smy']);
+    expect(config.apps.map((a) => a.id)).toEqual(['diler', 'admin', 'ombor', 'kuryer']);
     const pkgs = config.apps.map((a) => a.packageId);
     expect(new Set(pkgs).size).toBe(pkgs.length);
     for (const a of config.apps) {

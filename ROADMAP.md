@@ -1005,3 +1005,4 @@ o'chsin (serverda joy). Faqat B104.
 - **B107** — Agent "Naqd": Kecha va istalgan sana. ✅
 - **B108** — SMY Control: Premium Corporate dizayn (oq/qizil, qora yon menyu), yangi S logo. ✅
 - **B109** — SMY Control ulagichi: BARFF alohida SMY Control'ga (smy.itcode.uz) ulanadi, eski ma'lumotlar ko'chiriladi. ✅
+- **B110** — Eski SMY ilovasi va `/vendor/*` boshqaruvi BARFF'dan olib tashlandi; `/smy` → smy.itcode.uz. ✅
