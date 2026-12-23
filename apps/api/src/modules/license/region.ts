@@ -125,6 +125,25 @@ export class RegionService {
     return value;
   }
 
+  /** B109: SMY Control yuborgan sozlama (audit — tizim nomidan). */
+  async apply(value: RegionSettings): Promise<void> {
+    const before = await this.settings();
+    if (JSON.stringify(before) === JSON.stringify(value)) return;
+    await this.db
+      .insert(s.settings)
+      .values({ key: REGION_SETTINGS_KEY, value })
+      .onDuplicateKeyUpdate({ set: { value } });
+    await this.db.insert(s.auditLogs).values({
+      userId: null,
+      action: 'region.smy_sync',
+      entity: 'settings',
+      entityId: REGION_SETTINGS_KEY,
+      before,
+      after: value,
+    });
+    this.cache = { at: this.now(), value };
+  }
+
   /** Shu sozlama bilan (domen qulfi productiondagidek) — xarita cheklovi frontend uchun. */
   async publicInfo(ip: string, host: string) {
     const settings = await this.settings();

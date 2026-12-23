@@ -1,0 +1,260 @@
+import { APP_ABOUT_SETTINGS_KEY, EMPTY_APP_ABOUT, REGION_DEFAULTS } from '@barff/shared';
+import {
+  CONNECT_HEADERS,
+  syncRequestSchema,
+  type ProjectConfig,
+  type SyncRequest,
+} from '@barff/shared/connect';
+import bcrypt from 'bcryptjs';
+import { eq } from 'drizzle-orm';
+import type { FastifyInstance } from 'fastify';
+import { createHmac, generateKeyPairSync, sign, type KeyObject } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildApp } from '../../app';
+import { DEV_LICENSE_SECRET, loadEnv } from '../../config';
+import { createDatabase, type Database } from '../../db/client';
+import { runMigrations } from '../../db/migrate';
+import * as s from '../../db/schema';
+import { DEFAULT_SEED_PASSWORD, seed } from '../../db/seed';
+import { ulid } from '../../lib/ulid';
+import { RegionService } from '../license/region';
+import { LicenseService, SUBSCRIPTION_ROW_ID } from '../license/service';
+import { RESET_KEY_KEY, SETUP_CONTROLS_KEY } from '../setup/controls';
+import { SmyConnector, smyConfig, verifySmyLicense } from './connector';
+
+const url = process.env.TEST_DATABASE_URL;
+const VENDOR = '+998917111912';
+const CONNECT_KEY = 'k'.repeat(43);
+
+/** Soxta SMY Control: imzoni tekshiradi, litsenziyani Ed25519 bilan imzolaydi. */
+function fakeSmy(privateKey: KeyObject) {
+  const st = {
+    requests: [] as SyncRequest[],
+    imported: false,
+    lastTime: 0,
+    license: {
+      iid: '',
+      plan: 'Standart',
+      paidUntil: '2027-06-30T18:59:59.999Z',
+      graceDays: 3,
+      manualLock: false,
+      lockReason: null as string | null,
+      monthlyFee: 500_000,
+    },
+    config: {
+      version: 2,
+      navHidden: true,
+      region: { ...REGION_DEFAULTS, domainLock: false },
+      about: { ...EMPTY_APP_ABOUT, telegram: 'smy_tech' },
+      setupControls: { mockPurge: false, fullReset: true },
+      resetKeyHash: 'b'.repeat(64),
+      resetKeyCreatedAt: '2026-12-01T00:00:00.000Z',
+    } as ProjectConfig,
+    payments: [] as unknown[],
+    status: 200,
+  };
+  const token = (iat: number) => {
+    const body = Buffer.from(JSON.stringify({ v: 1, pid: 'barff', ...st.license, iat })).toString(
+      'base64url',
+    );
+    const sig = sign(null, Buffer.from(`smy1.${body}`), privateKey).toString('base64url');
+    return `smy1.${body}.${sig}`;
+  };
+  const fetchFn: typeof fetch = (input, init) => {
+    const headers = new Headers(init?.headers);
+    const raw = typeof init?.body === 'string' ? init.body : '';
+    const time = headers.get(CONNECT_HEADERS.time) ?? '';
+    const expected = createHmac('sha256', CONNECT_KEY).update(`${time}.${raw}`).digest('hex');
+    if (
+      (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url) !==
+        'https://smy.example.test/api/v1/connect/sync' ||
+      headers.get(CONNECT_HEADERS.project) !== 'barff' ||
+      headers.get(CONNECT_HEADERS.signature) !== expected ||
+      Number(time) <= st.lastTime
+    ) {
+      return Promise.resolve(new Response('{"message":"rad"}', { status: 401 }));
+    }
+    st.lastTime = Number(time);
+    if (st.status !== 200) return Promise.resolve(new Response('xato', { status: st.status }));
+    const req = syncRequestSchema.parse(JSON.parse(raw));
+    st.requests.push(req);
+    if (req.import && !st.imported) {
+      st.imported = true;
+      st.license.iid = req.import.installId;
+    }
+    return Promise.resolve(
+      Response.json({
+        serverTime: new Date().toISOString(),
+        license: token(Date.now()),
+        publicKey: 'x',
+        config: st.config,
+        imported: st.imported,
+        payments: st.payments,
+      }),
+    );
+  };
+  return { st, fetchFn };
+}
+
+describe.skipIf(!url)('B109: SMY Control ulagichi (MySQL)', () => {
+  let database: Database;
+  let license: LicenseService;
+  let connector: SmyConnector;
+  let app: FastifyInstance;
+  const keys = generateKeyPairSync('ed25519');
+  const x = keys.publicKey.export({ format: 'jwk' }).x ?? '';
+  const smy = fakeSmy(keys.privateKey);
+  const env = loadEnv({
+    NODE_ENV: 'test',
+    DATABASE_URL: url,
+    SMY_URL: 'https://smy.example.test/',
+    SMY_PROJECT: 'barff',
+    SMY_PUBLIC_KEY: x,
+    SMY_CONNECT_KEY: CONNECT_KEY,
+  });
+
+  beforeAll(async () => {
+    database = createDatabase(url ?? '');
+    await runMigrations(database, () => undefined);
+    await seed(database, { reset: true, log: () => undefined });
+    await database.db.insert(s.users).values({
+      publicId: ulid(),
+      phone: VENDOR,
+      passwordHash: await bcrypt.hash(DEFAULT_SEED_PASSWORD, 4),
+      fullName: 'SMY TECHNOLOGY',
+      role: 'VENDOR',
+    });
+    license = new LicenseService(database, DEV_LICENSE_SECRET, { cacheMs: 0 });
+    await license.snapshot(true); // obuna qatori (sinov muddati) yaratiladi
+    const { config } = smyConfig(env);
+    if (!config) throw new Error('sozlama');
+    connector = new SmyConnector(config, {
+      database,
+      license,
+      region: new RegionService(database.db),
+      system: { uploadDir: '/tmp/yoq', backupDir: '/tmp/yoq', diskLimitMb: null },
+      fetch: smy.fetchFn,
+    });
+    app = await buildApp({ env, database, license, smy: connector, logger: false });
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('sozlama: chala yoki noto‘g‘ri — o‘chiq, server to‘xtamaydi', () => {
+    expect(smyConfig(loadEnv({ NODE_ENV: 'test' }))).toEqual({ config: null, problem: null });
+    expect(smyConfig(loadEnv({ NODE_ENV: 'test', SMY_URL: 'https://a.uz' })).problem).toMatch(
+      /to‘rttasi/,
+    );
+    expect(
+      smyConfig(
+        loadEnv({
+          NODE_ENV: 'test',
+          SMY_URL: 'https://a.uz',
+          SMY_PROJECT: 'barff',
+          SMY_PUBLIC_KEY: 'qisqa',
+          SMY_CONNECT_KEY: CONNECT_KEY,
+        }),
+      ).problem,
+    ).toMatch(/SMY_PUBLIC_KEY/);
+  });
+
+  it('birinchi ulanish: eski ma’lumot yuboriladi, litsenziya va sozlamalar qo‘llanadi', async () => {
+    const [before] = await database.db.select().from(s.subscription);
+    const out = await connector.sync();
+    expect(out).toMatchObject({ ok: true, imported: true, configApplied: true });
+    const req = smy.st.requests[0];
+    expect(req?.import?.installId).toBe(before?.installId);
+    expect(req?.import?.paidUntil).toBe(before?.paidUntil.toISOString());
+    expect(req?.health).toBeDefined();
+
+    const [row] = await database.db.select().from(s.subscription);
+    expect(row?.paidUntil.toISOString()).toBe('2027-06-30T18:59:59.999Z');
+    expect(row?.monthlyFee).toBe(500_000);
+    const snap = await license.snapshot(true);
+    expect(snap.signatureValid).toBe(true);
+
+    const setting = async (key: string) =>
+      (await database.db.select().from(s.settings).where(eq(s.settings.key, key)))[0]?.value;
+    expect(await setting(SETUP_CONTROLS_KEY)).toEqual({ mockPurge: false, fullReset: true });
+    expect(await setting(RESET_KEY_KEY)).toEqual({
+      hash: 'b'.repeat(64),
+      createdAt: '2026-12-01T00:00:00.000Z',
+    });
+    expect((await setting(APP_ABOUT_SETTINGS_KEY)) as { telegram: string }).toMatchObject({
+      telegram: 'smy_tech',
+    });
+    expect(await setting('subscription_nav_hidden')).toBe(true);
+  });
+
+  it('keyingi ulanish: import yuborilmaydi; blok va to‘lov SMY’dan keladi', async () => {
+    smy.st.license.manualLock = true;
+    smy.st.license.lockReason = 'To‘lov kechikdi';
+    smy.st.payments = [
+      {
+        id: '01JCCCCCCCCCCCCCCCCCCCCCCC',
+        amount: 1_000_000,
+        months: 2,
+        method: 'CASH',
+        paidAt: '2026-12-20T07:00:00.000Z',
+        periodFrom: '2027-01-01',
+        periodTo: '2027-02-28',
+        note: null,
+        createdAt: '2026-12-20T07:00:00.000Z',
+      },
+    ];
+    const out = await connector.sync();
+    expect(out).toMatchObject({ ok: true, licenseChanged: true, configApplied: false });
+    expect(smy.st.requests[1]?.import).toBeUndefined();
+    expect((await license.snapshot(true)).status.state).toBe('SUSPENDED');
+    const pays = await license.payments();
+    expect(pays.map((p) => p.id)).toContain('01JCCCCCCCCCCCCCCCCCCCCCCC');
+
+    // Takroriy to'lov ro'yxati ikki marta yozilmaydi; blok olinsa — tizim ochiladi.
+    smy.st.license.manualLock = false;
+    smy.st.license.lockReason = null;
+    await connector.sync();
+    expect((await license.payments()).filter((p) => p.id.startsWith('01JC'))).toHaveLength(1);
+    expect((await license.snapshot(true)).status.state).toBe('ACTIVE');
+  });
+
+  it('SMY ishlamasa — oxirgi holat saqlanadi, xato yoziladi', async () => {
+    smy.st.status = 503;
+    const out = await connector.sync();
+    expect(out.ok).toBe(false);
+    expect((await connector.state()).lastError).toMatch(/503/);
+    expect((await license.snapshot(true)).status.state).toBe('ACTIVE');
+    smy.st.status = 200;
+  });
+
+  it('soxta litsenziya rad etiladi', () => {
+    const other = generateKeyPairSync('ed25519');
+    const body = Buffer.from(JSON.stringify({ v: 1, pid: 'barff' })).toString('base64url');
+    const sig = sign(null, Buffer.from(`smy1.${body}`), other.privateKey).toString('base64url');
+    const { config } = smyConfig(env);
+    if (!config) throw new Error('sozlama');
+    expect(verifySmyLicense(`smy1.${body}.${sig}`, config.publicKey)).toBeNull();
+    expect(verifySmyLicense('smy1.buzuq', config.publicKey)).toBeNull();
+  });
+
+  it('ulangan tizimda eski VENDOR tahrirlash yopiq (409 SMY_MANAGED)', async () => {
+    const login = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      payload: { phone: VENDOR, password: DEFAULT_SEED_PASSWORD },
+    });
+    const token = login.json<{ accessToken: string }>().accessToken;
+    const headers = { authorization: `Bearer ${token}` };
+    const lock = await app.inject({
+      method: 'POST',
+      url: '/api/v1/vendor/subscription/lock',
+      headers,
+      payload: { reason: 'sinov' },
+    });
+    expect(lock.statusCode).toBe(409);
+    const view = await app.inject({ method: 'GET', url: '/api/v1/vendor/subscription', headers });
+    expect(view.statusCode).toBe(200);
+    expect((await database.db.select().from(s.subscription))[0]?.id).toBe(SUBSCRIPTION_ROW_ID);
+  });
+});

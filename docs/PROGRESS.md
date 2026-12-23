@@ -1779,6 +1779,32 @@ Ilgari `working_days` standart [1..6] edi (yakshanba yopiq) va o'zgartirish joyi
 - e2e `diler-bonus.spec.ts`. Admin `board.test.tsx` — sekin CI uchun birinchi kutish 10 s
   (B90 CI shu testda vaqtdan o'tib qolgan edi).
 
+## B109 — SMY Control ulagichi (markaziy boshqaruvga ulanish)
+
+SMY Control alohida tizimga (o'z ombori `unutilmastam/SMY-control`, hosting `smy.itcode.uz`)
+ko'chirildi. BARFF endi unga **ulagich** orqali bog'lanadi (protokol: SMY omborida
+`docs/PROTOKOL.md`; sxema: `packages/shared/src/connect.ts` — ikki omborda bir xil).
+
+- `apps/api/src/modules/smy/connector.ts`: har ~5 daqiqada (server taymeri + `/cron/tick`, tizim
+  to'xtagan bo'lsa ham) SMY'ga HMAC imzoli hisobot (salomatlik, foydalanish, disk/RAM, bloklangan
+  urinishlar) yuboradi; javobdagi Ed25519 litsenziyani `SMY_PUBLIC_KEY` bilan tekshiradi.
+- Litsenziya mahalliy obuna qatoriga qo'llanadi va mahalliy `LICENSE_SECRET` bilan qayta
+  imzolanadi (`LicenseService.applyRemote`) — 402 himoyasi, eslatmalar, buzilish nazorati
+  o'zgarishsiz. SMY'dagi to'lovlar admin ilovasida ko'rinishi uchun mahalliy ro'yxatga yoziladi.
+- SMY sozlamalari (Obuna tugmasi, hudud, "Ilova haqida", tozalash menyulari, USB kalit izi)
+  `settings` ga yoziladi (faqat versiya o'zgarganda).
+- Birinchi ulanishda hozirgi obuna holati, to'lovlar tarixi va sozlamalar SMY'ga bir marta
+  ko'chiriladi (`import`); SMY `imported: true` qaytargach yuborilmaydi.
+- Ulangan tizimda eski `/vendor/*` tahrirlash yo'llari 409 `SMY_MANAGED` (o'qish ishlaydi);
+  eski SMY ilovasi (`apps/smy`) S3 bosqichida olib tashlanadi.
+- `.env`: `SMY_URL`, `SMY_PROJECT`, `SMY_PUBLIC_KEY`, `SMY_CONNECT_KEY` (to'rttasi birga).
+  Chala yoki noto'g'ri bo'lsa ulagich o'chadi, server to'xtamaydi (jurnalda ogohlantirish).
+- SMY javob bermasa — oxirgi qo'llangan holat bilan ishlaydi (`settings.smy.state.lastError`).
+- Test: `modules/smy/connector.integration.test.ts` (soxta SMY: imzo, ko'chirish, blok/ochish,
+  to'lovlar bir marta, SMY ishlamasa, soxta litsenziya, 409).
+
+Qoldi: S3 — `apps/smy` va eski `/vendor/*` yo'llarini BARFF'dan olib tashlash.
+
 ## B108 — SMY Control: Premium Corporate dizayn (oq + qizil, qora yon menyu), yangi S logo
 
 Mijoz talabi (2026-12-23, namunalar + "SMY CONTROL — MASTER DEVELOPMENT PROMPT"): faqat `apps/smy`

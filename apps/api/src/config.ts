@@ -53,6 +53,14 @@ const envSchema = z
      * O'zgartirilsa — eski imzo mos kelmaydi va tizim to'xtaydi (VENDOR uzaytirib qayta imzolaydi).
      */
     LICENSE_SECRET: z.string().min(32, 'kamida 32 belgi').optional(),
+    /**
+     * B109: SMY Control ulanishi (docs/PROTOKOL — SMY omborida). To'rttasi birga beriladi; biri
+     * yo'q yoki noto'g'ri bo'lsa ulagich o'chadi (server to'xtamaydi — ogohlantirish jurnalda).
+     */
+    SMY_URL: z.string().trim().optional(),
+    SMY_PROJECT: z.string().trim().optional(),
+    SMY_PUBLIC_KEY: z.string().trim().optional(),
+    SMY_CONNECT_KEY: z.string().trim().optional(),
     /** ITcoDe (VENDOR) alohida boti — obuna xabarlari (docs/12 §VENDOR). Ixtiyoriy. */
     VENDOR_BOT_TOKEN: z
       .string()

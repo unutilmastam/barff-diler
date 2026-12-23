@@ -2,6 +2,7 @@ import { setupRoutes } from './modules/setup/routes';
 import { backupRoutes } from './modules/backup/routes';
 import { AppError } from './lib/errors';
 import { RegionService } from './modules/license/region';
+import { SmyConnector, smyConfig } from './modules/smy/connector';
 import { regionPlugin } from './plugins/region';
 import { autoBackupIfDue, isRestoring } from './modules/backup/service';
 import cookie from '@fastify/cookie';
@@ -92,6 +93,8 @@ export interface BuildAppOptions {
   license?: LicenseService | null;
   /** B95: davlat cheklovi (testlarda production rejimi bilan). */
   region?: RegionService | null;
+  /** B109: SMY Control ulagichi (testlarda soxta fetch bilan). Standart — SMY_* .env dan. */
+  smy?: SmyConnector | null;
   /** Testlar: soxta Telegram Bot API va push xizmati. */
   telegramCall?: TelegramCall;
   pushFetch?: PushFetch;
@@ -111,6 +114,8 @@ declare module 'fastify' {
   interface FastifyInstance {
     /** Bildirishnoma yuboruvchi va bot (baza bo'lsa). */
     notify: { dispatcher: NotifyDispatcher; bot: TelegramBotService } | null;
+    /** B109: SMY Control ulagichi (sozlanmagan bo'lsa null). */
+    smy: SmyConnector | null;
   }
 }
 
@@ -197,14 +202,57 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         : null;
   await app.register(subscriptionPlugin, { license });
   // B95: davlat/domen cheklovi (SMY Control boshqaradi; VENDOR hech qachon bloklanmaydi).
-  await app.register(regionPlugin, {
-    region:
-      options.region !== undefined
-        ? options.region
-        : database
-          ? new RegionService(database.db, { production: env.NODE_ENV === 'production' })
-          : null,
-  });
+  const region =
+    options.region !== undefined
+      ? options.region
+      : database
+        ? new RegionService(database.db, { production: env.NODE_ENV === 'production' })
+        : null;
+  await app.register(regionPlugin, { region });
+
+  // B109: SMY Control ulagichi (SMY_* .env da bo'lsa). Chala sozlama serverni to'xtatmaydi.
+  let smy: SmyConnector | null = null;
+  if (options.smy !== undefined) {
+    smy = options.smy;
+  } else if (database && license) {
+    const { config, problem } = smyConfig(env);
+    if (problem) app.log.warn(`SMY Control ulagichi o'chiq: ${problem}`);
+    if (config) {
+      smy = new SmyConnector(config, {
+        database,
+        license,
+        region,
+        system: {
+          uploadDir: uploadDir(env).dir,
+          backupDir: backupDir(env),
+          diskLimitMb: env.HOSTING_DISK_LIMIT_MB ?? null,
+        },
+        log: (msg, meta) => {
+          app.log.warn(meta ?? {}, msg);
+        },
+      });
+    }
+  }
+  app.decorate('smy', smy);
+  if (smy) {
+    // Obuna va SMY sozlamalari endi SMY Control'da — bu yerdagi eski VENDOR tahrirlash yopiq.
+    const managedBy = smy.config.url;
+    app.addHook('onRequest', (req, _reply, done) => {
+      if (
+        req.method === 'GET' ||
+        req.method === 'HEAD' ||
+        !req.url.startsWith(`${API_PREFIX}/vendor/`)
+      ) {
+        done();
+        return;
+      }
+      done(
+        AppError.conflict(`Bu sozlama endi SMY Control (${managedBy}) orqali boshqariladi`, {
+          reason: 'SMY_MANAGED',
+        }),
+      );
+    });
+  }
 
   // Bildirishnomalar va Telegram bot (B16).
   setNotifyAppUrl(env.APP_URL);
@@ -272,6 +320,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   const cronTick = notify
     ? async () => {
         const out: Record<string, unknown> = {};
+        // B109: SMY birinchi — tizim to'xtagan bo'lsa ham (to'lov qayd etilsa shu yerda ochiladi).
+        if (smy) out.smy = await smy.maybeSync();
         if (license) out.license = await license.runReminders();
         if (license && (await license.snapshot()).status.state === 'SUSPENDED') {
           out.suspended = true;

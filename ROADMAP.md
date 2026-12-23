@@ -1004,3 +1004,4 @@ o'chsin (serverda joy). Faqat B104.
 - **B106** — Yangi magazin: GPS aniqlanmasa pin joyi + qo'lda manzil bilan to'g'ridan-to'g'ri saqlash. ✅
 - **B107** — Agent "Naqd": Kecha va istalgan sana. ✅
 - **B108** — SMY Control: Premium Corporate dizayn (oq/qizil, qora yon menyu), yangi S logo. ✅
+- **B109** — SMY Control ulagichi: BARFF alohida SMY Control'ga (smy.itcode.uz) ulanadi, eski ma'lumotlar ko'chiriladi. ✅

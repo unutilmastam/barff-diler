@@ -300,6 +300,18 @@ async function main() {
         setTimeout(tick, 30_000).unref();
         setInterval(tick, 60 * 60 * 1000).unref();
       }
+      // B109: SMY Control bilan sinxronlash — har daqiqa tekshiriladi, 5 daqiqada bir yuboriladi
+      // (tizim to'xtagan bo'lsa ham: SMY'da to'lov qayd etilsa shu yerda qayta ochiladi).
+      const smy = app.smy;
+      if (smy) {
+        const smyTick = () => {
+          smy.maybeSync().catch((err: unknown) => {
+            app.log.error({ err }, 'SMY sinxronlash xatosi');
+          });
+        };
+        setTimeout(smyTick, 15_000).unref();
+        setInterval(smyTick, 60_000).unref();
+      }
       // B94: kunlik zaxira — soatiga tekshiriladi, 24 soatda bir olinadi (baza + rasmlar).
       if (env.DATABASE_URL) {
         const backupCfg = {

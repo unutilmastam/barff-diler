@@ -24,7 +24,7 @@ import {
   type UpdateSubscriptionInput,
   type VendorSubscription,
 } from '@barff/shared';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Database, DbExecutor } from '../../db/client';
 import * as s from '../../db/schema';
 import { AppError } from '../../lib/errors';
@@ -50,6 +50,17 @@ export interface LicenseServiceOptions {
   cacheMs?: number;
   notifier?: VendorNotifier;
   log?: (msg: string, meta?: Record<string, unknown>) => void;
+}
+
+/** B109: SMY litsenziyasidan olingan (imzosi tekshirilgan) obuna maydonlari. */
+export interface RemoteLicense {
+  installId: string;
+  plan: string;
+  monthlyFee: number;
+  paidUntil: Date;
+  graceDays: number;
+  manualLock: boolean;
+  lockReason: string | null;
 }
 
 export interface InitialSubscription {
@@ -566,6 +577,185 @@ export class LicenseService {
     await this.db
       .insert(s.notifications)
       .values(recipients.map((u) => ({ userId: u.id, type, title, body })));
+  }
+
+  // ── B109: SMY Control (markaziy boshqaruv) ───────────────────────────────
+
+  /**
+   * SMY imzolagan litsenziya (Ed25519, connector tekshirgan) bo'yicha mahalliy obuna qatori
+   * yangilanadi va mahalliy imzo (LICENSE_SECRET) bilan qayta imzolanadi — mavjud himoya
+   * (402, buzilish nazorati) o'zgarishsiz ishlaydi. Qaytaradi: o'zgardimi.
+   */
+  async applyRemote(remote: RemoteLicense): Promise<boolean> {
+    const before = await this.snapshot(true);
+    const flags: { changed: boolean; locked: boolean | null; extended: boolean } = {
+      changed: false,
+      locked: null,
+      extended: false,
+    };
+    await this.db.transaction(async (tx) => {
+      const row = await this.readRow(tx, true);
+      const base = {
+        id: SUBSCRIPTION_ROW_ID,
+        installId: remote.installId,
+        clientName: row?.clientName ?? 'BARFF',
+        plan: remote.plan.slice(0, 40),
+        monthlyFee: remote.monthlyFee,
+        paidUntil: remote.paidUntil,
+        graceDays: remote.graceDays,
+        manualLock: remote.manualLock,
+        lockReason: remote.manualLock ? (remote.lockReason?.slice(0, 255) ?? null) : null,
+      };
+      const signature = signed(this.secret, base);
+      if (!row) {
+        await tx.insert(s.subscription).values({ ...base, signature });
+        flags.changed = true;
+      } else {
+        const same =
+          row.installId === base.installId &&
+          row.plan === base.plan &&
+          row.monthlyFee === base.monthlyFee &&
+          row.paidUntil.getTime() === base.paidUntil.getTime() &&
+          row.graceDays === base.graceDays &&
+          row.manualLock === base.manualLock &&
+          row.lockReason === base.lockReason &&
+          row.signature === signature;
+        if (same) return;
+        await tx
+          .update(s.subscription)
+          .set({
+            installId: base.installId,
+            plan: base.plan,
+            monthlyFee: base.monthlyFee,
+            paidUntil: base.paidUntil,
+            graceDays: base.graceDays,
+            manualLock: base.manualLock,
+            lockReason: base.lockReason,
+            signature,
+          })
+          .where(eq(s.subscription.id, SUBSCRIPTION_ROW_ID));
+        flags.changed = true;
+        if (row.paidUntil.getTime() !== base.paidUntil.getTime()) {
+          flags.extended = base.paidUntil > row.paidUntil;
+          await tx.insert(s.subscriptionEvents).values({
+            type: 'EXTENDED',
+            meta: {
+              source: 'smy',
+              from: row.paidUntil.toISOString(),
+              paidUntil: base.paidUntil.toISOString(),
+            },
+          });
+        }
+        if (row.manualLock !== base.manualLock) {
+          flags.locked = base.manualLock;
+          await tx.insert(s.subscriptionEvents).values({
+            type: base.manualLock ? 'LOCKED' : 'UNLOCKED',
+            meta: { source: 'smy', reason: base.lockReason },
+          });
+        }
+        if (row.monthlyFee !== base.monthlyFee) {
+          await tx.insert(s.subscriptionEvents).values({
+            type: 'FEE_CHANGED',
+            meta: { source: 'smy', from: row.monthlyFee, to: base.monthlyFee },
+          });
+        }
+      }
+      const pick = (r: Partial<SubscriptionRow> | null) =>
+        r && {
+          paidUntil: r.paidUntil,
+          graceDays: r.graceDays,
+          manualLock: r.manualLock,
+          monthlyFee: r.monthlyFee,
+          plan: r.plan,
+        };
+      await this.audit(tx, null, 'subscription.smy_sync', null, pick(row), pick(base));
+    });
+    if (!flags.changed) return false;
+    this.invalidate();
+    const after = await this.snapshot(true);
+    if (!isSystemOperational(before.status.state) && isSystemOperational(after.status.state)) {
+      await this.db.insert(s.subscriptionEvents).values({
+        type: 'REACTIVATED',
+        meta: { source: 'smy', paidUntil: remote.paidUntil.toISOString() },
+      });
+    }
+    if (flags.extended) {
+      const until = formatCalendarDate(tashkentDate(remote.paidUntil));
+      await this.notifyUsers(
+        ADMIN_ROLES,
+        'subscription.extended',
+        'Obuna uzaytirildi',
+        `Obuna ${until} gacha uzaytirildi.`,
+      );
+    }
+    if (flags.locked === true) {
+      await this.notifyUsers(
+        ADMIN_ROLES,
+        'subscription.suspended',
+        'Tizim to‘xtatildi',
+        'Obuna bo‘yicha tizim vaqtincha to‘xtatildi. ITcoDe bilan bog‘laning.',
+      );
+    }
+    this.log('SMY: obuna yangilandi', { paidUntil: remote.paidUntil.toISOString() });
+    return true;
+  }
+
+  /** SMY'dagi to'lovlar mahalliy ro'yxatga (admin ilovasida ko'rinadi); identifikator bo'yicha bir marta. */
+  async mirrorPayments(items: SubscriptionPayment[]): Promise<number> {
+    if (items.length === 0) return 0;
+    // `created_by` majburiy: SMY yozgan to'lov — VENDOR (bo'lmasa birinchi foydalanuvchi) nomidan.
+    const [owner] = await this.db
+      .select({ id: s.users.id })
+      .from(s.users)
+      .orderBy(sql`${s.users.role} = 'VENDOR' DESC`, s.users.id)
+      .limit(1);
+    if (!owner) return 0;
+    const [res] = await this.db
+      .insert(s.subscriptionPayments)
+      .ignore()
+      .values(
+        items.map((p) => ({
+          publicId: p.id.slice(0, 26),
+          amount: p.amount,
+          months: p.months,
+          method: p.method,
+          paidAt: new Date(p.paidAt),
+          periodFrom: p.periodFrom,
+          periodTo: p.periodTo,
+          note: p.note,
+          createdBy: owner.id,
+        })),
+      );
+    return res.affectedRows;
+  }
+
+  /** SMY'ga birinchi ulanishda yuboriladigan obuna holati va to'lovlar tarixi. */
+  async exportForSmy() {
+    const { row } = await this.snapshot(true);
+    const payments = await this.payments();
+    return {
+      row,
+      navHidden: await this.navHidden(),
+      payments: payments.slice(0, 500).map((p) => ({
+        id: p.id,
+        amount: p.amount,
+        months: p.months,
+        method: p.method,
+        paidAt: p.paidAt,
+        periodFrom: p.periodFrom,
+        periodTo: p.periodTo,
+        note: p.note,
+      })),
+    };
+  }
+
+  /** SMY sozlamasi: admin ilovasidagi "Obuna" tugmasi (audit — tizim nomidan). */
+  async applyNavHidden(hidden: boolean): Promise<void> {
+    if ((await this.navHidden()) === hidden) return;
+    await this.db
+      .insert(s.settings)
+      .values({ key: NAV_HIDDEN_KEY, value: hidden })
+      .onDuplicateKeyUpdate({ set: { value: hidden } });
   }
 
   // ── Eslatmalar (cron, docs/09 §4) ────────────────────────────────────────
