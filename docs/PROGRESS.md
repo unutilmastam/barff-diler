@@ -2195,3 +2195,15 @@ Avval zaxira nusxa olinadi. Mahsulot o'chsa — kategoriya va qoldiq ham o'chadi
 qarzi 0, biriktirilgan agent (o'chgan bo'lsa) olib tashlanadi. Xodimlar yumshoq o'chiriladi
 (audit tarixi saqlanadi). Testlar: `setup.integration.test.ts` (2 holat + FK yetim tekshiruvi),
 `data-reset.test.tsx`.
+
+## B112 — Kuryer ilovasida ikkinchi dizayn: "Yumshoq" (neumorfizm)
+
+**Qilindi**
+- SMY Control (S4/S5) dagi "Yumshoq" dizayn BARFF'ga ko'chirildi: `packages/ui/src/theme/design.ts`, `DesignToggle`, `styles/soft.css`, umumiy komponentlarga `ui-*` ilgak klasslar (ko'rinishga ta'sir qilmaydi).
+- `design/tokens.css`: `:root[data-accent="violet"][data-design="soft"]` — yorug' va qorong'i bloklar (fon #ECEEF3 / #1C1E24, urg'u — SMY Control klassik qizili #E91E36, ikki tomonlama soyalar), kuryer maxsus sirtlari (maqsad kartasi, plitkalar, xarita chizig'i).
+- Faqat kuryer ilovasi yoqadi: `initDesign()` + `index.html` dagi erta skript (kalit `barff-design`). Sozlamalar → Kuryer sozlamalari → **Dizayn: Klassik / Yumshoq**. Klassik — o'zgarishsiz (standart).
+- Kuryer detallari: statistika plitkalari, bildirishnoma belgilari, olinadigan naqd bloki (botiq), o'qilmagan bildirishnoma foni.
+
+**Tekshiruv:** lint, typecheck, test (shared 2606, ui 92, core 112, kuryer 24, diler 53, admin 53, ombor 15, portal 16, api 67), build — yashil. Size: kuryer 179.25 kB / 180 kB.
+
+**Qoldi:** mijoz rasmlarni ko'rib tasdiqlagach serverga chiqariladi (hali `main` ga push qilinmagan).

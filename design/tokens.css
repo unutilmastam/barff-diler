@@ -415,6 +415,121 @@
   --tile-green:  linear-gradient(135deg, #15302A 0%, #171A30 100%);
 }
 
+/* ===================== S6: "Yumshoq" dizayn (neumorfizm) — Kuryer: Sozlamalar → Dizayn. Urg'u — SMY Control klassik qizili (#E91E36) =====================
+   `<html data-design="soft">`. Sirt va fon bir xil rang; chuqurlik faqat ikki tomonlama soya bilan:
+   yuqori-chapda yorug' (`--neu-hi`), pastki-o'ngda soya (`--neu-lo`). Urg'u — binafsha nur.
+   Kontrast: #2A2B30 / #E9E7E3 ≈ 12:1, #5F6068 ≈ 5.3:1, binafsha #5B4BD6 ≈ 5:1. */
+:root[data-accent="violet"][data-design="soft"] {
+  --neu-hi:        #FFFFFF;
+  --neu-lo:        #C6CAD4;
+  --neu-glow:      rgb(233 30 54 / 0.38);
+  --neu-raised:    -6px -6px 14px var(--neu-hi), 6px 6px 14px var(--neu-lo);
+  --neu-raised-sm: -3px -3px 8px var(--neu-hi), 3px 3px 8px var(--neu-lo);
+  --neu-inset:     inset 3px 3px 7px var(--neu-lo), inset -3px -3px 7px var(--neu-hi);
+  --bg:            #ECEEF3;
+  --bg-elevated:   #ECEEF3;
+  --surface:       #ECEEF3;
+  --surface-solid: #ECEEF3;
+  --surface-2:     #E6E9EF;
+  --surface-3:     #DFE2E9;
+  --border:        transparent;
+  --border-strong: rgb(0 0 0 / 0.08);
+  --input-border:  transparent;
+  --divider:       rgb(0 0 0 / 0.06);
+  --text:          #151923;
+  --text-2:        #555C6B;
+  --text-3:        #6B7280;
+  --text-muted:    #7D8492;
+  --primary:       #E91E36;
+  --primary-hover: #C9152C;
+  --primary-press: #B01226;
+  --primary-soft:  #F8DCE0;
+  --primary-ring:  rgb(233 30 54 / 0.32);
+  --link:          #C8122A;
+  --grad-primary:  linear-gradient(135deg, #F2304A 0%, #C9152C 100%);
+  --shadow-primary: -4px -4px 10px var(--neu-hi), 5px 7px 16px var(--neu-glow);
+  --shadow-xs:     var(--neu-raised-sm);
+  --shadow-sm:     var(--neu-raised);
+  --shadow-md:     var(--neu-raised);
+  --shadow-lg:     -8px -8px 18px var(--neu-hi), 8px 8px 18px var(--neu-lo);
+  --shadow-tabbar: -6px -6px 14px var(--neu-hi), 6px 6px 14px var(--neu-lo);
+  --shadow-inset:  var(--neu-inset);
+  --header-bg:     #ECEEF3;
+  --header-soft:   linear-gradient(180deg, #ECEEF3 0%, #ECEEF3 100%);
+  --header-chip:   #ECEEF3;
+  --r-sm: 16px;  --r-md: 18px;  --r-lg: 24px;  --r-xl: 26px;  --r-2xl: 28px;  --r-3xl: 32px;
+  --sidebar-bg:        linear-gradient(180deg, #ECEEF3 0%, #ECEEF3 100%);
+  --sidebar-border:    transparent;
+  --sidebar-fg:        #151923;
+  --sidebar-muted:     #5F6675;
+  --sidebar-hover:     #E4E7ED;
+  --sidebar-active-bg: linear-gradient(135deg, #F2304A 0%, #C9152C 100%);
+  /* Kuryer maxsus sirtlari */
+  --info:           #1E6FD0;
+  --info-soft:      #DCE8F8;
+  --goal-card:      linear-gradient(135deg, #FF4A60 0%, #E91E36 55%, #C9152C 100%);
+  --goal-card-glow: radial-gradient(120% 90% at 85% 0%, rgb(255 255 255 / 0.22), transparent 60%);
+  --goal-track:     rgb(255 255 255 / 0.28);
+  --goal-bar:       #FFFFFF;
+  --plan-card:      #ECEEF3;
+  --plan-card-glow: none;
+  --plan-card-fg:   #151923;
+  --plan-card-muted:#555C6B;
+  --tile-violet:    #ECEEF3;
+  --tile-orange:    #ECEEF3;
+  --tile-green:     #ECEEF3;
+  --map-route:      #E91E36;
+  --st-assigned:   #1E6FD0;
+  --st-assigned-bg: #DCE8F8;
+}
+:root[data-accent="violet"][data-design="soft"][data-theme="dark"] {
+  --neu-hi:        #2B2E36;
+  --neu-lo:        #0F1014;
+  --neu-glow:      rgb(255 59 82 / 0.45);
+  --bg:            #1C1E24;
+  --bg-elevated:   #1C1E24;
+  --surface:       #1C1E24;
+  --surface-solid: #1C1E24;
+  --surface-2:     #20232A;
+  --surface-3:     #272A32;
+  --border-strong: rgb(255 255 255 / 0.08);
+  --divider:       rgb(255 255 255 / 0.06);
+  --text:          #EEF0F4;
+  --text-2:        #A7ACB8;
+  --text-3:        #8C919D;
+  --text-muted:    #767B87;
+  --primary:       #FF3B52;
+  --primary-hover: #FF5468;
+  --primary-press: #E52A42;
+  --primary-soft:  #3A2128;
+  --link:          #FF7083;
+  --grad-primary:  linear-gradient(135deg, #FF4D63 0%, #D91B33 100%);
+  --overlay:       rgb(0 0 0 / 0.6);
+  --header-bg:     #1C1E24;
+  --header-soft:   linear-gradient(180deg, #1C1E24 0%, #1C1E24 100%);
+  --header-chip:   #1C1E24;
+  --sidebar-bg:        linear-gradient(180deg, #1C1E24 0%, #1C1E24 100%);
+  --sidebar-fg:        #EEF0F4;
+  --sidebar-muted:     #A2A7B3;
+  --sidebar-hover:     #24272E;
+  --sidebar-active-bg: linear-gradient(135deg, #FF4D63 0%, #D91B33 100%);
+  --info:           #5BA0F2;
+  --info-soft:      #1B2D45;
+  --goal-card:      linear-gradient(135deg, #FF5A6E 0%, #E8283F 55%, #B8142A 100%);
+  --plan-card:      #1C1E24;
+  --plan-card-fg:   #EEF0F4;
+  --plan-card-muted:#A7ACB8;
+  --tile-violet:    #1C1E24;
+  --tile-orange:    #1C1E24;
+  --tile-green:     #1C1E24;
+  --map-route:      #FF3B52;
+  --shadow-tabbar:  -6px -6px 14px var(--neu-hi), 6px 6px 14px var(--neu-lo);
+  color-scheme: dark;
+  --st-assigned:   #7DB4F5;
+  --st-assigned-bg: #1B2D45;
+}
+
+
 /* ===================== B108: SMY Control — Premium Corporate (oq + qizil, qora sidebar) =====================
    Mijoz master dizayni (2026-12-23, "SMY CONTROL — MASTER DEVELOPMENT PROMPT"): faqat `apps/smy`
    `<html data-accent="smy">`. Yorug'/qorong'i tanlovidan qat'i nazar bir xil ko'rinish.

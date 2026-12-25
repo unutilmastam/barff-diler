@@ -97,13 +97,14 @@ function Row({ n, onOpen }: { n: NotificationItem; onOpen: (n: NotificationItem)
           'flex w-full cursor-pointer items-start gap-3.5 px-4 py-3.5 text-left',
           'transition-colors duration-(--dur-fast) hover:bg-surface-2 active:bg-surface-3',
           'focus-visible:bg-surface-2 focus-visible:outline-none',
-          unread && 'bg-primary-soft/40',
+          unread && 'ui-unread bg-primary-soft/40',
         )}
       >
         <span
           aria-hidden
+          data-tone={accentTile[kind.tone] ?? kind.tone}
           className={cn(
-            'mt-0.5 grid size-11 shrink-0 place-items-center rounded-full [&>svg]:size-5.5 [&>svg]:stroke-[2.2]',
+            'ui-nicon mt-0.5 grid size-11 shrink-0 place-items-center rounded-full [&>svg]:size-5.5 [&>svg]:stroke-[2.2]',
             accentTile[kind.tone]
               ? tileToneClass[accentTile[kind.tone] ?? 'green']
               : accentToneClass[kind.tone],

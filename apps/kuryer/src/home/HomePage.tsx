@@ -75,11 +75,12 @@ function StatTile({
 }) {
   // B33: ixcham — ikonka va son bir qatorda, nom ostida (balandligi ~80px).
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border/70 bg-surface p-3 shadow-sm">
+    <div className="k-card flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border/70 bg-surface p-3 shadow-sm">
       <div className="flex items-center gap-2">
         <span
+          data-tone={tone}
           className={cn(
-            'grid size-8 shrink-0 place-items-center rounded-full [&_svg]:size-4',
+            'ui-nicon grid size-8 shrink-0 place-items-center rounded-full [&_svg]:size-4',
             tileToneClass[tone],
             HALO[tone],
           )}

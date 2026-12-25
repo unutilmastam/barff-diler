@@ -19,7 +19,7 @@ export function PaymentBlock({
   const { t } = useTranslation();
   if (task.cashToCollect > 0) {
     return (
-      <div className="flex items-center gap-3 rounded-md border border-pay-cash/25 bg-pay-cash-bg px-3 py-2.5 text-pay-cash">
+      <div className="k-cash flex items-center gap-3 rounded-md border border-pay-cash/25 bg-pay-cash-bg px-3 py-2.5 text-pay-cash">
         <IconTile tone="orange" shape="circle" size={size === 'lg' ? 'lg' : 'md'}>
           <Icon.CashCollect />
         </IconTile>

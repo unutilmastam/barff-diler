@@ -6,12 +6,14 @@ import {
   lockPortrait,
   showUpdateReady,
 } from '@barff/core';
-import { initTheme } from '@barff/ui';
+import { initDesign, initTheme } from '@barff/ui';
 import { StrictMode, startTransition } from 'react';
 import { createRoot } from 'react-dom/client';
 import { definition } from './definition';
 
 initTheme();
+// S6: Sozlamalar → Dizayn (Klassik / Yumshoq).
+initDesign();
 // B55: telefon yonga burilganda ilova burilmaydi.
 lockPortrait();
 const ctx = createBarffApp(definition, import.meta.env.BASE_URL);
