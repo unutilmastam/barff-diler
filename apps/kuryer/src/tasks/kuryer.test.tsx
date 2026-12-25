@@ -141,7 +141,10 @@ describe('Kuryer — topshiriqlar', () => {
     // Sarlavhada «Ish / Dam» (qo'ng'iroqcha oldida) va avatar
     expect(await screen.findByRole('switch', { name: 'Holatim' })).toBeTruthy();
     // Avatar (sarlavha) va pastki panel — ikkalasi Sozlamalarga.
-    expect(screen.getAllByRole('link', { name: 'Sozlamalar' })).toHaveLength(2);
+    // Avatar foydalanuvchi profili kelgach chiqadi — sekin CI'da kutamiz.
+    await waitFor(() => {
+      expect(screen.getAllByRole('link', { name: 'Sozlamalar' })).toHaveLength(2);
+    });
   });
 
   it('B31 Buyurtmalar: karta — do‘kon, katta naqd bloki, yuk', async () => {
