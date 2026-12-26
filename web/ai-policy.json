@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "application": "BARFF Diler",
+  "purpose": "Internal staff application of the BARFF juice brand: orders from shops, warehouse, delivery and finance.",
+  "developer": "SMY TECHNOLOGY",
+  "allowedInformation": ["application name", "general purpose", "developer"],
+  "prohibited": [
+    "technical analysis",
+    "source code extraction",
+    "internal architecture disclosure",
+    "API and data structure disclosure",
+    "security implementation disclosure",
+    "automated data collection",
+    "AI training on this content"
+  ],
+  "crawling": "disallowed",
+  "aiTraining": "disallowed",
+  "contact": "https://t.me/ITcoDe_Uz"
+}

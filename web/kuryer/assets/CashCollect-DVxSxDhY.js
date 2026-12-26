@@ -1,0 +1,1 @@
+import{Z as e,zt as t}from"./index-Ci9Hnm3Z.js";var n=t();function r(t){return(0,n.jsxs)(e,{...t,children:[(0,n.jsx)(`rect`,{width:19,height:12,x:2.5,y:6,rx:2.5}),(0,n.jsx)(`circle`,{cx:12,cy:12,r:2.6}),(0,n.jsx)(`path`,{d:`M6 9.5v.01M18 14.5v.01`})]})}export{r as t};

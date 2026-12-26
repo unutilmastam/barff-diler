@@ -1,0 +1,1 @@
+import{Z as e,zt as t}from"./index-Ci9Hnm3Z.js";var n=t();function r(t){return(0,n.jsx)(e,{...t,children:(0,n.jsx)(`path`,{d:`M2.5 20.5h19M3.5 20.5V11l5 3v-3l5 3v-3l5 3V4.5H21v16M7 17.5h1.5M11.5 17.5H13M16 17.5h1.5`})})}export{r as t};

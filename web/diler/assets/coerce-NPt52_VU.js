@@ -1,0 +1,1 @@
+import{_n as e,jn as t}from"./index-mzD2vumx.js";function n(n){return t(e,n)}export{n as t};

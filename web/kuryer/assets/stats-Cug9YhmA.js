@@ -1,0 +1,1 @@
+var e=[`ASSIGNED`,`ACCEPTED`,`ON_THE_WAY`],t=t=>e.includes(t.status);function n(e){let n=e.week.at(-1)?.delivered??0,r=e.items.filter(t);return{delivered:n,inProgress:r.filter(e=>e.status!==`ASSIGNED`).length,total:n+r.length}}export{n,t};

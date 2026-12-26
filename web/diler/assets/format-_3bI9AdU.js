@@ -1,0 +1,1 @@
+new Intl.DateTimeFormat(`ru-RU`,{hour:`2-digit`,minute:`2-digit`,timeZone:`Asia/Tashkent`});var e=new Intl.DateTimeFormat(`ru-RU`,{day:`2-digit`,month:`2-digit`,hour:`2-digit`,minute:`2-digit`,timeZone:`Asia/Tashkent`});function t(t){return e.format(new Date(t))}function n(e){let[,t,n]=e.split(`-`);return`${n??``}.${t??``}`}export{n,t};

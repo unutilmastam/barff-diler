@@ -1,0 +1,1 @@
+import{i as e,n as t}from"./sound-DndAxtpH.js";function n(){e()}function r(){t({volume:1,fallback:{freqs:[660,880,1320],type:`triangle`,gap:.18,peak:.35,length:.16}})}export{n,r as t};
