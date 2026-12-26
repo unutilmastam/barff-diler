@@ -37,7 +37,30 @@ describe('BARFF Admin', () => {
           .queryAllByRole('button')
           .map((el) => el.textContent),
       );
-    expect(labels).toEqual(['Boshqaruv paneli', 'Buyurtmalar', 'Qarzlar', 'Yetkazish', "Ko'proq"]);
+    // B115: "Ko'proq" o'rniga 5-bo'lim — Analitika; qolganlari sarlavhadagi uch chiziqcha menyusida.
+    expect(labels).toEqual([
+      'Boshqaruv paneli',
+      'Buyurtmalar',
+      'Qarzlar',
+      'Yetkazish',
+      'Analitika',
+    ]);
+  });
+
+  it('B115: uch chiziqcha — o‘ng menyu paneli, qidiruv va bo‘limga o‘tish', async () => {
+    mockApi(signedInRoutes(fakeUser('ADMIN')));
+    start();
+    fireEvent.click(await screen.findByRole('button', { name: "Ko'proq" }));
+    const dialog = await screen.findByRole('dialog', { name: 'BARFF' });
+    expect(within(dialog).getByRole('link', { name: /Telegram bot/ })).toBeTruthy();
+    fireEvent.change(within(dialog).getByRole('searchbox', { name: 'Bo‘limni qidirish' }), {
+      target: { value: 'magazin' },
+    });
+    expect(within(dialog).queryByRole('link', { name: /Telegram bot/ })).toBeNull();
+    fireEvent.click(within(dialog).getByRole('link', { name: /Magazinlar/ }));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/shops');
+    });
   });
 
   it('boshqa rol (AGENT) — kirish oynasi (B60)', async () => {

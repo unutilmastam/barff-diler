@@ -138,6 +138,17 @@ export const uzPages = {
     submit: 'Saqlash',
     success: "Parol o'zgartirildi. Boshqa qurilmalardagi sessiyalar yopildi.",
   },
+  /** B115: admin — o'ng tomondagi menyu paneli. */
+  menu: {
+    title: 'Menyu',
+    search: 'Bo‘limni qidirish',
+    empty: 'Hech narsa topilmadi',
+    night: 'Tungi rejim',
+    close: 'Menyuni yopish',
+    open: 'Menyuni ochish',
+    current: 'Hozirgi bo‘lim',
+    profile: 'Profil va sozlamalar',
+  },
   settings: {
     title: 'Sozlamalar',
     account: 'Hisob',

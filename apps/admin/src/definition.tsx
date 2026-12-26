@@ -72,6 +72,10 @@ export const definition: AppDefinition = {
   id: 'admin',
   icon: <LayoutDashboard aria-hidden />,
   tagline: 'Buyurtmalar, ombor, yetkazish va moliya — yagona boshqaruv paneli.',
+  // B115: telefonda "Ko'proq" o'rniga — sarlavhadagi uch chiziqcha (o'ng menyu paneli);
+  // pastki panelda 5-bo'lim — Analitika.
+  menuDrawer: true,
+  tabs: ['dashboard', 'orders', 'debts', 'dispatch', 'analytics'],
   groups: [
     {
       title: 'nav.groupMain',

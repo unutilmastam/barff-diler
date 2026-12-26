@@ -265,6 +265,17 @@ export const ru: Messages = {
     submit: 'Сохранить',
     success: 'Пароль изменён. Сессии на других устройствах завершены.',
   },
+  /** B115: admin — o'ng tomondagi menyu paneli. */
+  menu: {
+    title: 'Меню',
+    search: 'Поиск раздела',
+    empty: 'Ничего не найдено',
+    night: 'Ночной режим',
+    close: 'Закрыть меню',
+    open: 'Открыть меню',
+    current: 'Текущий раздел',
+    profile: 'Профиль и настройки',
+  },
   settings: {
     title: 'Настройки',
     account: 'Аккаунт',

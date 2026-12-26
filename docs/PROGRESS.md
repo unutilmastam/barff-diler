@@ -2232,3 +2232,15 @@ qarzi 0, biriktirilgan agent (o'chgan bo'lsa) olib tashlanadi. Xodimlar yumshoq 
 **Tekshiruv:** lint, typecheck, test (ui 98, core 112, ...), build — yashil. Size: diler 179.54, admin 178.95, ombor 177.77, kuryer 179.22 kB / 180 kB (yon menyu `Sidebar` endi lazy va faqat ≥ 768px da yuklanadi; dizayn ruxsati obuna bo'lagida qo'llanadi).
 
 **Qoldi / ochiq:** diler boshlang'ich JS chegarada — keyingi ishlardan oldin lazy-yuklashni ko'paytirish kerak.
+
+## B115 — Admin (telefon): "Ko'proq" o'rniga o'ng menyu paneli
+
+**Qilindi**
+- Pastki panel: Boshqaruv paneli, Buyurtmalar, Qarzlar, Yetkazish, **Analitika** (`definition.tabs`); "Ko'proq" olib tashlandi.
+- Sarlavhada bildirishnomadan keyin uch chiziqcha tugmasi (turli uzunlikdagi chiziqlar, o'rtasi — asosiy rangda; faqat telefonda).
+- `packages/core/src/router/MenuDrawer.tsx` (lazy): o'ng tomonda suzuvchi shisha panel, yuqori-o'ng burchakdan "oqib" ochiladi (clip-path + scale, qatorlar navbat bilan kiradi; `prefers-reduced-motion` da harakatsiz). Ichida: logo va ilova nomi, bo'lim qidiruvi, yig'iladigan guruhlar (Asosiy, Katalog, Odamlar, Moliya, Tizim), har bo'lim o'z rangli 3D ikonkasi bilan, hozirgi bo'lim belgisi, tungi rejim kaliti, profil kartasi (Sozlamalarga). Esc, fon yoki X bilan yopiladi; fokus panelga o'tadi.
+- AppDefinition: `menuDrawer` bayrog'i. Matnlar `menu.*` (3 tilda).
+
+**Tekshiruv:** lint, typecheck, test (admin 54 — yangi B115 testi), build — yashil. Size: diler 179.81, admin 179.24, ombor 178.11, kuryer 179.52 kB.
+
+**Qoldi:** mijoz rasmlarni tasdiqlagach serverga chiqariladi.

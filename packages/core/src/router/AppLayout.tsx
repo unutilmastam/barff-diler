@@ -1,7 +1,7 @@
 import { AppShell, Logo, PageHeaderAccessory, UserAvatar, type ShellNavItem } from '@barff/ui';
 import { Link, Outlet, useLocation, useNavigate, useRouter } from '@tanstack/react-router';
 import { Settings } from 'lucide-react';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppInfo, useAuth } from '../auth/context';
 import { pageMessagesReady } from '../i18n';
@@ -32,6 +32,12 @@ const chatHeader = () =>
   Promise.all([import('../chat/ChatHeader'), pageMessagesReady()]).then(([m]) => m);
 const ChatButton = lazy(() => chatHeader().then((m) => ({ default: m.ChatButton })));
 const ChatWatcher = lazy(() => chatHeader().then((m) => ({ default: m.ChatWatcher })));
+// B115: o'ng menyu paneli (Admin, telefon) — birinchi bosilganda yuklanadi.
+const MenuDrawer = lazy(() =>
+  Promise.all([import('./MenuDrawer'), pageMessagesReady()]).then(([m]) => ({
+    default: m.MenuDrawer,
+  })),
+);
 const HeaderThemeButton = lazy(() =>
   Promise.all([import('./HeaderThemeButton'), pageMessagesReady()]).then(([m]) => ({
     default: m.HeaderThemeButton,
@@ -64,6 +70,10 @@ export function AppLayout() {
   const { pathname } = useLocation();
   const license = useLicense();
   const [showInstallBanner] = useState(() => isIOS() && !isStandalone() && !installBannerSnoozed());
+  const [menu, setMenu] = useState<boolean | null>(null);
+  const closeMenu = useCallback(() => {
+    setMenu(false);
+  }, []);
 
   // B113: SMY Control yoqgan dizaynlar — kelgach saqlanadi va darhol qo'llanadi.
   const designs = license.status?.designs;
@@ -117,6 +127,24 @@ export function AppLayout() {
         {def.themeButton === false ? null : <HeaderThemeButton />}
         <NotificationBell />
       </Suspense>
+      {def.menuDrawer ? (
+        <button
+          type="button"
+          aria-label={t('common.more')}
+          aria-haspopup="dialog"
+          aria-expanded={menu === true}
+          onClick={() => {
+            setMenu(true);
+          }}
+          className="ui-burger ui-menu-chip grid size-11 shrink-0 place-items-center rounded-full text-1 focus-visible:shadow-ring focus-visible:outline-none md:hidden"
+        >
+          <span aria-hidden className="flex w-5 flex-col items-end gap-[4px]">
+            <span className="h-[2.5px] w-5 rounded-full bg-current" />
+            <span className="h-[2.5px] w-3 rounded-full bg-primary" />
+            <span className="h-[2.5px] w-4 rounded-full bg-current" />
+          </span>
+        </button>
+      ) : null}
       {HeaderEnd ? (
         <HeaderEnd />
       ) : def.headerAvatar && user ? (
@@ -131,6 +159,13 @@ export function AppLayout() {
       ) : null}
     </>
   );
+
+  const activeKey = activeNavKey(pathname, [
+    ...flat,
+    ...(def.routes ?? []).flatMap((r) =>
+      r.navKey ? [{ key: r.navKey, to: staticPrefix(r.path) }] : [],
+    ),
+  ]);
 
   const subscriptionPage = [...flat, ...(def.routes ?? []).map((r) => ({ to: r.path }))].some(
     (it) => it.to === SUBSCRIPTION_PATH,
@@ -168,12 +203,7 @@ export function AppLayout() {
       {...(tabs ? { tabs } : {})}
       {...(def.tabBar ? { tabBarVariant: def.tabBar } : {})}
       {...(def.tabletTabs ? { tabletTabs: true } : {})}
-      activeKey={activeNavKey(pathname, [
-        ...flat,
-        ...(def.routes ?? []).flatMap((r) =>
-          r.navKey ? [{ key: r.navKey, to: staticPrefix(r.path) }] : [],
-        ),
-      ])}
+      activeKey={activeKey}
       onNavigate={(item) => {
         const target = flat.find((it) => it.key === item.key);
         if (target) void navigate({ to: target.to });
@@ -230,6 +260,11 @@ export function AppLayout() {
         </Suspense>
       ) : null}
       {def.layoutExtra ? <def.layoutExtra /> : null}
+      {menu !== null ? (
+        <Suspense fallback={null}>
+          <MenuDrawer open={menu} onClose={closeMenu} groups={groups} activeKey={activeKey} />
+        </Suspense>
+      ) : null}
       <Suspense fallback={null}>
         <ChatWatcher />
       </Suspense>

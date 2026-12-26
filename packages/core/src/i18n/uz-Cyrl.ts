@@ -265,6 +265,17 @@ export const uzCyrl: Messages = {
     submit: 'Сақлаш',
     success: 'Парол ўзгартирилди. Бошқа қурилмалардаги сессиялар ёпилди.',
   },
+  /** B115: admin — o'ng tomondagi menyu paneli. */
+  menu: {
+    title: 'Меню',
+    search: 'Бўлимни қидириш',
+    empty: 'Ҳеч нарса топилмади',
+    night: 'Тунги режим',
+    close: 'Менюни ёпиш',
+    open: 'Менюни очиш',
+    current: 'Ҳозирги бўлим',
+    profile: 'Профил ва созламалар',
+  },
   settings: {
     title: 'Созламалар',
     account: 'Ҳисоб',
