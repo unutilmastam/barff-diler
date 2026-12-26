@@ -29,6 +29,7 @@ import { ColleaguesSection } from '../staff/StaffDirectory';
 import { AboutSection } from './AboutSection';
 import { canArchiveDocs, docsAutoEnabled } from '../archive/prefs';
 
+const DesignRow = lazy(() => import('./DesignRow'));
 // B63: hujjatlar arxivi oynasi — faqat ochilganda yuklanadi.
 const DocArchivePanel = lazy(() =>
   import('../archive/DocArchivePanel').then((m) => ({ default: m.DocArchivePanel })),
@@ -176,6 +177,10 @@ export function SettingsPage() {
               />
             }
           />
+          {/* B113: Dizayn (Klassik / Yumshoq) — alohida bo'lak (boshlang'ich JS'ga kirmaydi). */}
+          <Suspense fallback={null}>
+            <DesignRow />
+          </Suspense>
         </ListGroup>
 
         <NotificationSettings />

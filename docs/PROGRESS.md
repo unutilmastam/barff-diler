@@ -2206,4 +2206,17 @@ qarzi 0, biriktirilgan agent (o'chgan bo'lsa) olib tashlanadi. Xodimlar yumshoq 
 
 **Tekshiruv:** lint, typecheck, test (shared 2606, ui 92, core 112, kuryer 24, diler 53, admin 53, ombor 15, portal 16, api 67), build — yashil. Size: kuryer 179.25 kB / 180 kB.
 
-**Qoldi:** mijoz rasmlarni ko'rib tasdiqlagach serverga chiqariladi (hali `main` ga push qilinmagan).
+**Qoldi:** yo'q (mijoz tasdiqladi, serverga chiqarildi).
+
+## B113 — "Yumshoq" dizayn barcha ilovalarda + SMY Control'dan yoqish/o'chirish
+
+**Qilindi**
+- `design/tokens.css`: yumshoq bloklar endi `:root[data-design="soft"]` — admin, agent (diler), ombor, kuryer uchun bir xil (SMY klassik qizili). Qolib ketgan binafsha detallar (fokus halqasi, tugma soyasi, maqsad chizig'i, chegara) qizilga o'tkazildi. Kompyuter menyusida tanlangan bo'lim — qizil fon, oq yozuv.
+- Sozlamalar → Ko'rinish → **Dizayn: Klassik / Yumshoq** — barcha ilovalarning umumiy Sozlamalar sahifasida (kuryer bo'limidan ko'chirildi). Alohida bo'lak (`DesignRow`, lazy).
+- Har ilovaning `index.html` da erta skript: tanlangan dizayn + SMY ruxsati birinchi chizishdan oldin.
+- Detallar: KPI kartalari (`StatCard`) ikonka doirasi — yumshoq bo'rtiq, rangli belgi; ombor navbati plitkalari (Yig'ish/Tayyor/Kuryerda) — bo'rtiq, tanlangani botiq.
+- SMY boshqaruvi: `ProjectConfig.designs` (`packages/shared/src/design-policy.ts`, SMY bilan bir xil fayl) — har ilova uchun `classic`/`soft` (kamida bittasi). Sync → `settings.design_policy` → `/license/status.designs` → ilova ruxsatni qurilmada saqlaydi (`barff-design-access`) va qo'llaydi (lazy `router/design-policy.ts`). Bittasi yoqilgan — shu dizayn majburiy, tanlov qatori yashiriladi; foydalanuvchi tanlovi o'chmaydi. Eski SMY `designs` yubormasa — hammasi yoqilgan.
+
+**Tekshiruv:** lint, typecheck, test (shared 2606, ui 95, core 112, kuryer 24, diler 53, admin 53, ombor 15, portal 16, api 67 + `connector.integration` bazali 6), build — yashil. Size: diler 179.99, admin 179.41, ombor 178.25, kuryer 179.59 kB / 180 kB.
+
+**Qoldi / ochiq:** diler boshlang'ich JS chegaraga juda yaqin (10 B qoldi) — keyingi ishlarda lazy-yuklashni ko'paytirish kerak.

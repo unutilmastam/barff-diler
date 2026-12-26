@@ -245,6 +245,11 @@ export const licenseStatusSchema = z.object({
    * obuna, muddatlar, ogohlantirish va to'xtatish avvalgidek ishlaydi.
    */
   subscriptionNavHidden: z.boolean(),
+  /**
+   * B113: SMY Control ilovalarda yoqgan dizaynlar (`DesignPolicy`; yo'q bo'lsa — hammasi yoqilgan).
+   * Ilovada `parseDesignPolicy` bilan alohida bo'lakda tekshiriladi (boshlang'ich JS yengil).
+   */
+  designs: z.unknown().optional(),
 });
 export type LicenseStatus = z.infer<typeof licenseStatusSchema>;
 

@@ -146,6 +146,9 @@
   & .ui-nicon[data-tone='blue'] {
     color: var(--info);
   }
+  & .ui-nicon[data-tone='purple'] {
+    color: var(--purple);
+  }
 
   /* Ichki bloklar (ma'lumot qutilari) — botiq; progress ariqlari — botiq. */
   & .bg-surface-2,
@@ -165,6 +168,19 @@
     border-color: transparent;
     background: var(--bg);
     box-shadow: var(--neu-inset);
+  }
+
+  /* Ombor navbati plitkalari: bo'rtiq; tanlangani — ichiga botgan, qizil yozuv. */
+  & .ui-qtile {
+    border-color: transparent;
+    background: var(--bg);
+    box-shadow: var(--neu-raised-sm);
+  }
+  & .ui-qtile[data-state='active'] {
+    background: var(--bg);
+    box-shadow: var(--neu-inset);
+    color: var(--primary);
+    transform: none;
   }
 
   /* O'qilmagan bildirishnoma — fon tekis, belgisi nuqta bilan. */

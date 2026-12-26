@@ -49,6 +49,12 @@ function fakeSmy(privateKey: KeyObject) {
       setupControls: { mockPurge: false, fullReset: true },
       resetKeyHash: 'b'.repeat(64),
       resetKeyCreatedAt: '2026-12-01T00:00:00.000Z',
+      designs: {
+        admin: { classic: true, soft: false },
+        diler: { classic: true, soft: true },
+        ombor: { classic: false, soft: true },
+        kuryer: { classic: true, soft: true },
+      },
     } as ProjectConfig,
     payments: [] as unknown[],
     status: 200,
@@ -186,6 +192,12 @@ describe.skipIf(!url)('B109: SMY Control ulagichi (MySQL)', () => {
       telegram: 'smy_tech',
     });
     expect(await setting('subscription_nav_hidden')).toBe(true);
+    // B113: dizayn ruxsati saqlanadi va obuna holati orqali ilovalarga yetadi.
+    expect((await license.licenseStatus('AGENT')).designs).toBeDefined();
+    const designs = await license.designPolicy();
+    expect(designs.admin).toEqual({ classic: true, soft: false });
+    expect(designs.ombor).toEqual({ classic: false, soft: true });
+    expect(designs.kuryer).toEqual({ classic: true, soft: true });
   });
 
   it('keyingi ulanish: import yuborilmaydi; blok va to‘lov SMY’dan keladi', async () => {

@@ -74,8 +74,10 @@ export function StatCard({
       <div className="flex flex-col items-start gap-3 @[13rem]:flex-row @[13rem]:items-center @[13rem]:gap-3.5">
         {icon ? (
           <div
+            data-tone={tile && iconStyle === 'solid' ? tile : undefined}
             className={cn(
               'm-1 grid size-12 shrink-0 place-items-center rounded-full [&_svg]:size-5.5',
+              tile && iconStyle === 'solid' && 'ui-nicon',
               iconClass,
             )}
           >

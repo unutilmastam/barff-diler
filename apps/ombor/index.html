@@ -23,6 +23,15 @@
         });
       })();
     </script>
+    <script>
+      // S6/B113: tanlangan dizayn (SMY ruxsati bilan) birinchi chizishdan oldin.
+      try {
+        var d = localStorage.getItem('barff-design') === 'soft' ? 'soft' : 'classic';
+        var a = JSON.parse(localStorage.getItem('barff-design-access') || 'null');
+        if (a && (a.classic || a.soft) && !a[d]) d = a.classic ? 'classic' : 'soft';
+        if (d === 'soft') document.documentElement.dataset.design = 'soft';
+      } catch (e) {}
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

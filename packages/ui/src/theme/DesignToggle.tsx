@@ -1,7 +1,28 @@
 import { Layers, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SegmentedControl } from '../components/SegmentedControl';
-import { applyDesign, isDesignMode, readStoredDesign, storeDesign } from './design';
+import {
+  applyDesign,
+  canChooseDesign,
+  effectiveDesign,
+  isDesignMode,
+  onDesignAccessChange,
+  readDesignAccess,
+  storeDesign,
+} from './design';
+
+/** B113: SMY ikkala dizaynni yoqganmi (o'zgarsa — qayta chiziladi). */
+export function useCanChooseDesign(): boolean {
+  const [can, setCan] = useState(() => canChooseDesign());
+  useEffect(
+    () =>
+      onDesignAccessChange(() => {
+        setCan(canChooseDesign(readDesignAccess()));
+      }),
+    [],
+  );
+  return can;
+}
 
 export interface DesignToggleProps {
   className?: string;
@@ -9,9 +30,14 @@ export interface DesignToggleProps {
   labels: { group: string; classic: string; soft: string };
 }
 
-/** S4: Sozlamalar → Dizayn: Klassik / Yumshoq. Tanlov shu qurilmada saqlanadi. */
+/**
+ * S4: Sozlamalar → Dizayn: Klassik / Yumshoq. Tanlov shu qurilmada saqlanadi.
+ * B113: SMY faqat bitta dizaynni yoqgan bo'lsa — tanlov ko'rsatilmaydi.
+ */
 export function DesignToggle({ className, size = 'sm', labels }: DesignToggleProps) {
-  const [mode, setMode] = useState(readStoredDesign);
+  const [mode, setMode] = useState(() => effectiveDesign());
+  const can = useCanChooseDesign();
+  if (!can) return null;
   return (
     <SegmentedControl
       className={className}

@@ -12,7 +12,7 @@ import { createRoot } from 'react-dom/client';
 import { definition } from './definition';
 
 initTheme();
-// S6: Sozlamalar → Dizayn (Klassik / Yumshoq).
+// S6/B113: Sozlamalar → Dizayn (Klassik / Yumshoq), SMY ruxsati bilan.
 initDesign();
 // B55: telefon yonga burilganda ilova burilmaydi.
 lockPortrait();

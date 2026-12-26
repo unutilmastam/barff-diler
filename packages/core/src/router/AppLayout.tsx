@@ -65,6 +65,16 @@ export function AppLayout() {
   const license = useLicense();
   const [showInstallBanner] = useState(() => isIOS() && !isStandalone() && !installBannerSnoozed());
 
+  // B113: SMY Control yoqgan dizaynlar — kelgach saqlanadi va darhol qo'llanadi.
+  const designs = license.status?.designs;
+  const appId = def.id;
+  useEffect(() => {
+    if (!designs) return;
+    void import('./design-policy').then((m) => {
+      m.applyDesignPolicy(designs, appId);
+    });
+  }, [designs, appId]);
+
   // Sessiya tugasa (refresh rad etildi) — login sahifasiga.
   useEffect(() => {
     if (status === 'anonymous') void navigate({ to: '/login', replace: true });

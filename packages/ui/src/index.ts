@@ -1,8 +1,15 @@
 // Provider va tema
 export { UIProvider, type UIProviderProps } from './UIProvider';
 export { ThemeProvider, useTheme, type ThemeProviderProps } from './theme/ThemeProvider';
-export { DesignToggle, type DesignToggleProps } from './theme/DesignToggle';
-export { initDesign, DESIGN_STORAGE_KEY, type DesignMode } from './theme/design';
+export { DesignToggle, useCanChooseDesign, type DesignToggleProps } from './theme/DesignToggle';
+export {
+  initDesign,
+  setDesignAccess,
+  DESIGN_STORAGE_KEY,
+  DESIGN_ACCESS_KEY,
+  type DesignAccess,
+  type DesignMode,
+} from './theme/design';
 export { ThemeToggle, type ThemeToggleProps } from './theme/ThemeToggle';
 export { initTheme, THEME_STORAGE_KEY, type ResolvedTheme, type ThemeMode } from './theme/theme';
 

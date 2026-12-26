@@ -43,3 +43,4 @@ export * from './region';
 export * from './passkey';
 export * from './plate';
 export * from './documents';
+export * from './design-policy';

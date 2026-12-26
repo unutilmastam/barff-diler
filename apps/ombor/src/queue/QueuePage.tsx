@@ -94,15 +94,16 @@ export function QueuePage() {
               key={k}
               value={k}
               className={cn(
-                'h-auto min-h-24 flex-col justify-center gap-2 rounded-lg border border-border bg-surface px-1 py-3 shadow-md after:hidden',
+                'ui-qtile h-auto min-h-24 flex-col justify-center gap-2 rounded-lg border border-border bg-surface px-1 py-3 shadow-md after:hidden',
                 'text-2 transition-[background-color,box-shadow,transform,border-color] active:scale-[0.97]',
                 'data-[state=active]:-translate-y-0.5 data-[state=active]:font-bold data-[state=active]:shadow-lg',
                 TAB_TILE[k].active,
               )}
             >
               <span
+                data-tone={TAB_TILE[k].tile}
                 className={cn(
-                  'grid size-12 place-items-center rounded-full font-heading text-[20px] leading-none font-extrabold tabular-nums ring-4',
+                  'ui-nicon grid size-12 place-items-center rounded-full font-heading text-[20px] leading-none font-extrabold tabular-nums ring-4',
                   tileToneClass[TAB_TILE[k].tile],
                   TAB_TILE[k].ring,
                 )}

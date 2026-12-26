@@ -15,6 +15,8 @@ import {
   tashkentEndOfDay,
   addDays,
   type CalendarDate,
+  parseDesignPolicy,
+  type DesignPolicy,
   type ExtendSubscriptionInput,
   type LicenseStatus,
   type Role,
@@ -74,6 +76,8 @@ const FEE_ROLES: readonly Role[] = ['ADMIN', 'OWNER', 'VENDOR'];
 const ADMIN_ROLES = ['ADMIN', 'OWNER'] as const;
 /** B64: SMY Control admin ilovasidagi "Obuna" tugmasini yashirgan (`settings`). */
 const NAV_HIDDEN_KEY = 'subscription_nav_hidden';
+/** B113: SMY Control ilovalarda yoqgan dizaynlar (`DesignPolicy`). */
+export const DESIGN_POLICY_KEY = 'design_policy';
 
 function signed(
   secret: string,
@@ -279,7 +283,27 @@ export class LicenseService {
       fee: row && FEE_ROLES.includes(role) ? { monthlyFee: row.monthlyFee, plan: row.plan } : null,
       recentPayments: FEE_ROLES.includes(role) ? (await this.payments()).slice(0, 5) : null,
       subscriptionNavHidden: await this.navHidden(),
+      designs: await this.designPolicy(),
     };
+  }
+
+  /** B113: dizayn siyosati (`settings`; yo'q bo'lsa — hammasi yoqilgan). */
+  async designPolicy(): Promise<DesignPolicy> {
+    const [r] = await this.db
+      .select({ value: s.settings.value })
+      .from(s.settings)
+      .where(eq(s.settings.key, DESIGN_POLICY_KEY))
+      .limit(1);
+    return parseDesignPolicy(r?.value);
+  }
+
+  /** B113: SMY sozlamasi — ilovalarda qaysi dizaynlar yoqilgan. */
+  async applyDesignPolicy(policy: DesignPolicy): Promise<void> {
+    const value = parseDesignPolicy(policy);
+    await this.db
+      .insert(s.settings)
+      .values({ key: DESIGN_POLICY_KEY, value })
+      .onDuplicateKeyUpdate({ set: { value } });
   }
 
   /** B64: admin ilovasidagi "Obuna" tugmasi yashirilganmi (`settings`). */

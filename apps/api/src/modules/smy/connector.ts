@@ -349,6 +349,7 @@ export class SmyConnector {
   private async applyConfig(config: ProjectConfig) {
     const db = this.db;
     await this.deps.license.applyNavHidden(config.navHidden);
+    await this.deps.license.applyDesignPolicy(config.designs);
     await this.deps.region?.apply(config.region);
     const about = appAboutSchema.parse(config.about);
     const writes: { key: string; value: unknown }[] = [
