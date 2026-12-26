@@ -37,7 +37,7 @@ describe('S4: dizayn tanlovi', () => {
     expect(localStorage.getItem(DESIGN_STORAGE_KEY)).toBe('soft');
     fireEvent.click(screen.getByRole('radio', { name: /Klassik/ }));
     expect(document.documentElement.dataset.design).toBeUndefined();
-    expect(localStorage.getItem(DESIGN_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(DESIGN_STORAGE_KEY)).toBe('classic');
   });
 
   it('applyDesign soft — qayta yuklanganda ham tiklanadi', () => {
@@ -54,13 +54,14 @@ describe('B113: SMY dizayn ruxsati', () => {
     render(<DesignToggle labels={labels} />);
     expect(screen.getByRole('radio', { name: /Yumshoq/ })).toBeTruthy();
     act(() => {
-      setDesignAccess({ classic: false, soft: true });
+      setDesignAccess({ classic: false, soft: true, softClassic: false });
     });
     expect(document.documentElement.dataset.design).toBe('soft');
     expect(screen.queryByRole('radio', { name: /Yumshoq/ })).toBeNull();
     expect(JSON.parse(localStorage.getItem(DESIGN_ACCESS_KEY) ?? '{}')).toEqual({
       classic: false,
       soft: true,
+      softClassic: false,
     });
   });
 
@@ -68,22 +69,46 @@ describe('B113: SMY dizayn ruxsati', () => {
     localStorage.setItem(DESIGN_STORAGE_KEY, 'soft');
     initDesign();
     expect(document.documentElement.dataset.design).toBe('soft');
-    setDesignAccess({ classic: true, soft: false });
+    setDesignAccess({ classic: true, soft: false, softClassic: false });
     expect(document.documentElement.dataset.design).toBeUndefined();
     delete document.documentElement.dataset.design;
     initDesign();
     expect(document.documentElement.dataset.design).toBeUndefined();
     // Foydalanuvchi tanlovi o'chmaydi — SMY yana ruxsat bersa qaytadi.
     expect(readStoredDesign()).toBe('soft');
-    setDesignAccess({ classic: true, soft: true });
-    expect(localStorage.getItem(DESIGN_ACCESS_KEY)).toBeNull();
+    setDesignAccess({ classic: true, soft: true, softClassic: false });
     expect(document.documentElement.dataset.design).toBe('soft');
   });
 
   it('ikkalasi o‘chiq yoki buzilgan qiymat — hammasi yoqilgan deb olinadi', () => {
-    localStorage.setItem(DESIGN_ACCESS_KEY, '{"classic":false,"soft":false}');
+    localStorage.setItem(DESIGN_ACCESS_KEY, '{"classic":false,"soft":false,"softClassic":false}');
     expect(effectiveDesign('soft')).toBe('soft');
     localStorage.setItem(DESIGN_ACCESS_KEY, 'buzuq');
     expect(effectiveDesign('classic')).toBe('classic');
+  });
+});
+
+describe('B114: "Klassik silliq" (Agent)', () => {
+  it('uchala dizayn yoqilgan — uch variant, soft-classic tanlansa data-design="soft-classic"', () => {
+    setDesignAccess({ classic: true, soft: true, softClassic: true });
+    render(<DesignToggle labels={{ ...labels, softClassic: 'Klassik silliq' }} />);
+    fireEvent.click(screen.getByRole('radio', { name: /Klassik silliq/ }));
+    expect(document.documentElement.dataset.design).toBe('soft-classic');
+    expect(localStorage.getItem(DESIGN_STORAGE_KEY)).toBe('soft-classic');
+  });
+
+  it('SMY faqat "Klassik silliq" ni qoldirsa — shu majburiy, tanlov yo‘q', () => {
+    localStorage.setItem(DESIGN_STORAGE_KEY, 'soft');
+    render(<DesignToggle labels={{ ...labels, softClassic: 'Klassik silliq' }} />);
+    act(() => {
+      setDesignAccess({ classic: false, soft: false, softClassic: true });
+    });
+    expect(document.documentElement.dataset.design).toBe('soft-classic');
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+  });
+
+  it('ruxsat etilmagan "Klassik silliq" — klassikka qaytadi', () => {
+    localStorage.setItem(DESIGN_STORAGE_KEY, 'soft-classic');
+    expect(effectiveDesign()).toBe('classic');
   });
 });

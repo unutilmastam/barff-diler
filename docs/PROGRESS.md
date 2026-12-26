@@ -2220,3 +2220,15 @@ qarzi 0, biriktirilgan agent (o'chgan bo'lsa) olib tashlanadi. Xodimlar yumshoq 
 **Tekshiruv:** lint, typecheck, test (shared 2606, ui 95, core 112, kuryer 24, diler 53, admin 53, ombor 15, portal 16, api 67 + `connector.integration` bazali 6), build — yashil. Size: diler 179.99, admin 179.41, ombor 178.25, kuryer 179.59 kB / 180 kB.
 
 **Qoldi / ochiq:** diler boshlang'ich JS chegaraga juda yaqin (10 B qoldi) — keyingi ishlarda lazy-yuklashni ko'paytirish kerak.
+
+## B114 — Agent: uchinchi dizayn "Klassik silliq"
+
+**Qilindi**
+- `data-design="soft-classic"`: yumshoq dizayn shakli (bo'rtiq/botiq sirtlar, ikki tomonlama soya, katta radius), lekin Agent ilovasining hozirgi klassik ranglari to'liq saqlanadi (binafsha urg'u, fon, "Bugungi reja" kartasi, rangli plitkalar). Tokenlar: `design/tokens.css` (B114 bloki, soyalar `color-mix` bilan fon rangidan); `soft.css` — shakl qoidalari ikkala yumshoq dizaynga, rang qoidalari faqat "Yumshoq"ga.
+- Sozlamalar → Dizayn: Agentda uch variant (Klassik / Yumshoq / Klassik silliq), faqat SMY yoqqanlari ko'rinadi.
+- Tanlov va SMY ruxsati endi ilova bo'yicha alohida saqlanadi (`barff-design:diler`, `barff-design-access:diler`) — bitta domendagi ilovalar bir-biriga ta'sir qilmaydi; eski `barff-design` kaliti o'qiladi.
+- SMY: `designs.diler.softClassic` (standart — yoqilgan; boshqa ilovalarda — yo'q, `SOFT_CLASSIC_APPS`).
+
+**Tekshiruv:** lint, typecheck, test (ui 98, core 112, ...), build — yashil. Size: diler 179.97 kB / 180 kB.
+
+**Qoldi / ochiq:** diler boshlang'ich JS chegarada — keyingi ishlardan oldin lazy-yuklashni ko'paytirish kerak.

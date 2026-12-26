@@ -552,6 +552,53 @@
 }
 
 
+/* ===================== B114: "Klassik silliq" (`data-design="soft-classic"`) — Agent =====================
+   Yumshoq dizayn shakli (bo'rtiq/botiq sirtlar, ikki tomonlama soya, katta radius), lekin ranglar —
+   ilovaning klassik tokenlari (asosiy rang, fon, sarlavha, plitkalar o'zgarmaydi). Sirt = fon;
+   soyalar fon rangidan hisoblanadi (`color-mix`). */
+:root[data-design="soft-classic"] {
+  --neu-hi:        #FFFFFF;
+  --neu-lo:        color-mix(in srgb, var(--bg) 80%, #4A4570);
+  --neu-glow:      color-mix(in srgb, var(--primary) 38%, transparent);
+  --neu-raised:    -6px -6px 14px var(--neu-hi), 6px 6px 14px var(--neu-lo);
+  --neu-raised-sm: -3px -3px 8px var(--neu-hi), 3px 3px 8px var(--neu-lo);
+  --neu-inset:     inset 3px 3px 7px var(--neu-lo), inset -3px -3px 7px var(--neu-hi);
+  --bg-elevated:   var(--bg);
+  --surface:       var(--bg);
+  --surface-solid: var(--bg);
+  --border:        transparent;
+  --input-border:  transparent;
+  --shadow-xs:     var(--neu-raised-sm);
+  --shadow-sm:     var(--neu-raised);
+  --shadow-md:     var(--neu-raised);
+  --shadow-lg:     -8px -8px 18px var(--neu-hi), 8px 8px 18px var(--neu-lo);
+  --shadow-tabbar: -6px -6px 14px var(--neu-hi), 6px 6px 14px var(--neu-lo);
+  --shadow-inset:  var(--neu-inset);
+  --shadow-primary: -4px -4px 10px var(--neu-hi), 5px 7px 16px var(--neu-glow);
+  --r-sm: 16px;  --r-md: 18px;  --r-lg: 24px;  --r-xl: 26px;  --r-2xl: 28px;  --r-3xl: 32px;
+}
+:root[data-design="soft-classic"][data-theme="dark"] {
+  --neu-hi:        color-mix(in srgb, var(--bg) 84%, #FFFFFF);
+  --neu-lo:        color-mix(in srgb, var(--bg) 45%, #000000);
+  --neu-glow:      color-mix(in srgb, var(--primary) 45%, transparent);
+  --bg-elevated:   var(--bg);
+  --surface:       var(--bg);
+  --surface-solid: var(--bg);
+  --border:        transparent;
+  --input-border:  transparent;
+  --shadow-xs:     var(--neu-raised-sm);
+  --shadow-sm:     var(--neu-raised);
+  --shadow-md:     var(--neu-raised);
+  --shadow-lg:     -8px -8px 18px var(--neu-hi), 8px 8px 18px var(--neu-lo);
+  --shadow-tabbar: -6px -6px 14px var(--neu-hi), 6px 6px 14px var(--neu-lo);
+  --shadow-primary: -4px -4px 10px var(--neu-hi), 5px 7px 16px var(--neu-glow);
+}
+:root[data-accent="violet"][data-design="soft-classic"][data-theme="dark"] {
+  /* Agent qorong'i foni juda to'q — yumshoq soya ko'rinishi uchun biroz ochroq. */
+  --bg: #16132B;
+}
+
+
 /* ===================== B108: SMY Control — Premium Corporate (oq + qizil, qora sidebar) =====================
    Mijoz master dizayni (2026-12-23, "SMY CONTROL — MASTER DEVELOPMENT PROMPT"): faqat `apps/smy`
    `<html data-accent="smy">`. Yorug'/qorong'i tanlovidan qat'i nazar bir xil ko'rinish.

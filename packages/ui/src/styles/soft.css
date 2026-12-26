@@ -1,9 +1,12 @@
 /*
- * S4: "Yumshoq" dizayn (neumorfizm) — faqat `<html data-design="soft">` da ishlaydi.
+ * S4: "Yumshoq" dizayn (neumorfizm) — `<html data-design="soft">`.
+ * B114: "Klassik silliq" (`soft-classic`) — xuddi shu shakl, lekin ilovaning klassik ranglari:
+ * rangni o'zgartiruvchi qoidalar (plitkalar, belgilar) faqat `soft` blokida.
  * Ranglar design/tokens.css dagi S4 blokidan; bu yerda faqat sirt shakli: bo'rtib chiqqan
  * (raised) va ichiga botgan (inset) soyalar. Komponentlardagi `ui-*` klasslari — ilgaklar.
  */
-:root[data-design='soft'] {
+/* Shakl — ikkala yumshoq dizayn uchun. */
+:root:is([data-design='soft'], [data-design='soft-classic']) {
   /* Kartalar va ro'yxatlar — bo'rtib chiqqan, chegara yo'q. */
   & .ui-card,
   & .ui-list,
@@ -83,71 +86,12 @@
     box-shadow: var(--neu-inset);
   }
 
-  /* Sozlamalar ikonka plitkalari: rangli 3D o'rniga yumshoq bo'rtiq, rangli belgi. */
-  & [data-tile] {
-    background-image: none !important;
-    background-color: var(--bg);
-    box-shadow: var(--neu-raised-sm) !important;
-    color: var(--primary) !important;
-  }
-  & [data-tile] > span:first-child {
-    display: none;
-  }
-  & [data-tile] > span:last-child {
-    filter: none !important;
-  }
-  & [data-tile='green'],
-  & [data-tile='teal'] {
-    color: var(--success) !important;
-  }
-  & [data-tile='amber'] {
-    color: var(--warning) !important;
-  }
-  & [data-tile='red'],
-  & [data-tile='pink'] {
-    color: var(--danger) !important;
-  }
-  & [data-tile='blue'],
-  & [data-tile='sky'] {
-    color: var(--info) !important;
-  }
-
-  /* Kichik ikonka plitkalari (bosh sahifa, faoliyat): pastel fon o'rniga yumshoq bo'rtiq. */
-  & .ui-tile {
-    background: var(--bg);
-    box-shadow: var(--neu-raised-sm);
-  }
-
   /* Bo'sh/xato holat belgisi: nurli bo'rtiq doira (qulf ekranidagi halqa uslubi). */
   & .ui-empty-ic {
     background: var(--bg);
     box-shadow:
       var(--neu-raised),
       0 0 40px -10px var(--neu-glow);
-  }
-
-  /* Bildirishnoma belgisi: to'q rangli doira o'rniga bo'rtiq doira, rangli belgi. */
-  & .ui-nicon {
-    background: var(--bg);
-    background-image: none;
-    box-shadow: var(--neu-raised-sm);
-    color: var(--primary);
-  }
-  & .ui-nicon[data-tone='green'],
-  & .ui-nicon[data-tone='teal'] {
-    color: var(--success);
-  }
-  & .ui-nicon[data-tone='orange'] {
-    color: var(--warning);
-  }
-  & .ui-nicon[data-tone='red'] {
-    color: var(--danger);
-  }
-  & .ui-nicon[data-tone='blue'] {
-    color: var(--info);
-  }
-  & .ui-nicon[data-tone='purple'] {
-    color: var(--purple);
   }
 
   /* Ichki bloklar (ma'lumot qutilari) — botiq; progress ariqlari — botiq. */
@@ -186,5 +130,76 @@
   /* O'qilmagan bildirishnoma — fon tekis, belgisi nuqta bilan. */
   & .ui-unread {
     background: transparent;
+  }
+}
+
+/* Rang — faqat "Yumshoq" (rangli 3D o'rniga neytral bo'rtiq, rangli belgi). */
+:root[data-design='soft'] {
+  /* Sozlamalar ikonka plitkalari: rangli 3D o'rniga yumshoq bo'rtiq, rangli belgi. */
+  & [data-tile] {
+    background-image: none !important;
+    background-color: var(--bg);
+    box-shadow: var(--neu-raised-sm) !important;
+    color: var(--primary) !important;
+  }
+  & [data-tile] > span:first-child {
+    display: none;
+  }
+  & [data-tile] > span:last-child {
+    filter: none !important;
+  }
+  & [data-tile='green'],
+  & [data-tile='teal'] {
+    color: var(--success) !important;
+  }
+  & [data-tile='amber'] {
+    color: var(--warning) !important;
+  }
+  & [data-tile='red'],
+  & [data-tile='pink'] {
+    color: var(--danger) !important;
+  }
+  & [data-tile='blue'],
+  & [data-tile='sky'] {
+    color: var(--info) !important;
+  }
+
+  /* Kichik ikonka plitkalari (bosh sahifa, faoliyat): pastel fon o'rniga yumshoq bo'rtiq. */
+  & .ui-tile {
+    background: var(--bg);
+    box-shadow: var(--neu-raised-sm);
+  }
+
+  /* Bildirishnoma belgisi: to'q rangli doira o'rniga bo'rtiq doira, rangli belgi. */
+  & .ui-nicon {
+    background: var(--bg);
+    background-image: none;
+    box-shadow: var(--neu-raised-sm);
+    color: var(--primary);
+  }
+  & .ui-nicon[data-tone='green'],
+  & .ui-nicon[data-tone='teal'] {
+    color: var(--success);
+  }
+  & .ui-nicon[data-tone='orange'] {
+    color: var(--warning);
+  }
+  & .ui-nicon[data-tone='red'] {
+    color: var(--danger);
+  }
+  & .ui-nicon[data-tone='blue'] {
+    color: var(--info);
+  }
+  & .ui-nicon[data-tone='purple'] {
+    color: var(--purple);
+  }
+}
+
+/* B114: "Klassik silliq" — rangli plitkalar va belgilar o'z rangida, faqat soya yumshoq. */
+:root[data-design='soft-classic'] {
+  & [data-tile],
+  & .ui-tile,
+  & .ui-nicon {
+    box-shadow: var(--neu-raised-sm) !important;
   }
 }

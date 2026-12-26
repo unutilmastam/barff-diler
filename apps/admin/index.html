@@ -24,12 +24,16 @@
       })();
     </script>
     <script>
-      // S6/B113: tanlangan dizayn (SMY ruxsati bilan) birinchi chizishdan oldin.
+      // S6/B113/B114: tanlangan dizayn (SMY ruxsati bilan) birinchi chizishdan oldin.
       try {
-        var d = localStorage.getItem('barff-design') === 'soft' ? 'soft' : 'classic';
-        var a = JSON.parse(localStorage.getItem('barff-design-access') || 'null');
-        if (a && (a.classic || a.soft) && !a[d]) d = a.classic ? 'classic' : 'soft';
-        if (d === 'soft') document.documentElement.dataset.design = 'soft';
+        var ls = localStorage,
+          d = ls.getItem('barff-design:admin') || ls.getItem('barff-design'),
+          a = JSON.parse(ls.getItem('barff-design-access:admin') || 'null'),
+          f = { classic: 'classic', soft: 'soft', 'soft-classic': 'softClassic' };
+        if (!f[d]) d = 'classic';
+        if (a && (a.classic || a.soft || a.softClassic) && !a[f[d]])
+          d = a.classic ? 'classic' : a.soft ? 'soft' : 'soft-classic';
+        if (d !== 'classic') document.documentElement.dataset.design = d;
       } catch (e) {}
     </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
