@@ -292,14 +292,15 @@ export function PageHeader({ title, subtitle, actions, leading, className }: Pag
         className,
       )}
     >
-      <div className="mx-auto flex max-w-(--content-max) items-center gap-3">
+      {/* B115: tor ekranda tugmalar sig'masa — ikkinchi qatorga o'tadi (gorizontal siljish yo'q). */}
+      <div className="mx-auto flex max-w-(--content-max) flex-wrap items-center gap-x-3 gap-y-2">
         {leading}
-        <div className="min-w-0 flex-1">
+        <div className="min-w-32 flex-1">
           <h1 className={cn('truncate font-heading text-xl', !phone && 'md:text-2xl')}>{title}</h1>
           {subtitle ? <p className="truncate text-sm text-3">{subtitle}</p> : null}
         </div>
         {actions || extra ? (
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
             {actions}
             {extra}
           </div>
