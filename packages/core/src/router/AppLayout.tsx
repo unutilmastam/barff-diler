@@ -70,7 +70,7 @@ export function AppLayout() {
   const appId = def.id;
   useEffect(() => {
     if (!designs) return;
-    void import('./design-policy').then((m) => {
+    void licenseViews().then((m) => {
       m.applyDesignPolicy(designs, appId);
     });
   }, [designs, appId]);

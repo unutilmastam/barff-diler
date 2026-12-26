@@ -10,13 +10,15 @@ import {
 } from 'react';
 import { BottomTabBar } from '../components/BottomTabBar';
 import type { NavItem } from '../components/nav';
-import { Sidebar, type SidebarGroup } from '../components/Sidebar';
+import type { SidebarGroup } from '../components/Sidebar';
 import { cn } from '../lib/cn';
 import { MQ_DESKTOP, useMediaQuery } from '../lib/useMediaQuery';
 import { useUiStrings } from '../lib/ui-strings';
 
 // "Ko'proq" paneli (Sheet + motion + radix Dialog) — birinchi ochilishda yuklanadi (docs/15 §C).
 const Sheet = lazy(() => import('../components/Sheet').then((m) => ({ default: m.Sheet })));
+// Yon menyu faqat planshet/kompyuterda ko'rinadi — telefonda umuman yuklanmaydi (boshlang'ich JS).
+const Sidebar = lazy(() => import('../components/Sidebar').then((m) => ({ default: m.Sidebar })));
 
 export type ShellNavItem = NavItem & { href: string };
 
@@ -91,6 +93,7 @@ export function AppShell({
   const ui = useUiStrings();
   moreLabel ??= ui.more;
   const desktop = useMediaQuery(MQ_DESKTOP);
+  const wide = useMediaQuery(tabletTabs ? MQ_DESKTOP : '(min-width: 768px)');
   const [moreOpen, setMoreOpen] = useState(false);
   const [moreMounted, setMoreMounted] = useState(false);
 
@@ -183,14 +186,18 @@ export function AppShell({
       <div
         className={cn('fixed inset-y-0 left-0 z-30 hidden', tabletTabs ? 'xl:block' : 'md:block')}
       >
-        <Sidebar
-          groups={groups}
-          activeKey={activeKey}
-          collapsed={!desktop}
-          onSelect={select}
-          header={desktop ? sidebarHeader : (railHeader ?? sidebarHeader)}
-          footer={desktop ? sidebarFooter : (railFooter ?? sidebarFooter)}
-        />
+        {wide ? (
+          <Suspense fallback={null}>
+            <Sidebar
+              groups={groups}
+              activeKey={activeKey}
+              collapsed={!desktop}
+              onSelect={select}
+              header={desktop ? sidebarHeader : (railHeader ?? sidebarHeader)}
+              footer={desktop ? sidebarFooter : (railFooter ?? sidebarFooter)}
+            />
+          </Suspense>
+        ) : null}
       </div>
 
       <main

@@ -1,6 +1,13 @@
-import { VENDOR_CONTACT, formatMoney, type LicenseStatus, type Role } from '@barff/shared';
+import {
+  VENDOR_CONTACT,
+  formatMoney,
+  parseDesignPolicy,
+  type AppId,
+  type LicenseStatus,
+  type Role,
+} from '@barff/shared';
 import { z } from 'zod';
-import { Button, SubscriptionBanner, SuspendedScreen } from '@barff/ui';
+import { Button, SubscriptionBanner, SuspendedScreen, setDesignAccess } from '@barff/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
@@ -187,4 +194,12 @@ function RegionBlockedView({ license, logout }: { license: LicenseState; logout:
       secondaryAction={logout}
     />
   );
+}
+
+/**
+ * B113: SMY Control yoqgan dizaynlar (obuna holatidan) — saqlanadi va darhol qo'llanadi.
+ * Obuna bo'lagida — boshlang'ich JS'ga kirmaydi (≤ 180 kB).
+ */
+export function applyDesignPolicy(raw: unknown, app: AppId): void {
+  setDesignAccess(parseDesignPolicy(raw)[app]);
 }

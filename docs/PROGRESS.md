@@ -2229,6 +2229,6 @@ qarzi 0, biriktirilgan agent (o'chgan bo'lsa) olib tashlanadi. Xodimlar yumshoq 
 - Tanlov va SMY ruxsati endi ilova bo'yicha alohida saqlanadi (`barff-design:diler`, `barff-design-access:diler`) — bitta domendagi ilovalar bir-biriga ta'sir qilmaydi; eski `barff-design` kaliti o'qiladi.
 - SMY: `designs.diler.softClassic` (standart — yoqilgan; boshqa ilovalarda — yo'q, `SOFT_CLASSIC_APPS`).
 
-**Tekshiruv:** lint, typecheck, test (ui 98, core 112, ...), build — yashil. Size: diler 179.97 kB / 180 kB.
+**Tekshiruv:** lint, typecheck, test (ui 98, core 112, ...), build — yashil. Size: diler 179.54, admin 178.95, ombor 177.77, kuryer 179.22 kB / 180 kB (yon menyu `Sidebar` endi lazy va faqat ≥ 768px da yuklanadi; dizayn ruxsati obuna bo'lagida qo'llanadi).
 
 **Qoldi / ochiq:** diler boshlang'ich JS chegarada — keyingi ishlardan oldin lazy-yuklashni ko'paytirish kerak.
