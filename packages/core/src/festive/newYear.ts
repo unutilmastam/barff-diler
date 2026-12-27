@@ -45,7 +45,7 @@ interface Flake {
 interface Tracked {
   el: Element;
   node: HTMLDivElement;
-  kind: 'logo' | 'chip';
+  kind: 'logo' | 'chip' | 'pill';
 }
 
 const ROOT_ID = 'ny-root';
@@ -232,18 +232,28 @@ export function startNewYear(opts: NewYearOptions): () => void {
       if (visible(el.getBoundingClientRect())) found.push({ el, kind: 'logo' });
     });
     const chipEls = new Set<Element>();
-    const sel = [`${opts.chipScope} button`, `${opts.chipScope} a`, opts.chips]
-      .filter(Boolean)
-      .join(',');
-    document.querySelectorAll(sel).forEach((el) => {
-      if (chipEls.size >= MAX_CHIPS) return;
+    const take = (el: Element, explicit: boolean) => {
+      if (chipEls.size >= MAX_CHIPS || chipEls.has(el)) return;
       const r = el.getBoundingClientRect();
-      const round = r.width >= 30 && r.width <= 64 && Math.abs(r.width - r.height) <= 10;
-      if (round && visible(r) && r.top < 110 && !found.some((f) => f.el.contains(el))) {
+      const ok = explicit
+        ? r.width >= 30 && r.width <= 160 && r.height <= 64
+        : r.width >= 30 && r.width <= 64 && Math.abs(r.width - r.height) <= 10;
+      if (ok && visible(r) && r.top < 110 && !found.some((f) => f.el.contains(el))) {
         chipEls.add(el);
       }
+    };
+    if (opts.chips) {
+      document.querySelectorAll(opts.chips).forEach((el) => {
+        take(el, true);
+      });
+    }
+    document.querySelectorAll(`${opts.chipScope} button, ${opts.chipScope} a`).forEach((el) => {
+      take(el, false);
     });
-    chipEls.forEach((el) => found.push({ el, kind: 'chip' }));
+    chipEls.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      found.push({ el, kind: r.width > r.height * 1.4 ? 'pill' : 'chip' });
+    });
     // eskilari: yo'qolganlarini olib tashlash, yangilarini qo'shish
     const next: Tracked[] = [];
     for (const f of found) {
@@ -254,7 +264,7 @@ export function startNewYear(opts: NewYearOptions): () => void {
       }
       const node = document.createElement('div');
       node.className = 'ny-cap';
-      node.innerHTML = f.kind === 'logo' ? LOGO_CAP : CHIP_CAP;
+      node.innerHTML = f.kind === 'chip' ? CHIP_CAP : LOGO_CAP;
       root.appendChild(node);
       next.push({ el: f.el, node, kind: f.kind });
     }
@@ -290,9 +300,15 @@ export function startNewYear(opts: NewYearOptions): () => void {
         t.node.style.height = `${h.toFixed(1)}px`;
         t.node.style.transform = `translate(${(r.left + r.width * 0.07).toFixed(1)}px,${(r.top - h * 0.5).toFixed(1)}px)`;
         logoRect ??= r;
+      } else if (t.kind === 'pill') {
+        const w = r.width * 0.84;
+        const h = Math.min(14, r.height * 0.42);
+        t.node.style.width = `${w.toFixed(1)}px`;
+        t.node.style.height = `${h.toFixed(1)}px`;
+        t.node.style.transform = `translate(${(r.left + r.width * 0.08).toFixed(1)}px,${(r.top - h * 0.55).toFixed(1)}px)`;
       } else {
         const w = r.width * 0.98;
-        const h = w * 0.6;
+        const h = Math.min(w * 0.6, r.height * 0.8);
         t.node.style.width = `${w.toFixed(1)}px`;
         t.node.style.height = `${h.toFixed(1)}px`;
         t.node.style.transform = `translate(${(r.left + r.width * 0.01).toFixed(1)}px,${(r.top - h * 0.22).toFixed(1)}px)`;
@@ -451,6 +467,5 @@ export function startAppNewYear(lang: string): () => void {
     headers: 'header',
     chipScope: 'body',
     greeting: text,
-    storageKey: 'barff-ny-greet',
   });
 }
