@@ -520,6 +520,7 @@ describe.skipIf(!url)('Ishga tushirish: Excel import va MOCK tozalash (B20, MySQ
     expect((await as(ADMIN, 'GET', '/admin/setup-controls')).json()).toEqual({
       mockPurge: true,
       fullReset: true,
+      newYear: false,
       usbKey: false,
     });
     const notSet = await as(ADMIN, 'POST', '/admin/data-reset', { confirm: 'NOLDAN' });

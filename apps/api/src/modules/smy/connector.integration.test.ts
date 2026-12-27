@@ -183,7 +183,11 @@ describe.skipIf(!url)('B109: SMY Control ulagichi (MySQL)', () => {
 
     const setting = async (key: string) =>
       (await database.db.select().from(s.settings).where(eq(s.settings.key, key)))[0]?.value;
-    expect(await setting(SETUP_CONTROLS_KEY)).toEqual({ mockPurge: false, fullReset: true });
+    expect(await setting(SETUP_CONTROLS_KEY)).toEqual({
+      mockPurge: false,
+      fullReset: true,
+      newYear: false,
+    });
     expect(await setting(RESET_KEY_KEY)).toEqual({
       hash: 'b'.repeat(64),
       createdAt: '2026-12-01T00:00:00.000Z',
