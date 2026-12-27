@@ -33,6 +33,7 @@ import { AppError } from '../../lib/errors';
 import { signLicense, verifyLicense } from '../../lib/license';
 import { ulid } from '../../lib/ulid';
 import type { VendorNotifier } from '../../lib/vendor-telegram';
+import { setupControls } from '../setup/controls';
 
 export const SUBSCRIPTION_ROW_ID = 1;
 /** Birinchi o'rnatishda (obuna qatori hali yo'q) — sinov muddati, kun (SAVOLLAR #48). */
@@ -284,6 +285,7 @@ export class LicenseService {
       recentPayments: FEE_ROLES.includes(role) ? (await this.payments()).slice(0, 5) : null,
       subscriptionNavHidden: await this.navHidden(),
       designs: await this.designPolicy(),
+      newYear: (await setupControls(this.db)).newYear,
     };
   }
 

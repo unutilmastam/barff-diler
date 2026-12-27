@@ -18,6 +18,7 @@ export function Logo({ variant = 'auto', className }: LogoProps) {
       src={onDark ? logoOnDark : logoOnLight}
       alt="BARFF"
       draggable={false}
+      data-ny="logo"
       className={cn('h-8 w-auto select-none', className)}
     />
   );

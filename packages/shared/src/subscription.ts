@@ -250,6 +250,8 @@ export const licenseStatusSchema = z.object({
    * Ilovada `parseDesignPolicy` bilan alohida bo'lakda tekshiriladi (boshlang'ich JS yengil).
    */
   designs: z.unknown().optional(),
+  /** Yangi yil bezagi yoqilganmi (SMY Control). */
+  newYear: z.boolean().optional(),
 });
 export type LicenseStatus = z.infer<typeof licenseStatusSchema>;
 

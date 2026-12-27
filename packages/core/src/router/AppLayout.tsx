@@ -61,7 +61,7 @@ const SUBSCRIPTION_PATH = '/subscription';
 
 /** Himoyalangan bo'limlar karkasi: rolga mos menyu + sahifa. */
 export function AppLayout() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user, status } = useAuth();
   const app = useAppInfo();
   const def = useAppDefinition();
@@ -84,6 +84,22 @@ export function AppLayout() {
       m.applyDesignPolicy(designs, appId);
     });
   }, [designs, appId]);
+
+  // Yangi yil bezagi (SMY Control yoqadi) — alohida bo'lak, faqat yoqilganda yuklanadi.
+  const newYear = license.status?.newYear === true;
+  const lang = i18n.language;
+  useEffect(() => {
+    if (!newYear) return;
+    let stop: (() => void) | undefined;
+    let alive = true;
+    void import('../festive/newYear').then((m) => {
+      if (alive) stop = m.startAppNewYear(lang);
+    });
+    return () => {
+      alive = false;
+      stop?.();
+    };
+  }, [newYear, lang]);
 
   // Sessiya tugasa (refresh rad etildi) — login sahifasiga.
   useEffect(() => {

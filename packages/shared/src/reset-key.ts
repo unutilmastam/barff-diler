@@ -9,11 +9,17 @@ import { z } from 'zod';
 export const setupControlsSchema = z.object({
   mockPurge: z.boolean(),
   fullReset: z.boolean(),
+  /** Yangi yil bezagi (qor, gulchambar) barcha ilovalarda. Eski yozuvlarda yo'q — o'chiq. */
+  newYear: z.boolean().default(false),
 });
 export type SetupControls = z.infer<typeof setupControlsSchema>;
 
 /** Xavfsiz standart: ikkala menyu yoqiq (avvalgidek), lekin noldan boshlash USB kalitsiz ishlamaydi. */
-export const SETUP_CONTROLS_DEFAULTS: SetupControls = { mockPurge: true, fullReset: true };
+export const SETUP_CONTROLS_DEFAULTS: SetupControls = {
+  mockPurge: true,
+  fullReset: true,
+  newYear: false,
+};
 
 /** USB fleshkadagi kalit faylining nomi va birinchi qatori. */
 export const RESET_KEY_FILE_NAME = 'BARFF-NOLDAN-KALIT.key';

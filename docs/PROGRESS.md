@@ -2244,3 +2244,13 @@ qarzi 0, biriktirilgan agent (o'chgan bo'lsa) olib tashlanadi. Xodimlar yumshoq 
 **Tekshiruv:** lint, typecheck, test (admin 54 — yangi B115 testi), build — yashil. Size: diler 179.81, admin 179.24, ombor 178.11, kuryer 179.52 kB.
 
 **Qoldi:** mijoz rasmlarni tasdiqlagach serverga chiqariladi.
+
+## B116 — Yangi yil bezagi (SMY Control yoqadi)
+
+**Qilindi**
+- `setupControls.newYear` (`packages/shared/src/reset-key.ts`, standart — o'chiq): SMY Control sinxronlashda yuboradi, `/license/status` → `newYear`.
+- `packages/core/src/festive/newYear.ts` — alohida bo'lak (faqat yoqilganda yuklanadi): qor yog'ishi (canvas, past zichlik, `prefers-reduced-motion` da yo'q, fon yorlig'ida to'xtaydi), logo ustida qor qalpog'i va yulduzchalar, tepadagi dumaloq tugmalar ustida qor, sarlavha pastida chiroqli gulchambar (sarlavha bo'lmasa — ekran tepasida), kuniga bir marta "Yangi 2027-yil muborak!" yorlig'i (uz/ўз/ru).
+- Ilova DOM'iga tegmaydi: alohida `fixed` qatlam (`pointer-events: none`, z-45 — dialoglar ostida), har kadrda nishon o'lchamiga qarab joylashadi; ranglar `design/tokens.css` dagi `--ny-*` dan. Logo'ga `data-ny="logo"`.
+- Xuddi shu fayldan Unutilmas Ta'm sahifalari uchun ham IIFE yig'iladi.
+
+**Tekshiruv:** lint, typecheck, test (api'dagi `system.test.ts` RAM testi yuklama ostida bir marta yiqildi, alohida — yashil), build — yashil. Size: diler 179.91, admin 179.37, ombor 178.22, kuryer 179.64 kB.

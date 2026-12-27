@@ -243,12 +243,36 @@
   /* Pastki menyu yozuvlari ostidagi kichik bo'shliq (B35: SMY belgisi olib tashlandi). */
   --tabbar-pad-bottom: 6px;
 
+  /* Yangi yil bezagi (SMY Control yoqadi; packages/core/src/festive/newYear.ts). */
+  --ny-snow:       #FFFFFF;
+  --ny-snow-hi:    rgba(255, 255, 255, 0.9);
+  --ny-snow-shade: #BFD3EE;
+  --ny-snow-glow:  rgba(110, 150, 205, 0.55);
+  --ny-clear:      rgba(110, 150, 205, 0);
+  --ny-wire:       #2F5D3A;
+  --ny-bulb-1:     #FF4D5E;
+  --ny-bulb-2:     #FFC23D;
+  --ny-bulb-3:     #35D07F;
+  --ny-bulb-4:     #4DA3FF;
+  --ny-star:       #FFC23D;
+  --ny-tree:       #16A34A;
+  --ny-card:       rgba(255, 255, 255, 0.97);
+  --ny-card-fg:    #0F172A;
+  --ny-shadow:     rgba(15, 23, 42, 0.18);
+
   color-scheme: light;
 }
 
 /* ============================ Qorong'i tema (mijoz §3) ============================ */
 /* Teskari emas: alohida sirtlar, yumshoq to'q soyalar, ko'k urg'u #4D9BFF. */
 :root[data-theme="dark"] {
+  --ny-snow-shade: #93AED3;
+  --ny-snow-glow:  rgba(170, 200, 240, 0.5);
+  --ny-clear:      rgba(170, 200, 240, 0);
+  --ny-wire:       #4C8A5A;
+  --ny-card:       rgba(27, 36, 51, 0.97);
+  --ny-card-fg:    #F1F5F9;
+  --ny-shadow:     rgba(0, 0, 0, 0.45);
   --header-soft:   linear-gradient(180deg, var(--header-bg) 0%, #10203A 60%, #0B1120 100%);
   --header-chip:   rgb(255 255 255 / 0.08);
   --bg:          #0B1120;
