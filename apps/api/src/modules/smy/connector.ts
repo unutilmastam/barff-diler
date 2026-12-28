@@ -34,8 +34,8 @@ import { vendorHealth, vendorUsage } from '../license/usage';
 import { RESET_KEY_KEY, SETUP_CONTROLS_KEY, setupControls } from '../setup/controls';
 
 export const SMY_STATE_KEY = 'smy.state';
-/** Sinxronlash oralig'i (cron har daqiqa chaqiradi — shu oraliqda bir marta yuboriladi). */
-export const SMY_SYNC_INTERVAL_MS = 5 * 60_000;
+/** Sinxronlash oralig'i (cron har daqiqa chaqiradi). B117: 1 daqiqa — SMY Control'dagi o'zgarish tez yetib kelsin. */
+export const SMY_SYNC_INTERVAL_MS = 60_000;
 const REQUEST_TIMEOUT_MS = 20_000;
 
 export interface SmyConfig {

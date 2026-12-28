@@ -2254,3 +2254,11 @@ qarzi 0, biriktirilgan agent (o'chgan bo'lsa) olib tashlanadi. Xodimlar yumshoq 
 - Xuddi shu fayldan Unutilmas Ta'm sahifalari uchun ham IIFE yig'iladi.
 
 **Tekshiruv:** lint, typecheck, test (api'dagi `system.test.ts` RAM testi yuklama ostida bir marta yiqildi, alohida — yashil), build — yashil. Size: diler 179.91, admin 179.37, ombor 178.22, kuryer 179.64 kB.
+
+## B117 — SMY Control o'zgarishlari tez yetib keladi
+
+**Qilindi:** SMY bilan sinxronlash oralig'i 5 daqiqadan 1 daqiqaga (`SMY_SYNC_INTERVAL_MS`). Ilovalar obuna holatini (yangi yil bezagi, dizaynlar, menyu) har daqiqada va ilovaga qaytilganda tekshiradi (`LICENSE_POLL_MS`, `refetchOnWindowFocus`). Natija: SMY'dagi tugma ~1–2 daqiqada barcha ilovalarda ishlaydi (oldin 10 daqiqagacha).
+
+**Eslatma:** Yangi yil bezagi SMY'da har loyiha uchun alohida — BARFF loyihasini tanlab yoqish kerak.
+
+**Tekshiruv:** lint, typecheck, test (MySQL integratsiya bilan) — yashil.

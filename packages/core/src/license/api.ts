@@ -8,15 +8,16 @@ import { queryOptions } from '@tanstack/react-query';
 import { openPdf } from '../api/pdf';
 import type { AuthSession } from '../auth/session';
 
-/** Ilova ochilganda va har 5 daqiqada tekshiriladi (docs/09 §3.5). */
-export const LICENSE_POLL_MS = 5 * 60_000;
+/** Ilova ochilganda, ilovaga qaytilganda va har daqiqada tekshiriladi (docs/09 §3.5; B117 — SMY o'zgarishlari tez). */
+export const LICENSE_POLL_MS = 60_000;
 
 export const licenseStatusQuery = (session: AuthSession, userId: string) =>
   queryOptions({
     queryKey: ['license', 'status', userId],
     queryFn: ({ signal }) => session.request('/license/status', licenseStatusSchema, { signal }),
-    staleTime: 60_000,
+    staleTime: 20_000,
     refetchInterval: LICENSE_POLL_MS,
+    refetchOnWindowFocus: true,
     retry: 1,
   });
 
