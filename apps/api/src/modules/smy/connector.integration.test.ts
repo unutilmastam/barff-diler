@@ -20,7 +20,7 @@ import { ulid } from '../../lib/ulid';
 import { RegionService } from '../license/region';
 import { LicenseService, SUBSCRIPTION_ROW_ID } from '../license/service';
 import { RESET_KEY_KEY, SETUP_CONTROLS_KEY } from '../setup/controls';
-import { SmyConnector, smyConfig, verifySmyLicense } from './connector';
+import { SMY_STATE_KEY, SmyConnector, smyConfig, verifySmyLicense } from './connector';
 
 const url = process.env.TEST_DATABASE_URL;
 const VENDOR = '+998917111912';
@@ -283,6 +283,41 @@ describe.skipIf(!url)('B109: SMY Control ulagichi (MySQL)', () => {
     await connector.sync();
     expect((await license.payments()).filter((p) => p.id.startsWith('01JC'))).toHaveLength(1);
     expect((await license.snapshot(true)).status.state).toBe('ACTIVE');
+  });
+
+  it('B120: eski ilova versiyasi tashlab yuborgan sozlama yangi versiyada qayta qo‘llanadi', async () => {
+    // Eski versiya: konkurs maydonini tanimagan, lekin configVersion ni saqlagan.
+    await database.db
+      .update(s.settings)
+      .set({ value: { mockPurge: false, fullReset: true } })
+      .where(eq(s.settings.key, SETUP_CONTROLS_KEY));
+    const st = await connector.state();
+    await database.db
+      .update(s.settings)
+      .set({ value: { ...st, configAppliedBy: 'eski-versiya' } })
+      .where(eq(s.settings.key, SMY_STATE_KEY));
+    smy.st.config = {
+      ...smy.st.config,
+      setupControls: { mockPurge: false, fullReset: true, newYear: false, konkurs: true },
+    };
+    const out = await connector.sync();
+    expect(out).toMatchObject({ ok: true, configApplied: true });
+    const [row] = await database.db
+      .select({ value: s.settings.value })
+      .from(s.settings)
+      .where(eq(s.settings.key, SETUP_CONTROLS_KEY));
+    expect(row?.value).toMatchObject({ konkurs: true });
+    expect((await license.licenseStatus('ADMIN')).konkurs).toBe(true);
+    // Shu versiyada qayta — qo'llanmaydi (versiya o'zgarmagan).
+    expect(await connector.sync()).toMatchObject({ ok: true, configApplied: false });
+    smy.st.config = {
+      ...smy.st.config,
+      setupControls: { mockPurge: false, fullReset: true, newYear: false, konkurs: false },
+    };
+    await database.db
+      .update(s.settings)
+      .set({ value: { mockPurge: false, fullReset: true } })
+      .where(eq(s.settings.key, SETUP_CONTROLS_KEY));
   });
 
   it('SMY ishlamasa — oxirgi holat saqlanadi, xato yoziladi', async () => {

@@ -121,6 +121,11 @@ export function verifySmyLicense(token: string, key: KeyObject): LicensePayload 
 const stateSchema = z.object({
   imported: z.boolean().default(false),
   configVersion: z.number().int().nonnegative().default(0),
+  /**
+   * B120: sozlamalar qaysi ilova versiyasida qo'llangan. Yangi versiya yangi maydonni (masalan
+   * `konkurs`) taniydi — eski versiya uni tashlab yuborgan bo'lishi mumkin, shuning uchun qayta qo'llanadi.
+   */
+  configAppliedBy: z.string().nullable().default(null),
   licenseIat: z.number().int().nonnegative().default(0),
   lastSyncAt: z.string().nullable().default(null),
   lastError: z.string().nullable().default(null),
@@ -255,11 +260,13 @@ export class SmyConnector {
       lockReason: lic.lockReason,
     });
     await this.deps.license.mirrorPayments(reply.payments);
-    const configApplied = reply.config.version !== state.configVersion;
+    const configApplied =
+      reply.config.version !== state.configVersion || state.configAppliedBy !== APP_VERSION;
     if (configApplied) await this.applyConfig(reply.config);
     await this.saveState({
       imported: reply.imported,
       configVersion: reply.config.version,
+      configAppliedBy: APP_VERSION,
       licenseIat: lic.iat,
       lastSyncAt: this.now().toISOString(),
       lastError: null,

@@ -2288,3 +2288,14 @@ qarzi 0, biriktirilgan agent (o'chgan bo'lsa) olib tashlanadi. Xodimlar yumshoq 
 
 **Tekshiruv**
 - lint, typecheck, test (connector + xavfsizlik matritsasi), build, size — yashil.
+
+## B120 — SMY sozlamalari yangi versiyada qayta qo'llanadi (Konkurs menyusi chiqmasligi tuzatildi)
+
+**Qilindi**
+- Sabab: SMY'da "Admin ilovasiga chiqarish" B118 chiqishidan oldin yoqilgan; eski API `konkurs` maydonini tanimay tashlab yuborgan, `configVersion` esa saqlangan — yangi versiya sozlamani qayta olmagan.
+- `smy.state.configAppliedBy` — sozlamalar qaysi ilova versiyasida qo'llangani. Versiya o'zgarsa (yangi deploy), SMY sozlamalari bir marta qayta qo'llanadi.
+- Regression test: `connector.integration.test.ts` (B120).
+
+**Qoldi** — yo'q.
+
+**Tekshiruv** — lint, typecheck, test, build, size yashil.
