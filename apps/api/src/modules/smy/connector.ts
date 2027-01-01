@@ -268,11 +268,21 @@ export class SmyConnector {
   }
 
   /**
-   * B118: konkurs serveriga (SMY orqali) faqat o'qish so'rovi. SMY bu loyiha uchun ruxsat bermagan
-   * bo'lsa — 403 qaytaradi. Javob — konkurs serverining javobi (JSON yoki rasm).
+   * B118: konkurs serveriga (SMY orqali) so'rov. O'qish — GET; B119: sovg'alar — POST/PUT/DELETE.
+   * SMY bu loyiha uchun ruxsat bermagan bo'lsa — 403. Javob — konkurs serverining javobi.
    */
-  async konkurs(path: string, actor: string): Promise<Response> {
-    const raw = JSON.stringify({ path, actor: actor.slice(0, 40) || 'Admin' });
+  async konkurs(
+    path: string,
+    actor: string,
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET',
+    body?: Record<string, unknown>,
+  ): Promise<Response> {
+    const raw = JSON.stringify({
+      ...(method === 'GET' ? {} : { method }),
+      path,
+      actor: actor.slice(0, 40) || 'Admin',
+      ...(body ? { body } : {}),
+    });
     const time = String(Date.now());
     const signature = createHmac('sha256', this.config.connectKey)
       .update(`${time}.${raw}`)

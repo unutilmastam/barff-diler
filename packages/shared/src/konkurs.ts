@@ -46,24 +46,32 @@ export const konkursListSchema = z.object({
 });
 export type KonkursList = z.infer<typeof konkursListSchema>;
 
-export const konkursDrawSchema = z.object({
+/** B119: konkurs sovg'alari (rasm bilan; bot mijozlarga ko'rsatadi). */
+export const KONKURS_EDIT_ROLES = [Role.ADMIN, Role.OWNER] as const;
+export const konkursPrizeSchema = z.object({
   id: z.number(),
   title: z.string(),
-  winnersCount: z.number(),
-  poolSize: z.number(),
-  createdAt: z.string(),
-  winners: z.array(
-    z.object({
-      place: z.number(),
-      code: z.string(),
-      name: z.string(),
-      phone: z.string(),
-      username: z.string().nullable(),
-    }),
-  ),
+  description: z.string().nullable(),
+  sort: z.number(),
+  updatedAt: z.string(),
 });
-export const konkursDrawsSchema = z.object({ items: z.array(konkursDrawSchema) });
-export type KonkursDraw = z.infer<typeof konkursDrawSchema>;
+export type KonkursPrize = z.infer<typeof konkursPrizeSchema>;
+export const konkursPrizesSchema = z.object({
+  items: z.array(konkursPrizeSchema),
+  max: z.number(),
+});
+export type KonkursPrizes = z.infer<typeof konkursPrizesSchema>;
+/** Rasm — brauzerda JPEG'ga siqilgan base64 (≤ 2 MB). */
+export const konkursPrizeInputSchema = z.object({
+  title: z.string().trim().min(2).max(120),
+  description: z.string().trim().max(500).nullable().default(null),
+  imageBase64: z
+    .string()
+    .max(2_800_000)
+    .regex(/^[A-Za-z0-9+/]+=*$/)
+    .optional(),
+});
+export type KonkursPrizeInput = z.infer<typeof konkursPrizeInputSchema>;
 
 export const konkursListQuerySchema = z.object({
   q: z.string().trim().max(60).default(''),

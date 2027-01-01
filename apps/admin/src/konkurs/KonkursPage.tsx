@@ -1,6 +1,5 @@
 import { AuthImage, licenseStatusQuery, useAuth, useSession } from '@barff/core';
 import {
-  konkursDrawsSchema,
   konkursListSchema,
   konkursStatusSchema,
   type KonkursListQuery,
@@ -22,12 +21,13 @@ import {
 } from '@barff/ui';
 import { Navigate } from '@tanstack/react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, ImageOff, Search, Trophy, UsersRound } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ImageOff, Search, UsersRound } from 'lucide-react';
 import { useDeferredValue, useState } from 'react';
+import { Prizes } from './Prizes';
 
 /**
- * B118: Konkurs — SMY Control "Admin ilovasiga chiqarish" yoqsa ko'rinadi. Faqat ko'rish:
- * holat, ishtirokchilar (qidiruv, holat, sahifa), rasm va g'oliblar. Boshqaruv — SMY Control'da.
+ * B118: Konkurs — SMY Control "Admin ilovasiga chiqarish" yoqsa ko'rinadi: holat, ishtirokchilar
+ * (qidiruv, holat, sahifa), rasm. B119: sovg'alar (rasm qo'yish). Qolgan boshqaruv — SMY Control'da.
  */
 const STATUS: Record<KonkursParticipant['status'], { label: string; cls: string }> = {
   active: { label: 'Faol', cls: 'bg-success-soft text-success' },
@@ -114,16 +114,11 @@ export function KonkursPage() {
     },
     placeholderData: keepPreviousData,
   });
-  const draws = useQuery({
-    queryKey: ['konkurs', 'draws'],
-    queryFn: ({ signal }) => session.request('/konkurs/draws', konkursDrawsSchema, { signal }),
-  });
 
   // SMY Control ruxsatni olib qo'ysa — sahifa yopiladi.
   if (license.data && license.data.konkurs !== true) return <Navigate to="/" replace />;
 
   const pages = list.data ? Math.max(1, Math.ceil(list.data.total / list.data.size)) : 1;
-  const winners = draws.data?.items ?? [];
 
   return (
     <>
@@ -257,43 +252,7 @@ export function KonkursPage() {
           )}
         </Card>
 
-        <Card padding="lg" className="flex flex-col gap-3">
-          <h2 className="flex items-center gap-2 font-heading text-lg">
-            <Trophy aria-hidden size={20} className="text-warning" /> G‘oliblar
-          </h2>
-          {draws.isPending ? (
-            <Skeleton className="h-20 w-full rounded-md" />
-          ) : draws.isError ? (
-            <ErrorState
-              title="G‘oliblar olinmadi"
-              onRetry={() => void draws.refetch()}
-              retrying={draws.isFetching}
-            />
-          ) : winners.length === 0 ? (
-            <EmptyState icon={<Trophy aria-hidden />} title="Hali g‘olib aniqlanmagan" />
-          ) : (
-            winners.map((d) => (
-              <div key={d.id} className="flex flex-col gap-2">
-                <p className="text-sm font-semibold">
-                  {d.title} <span className="font-normal text-2">· {when(d.createdAt)}</span>
-                </p>
-                <ol className="flex flex-col gap-1">
-                  {d.winners.map((w) => (
-                    <li key={w.place} className="flex items-center gap-3 text-sm">
-                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-warning-soft font-semibold text-warning">
-                        {w.place}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate">
-                        {w.name} <span className="text-2">· {w.code}</span>
-                      </span>
-                      <span className="shrink-0 text-2">{w.phone}</span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            ))
-          )}
-        </Card>
+        <Prizes canEdit={user?.role === 'ADMIN' || user?.role === 'OWNER'} />
       </PageBody>
 
       <Sheet

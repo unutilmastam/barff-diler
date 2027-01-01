@@ -58,7 +58,7 @@ function fakeSmy(privateKey: KeyObject) {
     } as ProjectConfig,
     payments: [] as unknown[],
     status: 200,
-    konkurs: [] as { path: string; actor: string }[],
+    konkurs: [] as { method?: string; path: string; actor: string; body?: unknown }[],
     konkursOn: false,
   };
   const token = (iat: number) => {
@@ -78,9 +78,15 @@ function fakeSmy(privateKey: KeyObject) {
     if (target === 'https://smy.example.test/api/v1/connect/konkurs') {
       if (headers.get(CONNECT_HEADERS.signature) !== expected)
         return Promise.resolve(new Response('{}', { status: 401 }));
-      const body = JSON.parse(raw) as { path: string; actor: string };
+      const body = JSON.parse(raw) as {
+        method?: string;
+        path: string;
+        actor: string;
+        body?: unknown;
+      };
       st.konkurs.push(body);
       if (!st.konkursOn) return Promise.resolve(new Response('{}', { status: 403 }));
+      if (body.method) return Promise.resolve(Response.json({ ok: true, id: 1 }));
       if (body.path.startsWith('/photos/'))
         return Promise.resolve(
           new Response(new Uint8Array([0xff, 0xd8, 0xff]), {
@@ -343,6 +349,28 @@ describe.skipIf(!url)('B109: SMY Control ulagichi (MySQL)', () => {
     expect((await get('/konkurs/participants', agent)).statusCode).toBe(403);
     expect((await get('/konkurs/photos/abc')).statusCode).toBe(400);
     expect((await get('/konkurs/participants?status=hack')).statusCode).toBe(400);
+
+    // B119: sovg'alar — ADMIN yozadi (imzolangan POST/PUT/DELETE), MANAGER faqat ko'radi
+    const send = (method: 'POST' | 'PUT' | 'DELETE', url: string, payload?: object, h = admin) =>
+      app.inject({ method, url: `/api/v1${url}`, headers: h, ...(payload ? { payload } : {}) });
+    const add = await send('POST', '/konkurs/prizes', { title: 'Damas', imageBase64: 'QUJD' });
+    expect(add.statusCode, add.body).toBe(200);
+    expect(smy.st.konkurs.at(-1)).toMatchObject({
+      method: 'POST',
+      path: '/prizes',
+      body: { title: 'Damas', description: null, imageBase64: 'QUJD' },
+    });
+    expect((await send('PUT', '/konkurs/prizes/4', { title: 'Nexia' })).statusCode).toBe(200);
+    expect(smy.st.konkurs.at(-1)).toMatchObject({ method: 'PUT', path: '/prizes/4' });
+    expect((await send('DELETE', '/konkurs/prizes/4')).statusCode).toBe(200);
+    expect(smy.st.konkurs.at(-1)).toMatchObject({ method: 'DELETE', path: '/prizes/4' });
+    expect((await send('POST', '/konkurs/prizes', { title: 'X' })).statusCode).toBe(400);
+    const manager = { authorization: `Bearer ${await token('manager')}` };
+    expect(
+      (await send('POST', '/konkurs/prizes', { title: 'Damas', imageBase64: 'QUJD' }, manager))
+        .statusCode,
+    ).toBe(403);
+    expect((await get('/konkurs/draws')).statusCode).toBe(404);
   });
 
   it('B110: eski SMY yo‘llari yo‘q, VENDOR BARFF’ga kira olmaydi', async () => {

@@ -2273,3 +2273,18 @@ qarzi 0, biriktirilgan agent (o'chgan bo'lsa) olib tashlanadi. Xodimlar yumshoq 
 **Qoldi / savol:** sahifa matnlari hozircha faqat o'zbek (lotin); rus/kirill tarjimasi keyingi bosqichda. Boshqaruv (to'xtatish, o'chirish, g'olib aniqlash) — faqat SMY Control'da.
 
 **Tekshiruv:** lint, typecheck, test (MySQL integratsiya bilan), build, size — yashil.
+
+## B119 — Konkurs sovg'alari (rasm qo'yish), g'olib aniqlash olib tashlandi
+
+**Qilindi**
+- `packages/shared/src/konkurs.ts`: `konkursPrize*` sxemalari, `KONKURS_EDIT_ROLES` (ADMIN, OWNER); draws sxemasi olib tashlandi.
+- Connector `konkurs(path, actor, method, body)` — SMY orqali imzolangan POST/PUT/DELETE (SMY S23 faqat `/prizes` yo'llarini o'tkazadi).
+- API: `GET /konkurs/prizes`, `GET /konkurs/prizes/:id/image` (AMO); `POST /konkurs/prizes`, `PUT|DELETE /konkurs/prizes/:id` (AO, bodyLimit 3 MB). `/konkurs/draws` olib tashlandi.
+- Admin: `konkurs/Prizes.tsx` — sovg'alar kartasi (rasm, nom, izoh; qo'shish/tahrir/o'chirish, rasm brauzerda siqiladi). G'oliblar kartasi olib tashlandi.
+- Konkurs serveri (K14): sovg'alar botda /start va «Sovg'alar» tugmasida rasm bilan ko'rinadi; Mini App'da "Tekshirish" animatsiyasi.
+
+**Qoldi**
+- Konkurs bazasidagi eski `draws` jadvali o'chirilmadi (ma'lumot saqlanadi, kod ishlatmaydi).
+
+**Tekshiruv**
+- lint, typecheck, test (connector + xavfsizlik matritsasi), build, size — yashil.

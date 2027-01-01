@@ -4,8 +4,10 @@
  * chiqarish" yoqilmagan bo'lsa — 403. Rol: ADMIN, OWNER, MANAGER. Obuna middleware'i — app.ts global.
  */
 import {
+  KONKURS_EDIT_ROLES,
   KONKURS_VIEW_ROLES,
-  konkursDrawsSchema,
+  konkursPrizeInputSchema,
+  konkursPrizesSchema,
   konkursListQuerySchema,
   konkursListSchema,
   konkursStatusSchema,
@@ -22,10 +24,15 @@ import { setupControls } from '../setup/controls';
 /** Bo'lim bu loyihada yoqilmagan — "yo'q" (404), rol taqiqidan (403) ajralib tursin. */
 const OFF = () =>
   new AppError(404, 'NOT_FOUND', 'Konkurs bo‘limi yoqilmagan', { reason: 'KONKURS_OFF' });
-new AppError(403, 'FORBIDDEN', 'Konkurs bo‘limi yoqilmagan', { reason: 'KONKURS_OFF' });
 
 /** SMY orqali konkurs serveriga so'rov; JSON javob bo'lsa — sxema bilan tekshiriladi. */
-async function pass(req: FastifyRequest, path: string): Promise<Response> {
+type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+async function pass(
+  req: FastifyRequest,
+  path: string,
+  method: Method = 'GET',
+  body?: Record<string, unknown>,
+): Promise<Response> {
   const database = req.server.database;
   const smy = req.server.smy;
   if (!database) throw AppError.serviceUnavailable();
@@ -42,12 +49,17 @@ async function pass(req: FastifyRequest, path: string): Promise<Response> {
   }
   let res: Response;
   try {
-    res = await smy.konkurs(path, actor);
+    res = await smy.konkurs(path, actor, method, body);
   } catch {
     throw AppError.serviceUnavailable('Konkurs serveriga ulanib bo‘lmadi');
   }
   if (res.status === 403) throw OFF();
   if (res.status === 404) throw AppError.notFound();
+  if (res.status === 400 || res.status === 409) {
+    const e = (await res.json().catch(() => null)) as { message?: unknown } | null;
+    const msg = typeof e?.message === 'string' ? e.message.slice(0, 200) : 'Noto‘g‘ri ma’lumot';
+    throw res.status === 409 ? AppError.conflict(msg) : AppError.badRequest(msg);
+  }
   if (!res.ok) throw AppError.serviceUnavailable('Konkurs serveri javob bermadi');
   return res;
 }
@@ -95,14 +107,87 @@ export const konkursRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
     },
   );
 
+  const idParams = z.object({ id: z.coerce.number().int().positive().max(9_999_999_999) });
+  const okSchema = z.object({ ok: z.literal(true) });
+
+  /** B119: sovg'alar — ro'yxat, rasm, qo'shish/tahrir/o'chirish (ADMIN, OWNER). */
   app.get(
-    '/konkurs/draws',
+    '/konkurs/prizes',
     {
       preHandler: view,
       config: rl,
-      schema: { tags: ['konkurs'], response: { 200: konkursDrawsSchema } },
+      schema: { tags: ['konkurs'], response: { 200: konkursPrizesSchema } },
     },
-    (req) => json(req, '/draws', konkursDrawsSchema),
+    (req) => json(req, '/prizes', konkursPrizesSchema),
+  );
+
+  app.get(
+    '/konkurs/prizes/:id/image',
+    {
+      preHandler: view,
+      config: { rateLimit: { max: 300, timeWindow: '1 minute' } },
+      schema: { tags: ['konkurs'], params: idParams },
+    },
+    async (req, reply) => {
+      const res = await pass(req, `/prizes/${String(req.params.id)}/image`);
+      if (res.headers.get('content-type') !== 'image/jpeg') throw AppError.notFound();
+      const buf = Buffer.from(await res.arrayBuffer());
+      return reply.header('cache-control', 'private, max-age=300').type('image/jpeg').send(buf);
+    },
+  );
+
+  const edit = requireRole(...KONKURS_EDIT_ROLES);
+  const wrl = { rateLimit: { max: 30, timeWindow: '1 minute' } };
+  const bodyLimit = 3 * 1024 * 1024;
+
+  app.post(
+    '/konkurs/prizes',
+    {
+      preHandler: edit,
+      config: wrl,
+      bodyLimit,
+      schema: {
+        tags: ['konkurs'],
+        body: konkursPrizeInputSchema.required({ imageBase64: true }),
+        response: { 200: okSchema },
+      },
+    },
+    async (req) => {
+      await pass(req, '/prizes', 'POST', req.body);
+      return { ok: true as const };
+    },
+  );
+
+  app.put(
+    '/konkurs/prizes/:id',
+    {
+      preHandler: edit,
+      config: wrl,
+      bodyLimit,
+      schema: {
+        tags: ['konkurs'],
+        params: idParams,
+        body: konkursPrizeInputSchema,
+        response: { 200: okSchema },
+      },
+    },
+    async (req) => {
+      await pass(req, `/prizes/${String(req.params.id)}`, 'PUT', req.body);
+      return { ok: true as const };
+    },
+  );
+
+  app.delete(
+    '/konkurs/prizes/:id',
+    {
+      preHandler: edit,
+      config: wrl,
+      schema: { tags: ['konkurs'], params: idParams, response: { 200: okSchema } },
+    },
+    async (req) => {
+      await pass(req, `/prizes/${String(req.params.id)}`, 'DELETE');
+      return { ok: true as const };
+    },
   );
 
   /** Ishtirokchi rasmi (faqat rasm turidagi javob uzatiladi). */
