@@ -1,0 +1,1 @@
+ALTER TABLE `products` ADD `measure_unit` enum('ml','g') DEFAULT 'ml' NOT NULL;

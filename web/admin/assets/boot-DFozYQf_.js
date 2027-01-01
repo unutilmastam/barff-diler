@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/index-Dr6MCbC5.css"])))=>i.map(i=>d[i]);
+import{n as e,t}from"./prefs-DU7Ie3jp.js";import{in as n}from"./index-Bo11J855.js";function r(r){let i=!1,a=()=>{let a=r.getState().status;a===`anonymous`&&(i=!1),!i&&a===`authenticated`&&t(r.user?.role)&&e()&&(i=!0,n(()=>import(`./runner-CJ1P2rBl.js`).then(e=>{e.startDocArchive(r)}),__vite__mapDeps([0])))};r.subscribe(a),a()}export{r as bootDocArchive};

@@ -1,0 +1,1 @@
+import{_n as e,jn as t}from"./index-DYbr8WZt.js";function n(n){return t(e,n)}export{n as t};

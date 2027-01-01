@@ -1,0 +1,1 @@
+import{a as e,i as t,t as n}from"./money-C2Ok1T9K.js";import{t as r}from"./Input-Br4aBkQk.js";import{dn as i}from"./index-Bo11J855.js";var a=i();function o({value:i,onValueChange:o,...s}){return(0,a.jsx)(r,{type:`text`,inputMode:`numeric`,autoComplete:`off`,suffix:n,className:`tabular-nums`,value:i===null?``:t(i),onChange:t=>{o(e(t.target.value))},...s})}export{o as t};
