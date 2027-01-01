@@ -86,7 +86,48 @@ function fakeSmy(privateKey: KeyObject) {
       };
       st.konkurs.push(body);
       if (!st.konkursOn) return Promise.resolve(new Response('{}', { status: 403 }));
-      if (body.method) return Promise.resolve(Response.json({ ok: true, id: 1 }));
+      if (body.method) return Promise.resolve(Response.json({ ok: true, id: 1, total: 5 }));
+      if (body.path === '/broadcasts')
+        return Promise.resolve(
+          Response.json({
+            items: [
+              {
+                id: 2,
+                actor: 'barff: MOCK Admin',
+                audience: 'all',
+                text: 'Salom',
+                status: 'done',
+                total: 5,
+                sent: 5,
+                failed: 0,
+                createdAt: '2027-01-01T10:00:00.000Z',
+                finishedAt: null,
+              },
+            ],
+          }),
+        );
+      if (body.path === '/settings')
+        return Promise.resolve(
+          Response.json({
+            settings: {
+              contestTitle: 'BARFF Grand Giveaway',
+              contestStart: null,
+              contestEnd: '2027-03-01T00:00:00.000Z',
+              welcomeText: 'Xush kelibsiz',
+              rulesText: 'Qoidalar',
+              helpText: 'Yordam',
+              successText: 'Rahmat',
+              closedText: 'Yopiq',
+              paused: false,
+              pausedText: 'To‘xtatilgan',
+              notBarffText: 'BARFF emas',
+              storageChannels: ['-100123456'],
+              adminChatId: '12345',
+            },
+            bot: { connected: true, username: 'barff_konkurs_bot' },
+            ai: { configured: true },
+          }),
+        );
       if (body.path.startsWith('/photos/'))
         return Promise.resolve(
           new Response(new Uint8Array([0xff, 0xd8, 0xff]), {
@@ -406,6 +447,64 @@ describe.skipIf(!url)('B109: SMY Control ulagichi (MySQL)', () => {
         .statusCode,
     ).toBe(403);
     expect((await get('/konkurs/draws')).statusCode).toBe(404);
+
+    // B121: boshqaruv — holat, o'chirish, e'lon, sozlamalar (faqat ruxsat etilgan kalitlar)
+    const mod = await send('POST', '/konkurs/participants/7/status', {
+      status: 'cancelled',
+      note: 'Rasm boshqa',
+      notify: true,
+    });
+    expect(mod.statusCode, mod.body).toBe(200);
+    expect(smy.st.konkurs.at(-1)).toMatchObject({
+      method: 'POST',
+      path: '/participants/7/status',
+      body: { status: 'cancelled', note: 'Rasm boshqa', notify: true },
+    });
+    expect((await send('DELETE', '/konkurs/participants/7?notify=1')).statusCode).toBe(200);
+    expect(smy.st.konkurs.at(-1)).toMatchObject({
+      method: 'DELETE',
+      path: '/participants/7?notify=1',
+    });
+    const bc = await send('POST', '/konkurs/broadcasts', {
+      audience: 'all',
+      text: 'Yangi sovg‘a!',
+    });
+    expect(bc.json()).toEqual({ id: 1, total: 5 });
+    expect((await get('/konkurs/broadcasts')).json()).toMatchObject({
+      items: [{ id: 2, sent: 5 }],
+    });
+    const st = await get('/konkurs/settings');
+    expect(st.statusCode, st.body).toBe(200);
+    expect(st.json()).toMatchObject({
+      settings: { contestTitle: 'BARFF Grand Giveaway' },
+      bot: { connected: true },
+    });
+    expect(st.body).not.toContain('storageChannels');
+    expect(st.body).not.toContain('adminChatId');
+    const put = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/konkurs/settings',
+      headers: admin,
+      payload: { paused: true, contestTitle: 'Yangi nom' },
+    });
+    expect(put.statusCode, put.body).toBe(200);
+    expect(smy.st.konkurs.at(-2)).toMatchObject({
+      method: 'PUT',
+      path: '/settings',
+      body: { paused: true, contestTitle: 'Yangi nom' },
+    });
+    // ruxsat etilmagan kalitlar olib tashlanadi, bo'sh — 400
+    const junk = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/konkurs/settings',
+      headers: admin,
+      payload: { storageChannels: ['@x'] },
+    });
+    expect(junk.statusCode).toBe(400);
+    expect(
+      (await send('POST', '/konkurs/broadcasts', { audience: 'all', text: 'Salom' }, manager))
+        .statusCode,
+    ).toBe(403);
   });
 
   it('B110: eski SMY yo‘llari yo‘q, VENDOR BARFF’ga kira olmaydi', async () => {

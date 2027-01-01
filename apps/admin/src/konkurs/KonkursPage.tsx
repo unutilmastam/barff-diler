@@ -18,16 +18,34 @@ import {
   SkeletonCard,
   SkeletonGroup,
   StatCard,
+  Tabs,
+  TabsList,
+  TabsTrigger,
 } from '@barff/ui';
 import { Navigate } from '@tanstack/react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, ImageOff, Search, UsersRound } from 'lucide-react';
-import { useDeferredValue, useState } from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Gift,
+  ImageOff,
+  Megaphone,
+  Search,
+  Settings2,
+  UsersRound,
+} from 'lucide-react';
+import { lazy, Suspense, useDeferredValue, useState, type ReactNode } from 'react';
+import { ParticipantActions } from './ParticipantActions';
 import { Prizes } from './Prizes';
+
+const Broadcasts = lazy(() => import('./Broadcasts').then((m) => ({ default: m.Broadcasts })));
+const Manage = lazy(() => import('./Manage').then((m) => ({ default: m.Manage })));
+type Tab = 'people' | 'prizes' | 'news' | 'manage';
 
 /**
  * B118: Konkurs — SMY Control "Admin ilovasiga chiqarish" yoqsa ko'rinadi: holat, ishtirokchilar
- * (qidiruv, holat, sahifa), rasm. B119: sovg'alar (rasm qo'yish). Qolgan boshqaruv — SMY Control'da.
+ * (qidiruv, holat, sahifa), rasm. B119: sovg'alar. B121: tasdiqlash/rad/o'chirish, e'lon, nom/sana/
+ * matnlar/to'xtatish (ADMIN, OWNER). Bot tokeni va AI kaliti — faqat SMY Control'da.
  */
 const STATUS: Record<KonkursParticipant['status'], { label: string; cls: string }> = {
   active: { label: 'Faol', cls: 'bg-success-soft text-success' },
@@ -97,6 +115,18 @@ export function KonkursPage() {
   const [status, setStatus] = useState<KonkursListQuery['status']>('');
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<KonkursParticipant | null>(null);
+  const [tab, setTab] = useState<Tab>('people');
+  const canEdit = user?.role === 'ADMIN' || user?.role === 'OWNER';
+  const tabs: { id: Tab; label: string; icon: ReactNode }[] = [
+    { id: 'people', label: 'Ishtirokchilar', icon: <UsersRound aria-hidden size={16} /> },
+    { id: 'prizes', label: 'Sovg‘alar', icon: <Gift aria-hidden size={16} /> },
+    ...(canEdit
+      ? ([
+          { id: 'news', label: 'E’lon', icon: <Megaphone aria-hidden size={16} /> },
+          { id: 'manage', label: 'Boshqaruv', icon: <Settings2 aria-hidden size={16} /> },
+        ] as const)
+      : []),
+  ];
   const query = useDeferredValue(q.trim());
 
   const stats = useQuery({
@@ -160,99 +190,122 @@ export function KonkursPage() {
           </section>
         )}
 
-        <Card padding="lg" className="flex flex-col gap-4">
-          <h2 className="font-heading text-lg">Ishtirokchilar</h2>
-          <Input
-            type="search"
-            inputMode="search"
-            aria-label="Qidirish"
-            placeholder="Ism, telefon yoki kod"
-            iconLeft={<Search aria-hidden size={18} />}
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value);
-              setPage(1);
-            }}
-          />
-          <div className="flex flex-wrap gap-2">
-            {FILTERS.map((f) => (
-              <Chip
-                key={f.key || 'all'}
-                selected={status === f.key}
-                onSelectedChange={() => {
-                  setStatus(f.key);
-                  setPage(1);
-                }}
-              >
-                {f.label}
-              </Chip>
+        <Tabs
+          value={tab}
+          onValueChange={(v) => {
+            const next = tabs.find((x) => x.id === v);
+            if (next) setTab(next.id);
+          }}
+        >
+          <TabsList aria-label="Konkurs bo‘limlari">
+            {tabs.map((x) => (
+              <TabsTrigger key={x.id} value={x.id}>
+                {x.icon}
+                {x.label}
+              </TabsTrigger>
             ))}
-          </div>
-          {list.isPending ? (
-            <div className="flex flex-col gap-2">
-              {[0, 1, 2, 3, 4].map((i) => (
-                <Skeleton key={i} className="h-14 w-full rounded-md" />
+          </TabsList>
+        </Tabs>
+
+        {tab === 'people' ? (
+          <Card padding="lg" className="flex flex-col gap-4">
+            <h2 className="font-heading text-lg">Ishtirokchilar</h2>
+            <Input
+              type="search"
+              inputMode="search"
+              aria-label="Qidirish"
+              placeholder="Ism, telefon yoki kod"
+              iconLeft={<Search aria-hidden size={18} />}
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setPage(1);
+              }}
+            />
+            <div className="flex flex-wrap gap-2">
+              {FILTERS.map((f) => (
+                <Chip
+                  key={f.key || 'all'}
+                  selected={status === f.key}
+                  onSelectedChange={() => {
+                    setStatus(f.key);
+                    setPage(1);
+                  }}
+                >
+                  {f.label}
+                </Chip>
               ))}
             </div>
-          ) : list.isError ? (
-            <ErrorState
-              title="Ro‘yxat olinmadi"
-              onRetry={() => void list.refetch()}
-              retrying={list.isFetching}
-            />
-          ) : list.data.items.length === 0 ? (
-            <EmptyState
-              icon={<UsersRound aria-hidden />}
-              title={query || status ? 'Hech narsa topilmadi' : 'Hali ishtirokchi yo‘q'}
-            />
-          ) : (
-            <>
-              <p className="text-xs text-2">Jami: {num(list.data.total)}</p>
-              <ul className="flex flex-col divide-y divide-border" aria-busy={list.isFetching}>
-                {list.data.items.map((p) => (
-                  <Participant
-                    key={p.id}
-                    p={p}
-                    onOpen={() => {
-                      setOpen(p);
-                    }}
-                  />
+            {list.isPending ? (
+              <div className="flex flex-col gap-2">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <Skeleton key={i} className="h-14 w-full rounded-md" />
                 ))}
-              </ul>
-              {pages > 1 ? (
-                <nav className="flex items-center justify-between" aria-label="Sahifalar">
-                  <button
-                    type="button"
-                    aria-label="Oldingi sahifa"
-                    disabled={page <= 1}
-                    onClick={() => {
-                      setPage((n) => n - 1);
-                    }}
-                    className="grid size-11 place-items-center rounded-full bg-surface-2 disabled:opacity-40"
-                  >
-                    <ChevronLeft aria-hidden />
-                  </button>
-                  <span className="text-sm text-2">
-                    {page} / {pages}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label="Keyingi sahifa"
-                    disabled={page >= pages}
-                    onClick={() => {
-                      setPage((n) => n + 1);
-                    }}
-                    className="grid size-11 place-items-center rounded-full bg-surface-2 disabled:opacity-40"
-                  >
-                    <ChevronRight aria-hidden />
-                  </button>
-                </nav>
-              ) : null}
-            </>
-          )}
-        </Card>
-
-        <Prizes canEdit={user?.role === 'ADMIN' || user?.role === 'OWNER'} />
+              </div>
+            ) : list.isError ? (
+              <ErrorState
+                title="Ro‘yxat olinmadi"
+                onRetry={() => void list.refetch()}
+                retrying={list.isFetching}
+              />
+            ) : list.data.items.length === 0 ? (
+              <EmptyState
+                icon={<UsersRound aria-hidden />}
+                title={query || status ? 'Hech narsa topilmadi' : 'Hali ishtirokchi yo‘q'}
+              />
+            ) : (
+              <>
+                <p className="text-xs text-2">Jami: {num(list.data.total)}</p>
+                <ul className="flex flex-col divide-y divide-border" aria-busy={list.isFetching}>
+                  {list.data.items.map((p) => (
+                    <Participant
+                      key={p.id}
+                      p={p}
+                      onOpen={() => {
+                        setOpen(p);
+                      }}
+                    />
+                  ))}
+                </ul>
+                {pages > 1 ? (
+                  <nav className="flex items-center justify-between" aria-label="Sahifalar">
+                    <button
+                      type="button"
+                      aria-label="Oldingi sahifa"
+                      disabled={page <= 1}
+                      onClick={() => {
+                        setPage((n) => n - 1);
+                      }}
+                      className="grid size-11 place-items-center rounded-full bg-surface-2 disabled:opacity-40"
+                    >
+                      <ChevronLeft aria-hidden />
+                    </button>
+                    <span className="text-sm text-2">
+                      {page} / {pages}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Keyingi sahifa"
+                      disabled={page >= pages}
+                      onClick={() => {
+                        setPage((n) => n + 1);
+                      }}
+                      className="grid size-11 place-items-center rounded-full bg-surface-2 disabled:opacity-40"
+                    >
+                      <ChevronRight aria-hidden />
+                    </button>
+                  </nav>
+                ) : null}
+              </>
+            )}
+          </Card>
+        ) : tab === 'prizes' ? (
+          <Prizes canEdit={canEdit} />
+        ) : (
+          <Suspense fallback={<SkeletonCard className="h-64" />}>
+            {tab === 'news' ? <Broadcasts /> : <Manage />}
+          </Suspense>
+        )}
       </PageBody>
 
       <Sheet
@@ -278,6 +331,15 @@ export function KonkursPage() {
               Holati: <span className="font-semibold">{STATUS[open.status].label}</span>
             </p>
             {open.ai ? <p className="text-sm text-2">AI: {open.ai.reason}</p> : null}
+            {canEdit ? (
+              <ParticipantActions
+                key={open.id}
+                p={open}
+                onDone={() => {
+                  setOpen(null);
+                }}
+              />
+            ) : null}
           </div>
         ) : null}
       </Sheet>

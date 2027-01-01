@@ -5,7 +5,13 @@
  */
 import {
   KONKURS_EDIT_ROLES,
+  KONKURS_ADMIN_SETTINGS_KEYS_SAFE,
   KONKURS_VIEW_ROLES,
+  konkursAdminSettingsPatchSchema,
+  konkursBroadcastInputSchema,
+  konkursBroadcastsSchema,
+  konkursModerateSchema,
+  konkursSettingsViewSchema,
   konkursPrizeInputSchema,
   konkursPrizesSchema,
   konkursListQuerySchema,
@@ -187,6 +193,145 @@ export const konkursRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
     async (req) => {
       await pass(req, `/prizes/${String(req.params.id)}`, 'DELETE');
       return { ok: true as const };
+    },
+  );
+
+  /** B121: ishtirokchi holati — tasdiqlash / shubhali / rad etish (ixtiyoriy — botda xabar). */
+  app.post(
+    '/konkurs/participants/:id/status',
+    {
+      preHandler: edit,
+      config: wrl,
+      schema: {
+        tags: ['konkurs'],
+        params: idParams,
+        body: konkursModerateSchema,
+        response: { 200: okSchema },
+      },
+    },
+    async (req) => {
+      await pass(req, `/participants/${String(req.params.id)}/status`, 'POST', req.body);
+      return { ok: true as const };
+    },
+  );
+
+  /** B121: ishtirokchini o'chirish (qaytadan qatnasha oladi). */
+  app.delete(
+    '/konkurs/participants/:id',
+    {
+      preHandler: edit,
+      config: wrl,
+      schema: {
+        tags: ['konkurs'],
+        params: idParams,
+        querystring: z.object({ notify: z.enum(['0', '1']).default('0') }),
+        response: { 200: okSchema },
+      },
+    },
+    async (req) => {
+      const q = req.query.notify === '1' ? '?notify=1' : '';
+      await pass(req, `/participants/${String(req.params.id)}${q}`, 'DELETE');
+      return { ok: true as const };
+    },
+  );
+
+  /** B121: botda e'lon. */
+  app.get(
+    '/konkurs/broadcasts',
+    {
+      preHandler: edit,
+      config: rl,
+      schema: { tags: ['konkurs'], response: { 200: konkursBroadcastsSchema } },
+    },
+    async (req) => {
+      const res = await pass(req, '/broadcasts');
+      const raw = (await res.json().catch(() => null)) as { items?: unknown[] } | null;
+      const items = (raw?.items ?? []).map((x) => {
+        const o = x as Record<string, unknown>;
+        const iso = (v: unknown) => {
+          if (typeof v !== 'string' && typeof v !== 'number') return null;
+          const d = new Date(v);
+          return Number.isNaN(d.getTime()) ? null : d.toISOString();
+        };
+        return { ...o, createdAt: iso(o.createdAt) ?? '', finishedAt: iso(o.finishedAt) };
+      });
+      const p = konkursBroadcastsSchema.safeParse({ items });
+      if (!p.success) throw AppError.serviceUnavailable('Konkurs javobi noto‘g‘ri formatda');
+      return p.data;
+    },
+  );
+
+  app.post(
+    '/konkurs/broadcasts',
+    {
+      preHandler: edit,
+      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+      schema: {
+        tags: ['konkurs'],
+        body: konkursBroadcastInputSchema,
+        response: { 200: z.object({ id: z.number(), total: z.number() }) },
+      },
+    },
+    (req) =>
+      pass(req, '/broadcasts', 'POST', req.body).then(async (res) => {
+        const p = z
+          .object({ id: z.number(), total: z.number() })
+          .safeParse(await res.json().catch(() => null));
+        if (!p.success) throw AppError.serviceUnavailable('Konkurs javobi noto‘g‘ri formatda');
+        return p.data;
+      }),
+  );
+
+  app.post(
+    '/konkurs/broadcasts/:id/stop',
+    {
+      preHandler: edit,
+      config: wrl,
+      schema: { tags: ['konkurs'], params: idParams, response: { 200: okSchema } },
+    },
+    async (req) => {
+      await pass(req, `/broadcasts/${String(req.params.id)}/stop`, 'POST', {});
+      return { ok: true as const };
+    },
+  );
+
+  /** B121: konkurs nomi, sanalari, matnlari, to'xtatish. Bot tokeni/AI kaliti — faqat SMY'da. */
+  const settingsView = async (req: FastifyRequest) => {
+    const res = await pass(req, '/settings');
+    const raw = (await res.json().catch(() => null)) as {
+      settings?: Record<string, unknown>;
+      bot?: unknown;
+    } | null;
+    const settings = Object.fromEntries(
+      KONKURS_ADMIN_SETTINGS_KEYS_SAFE.map((k) => [k, raw?.settings?.[k]]),
+    );
+    const p = konkursSettingsViewSchema.safeParse({ settings, bot: raw?.bot });
+    if (!p.success) throw AppError.serviceUnavailable('Konkurs javobi noto‘g‘ri formatda');
+    return p.data;
+  };
+  app.get(
+    '/konkurs/settings',
+    {
+      preHandler: edit,
+      config: rl,
+      schema: { tags: ['konkurs'], response: { 200: konkursSettingsViewSchema } },
+    },
+    (req) => settingsView(req),
+  );
+  app.put(
+    '/konkurs/settings',
+    {
+      preHandler: edit,
+      config: wrl,
+      schema: {
+        tags: ['konkurs'],
+        body: konkursAdminSettingsPatchSchema,
+        response: { 200: konkursSettingsViewSchema },
+      },
+    },
+    async (req) => {
+      await pass(req, '/settings', 'PUT', req.body);
+      return settingsView(req);
     },
   );
 

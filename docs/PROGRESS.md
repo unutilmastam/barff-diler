@@ -2299,3 +2299,14 @@ qarzi 0, biriktirilgan agent (o'chgan bo'lsa) olib tashlanadi. Xodimlar yumshoq 
 **Qoldi** — yo'q.
 
 **Tekshiruv** — lint, typecheck, test, build, size yashil.
+
+## B121 — Admin ilovasida konkursni to'liq boshqarish
+
+**Qilindi**
+- API (ADMIN, OWNER; SMY S24 orqali imzolangan): `POST /konkurs/participants/:id/status` (tasdiqlash/shubhali/rad + sabab + botda xabar), `DELETE /konkurs/participants/:id?notify=1`, `GET|POST /konkurs/broadcasts`, `POST /konkurs/broadcasts/:id/stop`, `GET|PUT /konkurs/settings` (faqat nom, sanalar, bot matnlari, to'xtatish). Xavfsizlik matritsasi yangilandi.
+- Admin: Konkurs sahifasi bo'limlarga ajratildi — Ishtirokchilar (rasm oynasida boshqaruv tugmalari), Sovg'alar, E'lon, Boshqaruv. E'lon va Boshqaruv — lazy bo'laklar.
+- Bot tokeni, AI kaliti, saqlash kanali — faqat SMY Control'da (maxfiy).
+
+**Qoldi** — ijtimoiy tarmoq obuna shartlari (K15, S25, B122).
+
+**Tekshiruv** — lint, typecheck, test (connector + matritsa), build, size yashil.

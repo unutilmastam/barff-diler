@@ -79,3 +79,64 @@ export const konkursListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(10_000).default(1),
 });
 export type KonkursListQuery = z.infer<typeof konkursListQuerySchema>;
+
+/** B121: ishtirokchi holatini o'zgartirish (tasdiqlash / shubhali / rad etish). */
+export const konkursModerateSchema = z.object({
+  status: z.enum(['active', 'suspicious', 'cancelled']),
+  note: z.string().trim().max(250).default(''),
+  notify: z.boolean().default(false),
+});
+export type KonkursModerate = z.infer<typeof konkursModerateSchema>;
+
+/** B121: botda e'lon. */
+export const KONKURS_AUDIENCES = ['participants', 'registered', 'all'] as const;
+export const konkursBroadcastInputSchema = z.object({
+  audience: z.enum(KONKURS_AUDIENCES),
+  text: z.string().trim().min(2).max(4000),
+});
+export type KonkursBroadcastInput = z.infer<typeof konkursBroadcastInputSchema>;
+export const konkursBroadcastSchema = z.object({
+  id: z.number(),
+  actor: z.string().nullable(),
+  audience: z.string(),
+  text: z.string(),
+  status: z.string(),
+  total: z.number(),
+  sent: z.number(),
+  failed: z.number(),
+  createdAt: z.string(),
+  finishedAt: z.string().nullable(),
+});
+export type KonkursBroadcast = z.infer<typeof konkursBroadcastSchema>;
+export const konkursBroadcastsSchema = z.object({ items: z.array(konkursBroadcastSchema) });
+
+/**
+ * B121: admin boshqaradigan sozlamalar (nom, sanalar, matnlar, to'xtatish).
+ * Bot tokeni, AI kaliti, saqlash kanali — faqat SMY Control'da.
+ */
+export const konkursAdminSettingsSchema = z.object({
+  contestTitle: z.string().trim().min(2).max(80),
+  contestStart: z.iso.datetime().nullable(),
+  contestEnd: z.iso.datetime().nullable(),
+  welcomeText: z.string().trim().min(2).max(1500),
+  rulesText: z.string().trim().min(2).max(3500),
+  helpText: z.string().trim().min(2).max(1500),
+  successText: z.string().trim().min(2).max(1000),
+  closedText: z.string().trim().min(2).max(1000),
+  paused: z.boolean(),
+  pausedText: z.string().trim().min(2).max(1000),
+  notBarffText: z.string().trim().min(2).max(500),
+});
+export type KonkursAdminSettings = z.infer<typeof konkursAdminSettingsSchema>;
+export const konkursAdminSettingsPatchSchema = konkursAdminSettingsSchema
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, { error: 'Bo‘sh' });
+export const konkursSettingsViewSchema = z.object({
+  settings: konkursAdminSettingsSchema,
+  bot: z.object({ connected: z.boolean(), username: z.string().nullable() }),
+});
+export type KonkursSettingsView = z.infer<typeof konkursSettingsViewSchema>;
+/** Admin sozlamalari kalitlari (javobdan faqat shular olinadi). */
+export const KONKURS_ADMIN_SETTINGS_KEYS_SAFE = Object.keys(
+  konkursAdminSettingsSchema.shape,
+) as (keyof KonkursAdminSettings)[];
