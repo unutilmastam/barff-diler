@@ -521,6 +521,7 @@ describe.skipIf(!url)('Ishga tushirish: Excel import va MOCK tozalash (B20, MySQ
       mockPurge: true,
       fullReset: true,
       newYear: false,
+      konkurs: false,
       usbKey: false,
     });
     const notSet = await as(ADMIN, 'POST', '/admin/data-reset', { confirm: 'NOLDAN' });
@@ -561,7 +562,7 @@ describe.skipIf(!url)('Ishga tushirish: Excel import va MOCK tozalash (B20, MySQ
     expect(old.json()).toMatchObject({ error: { details: { usbKey: 'INVALID' } } });
 
     // Menyular o'chirilsa — server ham rad etadi.
-    await put({ mockPurge: false, fullReset: false, newYear: false });
+    await put({ mockPurge: false, fullReset: false, newYear: false, konkurs: false });
     expect((await as(ADMIN, 'GET', '/admin/setup-controls')).json()).toMatchObject({
       mockPurge: false,
       fullReset: false,
@@ -574,6 +575,6 @@ describe.skipIf(!url)('Ishga tushirish: Excel import va MOCK tozalash (B20, MySQ
       usbKey: await usbKey(),
     });
     expect(reset.json()).toMatchObject({ error: { details: { disabled: 'fullReset' } } });
-    await put({ mockPurge: true, fullReset: true, newYear: false });
+    await put({ mockPurge: true, fullReset: true, newYear: false, konkurs: false });
   });
 });

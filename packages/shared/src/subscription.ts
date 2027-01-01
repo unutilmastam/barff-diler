@@ -252,6 +252,8 @@ export const licenseStatusSchema = z.object({
   designs: z.unknown().optional(),
   /** Yangi yil bezagi yoqilganmi (SMY Control). */
   newYear: z.boolean().optional(),
+  /** B118: SMY Control ruxsati bilan admin ilovasida "Konkurs" bo'limi ko'rinadi. */
+  konkurs: z.boolean().optional(),
 });
 export type LicenseStatus = z.infer<typeof licenseStatusSchema>;
 

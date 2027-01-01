@@ -697,6 +697,7 @@ export const uzCyrl: Messages = {
     newOrder: 'Янги буюртма',
     home: 'Бош',
     subscription: 'Обуна',
+    konkurs: 'Конкурс',
     subscriptionPayments: 'Тўловлар',
     usage: 'Статистика',
     control: 'Бошқарув',

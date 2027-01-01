@@ -14,6 +14,7 @@ import {
   Send,
   SlidersHorizontal,
   Tags,
+  Trophy,
   UsersRound,
 } from 'lucide-react';
 
@@ -47,6 +48,8 @@ const AgentsPage = lazyPage(board, 'AgentsPage');
 const CouriersPage = lazyPage(board, 'CouriersPage');
 const AuditPage = lazyPage(board, 'AuditPage');
 
+// B118: konkurs (SMY Control ruxsati bilan).
+const KonkursPage = lazyPage(() => import('./konkurs/KonkursPage'), 'KonkursPage');
 const StaffPage = lazyPage(() => import('./users/StaffPage'), 'StaffPage');
 const TelegramPage = lazyPage(() => import('./settings/TelegramPage'), 'TelegramPage');
 const MailPage = lazyPage(() => import('./settings/MailPage'), 'MailPage');
@@ -241,6 +244,16 @@ export const definition: AppDefinition = {
           icon: <Icon.CreditDebt aria-hidden />,
           roles: [ADMIN, ACCOUNTANT, MANAGER, OWNER],
           component: FinancePage,
+        },
+        {
+          key: 'konkurs',
+          to: '/konkurs',
+          label: 'nav.konkurs',
+          icon: <Trophy aria-hidden />,
+          roles: [ADMIN, OWNER, MANAGER],
+          component: KonkursPage,
+          // B118: SMY Control "Admin ilovasiga chiqarish" yoqmaguncha ko'rinmaydi.
+          hideWhen: (l) => l?.konkurs !== true,
         },
         {
           key: 'reports',

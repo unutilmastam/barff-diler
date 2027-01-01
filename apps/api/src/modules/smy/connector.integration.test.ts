@@ -58,6 +58,8 @@ function fakeSmy(privateKey: KeyObject) {
     } as ProjectConfig,
     payments: [] as unknown[],
     status: 200,
+    konkurs: [] as { path: string; actor: string }[],
+    konkursOn: false,
   };
   const token = (iat: number) => {
     const body = Buffer.from(JSON.stringify({ v: 1, pid: 'barff', ...st.license, iat })).toString(
@@ -71,6 +73,46 @@ function fakeSmy(privateKey: KeyObject) {
     const raw = typeof init?.body === 'string' ? init.body : '';
     const time = headers.get(CONNECT_HEADERS.time) ?? '';
     const expected = createHmac('sha256', CONNECT_KEY).update(`${time}.${raw}`).digest('hex');
+    const target =
+      typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    if (target === 'https://smy.example.test/api/v1/connect/konkurs') {
+      if (headers.get(CONNECT_HEADERS.signature) !== expected)
+        return Promise.resolve(new Response('{}', { status: 401 }));
+      const body = JSON.parse(raw) as { path: string; actor: string };
+      st.konkurs.push(body);
+      if (!st.konkursOn) return Promise.resolve(new Response('{}', { status: 403 }));
+      if (body.path.startsWith('/photos/'))
+        return Promise.resolve(
+          new Response(new Uint8Array([0xff, 0xd8, 0xff]), {
+            headers: { 'content-type': 'image/jpeg' },
+          }),
+        );
+      return Promise.resolve(
+        Response.json({
+          total: 1,
+          page: 1,
+          size: 30,
+          items: [
+            {
+              id: 7,
+              code: 'BRF-0007',
+              seq: 7,
+              status: 'active',
+              createdAt: '2026-12-30T10:00:00.000Z',
+              tgId: '1',
+              username: null,
+              name: 'Ali',
+              phone: '+998901234567',
+              botBlocked: false,
+              photoId: 3,
+              photoStatus: 'ok',
+              screenScore: null,
+              note: null,
+            },
+          ],
+        }),
+      );
+    }
     if (
       (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url) !==
         'https://smy.example.test/api/v1/connect/sync' ||
@@ -187,6 +229,7 @@ describe.skipIf(!url)('B109: SMY Control ulagichi (MySQL)', () => {
       mockPurge: false,
       fullReset: true,
       newYear: false,
+      konkurs: false,
     });
     expect(await setting(RESET_KEY_KEY)).toEqual({
       hash: 'b'.repeat(64),
@@ -253,6 +296,53 @@ describe.skipIf(!url)('B109: SMY Control ulagichi (MySQL)', () => {
     if (!config) throw new Error('sozlama');
     expect(verifySmyLicense(`smy1.${body}.${sig}`, config.publicKey)).toBeNull();
     expect(verifySmyLicense('smy1.buzuq', config.publicKey)).toBeNull();
+  });
+
+  it('B118: konkurs — SMY ruxsati bo‘lmasa yopiq; yoqilsa imzolangan so‘rov, faqat ADMIN', async () => {
+    const SEED = (await import('../../db/seed-data')).SEED_STAFF;
+    const token = async (key: string) => {
+      const phone = SEED.find((u) => u.key === key)?.phone ?? '';
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/login',
+        payload: { phone, password: DEFAULT_SEED_PASSWORD },
+      });
+      return res.json<{ accessToken: string }>().accessToken;
+    };
+    const admin = { authorization: `Bearer ${await token('admin')}` };
+    const get = (url: string, headers = admin) =>
+      app.inject({ method: 'GET', url: `/api/v1${url}`, headers });
+    // o'chiq: SMY'ga so'rov ham ketmaydi
+    const off = await get('/konkurs/participants');
+    expect(off.statusCode).toBe(404);
+    expect(off.json()).toMatchObject({ error: { details: { reason: 'KONKURS_OFF' } } });
+    expect(smy.st.konkurs).toHaveLength(0);
+    expect((await license.licenseStatus('ADMIN')).konkurs).toBe(false);
+
+    await database.db
+      .update(s.settings)
+      .set({ value: { mockPurge: false, fullReset: true, newYear: false, konkurs: true } })
+      .where(eq(s.settings.key, SETUP_CONTROLS_KEY));
+    expect((await license.licenseStatus('ADMIN')).konkurs).toBe(true);
+    expect((await license.licenseStatus('AGENT')).konkurs).toBe(false);
+    // SMY hali ochmagan (403) — bo'lim yopiq
+    expect((await get('/konkurs/participants')).statusCode).toBe(404);
+    smy.st.konkursOn = true;
+    const list = await get('/konkurs/participants?q=Ali&status=active&page=2');
+    expect(list.statusCode, list.body).toBe(200);
+    expect(list.json()).toMatchObject({ total: 1, items: [{ code: 'BRF-0007', name: 'Ali' }] });
+    expect(list.body).not.toContain('tgId');
+    expect(smy.st.konkurs.at(-1)).toMatchObject({
+      path: '/participants?q=Ali&status=active&page=2&size=30',
+    });
+    const photo = await get('/konkurs/photos/3');
+    expect(photo.headers['content-type']).toBe('image/jpeg');
+    expect(photo.rawPayload.length).toBe(3);
+    // boshqa rollar — 403; noto'g'ri parametr — 400
+    const agent = { authorization: `Bearer ${await token('agent1')}` };
+    expect((await get('/konkurs/participants', agent)).statusCode).toBe(403);
+    expect((await get('/konkurs/photos/abc')).statusCode).toBe(400);
+    expect((await get('/konkurs/participants?status=hack')).statusCode).toBe(400);
   });
 
   it('B110: eski SMY yo‘llari yo‘q, VENDOR BARFF’ga kira olmaydi', async () => {

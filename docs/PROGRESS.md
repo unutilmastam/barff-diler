@@ -2262,3 +2262,14 @@ qarzi 0, biriktirilgan agent (o'chgan bo'lsa) olib tashlanadi. Xodimlar yumshoq 
 **Eslatma:** Yangi yil bezagi SMY'da har loyiha uchun alohida — BARFF loyihasini tanlab yoqish kerak.
 
 **Tekshiruv:** lint, typecheck, test (MySQL integratsiya bilan) — yashil.
+
+## B118 — Admin ilovasida Konkurs bo'limi (SMY Control ruxsati bilan)
+**Qilindi:**
+- SMY Control → Konkurs → "Admin ilovasiga chiqarish" almashtirgichi (SMY S22) `setupControls.konkurs` ni yoqadi; BARFF uni sinxronlashda oladi (≈1 daqiqa).
+- API: `GET /konkurs/status|participants|draws|photos/:id` — ADMIN/MANAGER/OWNER, obuna middleware orqasida. So'rov SMY'ga imzolangan (`POST /api/v1/connect/konkurs`, connect kaliti bilan HMAC), SMY esa konkurs serveriga faqat o'qish yo'llarini uzatadi. Ruxsat yo'q bo'lsa — 404 `KONKURS_OFF`. Javob Zod bilan tekshiriladi (Telegram ID kabi ortiqcha maydonlar tashlanadi); rasm faqat `image/*`.
+- `license/status` ga `konkurs` (faqat ko'ra oladigan rollar uchun) — admin menyusida "Konkurs" shu bilan ko'rinadi/yashirinadi.
+- Admin ilovasi: `Konkurs` sahifasi (lazy): holat kartalari, ishtirokchilar (qidiruv, holat filtri, sahifalar), rasm (Sheet, sessiya bilan), g'oliblar. 4 holat: skeleton, bo'sh, xato, ma'lumot.
+
+**Qoldi / savol:** sahifa matnlari hozircha faqat o'zbek (lotin); rus/kirill tarjimasi keyingi bosqichda. Boshqaruv (to'xtatish, o'chirish, g'olib aniqlash) — faqat SMY Control'da.
+
+**Tekshiruv:** lint, typecheck, test (MySQL integratsiya bilan), build, size — yashil.

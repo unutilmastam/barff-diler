@@ -3,6 +3,7 @@
  * bazadagi qator imzo bilan tekshiriladi, natija xotirada 60 s saqlanadi (§3.2).
  */
 import {
+  KONKURS_VIEW_ROLES,
   DEFAULT_GRACE_DAYS,
   SUBSCRIPTION_REMINDER_DAYS,
   extendPaidUntil,
@@ -285,7 +286,13 @@ export class LicenseService {
       recentPayments: FEE_ROLES.includes(role) ? (await this.payments()).slice(0, 5) : null,
       subscriptionNavHidden: await this.navHidden(),
       designs: await this.designPolicy(),
-      newYear: (await setupControls(this.db)).newYear,
+      ...(await (async () => {
+        const c = await setupControls(this.db);
+        return {
+          newYear: c.newYear,
+          konkurs: c.konkurs && KONKURS_VIEW_ROLES.some((r) => r === role),
+        };
+      })()),
     };
   }
 

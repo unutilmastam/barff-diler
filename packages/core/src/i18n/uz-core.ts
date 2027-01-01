@@ -72,6 +72,7 @@ export const uzCore = {
     newOrder: 'Yangi buyurtma',
     home: 'Bosh',
     subscription: 'Obuna',
+    konkurs: 'Konkurs',
     subscriptionPayments: "To'lovlar",
     usage: 'Statistika',
     control: 'Boshqaruv',

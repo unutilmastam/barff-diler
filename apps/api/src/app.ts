@@ -3,6 +3,7 @@ import { backupRoutes } from './modules/backup/routes';
 import { AppError } from './lib/errors';
 import { RegionService } from './modules/license/region';
 import { SmyConnector, smyConfig } from './modules/smy/connector';
+import { konkursRoutes } from './modules/konkurs/routes';
 import { regionPlugin } from './plugins/region';
 import { autoBackupIfDue, isRestoring } from './modules/backup/service';
 import cookie from '@fastify/cookie';
@@ -392,6 +393,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       await api.register(debtRoutes);
       await api.register(invoiceRoutes);
       await api.register(analyticsRoutes);
+      await api.register(konkursRoutes);
       await api.register(notifyRoutes, {
         bot: notify?.bot ?? null,
         dispatcher: notify?.dispatcher ?? null,

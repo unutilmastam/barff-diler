@@ -23,6 +23,8 @@ import { vendorSystemSchema } from './vendor-system';
  * SMY ishlamay qolsa loyiha oxirgi litsenziya bilan `paidUntil + graceDays` gacha ishlaydi.
  */
 export const CONNECT_PATH = '/connect/sync';
+/** B118: konkurs ishtirokchilarini SMY orqali ko'rish (faqat o'qish). Tana `{ path, actor }`, imzo sync bilan bir xil. */
+export const KONKURS_CONNECT_PATH = '/connect/konkurs';
 export const CONNECT_HEADERS = {
   project: 'x-smy-project',
   time: 'x-smy-time',

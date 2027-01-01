@@ -697,6 +697,7 @@ export const ru: Messages = {
     newOrder: 'Новый заказ',
     home: 'Главная',
     subscription: 'Подписка',
+    konkurs: 'Конкурс',
     subscriptionPayments: 'Платежи',
     usage: 'Статистика',
     control: 'Управление',

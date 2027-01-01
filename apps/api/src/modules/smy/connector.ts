@@ -9,6 +9,7 @@ import { APP_ABOUT_SETTINGS_KEY, API_PREFIX, appAboutSchema } from '@barff/share
 import {
   CONNECT_HEADERS,
   CONNECT_PATH,
+  KONKURS_CONNECT_PATH,
   LICENSE_TOKEN_PREFIX,
   PROJECT_SLUG_RE,
   licensePayloadSchema,
@@ -264,6 +265,30 @@ export class SmyConnector {
       lastError: null,
     });
     return { ok: true, licenseChanged, configApplied, imported: reply.imported };
+  }
+
+  /**
+   * B118: konkurs serveriga (SMY orqali) faqat o'qish so'rovi. SMY bu loyiha uchun ruxsat bermagan
+   * bo'lsa — 403 qaytaradi. Javob — konkurs serverining javobi (JSON yoki rasm).
+   */
+  async konkurs(path: string, actor: string): Promise<Response> {
+    const raw = JSON.stringify({ path, actor: actor.slice(0, 40) || 'Admin' });
+    const time = String(Date.now());
+    const signature = createHmac('sha256', this.config.connectKey)
+      .update(`${time}.${raw}`)
+      .digest('hex');
+    const doFetch = this.deps.fetch ?? fetch;
+    return doFetch(`${this.config.url}${API_PREFIX}${KONKURS_CONNECT_PATH}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        [CONNECT_HEADERS.project]: this.config.project,
+        [CONNECT_HEADERS.time]: time,
+        [CONNECT_HEADERS.signature]: signature,
+      },
+      body: raw,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
   }
 
   private async buildRequest(state: SmyState) {

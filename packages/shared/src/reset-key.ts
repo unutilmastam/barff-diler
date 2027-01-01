@@ -11,6 +11,8 @@ export const setupControlsSchema = z.object({
   fullReset: z.boolean(),
   /** Yangi yil bezagi (qor, gulchambar) barcha ilovalarda. Eski yozuvlarda yo'q — o'chiq. */
   newYear: z.boolean().default(false),
+  /** B118: SMY Control "Admin ilovasiga chiqarish" — konkurs bo'limi admin ilovasida. Eski yozuvlarda yo'q — o'chiq. */
+  konkurs: z.boolean().default(false),
 });
 export type SetupControls = z.infer<typeof setupControlsSchema>;
 
@@ -19,6 +21,7 @@ export const SETUP_CONTROLS_DEFAULTS: SetupControls = {
   mockPurge: true,
   fullReset: true,
   newYear: false,
+  konkurs: false,
 };
 
 /** USB fleshkadagi kalit faylining nomi va birinchi qatori. */
