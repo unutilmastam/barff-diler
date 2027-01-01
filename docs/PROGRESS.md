@@ -2310,3 +2310,17 @@ qarzi 0, biriktirilgan agent (o'chgan bo'lsa) olib tashlanadi. Xodimlar yumshoq 
 **Qoldi** — ijtimoiy tarmoq obuna shartlari (K15, S25, B122).
 
 **Tekshiruv** — lint, typecheck, test (connector + matritsa), build, size yashil.
+
+## B122 — Konkurs: «Hammasi» filtrida «Ro'yxat olinmadi» xatosi tuzatildi
+
+**Qilindi**
+- Sabab: admin «Hammasi» tanlanganda API konkurs serveriga `status=` (bo'sh) yuborardi; konkurs serveri bo'sh holatni rad etib, ro'yxat ochilmasdi. Faol/Shubhali/Bekor ishlardi.
+- `apps/api/src/modules/konkurs/routes.ts`: bo'sh `q` va `status` endi umuman yuborilmaydi.
+- Konkurs serveri (K16) ham bo'sh qiymatni «hammasi» deb qabul qiladi — ikki tomonlama himoya.
+- Regressiya testi: `connector.integration.test.ts` (B122).
+
+**Qoldi**
+- Yo'q.
+
+**Tekshiruv**
+- `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm size` — yashil.

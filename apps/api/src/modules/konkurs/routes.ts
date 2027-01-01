@@ -103,12 +103,10 @@ export const konkursRoutes: FastifyPluginCallbackZod = (app, _opts, done) => {
       },
     },
     (req) => {
-      const q = new URLSearchParams({
-        q: req.query.q,
-        status: req.query.status,
-        page: String(req.query.page),
-        size: '30',
-      });
+      // B122: bo'sh qiymat yuborilmaydi — «Hammasi» (status='') konkurs serverida xato bermasin
+      const q = new URLSearchParams({ page: String(req.query.page), size: '30' });
+      if (req.query.q) q.set('q', req.query.q);
+      if (req.query.status) q.set('status', req.query.status);
       return json(req, `/participants?${q.toString()}`, konkursListSchema);
     },
   );

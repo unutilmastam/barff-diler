@@ -415,8 +415,11 @@ describe.skipIf(!url)('B109: SMY Control ulagichi (MySQL)', () => {
     expect(list.json()).toMatchObject({ total: 1, items: [{ code: 'BRF-0007', name: 'Ali' }] });
     expect(list.body).not.toContain('tgId');
     expect(smy.st.konkurs.at(-1)).toMatchObject({
-      path: '/participants?q=Ali&status=active&page=2&size=30',
+      path: '/participants?page=2&size=30&q=Ali&status=active',
     });
+    // B122: «Hammasi» — bo'sh status/qidiruv konkurs serveriga yuborilmaydi
+    expect((await get('/konkurs/participants?q=&status=')).statusCode).toBe(200);
+    expect(smy.st.konkurs.at(-1)).toMatchObject({ path: '/participants?page=1&size=30' });
     const photo = await get('/konkurs/photos/3');
     expect(photo.headers['content-type']).toBe('image/jpeg');
     expect(photo.rawPayload.length).toBe(3);
