@@ -2337,3 +2337,14 @@ qarzi 0, biriktirilgan agent (o'chgan bo'lsa) olib tashlanadi. Xodimlar yumshoq 
 
 **Tekshiruv**
 - `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm size` — yashil.
+
+## B124 — Konkurs: butunlay o'chirish matni
+
+**Qilindi**
+- `apps/admin/src/konkurs/ParticipantActions.tsx`: o'chirish oynasi matni — raqam, rasm (Telegram kanaldan ham), ism va telefon o'chadi; odam botdan qaytadan ro'yxatdan o'ta oladi (konkurs serveri K21).
+
+**Qoldi**
+- Yo'q.
+
+**Tekshiruv**
+- `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm size` — yashil.

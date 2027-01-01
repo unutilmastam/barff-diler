@@ -98,7 +98,7 @@ export function ParticipantActions({ p, onDone }: { p: KonkursParticipant; onDon
         onOpenChange={setAskDelete}
         tone="danger"
         title={`${p.code} o‘chirilsinmi?`}
-        description="Raqami va rasmi o‘chadi. Odam qaytadan qatnasha oladi."
+        description="Raqami, rasmi (Telegram kanaldan ham), ismi va telefoni o‘chadi. Odam botdan qaytadan ro‘yxatdan o‘tib qatnasha oladi."
         confirmLabel="O‘chirish"
         onConfirm={async () => {
           try {
