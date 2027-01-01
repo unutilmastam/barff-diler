@@ -491,11 +491,20 @@ describe.skipIf(!url)('B109: SMY Control ulagichi (MySQL)', () => {
       payload: { paused: true, contestTitle: 'Yangi nom' },
     });
     expect(put.statusCode, put.body).toBe(200);
+    // B123: to'xtatish (paused) admin ilovasidan yuborilmaydi
     expect(smy.st.konkurs.at(-2)).toMatchObject({
       method: 'PUT',
       path: '/settings',
-      body: { paused: true, contestTitle: 'Yangi nom' },
+      body: { contestTitle: 'Yangi nom' },
     });
+    expect(smy.st.konkurs.at(-2)?.body).not.toHaveProperty('paused');
+    const onlyPause = await app.inject({
+      method: 'PUT',
+      url: '/api/v1/konkurs/settings',
+      headers: admin,
+      payload: { paused: true },
+    });
+    expect(onlyPause.statusCode).toBe(400);
     // ruxsat etilmagan kalitlar olib tashlanadi, bo'sh — 400
     const junk = await app.inject({
       method: 'PUT',

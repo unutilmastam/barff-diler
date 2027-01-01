@@ -1,17 +1,8 @@
 import { useSession } from '@barff/core';
 import { konkursSettingsViewSchema, type KonkursAdminSettings } from '@barff/shared';
-import {
-  Button,
-  Card,
-  ConfirmDialog,
-  ErrorState,
-  Input,
-  Skeleton,
-  Textarea,
-  toast,
-} from '@barff/ui';
+import { Button, Card, ErrorState, Input, Skeleton, Textarea, toast } from '@barff/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bot, PauseCircle, PlayCircle, Save } from 'lucide-react';
+import { Bot, Save } from 'lucide-react';
 import { useState } from 'react';
 
 /**
@@ -33,13 +24,7 @@ const errText = (e: unknown) => (e instanceof Error ? e.message : 'Xatolik');
 
 type TextKey = Extract<
   keyof KonkursAdminSettings,
-  | 'welcomeText'
-  | 'rulesText'
-  | 'helpText'
-  | 'successText'
-  | 'closedText'
-  | 'pausedText'
-  | 'notBarffText'
+  'welcomeText' | 'rulesText' | 'helpText' | 'successText' | 'closedText' | 'notBarffText'
 >;
 const TEXTS: { key: TextKey; label: string; max: number }[] = [
   { key: 'welcomeText', label: 'Salomlashish (/start)', max: 1500 },
@@ -47,7 +32,6 @@ const TEXTS: { key: TextKey; label: string; max: number }[] = [
   { key: 'helpText', label: 'Yordam', max: 1500 },
   { key: 'successText', label: 'Muvaffaqiyatli qatnashganda', max: 1000 },
   { key: 'closedText', label: 'Konkurs yopiq bo‘lganda', max: 1000 },
-  { key: 'pausedText', label: 'To‘xtatilganda', max: 1000 },
   { key: 'notBarffText', label: 'Rasmda BARFF topilmasa', max: 500 },
 ];
 
@@ -88,11 +72,9 @@ function Form({
     helpText: s.helpText,
     successText: s.successText,
     closedText: s.closedText,
-    pausedText: s.pausedText,
     notBarffText: s.notBarffText,
   }));
   const [saving, setSaving] = useState<'main' | 'texts' | null>(null);
-  const [askPause, setAskPause] = useState(false);
 
   const save = async (patch: Partial<KonkursAdminSettings>, which: 'main' | 'texts' | null) => {
     setSaving(which);
@@ -117,57 +99,20 @@ function Form({
 
   return (
     <div className="flex flex-col gap-4">
-      <Card padding="lg" className="flex flex-col gap-3">
-        <div className="flex items-center gap-3">
-          <span
-            className={`grid size-11 shrink-0 place-items-center rounded-full ${
-              s.paused ? 'bg-warning-soft text-warning' : 'bg-success-soft text-success'
-            }`}
-          >
-            {s.paused ? <PauseCircle aria-hidden /> : <PlayCircle aria-hidden />}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold">
-              {s.paused ? 'Konkurs to‘xtatilgan' : 'Konkurs ishlayapti'}
-            </p>
-            <p className="text-sm text-2">
-              {s.paused ? 'Yangi rasmlar qabul qilinmaydi.' : 'Mijozlar rasm yuborib qatnashmoqda.'}
-            </p>
-          </div>
-        </div>
-        <Button
-          size="lg"
-          variant={s.paused ? 'success' : 'danger'}
-          onClick={() => {
-            setAskPause(true);
-          }}
+      <Card padding="lg" className="flex items-center gap-3">
+        <span
+          className={`grid size-11 shrink-0 place-items-center rounded-full ${
+            bot.connected ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning'
+          }`}
         >
-          {s.paused ? <PlayCircle aria-hidden size={18} /> : <PauseCircle aria-hidden size={18} />}
-          {s.paused ? 'Davom ettirish' : 'To‘xtatish'}
-        </Button>
-        <p className="flex items-center gap-2 text-sm text-2">
-          <Bot aria-hidden size={16} />
+          <Bot aria-hidden />
+        </span>
+        <p className="min-w-0 flex-1 text-sm text-2">
           {bot.connected
             ? `Bot: @${bot.username ?? ''} ulangan`
             : 'Bot ulanmagan — SMY Control’da ulang'}
         </p>
       </Card>
-      <ConfirmDialog
-        open={askPause}
-        onOpenChange={setAskPause}
-        tone={s.paused ? 'primary' : 'danger'}
-        title={s.paused ? 'Konkurs davom ettirilsinmi?' : 'Konkurs to‘xtatilsinmi?'}
-        description={
-          s.paused
-            ? 'Mijozlar yana rasm yubora oladi.'
-            : 'Mijozlar rasm yubora olmaydi, botda "to‘xtatilgan" matni chiqadi.'
-        }
-        confirmLabel={s.paused ? 'Davom ettirish' : 'To‘xtatish'}
-        onConfirm={async () => {
-          await save({ paused: !s.paused }, null);
-          setAskPause(false);
-        }}
-      />
 
       <Card padding="lg" className="flex flex-col gap-3">
         <h2 className="font-heading text-lg">Konkurs nomi va muddati</h2>

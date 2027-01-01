@@ -111,7 +111,8 @@ export type KonkursBroadcast = z.infer<typeof konkursBroadcastSchema>;
 export const konkursBroadcastsSchema = z.object({ items: z.array(konkursBroadcastSchema) });
 
 /**
- * B121: admin boshqaradigan sozlamalar (nom, sanalar, matnlar, to'xtatish).
+ * B121: admin boshqaradigan sozlamalar (nom, sanalar, matnlar).
+ * B123: konkursni to'xtatish admin ilovasidan olib tashlandi (faqat SMY Control'da).
  * Bot tokeni, AI kaliti, saqlash kanali — faqat SMY Control'da.
  */
 export const konkursAdminSettingsSchema = z.object({
@@ -123,8 +124,6 @@ export const konkursAdminSettingsSchema = z.object({
   helpText: z.string().trim().min(2).max(1500),
   successText: z.string().trim().min(2).max(1000),
   closedText: z.string().trim().min(2).max(1000),
-  paused: z.boolean(),
-  pausedText: z.string().trim().min(2).max(1000),
   notBarffText: z.string().trim().min(2).max(500),
 });
 export type KonkursAdminSettings = z.infer<typeof konkursAdminSettingsSchema>;

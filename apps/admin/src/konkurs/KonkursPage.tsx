@@ -18,9 +18,6 @@ import {
   SkeletonCard,
   SkeletonGroup,
   StatCard,
-  Tabs,
-  TabsList,
-  TabsTrigger,
 } from '@barff/ui';
 import { Navigate } from '@tanstack/react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -118,12 +115,12 @@ export function KonkursPage() {
   const [tab, setTab] = useState<Tab>('people');
   const canEdit = user?.role === 'ADMIN' || user?.role === 'OWNER';
   const tabs: { id: Tab; label: string; icon: ReactNode }[] = [
-    { id: 'people', label: 'Ishtirokchilar', icon: <UsersRound aria-hidden size={16} /> },
-    { id: 'prizes', label: 'Sovg‘alar', icon: <Gift aria-hidden size={16} /> },
+    { id: 'people', label: 'Ishtirokchilar', icon: <UsersRound aria-hidden size={20} /> },
+    { id: 'prizes', label: 'Sovg‘alar', icon: <Gift aria-hidden size={20} /> },
     ...(canEdit
       ? ([
-          { id: 'news', label: 'E’lon', icon: <Megaphone aria-hidden size={16} /> },
-          { id: 'manage', label: 'Boshqaruv', icon: <Settings2 aria-hidden size={16} /> },
+          { id: 'news', label: 'E’lon', icon: <Megaphone aria-hidden size={20} /> },
+          { id: 'manage', label: 'Boshqaruv', icon: <Settings2 aria-hidden size={20} /> },
         ] as const)
       : []),
   ];
@@ -190,22 +187,37 @@ export function KonkursPage() {
           </section>
         )}
 
-        <Tabs
-          value={tab}
-          onValueChange={(v) => {
-            const next = tabs.find((x) => x.id === v);
-            if (next) setTab(next.id);
+        {/* B123: surilmaydigan, teng bo'lakli yumshoq tugmalar (gorizontal aylantirish yo'q) */}
+        <div
+          role="tablist"
+          aria-label="Konkurs bo‘limlari"
+          className="grid gap-1.5 rounded-2xl bg-surface-3 p-1.5 shadow-xs"
+          style={{
+            gridTemplateColumns: `repeat(${String(tabs.length)}, minmax(0, 1fr))`,
+            touchAction: 'manipulation',
           }}
         >
-          <TabsList aria-label="Konkurs bo‘limlari">
-            {tabs.map((x) => (
-              <TabsTrigger key={x.id} value={x.id}>
+          {tabs.map((x) => {
+            const on = tab === x.id;
+            return (
+              <button
+                key={x.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => {
+                  setTab(x.id);
+                }}
+                className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-xs font-semibold transition-[background-color,color,box-shadow] duration-200 select-none focus-visible:shadow-ring focus-visible:outline-none active:scale-[0.97] motion-reduce:transition-none ${
+                  on ? 'bg-surface text-primary shadow-md' : 'text-2 hover:text-1'
+                }`}
+              >
                 {x.icon}
-                {x.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+                <span className="w-full truncate text-center">{x.label}</span>
+              </button>
+            );
+          })}
+        </div>
 
         {tab === 'people' ? (
           <Card padding="lg" className="flex flex-col gap-4">

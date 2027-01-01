@@ -2324,3 +2324,16 @@ qarzi 0, biriktirilgan agent (o'chgan bo'lsa) olib tashlanadi. Xodimlar yumshoq 
 
 **Tekshiruv**
 - `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm size` — yashil.
+
+## B123 — Konkurs: yumshoq tablar, to'xtatish olib tashlandi
+
+**Qilindi**
+- `apps/admin/src/konkurs/KonkursPage.tsx`: gorizontal suriladigan `Tabs` o'rniga teng bo'lakli segment tugmalar (grid, ikonka + yozuv, 56px balandlik) — barmoq bilan surilmaydi, yon/tepaga siljimaydi.
+- Konkursni to'xtatish (`paused`, `pausedText`) admin ilovasidan olib tashlandi: UI (`Manage.tsx`) va `konkursAdminSettingsSchema` — API bu kalitlarni endi konkurs serveriga yubormaydi (faqat SMY Control'da qoladi).
+- Test: `connector.integration.test.ts` — `paused` yuborilmaydi, yolg'iz `paused` — 400.
+
+**Qoldi**
+- Yo'q.
+
+**Tekshiruv**
+- `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm size` — yashil.
